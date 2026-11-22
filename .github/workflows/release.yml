@@ -1,8 +1,13 @@
 name: Release
 
+# Manual-only until the first release is deliberately planned (npm
+# publishing is out of scope for the M1 epic). `changeset publish`
+# publishes every package version not yet on npm, so with a push trigger
+# the scaffold's 0.1.0 stubs would go out on the first push after an
+# NPM_TOKEN secret is added. Restore `push: branches: [main]` as part of
+# the first-release ticket.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 

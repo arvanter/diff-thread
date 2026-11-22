@@ -7,5 +7,5 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@diffthread/web", "diffthread-monorepo"]
+  "ignore": ["@diffthread/web"]
 }
