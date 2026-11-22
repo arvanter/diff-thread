@@ -50,10 +50,19 @@ folders:
 | Stage          | What you produce                                                                                        | Required?                                                                            |
 | -------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | 1. Epic        | Goal, scope, story breakdown, and decisions for a large body of work, in `.ai/epics/pending/`           | Optional — only for work spanning several stories                                    |
-| 2. Ticket      | One unit of work (Story, Task, Bug, Spike) with testable acceptance criteria, in `.ai/tickets/pending/` | **Yes** — every change starts as a ticket                                            |
+| 2. Ticket      | One unit of work (Story, Task, Bug, Spike) with testable acceptance criteria, in `.ai/tickets/pending/` | **Yes** for code changes — small fixes can skip it (see below)                       |
 | 3. Plan        | The implementation approach: steps, files, gotchas, tests, in `.ai/plans/pending/`. No code             | Optional — skip it when the criteria are clear and there's no real approach decision |
 | 4. Implement   | The code, on a branch, as a PR against `main`; ticket and plan move to `in-progress/`                   | **Yes**                                                                              |
 | 5. Review gate | The four-perspective review below, with every finding resolved or explicitly accepted                   | **Yes** — a ticket isn't done until its criteria pass **and** this gate passes       |
+
+**When you can skip the ticket.** A small, self-contained fix can go
+straight to a PR if it changes no behaviour of the published packages:
+CI and workflow fixes, tooling and scripts, docs, typos, and dependency
+bumps that need no code changes. The PR description then does the
+ticket's job: what was wrong, why this fixes it, and how you checked.
+The PR still needs review. Anything that touches `packages/*/src`, the
+`Walkthrough` schema, or fixtures needs a ticket, and so does anything
+you'd want to discuss before doing. When in doubt, write the ticket.
 
 Good acceptance criteria are observable. For anything in the analysis
 pipeline, phrase them against the `Walkthrough` output ("the
