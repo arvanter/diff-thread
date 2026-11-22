@@ -1,0 +1,103 @@
+# DiffThread
+
+Deterministic, guided walkthroughs of code changes.
+
+A large change set usually reaches its reviewer as a wall of diffs in file
+order, leaving them to work out how the pieces connect. DiffThread reads
+the change the way a compiler does and turns it into a guided
+walkthrough: changes grouped into **stories** (one per entry point),
+ordered the way calls and data actually flow through the code, with each
+step showing one symbol's diff alongside where it sits in that flow.
+
+The analysis is built around two seams: a pluggable source of changes
+(version control) and a static analyser for the language. Today that
+means **TypeScript projects in git repositories**. The data model and
+package boundaries are designed so other sources and, later, other
+languages can be added without reshaping the output.
+
+## Status
+
+**Pre-M1.** This repo currently contains the scaffolding — monorepo
+structure, the full data model as TypeScript types, stubbed pipeline
+module signatures, fixture repos, and CI. No analysis logic is
+implemented yet. See `docs/ROADMAP.md` for the milestone plan and
+`.ai/epics/pending/m1-cli-walkthrough.md` for the M1 work breakdown.
+
+## Principles
+
+1. **Deterministic.** The graph, grouping, and ordering come only from
+   static analysis (for TypeScript, the TypeScript compiler). No LLM is
+   involved in producing the walkthrough. Same input, same output,
+   always.
+2. **Human-first.** The output is for a person reviewing a PR. Readability
+   of the walkthrough matters more than completeness of the graph.
+3. **Honest about gaps.** When a call can't be resolved statically
+   (dependency injection, callbacks, event emitters, dynamic access), it's
+   recorded as an unresolved edge with a reason. Never guessed, never
+   hidden.
+4. **LLM as support, later.** An MCP server (M4) will expose the same
+   structure for an LLM to summarise or discuss — after the deterministic
+   core works, and never as part of producing the walkthrough itself.
+
+## Packages
+
+| Package            | npm name              | Role                                                |
+| ------------------ | --------------------- | --------------------------------------------------- |
+| `packages/vcs-git` | `@diffthread/vcs-git` | git adapter — worktree checkout, raw diff retrieval |
+| `packages/core`    | `@diffthread/core`    | data model + analysis pipeline                      |
+| `packages/cli`     | `diffthread`          | `diffthread analyze` — thin CLI wrapper around core |
+| `packages/web`     | `@diffthread/web`     | M2 placeholder, not implemented                     |
+
+See `docs/ARCHITECTURE.md` for how they fit together and why the
+boundaries are drawn where they are.
+
+## Development
+
+Requires Node 20+ and [pnpm](https://pnpm.io).
+
+```bash
+pnpm install
+pnpm build       # tsc -b across all packages, in dependency order
+pnpm lint
+pnpm typecheck
+pnpm test
+```
+
+## Running against a real repo (once M1 lands)
+
+The true test of M1 is whether the story ordering actually feels right on
+a real, large pull request — fixtures can prove the mechanics work, but
+not that the output is useful. Once the pipeline is implemented:
+
+```bash
+cd /path/to/some-other-typescript-repo
+npx diffthread analyze --base main
+```
+
+- `--base <ref>`: required. Any git ref — branch, tag, or commit SHA.
+  DiffThread compares from the merge-base of this ref and head, matching
+  a PR's "Files changed" view.
+- `--head <ref>`: optional, defaults to `HEAD`. M1 compares commits only:
+  uncommitted changes are not included (you'll get a warning if there
+  are any).
+- `--repo-id <id>`: optional. Identifies the repo in the output; defaults
+  to the `origin` remote as `host/owner/repo`, else the directory name.
+- `--json`: output the full `Walkthrough` as JSON instead of readable
+  terminal text.
+
+If the ordering feels wrong on a real PR, that's exactly the kind of
+feedback M1 exists to surface — see the "Open design questions" in
+`docs/ROADMAP.md` for the specific judgment calls (cycle handling,
+shared-symbol ownership) most likely to need adjusting based on that
+feedback.
+
+## Contributing
+
+See `CONTRIBUTING.md` for setup and the ticket → plan → implement →
+review workflow used in this repo. No AI tooling is required; optional
+Claude Code commands that automate the workflow live in
+`.claude/commands/`.
+
+## License
+
+MIT — see `LICENSE`.

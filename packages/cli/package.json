@@ -1,0 +1,35 @@
+{
+  "name": "diffthread",
+  "version": "0.1.0",
+  "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Command-line tool for deterministic, guided walkthroughs of code changes",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "diff",
+    "walkthrough",
+    "static-analysis",
+    "typescript",
+    "cli"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "diffthread": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@diffthread/core": "workspace:*",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.2"
+  }
+}

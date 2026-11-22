@@ -1,0 +1,172 @@
+# Architecture
+
+## Principles
+
+See the project brief / README for the full list. The two that shape
+every design choice below:
+
+1. **Deterministic.** No LLM anywhere in the pipeline. Same input, same
+   output, always.
+2. **Honest about gaps.** A call that can't be resolved statically becomes
+   an unresolved `Edge` with a reason — never a guess, never silently
+   dropped.
+
+## Packages
+
+```
+packages/
+  vcs-git/   git adapter: worktree checkout, raw diff text. The only
+             package that knows "git" exists. Depends on nothing in
+             DiffThread.
+  core/      data model + analysis pipeline. Defines the VcsAdapter
+             type; does NOT depend on vcs-git (devDependency only, for
+             fixture tests). No CLI or UI code.
+  cli/       (npm name: diffthread) composition root: constructs the
+             git adapter and passes it to core.analyze(). Commander-based
+             argument parsing + Walkthrough formatting (JSON / terminal
+             text). No analysis logic of its own.
+  web/       M2 placeholder. Empty until M2 starts.
+```
+
+### Why `vcs-git` is a separate package, not a folder in `core`
+
+Originally planned as `core/src/vcs/`. Pulled out into its own package
+during planning so the git/non-git seam is a **package boundary**, not
+just an internal convention someone could accidentally blur. The
+dependency is inverted: `core` defines a `VcsAdapter` type
+(`resolveRevisions`, `getUnifiedDiff`) and `analyze()` receives an
+implementation; `vcs-git` matches that type structurally without
+importing `core`, and `cli` wires the two together. A future
+`@diffthread/vcs-<other>` package implements the same type and nothing in
+`core` changes.
+
+### Why the CLI is "thin"
+
+`@diffthread/cli` (published as `diffthread`) does exactly two things:
+parse arguments with `commander`, and render the `Walkthrough` that
+`core.analyze()` returns — as JSON or as readable terminal text. It owns
+terminal-specific concerns (eventually: progress output during a
+potentially slow type-check) because that's inherently a presentation
+concern, not an analysis one. It never touches ts-morph, git, or the diff
+parser directly.
+
+## Data flow
+
+```
+repoRoot, baseRef, headRef (default HEAD), VcsAdapter (from cli)
+        |
+        v
+  [adapter] resolveRevisions ---> { baseCommit (merge-base), headCommit,
+        |                           baseWorktreePath, headPath, remote? }
+        v
+  [adapter] getUnifiedDiff -----> git-style extended unified-diff text
+        |
+        v
+  [core]   parseDiff -----------> FileDiff[]              <-- VCS-agnostic from here down
+        |
+        v
+  [core]   mapHunksToSymbols ----> SymbolChange[], unattributedHunks
+        |
+        v
+  [core]   buildChangeGraph -----> ChangeGraph { edges, contextSymbols }
+        |
+        v
+  [core]   findEntryPoints ------> SymbolId[]
+        |
+        v
+  [core]   orderStories ---------> Story[]
+        |
+        v
+  [core]   bucketMechanical -----> MechanicalChange[], TestChange[]
+        |
+        v
+  assembled into a single Walkthrough (analyze() in packages/core/src/analyze.ts)
+```
+
+Each arrow is a pipeline stage in `packages/core/src/pipeline/`, one file
+per stage, matching the brief's six stages (`resolve-revisions` covers
+stage 1, `parse-diff` is the stage 1b split described below, through
+`bucket-mechanical` for stage 6). `analyze()` is the only function that
+calls all of them in order; nothing else in `core` or `cli` calls an
+individual stage directly.
+
+### The VCS boundary {#vcs-boundary}
+
+The adapter contract is **git-style extended unified diff text** — a
+format, not a VCS (`hg`, `svn` and `jj` emit it with `--git`). `parseDiff`
+splits it per file, reads the extended headers itself (new/deleted file
+mode, rename from/to, binary, quoted paths) and uses the `diff` npm
+package (`parsePatch`) only for hunk bodies, returning `FileDiff[]`. jsdiff
+alone drops those headers, so pure renames and binaries would vanish (see
+`docs/DECISIONS.md`). A future non-git source only needs to produce the
+same text format. No `core/src` file imports `@diffthread/vcs-git` — it's
+not even a runtime dependency — and nothing past `parseDiff` knows git
+exists; `SymbolId.repoId` and `RepoRef` are the only VCS-adjacent concepts
+visible below this line, and they're repo-identity concepts, not git
+concepts.
+
+M1 compares **commits only**: the base is the merge-base of base and head
+(PR "Files changed" semantics), head defaults to `HEAD`, and both are
+checked out into temporary, PID-locked worktrees, so uncommitted or
+untracked files never reach the analysis. Absolute paths live only in the
+runtime `ResolvedRevisions`, never in the Walkthrough JSON.
+
+## Data model
+
+Defined in `packages/core/src/types/`, one file per concept
+(`repo.ts`, `symbol.ts`, `diff.ts`, `edge.ts`, `step.ts`, `story.ts`,
+`walkthrough.ts`). Treated as a versioned public contract — see
+`SCHEMA_VERSION` in `schema-version.ts`; bump it on any breaking change to
+these types.
+
+Key design points (see inline doc comments on each type for full detail):
+
+- **`SymbolId` carries a `repoId`, always** — even though M1 only ever
+  produces one `RepoRef` — so that merging Walkthroughs from multiple
+  repos later (see Roadmap) never requires reshaping this type.
+- **`Edge` is a discriminated union on `resolved`** — a resolved edge has
+  a `to: SymbolId`; an unresolved one has `toHint` + `reason` instead.
+  This makes "did we actually resolve this" a type-level question, not a
+  nullable-field convention that's easy to forget to check.
+- **A symbol shared across stories renders once** — `Story.steps` is
+  `StoryStep[]`, a union of `{ type: 'full', step }` and
+  `{ type: 'shared-ref', symbol, renderedInStoryIndex }`. See open
+  question in `docs/ROADMAP.md` on exactly which story "wins" the full
+  render.
+
+## Testing
+
+Fixture repos (`fixtures/*`, documented in `fixtures/README.md`) are
+plain `base/`/`head/` source pairs with no committed git history.
+`packages/core/test/helpers/build-fixture-repo.ts` builds a throwaway git
+repo from one at test time (`git init`, commit `base/`, commit `head/`),
+so pipeline tests exercise the real `resolveRevisions` worktree logic
+rather than a mock.
+
+## Conventional choices made without a dedicated discussion
+
+Per the brief's instruction to pick the conventional option and note it
+here:
+
+- **Module layout**: one file per pipeline stage, one file per data-model
+  concept, barrel `index.ts` per directory. No "god file."
+- **ESM throughout** (`"type": "module"`), `NodeNext` module resolution,
+  explicit `.js` extensions on relative imports (required by `NodeNext`
+  even though the source files are `.ts`).
+- **`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`** enabled
+  in `tsconfig.base.json` — stricter than default `strict: true`, costs a
+  little extra care at optional-field boundaries (see the
+  `resolveRevisions` wrapper for the pattern: spread a key in only when
+  the optional value is defined, never assign `undefined` to it
+  directly) but catches real bugs in a tool whose entire value
+  proposition is correctness.
+- **Project references** (`tsconfig.json` `references`) wire up build
+  order between packages (`vcs-git` before `core` before `cli`) so
+  `tsc -b` at the root builds everything in dependency order.
+
+## Everything else
+
+Anything not covered above and not yet decided is an open design
+question — see `docs/ROADMAP.md`'s "Open design questions" and
+`docs/DECISIONS.md` for the resolved-decision log referenced by the
+`/architect`, `/plan`, and `/ticket` commands.

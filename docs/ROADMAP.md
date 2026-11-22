@@ -1,0 +1,85 @@
+# Roadmap
+
+## M1 — CLI walkthrough as text/JSON
+
+`diffthread analyze --base <ref> [--head <ref>]` run inside a single
+TypeScript repo with one `tsconfig.json`. Compares two **commits** — the
+merge-base of base and head, and head (default `HEAD`) — exactly as a PR's
+"Files changed" view does; uncommitted changes are not included. Outputs
+the walkthrough as JSON (`--json`) and as readable text in the terminal
+(default). **Make-or-break milestone**: it proves the ordering feels right
+on real PRs, not just fixtures.
+
+Status: scaffolded (data model, pipeline stubs, fixtures, CI, workflow
+tooling). Pipeline logic not yet implemented — sequencing lives in the M1
+epic, `.ai/epics/pending/m1-cli-walkthrough.md`.
+
+## M2 — Local web UI
+
+`diffthread view` serves a local page: story list, flow graph (with
+click-to-expand past the context frontier M1 marks), and the
+diff for the selected step. Stack: Vite + React + React Flow (none
+installed yet — `packages/web` is a placeholder, see its README).
+
+## M3 — Data trace
+
+For a changed type or interface, show where that shape is produced and
+consumed across the repo. Builds on `Step.inputTypes` / `Step.outputTypes`
+/ `Step.hasChangedTypes`, already present in the M1 data model so this
+doesn't require a schema change when the time comes.
+
+## M4 — MCP server
+
+Expose stories, steps, and symbol context to LLM tools. Still no LLM call
+_inside_ DiffThread's own pipeline — this is read-only exposure of
+already-computed, deterministic structure to something else's LLM calls.
+Includes letting a tool ask to explore past the context frontier M1
+marks — itself a deterministic expansion, not an LLM-chosen one.
+
+## Later add-ons
+
+- Monorepo project references (multiple `tsconfig.json`s in one repo)
+- Merging PRs from multiple repos in one organisation into a single view
+  — this is why `SymbolId`/`RepoRef` carry repo identity from M1 onward
+- GitHub PR integration
+- Self-review of uncommitted work (working-tree mode: include staged,
+  unstaged and untracked changes) — deferred from M1, which reviews
+  commits only
+- Edges through HTTP calls, queues, and event triggers (currently: these
+  are exactly the kind of thing that becomes an unresolved `Edge`)
+
+## Open design questions
+
+Carried forward from scaffolding — these need resolving before or during
+M1 implementation, not after:
+
+1. **Story ordering with cycles.** `orderStories` must detect a repeated
+   symbol mid-walk and stop recursing rather than loop. Where the cycle
+   is "broken" (which occurrence becomes the back-reference) affects
+   whether the resulting order reads naturally to a reviewer. Needs a
+   concrete rule, validated against the `cycle` fixture and at least one
+   real-world cyclic PR.
+2. **Shared-symbol ownership.** When a symbol is reachable from multiple
+   entry points, it renders in full in exactly one `Story`. The current
+   plan is "first entry point to reach it, in entry-point order" — but
+   entry-point order itself needs a deterministic tie-break (file path?
+   declaration order in the diff?) since iteration order of an
+   intermediate `Map`/`Set` must never leak into the output (determinism
+   principle).
+3. **Performance of dual type-checking.** Loading two full ts-morph
+   `Project`s (base + head) for a large repo is the most likely place M1
+   feels too slow to be usable on a real PR. Needs a benchmark against a
+   real large repo before deciding whether e.g. incremental/scoped
+   project loading is needed for M1 or can wait.
+4. **Signature-change blast radius.** A `signature-changed` symbol should
+   make its _unchanged_ callers show up as context — how many hops out,
+   and how that interacts with "one hop out" for ordinary call edges, is
+   not yet fully specified.
+
+**Status (2026-11-21):** the M1 epic
+(`.ai/epics/pending/m1-cli-walkthrough.md`) assigns each question to a
+story and records a proposed default — Q1/Q2 in DT-005, Q3 in the DT-002
+feasibility spike, Q4 in DT-004. Q4's "one hop out" baseline has since
+changed: context depth is 3 hops outgoing / 1 incoming (see
+`docs/DECISIONS.md`, "Context graph depth"). Each question is resolved
+when its story's plan logs the final rule in `docs/DECISIONS.md`.

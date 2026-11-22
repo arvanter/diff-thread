@@ -1,0 +1,40 @@
+{
+  "name": "@diffthread/core",
+  "version": "0.1.0",
+  "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "DiffThread core: the data model and deterministic analysis pipeline that turns a diff into a guided walkthrough",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "diff",
+    "walkthrough",
+    "static-analysis",
+    "call-graph",
+    "typescript"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@diffthread/vcs-git": "workspace:*",
+    "diff": "^7.0.0",
+    "ts-morph": "^23.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.6.2",
+    "vitest": "^2.1.3"
+  }
+}

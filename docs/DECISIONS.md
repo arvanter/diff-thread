@@ -1,0 +1,192 @@
+# Architecture Decisions
+
+Resolved decisions, kept so `/architect`, `/plan`, and `/ticket` don't
+re-litigate them. Append new entries; don't edit old ones except to mark
+them superseded (and link to what replaced them).
+
+## Resolved
+
+### Package structure: 4 packages, not 3
+
+**Decision:** `vcs-git`, `core`, `cli`, `web` — `vcs-git` split out of
+`core` as its own package rather than a `core/src/vcs/` folder.
+**Why:** makes the git/non-git seam a package boundary a future
+`vcs-<other>` package can fill without `core` changing, not just an
+internal convention.
+**Date:** 2026-11-16.
+
+### Diff parsing library: `diff` (jsdiff), not `parse-diff`
+
+**Decision:** use the `diff` npm package's `parsePatch` to turn raw
+unified-diff text into `DiffHunk[]`, fed by a thin git-specific adapter in
+`vcs-git` that only produces the raw text.
+**Why:** keeps the parsing layer generic/VCS-agnostic on purpose, so
+supporting a non-git source control tool later doesn't require replacing
+the parser — only adding a new adapter package that produces the same
+unified-diff text shape.
+**Date:** 2026-11-16.
+
+### Fixture format: real git repos, built at test time
+
+**Decision:** `fixtures/<name>/base/` and `head/` are plain source
+folders, no committed `.git`. `packages/core/test/helpers/build-fixture-repo.ts`
+builds a throwaway git repo (`git init`, commit `base/`, commit `head/`)
+immediately before a test runs.
+**Why:** exercises the real `resolveRevisions` git-worktree logic in
+tests (not a mock), while avoiding nested `.git` directories inside this
+repo (git treats those as submodules) and avoiding opaque binary `git
+bundle` files that can't be reviewed in a normal diff.
+**Date:** 2026-11-16.
+
+### CLI argument parsing: commander
+
+**Decision:** `commander` for `diffthread`'s subcommands/flags.
+**Why:** de facto standard for Node CLIs with subcommands; avoids
+hand-rolling help text and flag validation.
+**Date:** 2026-11-16.
+
+### Release process: Changesets
+
+**Decision:** contributors add a changeset describing their change; CI
+opens a "Version Packages" PR and publishes to npm on merge.
+**Why:** standard for OSS TypeScript monorepos with multiple published
+packages (`@diffthread/core`, `@diffthread/vcs-git`, `diffthread`); keeps
+changelogs honest without manual bookkeeping.
+**Note:** requires an `NPM_TOKEN` secret to be added to the GitHub repo
+before the release workflow can actually publish — not something that
+can be set up from the local scaffold.
+**Date:** 2026-11-16.
+
+### Monorepo task runner: plain `pnpm -r`, no Turborepo
+
+**Decision:** no Turborepo/Nx; `pnpm -r run <script>` is sufficient.
+**Why:** three-to-four small packages don't need build caching yet;
+revisit if the package count or build time grows enough to justify it.
+**Date:** 2026-11-16.
+
+### CI matrix: ubuntu + windows, both required
+
+**Decision:** lint/typecheck/test run on both `ubuntu-latest` and
+`windows-latest` as separate parallel jobs; both must pass to merge.
+**Why:** the pipeline shells out to git and handles filesystem paths —
+cross-platform drift here is a correctness bug given the determinism
+principle, not a nitpick to defer.
+**Date:** 2026-11-16.
+
+### Package naming: unscoped CLI, scoped libraries
+
+**Decision:** CLI publishes as `diffthread` (unscoped, so `npx diffthread`
+works with no scope); libraries publish as `@diffthread/core` and
+`@diffthread/vcs-git`.
+**Why:** ergonomics for the primary consumer-facing artifact (the CLI)
+without giving up scoping for internal libraries.
+**Date:** 2026-11-16.
+
+### Review gate: 4 parallel reviewers, not 3
+
+**Decision:** the `/review` command's reviewer set adds a **Determinism
+Auditor** to the 3 adapted from earlier projects (QA Auditor,
+Adversarial Engineer, Architecture Guard).
+**Why:** determinism is DiffThread's first-listed principle — a dedicated
+pass for unstable sort order, `Map`/`Set` iteration-order leaks,
+`Date.now()`/`Math.random()` in pipeline code, and floating
+hunk-matching heuristics catches a class of bug the other three
+reviewers aren't specifically looking for.
+**Date:** 2026-11-16.
+
+### Ticket prefix: `DT-`
+
+**Decision:** `.ai/tickets/` filenames use `DT-NNN-*.md`.
+**Date:** 2026-11-16.
+
+### Context graph depth: asymmetric, bounded, frontier-marked
+
+**Decision:** around each changed symbol, load unchanged context
+**3 hops outgoing** (callees) and **1 hop incoming** (callers), with a
+per-symbol caller cap and a total context-symbol cap. Expansion is
+breadth-first in the deterministic tie-break order. Any symbol whose
+neighbours weren't loaded (depth limit or cap) is marked as **frontier**
+with a reason. Stories may connect two changed symbols through unchanged
+intermediates ("via" paths); context symbols never become full steps.
+Interactive exploration beyond the frontier is M2 (web UI) / M4 (MCP),
+not M1.
+**Why:** outgoing hops are cheap (walk one declaration body) and are what
+link changed code through unchanged code into one story; incoming hops
+are a repo-wide reference search per symbol and fan out fast. Frontier
+markers keep truncation honest (never silent) and give M2/M4 a hook for
+"fog of war" exploration without making M1 output non-static.
+**Open:** exact cap values, and whether incoming depth goes to 2 — set by
+the M1 feasibility spike (DT-002) and story DT-004's plan.
+**Date:** 2026-11-20.
+
+### VCS adapter: dependency inversion, CLI as composition root
+
+**Decision:** `core` defines a `VcsAdapter` type (`resolveRevisions` +
+`getUnifiedDiff`) and `analyze()` takes one as input. `@diffthread/core`
+has no runtime dependency on `@diffthread/vcs-git`; `vcs-git` satisfies
+the type structurally without importing `core`. `cli` constructs the git
+adapter and passes it in.
+**Why:** makes the VCS boundary a compile-time fact rather than a
+convention — no `core/src` file can reach git, and a future
+`vcs-<other>` package plugs in without `core` changing at all.
+**Date:** 2026-11-19 (design review item 2; recorded 2026-11-21).
+
+### Diff base: merge-base, commits only
+
+**Decision:** `--base <ref>` resolves to the merge-base of the base ref
+and head — GitHub "Files changed" semantics — and that SHA is recorded as
+`metadata.baseCommit` (with `headCommit`). M1 compares commits only:
+`--head` defaults to `HEAD`, head is checked out into its own temporary
+worktree, and uncommitted/untracked changes are never included (the CLI
+warns on stderr when the checkout is dirty). Working-tree mode is a
+deferred add-on (see `docs/ROADMAP.md`).
+**Why:** DiffThread reviews PRs that are ready for review, which are
+commits. Diffing against the base tip would mix the reverse of every newer
+base commit into a stale branch's walkthrough. Checking head out
+separately keeps untracked files out of the analysed Project, so output
+depends only on the two commits.
+**Date:** 2026-11-21.
+
+### Diff text contract: git-style extended unified diff; core parses headers
+
+**Decision:** the adapter contract is git-style extended unified diff text
+(the format `git diff` emits, and `hg`/`svn`/`jj` emit with `--git`).
+Core's `parseDiff` splits it per file at `diff --git`, reads the extended
+headers itself (new/deleted file mode, rename from/to, binary, C-quoted
+paths), and uses jsdiff only to parse each file's hunk bodies. This
+refines "Diff parsing library: `diff` (jsdiff)" above — jsdiff stays, for
+hunks.
+**Why:** jsdiff 7's `parsePatch` silently drops git's extended headers —
+pure renames, binaries and empty files vanish or merge into the next
+file's entry (verified 2026-11-21). A format is not a VCS, so parsing it in
+core keeps the boundary intact while keeping one text stream as the single
+source of truth.
+**Date:** 2026-11-21.
+
+### Diff ingestion details (DT-001)
+
+**Decision:**
+
+- Diff flags pinned regardless of user config: **histogram** algorithm,
+  3 context lines, indent heuristic on, rename detection with an explicit
+  threshold and limit, no colour/prefix overrides/external diff/textconv,
+  unquoted non-ASCII paths.
+- `\ No newline at end of file` markers leave `DiffHunk.lines` and become
+  `oldNoNewlineAtEnd` / `newNoNewlineAtEnd` flags; `DiffHunk.header` is
+  removed.
+- Temporary worktrees are created locked with the owning PID; startup
+  removes DiffThread worktrees whose process is gone, then prunes.
+  SIGINT/SIGTERM run cleanup.
+- `RepoRef.id`: `--repo-id`, else the `origin` remote (else first remote
+  by name) as `host/owner/repo`, else the directory name. `remoteUrl` is
+  stored with credentials stripped. `RepoRef.root` leaves the JSON.
+- Run-dependent diagnostics (dirty-checkout warning, later `--timings`)
+  go to stderr via the CLI, never into the Walkthrough.
+- `SCHEMA_VERSION` → `0.2.0` (pre-1.0: breaking change bumps the minor).
+
+**Why:** histogram gives cleaner code hunks; flags avoid a
+trailing-newline change rendering as an apparent no-op; PID locks let
+concurrent runs coexist while still cleaning up after killed ones (common
+on Windows); `host/owner/repo` is clone-protocol-independent and won't
+collide across hosts when multi-repo merging arrives.
+**Date:** 2026-11-21.

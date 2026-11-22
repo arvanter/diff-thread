@@ -1,0 +1,1061 @@
+<!doctype html>
+<!--
+  DiffThread data model: snapshot of the PROPOSED Walkthrough schema from the
+  2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
+  2026-11-21 DT-001 planning decisions. The source of truth is
+  packages/core/src/types/. Update this file in the same PR as any type change.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DiffThread Data Model</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      /* Layout: schema-browser canvas — entity cards in four columns joined by drawn reference lines, change ledger below. */
+      :root {
+        --bg: #f6f7f9;
+        --surface: #ffffff;
+        --fg: #1b2230;
+        --muted: #5f6b7d;
+        --rule: #d9dee6;
+        --line: #9aa5b6;
+        --hot: #2f5fd0;
+        --new: #1d7a46;
+        --new-bg: #e3f4ea;
+        --chg: #9a5b00;
+        --chg-bg: #fbefd9;
+        --del: #b4322a;
+        --del-bg: #fbe5e3;
+        --open: #6741c4;
+        --open-bg: #ece6fa;
+        --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #12161d;
+          --surface: #1a2029;
+          --fg: #e4e8ef;
+          --muted: #9aa5b6;
+          --rule: #2c3442;
+          --line: #566275;
+          --hot: #7fa2ff;
+          --new: #5fd394;
+          --new-bg: #173325;
+          --chg: #f0b45a;
+          --chg-bg: #3a2c14;
+          --del: #ff8a80;
+          --del-bg: #3d1d1b;
+          --open: #b49cff;
+          --open-bg: #2a2142;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #12161d;
+        --surface: #1a2029;
+        --fg: #e4e8ef;
+        --muted: #9aa5b6;
+        --rule: #2c3442;
+        --line: #566275;
+        --hot: #7fa2ff;
+        --new: #5fd394;
+        --new-bg: #173325;
+        --chg: #f0b45a;
+        --chg-bg: #3a2c14;
+        --del: #ff8a80;
+        --del-bg: #3d1d1b;
+        --open: #b49cff;
+        --open-bg: #2a2142;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.5;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: 28px 56px;
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 17px;
+        font-weight: 600;
+        margin: 0 0 12px;
+        text-wrap: balance;
+      }
+      .lede {
+        color: var(--muted);
+        max-width: 70ch;
+        margin: 6px 0 0;
+      }
+      code,
+      .mono {
+        font-family: var(--mono);
+        font-size: 0.92em;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .b {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        padding: 1px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      .b.new {
+        color: var(--new);
+        background: var(--new-bg);
+      }
+      .b.chg {
+        color: var(--chg);
+        background: var(--chg-bg);
+      }
+      .b.del {
+        color: var(--del);
+        background: var(--del-bg);
+      }
+      .b.open {
+        color: var(--open);
+        background: var(--open-bg);
+      }
+
+      .canvas-scroll {
+        overflow-x: auto;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        background: var(--bg);
+      }
+      .canvas {
+        position: relative;
+        min-width: 1180px;
+        padding: 22px;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 64px;
+        position: relative;
+        z-index: 1;
+        align-items: start;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      svg.wires {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        pointer-events: none;
+        overflow: visible;
+      }
+      svg.wires path {
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 1.2;
+        opacity: 0.55;
+        transition:
+          opacity 0.15s,
+          stroke 0.15s;
+      }
+      svg.wires path.hot {
+        stroke: var(--hot);
+        opacity: 1;
+        stroke-width: 1.8;
+      }
+      svg.wires marker path {
+        fill: var(--line);
+        stroke: none;
+        opacity: 1;
+      }
+      svg.wires marker#ah-hot path {
+        fill: var(--hot);
+      }
+      .canvas.focus svg.wires path:not(.hot) {
+        opacity: 0.12;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+          opacity 0.15s,
+          border-color 0.15s;
+      }
+      .card.is-new {
+        border-color: var(--new);
+      }
+      .card:focus-visible {
+        outline: 2px solid var(--hot);
+        outline-offset: 2px;
+      }
+      .canvas.focus .card:not(.rel) {
+        opacity: 0.35;
+      }
+      .card.sel {
+        border-color: var(--hot);
+        box-shadow: 0 0 0 1px var(--hot);
+      }
+      .card header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        padding: 8px 10px 6px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .card .name {
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .card .file {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .card .hb {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .card ul {
+        list-style: none;
+        margin: 0;
+        padding: 4px 0;
+      }
+      .card li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 6px;
+        padding: 3px 10px;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      .card li .t {
+        color: var(--muted);
+      }
+      .card li .b {
+        margin-left: auto;
+      }
+      .card li.del code,
+      .card li.del .t {
+        text-decoration: line-through;
+        color: var(--del);
+        opacity: 0.85;
+      }
+      .card li.new {
+        background: color-mix(in srgb, var(--new-bg) 55%, transparent);
+      }
+      .card li.chg {
+        background: color-mix(in srgb, var(--chg-bg) 55%, transparent);
+      }
+      .card li.open {
+        background: color-mix(in srgb, var(--open-bg) 55%, transparent);
+      }
+      .card .variant {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+        padding: 6px 10px 1px;
+        border-top: 1px dashed var(--rule);
+      }
+      .card .variant:first-child {
+        border-top: 0;
+      }
+      .card .note {
+        font-family: var(--sans);
+        font-size: 12px;
+        color: var(--muted);
+        padding: 4px 10px 8px;
+      }
+
+      .runtime {
+        border-top: 1px dashed var(--rule);
+        margin-top: 28px;
+        padding-top: 18px;
+        position: relative;
+        z-index: 1;
+      }
+      .runtime-label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      .runtime .cols {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .ledger {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .ledger section {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        padding: 14px 16px;
+        min-width: 0;
+      }
+      .ledger h3 {
+        font-family: var(--mono);
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      .ledger ul {
+        margin: 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .ledger li {
+        font-size: 13.5px;
+      }
+      .open-q {
+        border-color: var(--open) !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div>
+        <h1>DiffThread data model</h1>
+        <p class="lede">
+          The proposed shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied,
+          compared with the current types in <code>packages/core/src/types/</code>. Select an entity
+          to highlight what it references and what references it.
+        </p>
+      </div>
+
+      <div class="legend" aria-label="Legend">
+        <span><b class="b new">new</b> added by a ticket</span>
+        <span><b class="b chg">changed</b> shape or meaning changes</span>
+        <span><b class="b del">removed</b> dropped from the JSON</span>
+        <span><b class="b open">open</b> still needs a decision</span>
+      </div>
+
+      <div class="canvas-scroll">
+        <div class="canvas" id="canvas">
+          <svg class="wires" id="wires" aria-hidden="true">
+            <defs>
+              <marker
+                id="ah"
+                viewBox="0 0 8 8"
+                refX="7"
+                refY="4"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0,0 L8,4 L0,8 z" />
+              </marker>
+              <marker
+                id="ah-hot"
+                viewBox="0 0 8 8"
+                refX="7"
+                refY="4"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0,0 L8,4 L0,8 z" />
+              </marker>
+            </defs>
+          </svg>
+
+          <div class="cols">
+            <!-- Column 1: root -->
+            <div class="col">
+              <article class="card" data-entity="Walkthrough" tabindex="0">
+                <header>
+                  <span class="name">Walkthrough</span><span class="file">walkthrough.ts</span>
+                </header>
+                <ul>
+                  <li class="chg">
+                    <code>schemaVersion</code><span class="t">string</span
+                    ><b class="b chg">0.2.0 · DT-001</b>
+                  </li>
+                  <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
+                  <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
+                  <li data-ref="MechanicalChange">
+                    <code>mechanicalChanges</code><span class="t">MechanicalChange[]</span>
+                  </li>
+                  <li data-ref="TestChange">
+                    <code>testChanges</code><span class="t">TestChange[]</span>
+                  </li>
+                  <li data-ref="Edge"><code>unresolvedEdges</code><span class="t">Edge[]</span></li>
+                  <li class="chg" data-ref="Unclassified">
+                    <code>unclassified</code><span class="t">Unclassified[]</span
+                    ><b class="b chg">DT-006</b>
+                  </li>
+                  <li class="del">
+                    <code>unclassifiedChanges</code><span class="t">SymbolChange[]</span
+                    ><b class="b del">DT-006</b>
+                  </li>
+                  <li data-ref="AnalysisMetadata">
+                    <code>metadata</code><span class="t">AnalysisMetadata</span>
+                  </li>
+                </ul>
+              </article>
+
+              <article class="card" data-entity="AnalysisMetadata" tabindex="0">
+                <header>
+                  <span class="name">AnalysisMetadata</span><span class="file">walkthrough.ts</span>
+                </header>
+                <ul>
+                  <li><code>baseRef</code><span class="t">string</span></li>
+                  <li><code>headRef</code><span class="t">string</span></li>
+                  <li class="new">
+                    <code>baseCommit</code><span class="t">string</span><b class="b new">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>headCommit</code><span class="t">string</span><b class="b new">DT-001</b>
+                  </li>
+                  <li><code>warnings</code><span class="t">string[]</span></li>
+                  <li class="del">
+                    <code>startedAt</code><span class="t">string</span><b class="b del">DT-007</b>
+                  </li>
+                  <li class="del">
+                    <code>timings</code><span class="t">Record&lt;string, number&gt;</span
+                    ><b class="b del">DT-007</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  M1 compares commits only, so <code>headRef</code> defaults to
+                  <code>'HEAD'</code> and means it. <code>baseCommit</code> is the merge-base of
+                  <code>baseRef</code> and <code>headRef</code>, which is what was actually
+                  compared. Timings and the uncommitted-changes warning go to stderr, never into the
+                  JSON.
+                </div>
+              </article>
+
+              <article class="card" data-entity="RepoRef" tabindex="0">
+                <header><span class="name">RepoRef</span><span class="file">repo.ts</span></header>
+                <ul>
+                  <li class="chg">
+                    <code>id</code><span class="t">string</span><b class="b chg">DT-001</b>
+                  </li>
+                  <li class="chg">
+                    <code>remoteUrl?</code><span class="t">string</span><b class="b chg">DT-001</b>
+                  </li>
+                  <li class="del">
+                    <code>root</code><span class="t">string (absolute)</span
+                    ><b class="b del">DT-001</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  <code>id</code> comes from <code>--repo-id</code>, then the
+                  <code>origin</code> remote as <code>host/owner/repo</code>, then the directory
+                  name. <code>remoteUrl</code> is stored with any credentials stripped.
+                  <code>root</code> moves to runtime-only state.
+                </div>
+              </article>
+            </div>
+
+            <!-- Column 2: stories -->
+            <div class="col">
+              <article class="card" data-entity="Story" tabindex="0">
+                <header><span class="name">Story</span><span class="file">story.ts</span></header>
+                <ul>
+                  <li data-ref="SymbolId">
+                    <code>entryPoint</code><span class="t">SymbolId</span>
+                  </li>
+                  <li data-ref="StoryStep"><code>steps</code><span class="t">StoryStep[]</span></li>
+                </ul>
+              </article>
+
+              <article class="card" data-entity="StoryStep" tabindex="0">
+                <header>
+                  <span class="name">StoryStep</span><span class="file">story.ts · union</span>
+                </header>
+                <ul>
+                  <div class="variant">type: 'full'</div>
+                  <li data-ref="Step"><code>step</code><span class="t">Step</span></li>
+                  <div class="variant">type: 'shared-ref'</div>
+                  <li data-ref="SymbolId"><code>symbol</code><span class="t">SymbolId</span></li>
+                  <li><code>renderedInStoryIndex</code><span class="t">number</span></li>
+                </ul>
+              </article>
+
+              <article class="card" data-entity="Step" tabindex="0">
+                <header><span class="name">Step</span><span class="file">step.ts</span></header>
+                <ul>
+                  <li data-ref="SymbolChange">
+                    <code>symbolChange</code><span class="t">SymbolChange</span>
+                  </li>
+                  <li data-ref="Edge"><code>incoming</code><span class="t">Edge[]</span></li>
+                  <li data-ref="Edge"><code>outgoing</code><span class="t">Edge[]</span></li>
+                  <li class="new" data-ref="SymbolId">
+                    <code>changedTypes</code><span class="t">SymbolId[]</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="del">
+                    <code>hasChangedTypes</code><span class="t">boolean</span
+                    ><b class="b del">DT-004</b>
+                  </li>
+                  <li class="del">
+                    <code>inputTypes</code><span class="t">string[]</span
+                    ><b class="b del">DT-004</b>
+                  </li>
+                  <li class="del">
+                    <code>outputTypes</code><span class="t">string[]</span
+                    ><b class="b del">DT-004</b>
+                  </li>
+                </ul>
+              </article>
+
+              <article class="card" data-entity="Edge" tabindex="0">
+                <header>
+                  <span class="name">Edge</span><span class="file">edge.ts · union</span>
+                </header>
+                <ul>
+                  <div class="variant">resolved: true</div>
+                  <li data-ref="SymbolId"><code>from</code><span class="t">SymbolId</span></li>
+                  <li data-ref="SymbolId"><code>to</code><span class="t">SymbolId</span></li>
+                  <li>
+                    <code>kind</code><span class="t">'call' | 'reference' | 'type-usage'</span>
+                  </li>
+                  <div class="variant">resolved: false</div>
+                  <li data-ref="SymbolId"><code>from</code><span class="t">SymbolId</span></li>
+                  <li><code>toHint</code><span class="t">string</span></li>
+                  <li><code>kind</code><span class="t">EdgeKind</span></li>
+                  <li><code>reason</code><span class="t">string</span></li>
+                </ul>
+              </article>
+            </div>
+
+            <!-- Column 3: symbols and buckets -->
+            <div class="col">
+              <article class="card" data-entity="SymbolChange" tabindex="0">
+                <header>
+                  <span class="name">SymbolChange</span
+                  ><span class="hb"
+                    ><b class="b chg">DT-003</b><span class="file">diff.ts · union</span></span
+                  >
+                </header>
+                <ul>
+                  <li data-ref="SymbolId"><code>symbol</code><span class="t">SymbolId</span></li>
+                  <li><code>kind</code><span class="t">SymbolKind</span></li>
+                  <li data-ref="DiffHunk"><code>hunks</code><span class="t">DiffHunk[]</span></li>
+                  <li class="new">
+                    <code>basePath?</code><span class="t">string</span><b class="b new">DT-003</b>
+                  </li>
+                  <div class="variant">change: 'added'</div>
+                  <li class="chg"><code>signatureAfter</code><span class="t">string</span></li>
+                  <div class="variant">change: 'removed'</div>
+                  <li class="chg"><code>signatureBefore</code><span class="t">string</span></li>
+                  <div class="variant">change: 'modified'</div>
+                  <li class="new"><code>signature</code><span class="t">string</span></li>
+                  <div class="variant">change: 'signature-changed'</div>
+                  <li class="chg"><code>signatureBefore</code><span class="t">string</span></li>
+                  <li class="chg"><code>signatureAfter</code><span class="t">string</span></li>
+                </ul>
+                <div class="note">
+                  <code>basePath</code> is set only when the symbol's file moved, so
+                  <code>symbol.filePath</code> is always the head-side path.
+                </div>
+              </article>
+
+              <article class="card" data-entity="SymbolId" tabindex="0">
+                <header>
+                  <span class="name">SymbolId</span><span class="file">symbol.ts</span>
+                </header>
+                <ul>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li class="chg">
+                    <code>filePath</code><span class="t">string · head-side</span
+                    ><b class="b chg">DT-003</b>
+                  </li>
+                  <li class="chg">
+                    <code>qualifiedName</code><span class="t">string</span
+                    ><b class="b chg">DT-003</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  DT-003 writes the naming rule: overloads, default exports, arrow functions
+                  assigned to a <code>const</code>, object-literal methods, declaration merging.
+                </div>
+              </article>
+
+              <article class="card" data-entity="MechanicalChange" tabindex="0">
+                <header>
+                  <span class="name">MechanicalChange</span
+                  ><span class="hb"
+                    ><b class="b chg">DT-006</b><span class="file">union</span></span
+                  >
+                </header>
+                <ul>
+                  <div class="variant">scope: 'file'</div>
+                  <li class="chg" data-ref="FileDiff">
+                    <code>file</code><span class="t">FileDiff</span
+                    ><b class="b chg">was filePath</b>
+                  </li>
+                  <li>
+                    <code>reason</code
+                    ><span class="t">lockfile | generated | rename-or-move | config</span>
+                  </li>
+                  <div class="variant">scope: 'symbol'</div>
+                  <li class="new" data-ref="SymbolChange">
+                    <code>change</code><span class="t">SymbolChange</span><b class="b new">3c</b>
+                  </li>
+                  <li class="new"><code>reason</code><span class="t">'formatting-only'</span></li>
+                </ul>
+              </article>
+
+              <article class="card" data-entity="TestChange" tabindex="0">
+                <header>
+                  <span class="name">TestChange</span
+                  ><span class="hb"
+                    ><b class="b chg">DT-006</b><span class="file">union</span></span
+                  >
+                </header>
+                <ul>
+                  <div class="variant">attached: true</div>
+                  <li class="chg" data-ref="FileDiff">
+                    <code>file</code><span class="t">FileDiff</span
+                    ><b class="b chg">was filePath</b>
+                  </li>
+                  <li data-ref="SymbolId">
+                    <code>exercisesSymbol</code><span class="t">SymbolId</span>
+                  </li>
+                  <div class="variant">attached: false</div>
+                  <li class="chg" data-ref="FileDiff">
+                    <code>file</code><span class="t">FileDiff</span>
+                  </li>
+                </ul>
+              </article>
+            </div>
+
+            <!-- Column 4: raw diff -->
+            <div class="col">
+              <article class="card is-new" data-entity="Unclassified" tabindex="0">
+                <header>
+                  <span class="name">Unclassified</span
+                  ><span class="hb"
+                    ><b class="b new">DT-006</b><span class="file">union</span></span
+                  >
+                </header>
+                <ul>
+                  <div class="variant">type: 'symbol'</div>
+                  <li data-ref="SymbolChange">
+                    <code>change</code><span class="t">SymbolChange</span>
+                  </li>
+                  <div class="variant">type: 'file'</div>
+                  <li data-ref="FileDiff"><code>file</code><span class="t">FileDiff</span></li>
+                  <div class="variant">type: 'hunk'</div>
+                  <li data-ref="DiffHunk"><code>hunk</code><span class="t">DiffHunk</span></li>
+                </ul>
+                <div class="note">
+                  Should be empty. Anything here means the pipeline has a gap, but the change is
+                  still shown rather than dropped.
+                </div>
+              </article>
+
+              <article class="card is-new" data-entity="FileDiff" tabindex="0">
+                <header>
+                  <span class="name">FileDiff</span
+                  ><span class="hb"
+                    ><b class="b new">DT-001</b><span class="file">file-diff.ts</span></span
+                  >
+                </header>
+                <ul>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li><code>oldPath</code><span class="t">string</span></li>
+                  <li><code>newPath</code><span class="t">string</span></li>
+                  <li>
+                    <code>status</code><span class="t">added | deleted | modified | renamed</span>
+                  </li>
+                  <li><code>binary</code><span class="t">boolean</span></li>
+                  <li data-ref="DiffHunk"><code>hunks</code><span class="t">DiffHunk[]</span></li>
+                </ul>
+                <div class="note">
+                  Can represent a file with no hunks, such as a pure rename, a binary file, an empty
+                  added or deleted file, or a mode-only change. Parsed from git-style extended diff
+                  headers by <code>core</code>; jsdiff parses only the hunk bodies.
+                </div>
+              </article>
+
+              <article class="card" data-entity="DiffHunk" tabindex="0">
+                <header><span class="name">DiffHunk</span><span class="file">diff.ts</span></header>
+                <ul>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li><code>filePath</code><span class="t">string</span></li>
+                  <li><code>oldStart</code><span class="t">number</span></li>
+                  <li><code>oldLines</code><span class="t">number</span></li>
+                  <li><code>newStart</code><span class="t">number</span></li>
+                  <li><code>newLines</code><span class="t">number</span></li>
+                  <li class="chg">
+                    <code>lines</code><span class="t">string[]</span><b class="b chg">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>oldNoNewlineAtEnd</code><span class="t">boolean</span
+                    ><b class="b new">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>newNoNewlineAtEnd</code><span class="t">boolean</span
+                    ><b class="b new">DT-001</b>
+                  </li>
+                  <li class="del">
+                    <code>header</code><span class="t">string</span><b class="b del">DT-001</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  <code>filePath</code> stays, because hunks also appear on their own in
+                  <code>SymbolChange</code> and <code>Unclassified</code>. <code>header</code> is
+                  removed: the numbers already say what it says, and its trailing text is git's
+                  guess at the enclosing function. <code>\ No newline at end of file</code> markers
+                  leave <code>lines</code> (only <code>' '</code>, <code>'+'</code>,
+                  <code>'-'</code> remain) and become the two flags.
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="runtime">
+            <div class="runtime-label">Runtime only: never serialized into the Walkthrough</div>
+            <div class="cols">
+              <article class="card is-new" data-entity="VcsAdapter" tabindex="0">
+                <header>
+                  <span class="name">VcsAdapter</span
+                  ><span class="hb"
+                    ><b class="b new">DT-001</b><span class="file">vcs-adapter.ts</span></span
+                  >
+                </header>
+                <ul>
+                  <li data-ref="ResolvedRevisions">
+                    <code>resolveRevisions(opts)</code
+                    ><span class="t">Promise&lt;ResolvedRevisions&gt;</span>
+                  </li>
+                  <li>
+                    <code>getUnifiedDiff(revisions)</code
+                    ><span class="t">Promise&lt;string&gt;</span>
+                  </li>
+                </ul>
+                <div class="note">
+                  Defined in <code>core</code>. <code>cli</code> passes in <code>vcs-git</code>,
+                  which matches this type without importing it. <code>getUnifiedDiff</code> takes
+                  the resolved commits, not the refs, and returns git-style extended unified diff
+                  text.
+                </div>
+              </article>
+              <article class="card" data-entity="ResolvedRevisions" tabindex="0">
+                <header>
+                  <span class="name">ResolvedRevisions</span><span class="file">vcs-git</span>
+                </header>
+                <ul>
+                  <li class="new">
+                    <code>repoRoot</code><span class="t">string · top level</span
+                    ><b class="b new">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>baseCommit</code><span class="t">string · merge-base</span
+                    ><b class="b new">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>headCommit</code><span class="t">string</span><b class="b new">DT-001</b>
+                  </li>
+                  <li><code>baseWorktreePath</code><span class="t">string</span></li>
+                  <li class="chg">
+                    <code>headPath</code><span class="t">string · worktree</span
+                    ><b class="b chg">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>remote?</code><span class="t">{ url, id }</span
+                    ><b class="b new">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>hasUncommittedChanges</code><span class="t">boolean</span
+                    ><b class="b new">DT-001</b>
+                  </li>
+                  <li><code>cleanup()</code><span class="t">Promise&lt;void&gt;</span></li>
+                </ul>
+                <div class="note">
+                  Absolute paths stay here, which is why <code>RepoRef.root</code> can leave the
+                  JSON. Head is always its own temporary worktree, so untracked files never reach
+                  the analysis. Worktrees are locked with the owning PID so stale ones can be
+                  cleaned up safely.
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="hint">
+        On a narrow screen, scroll the diagram sideways. Select an entity again, or press Esc, to
+        clear the highlight.
+      </p>
+
+      <div>
+        <h2>Changes by ticket</h2>
+        <div class="ledger">
+          <section>
+            <h3>DT-001 · diff ingestion</h3>
+            <ul>
+              <li>
+                New <code>FileDiff</code> record, so a pure rename or binary file has somewhere to
+                go.
+              </li>
+              <li>
+                <code>RepoRef.root</code> removed and <code>id</code> sourced from stable inputs
+                (3a); <code>remoteUrl</code> has credentials stripped.
+              </li>
+              <li><code>VcsAdapter</code> injected into <code>analyze()</code> (item 2).</li>
+              <li>
+                Commits only: no working-tree mode in M1, so <code>headRef</code> defaults to
+                <code>'HEAD'</code>.
+              </li>
+              <li>
+                Base resolved to the merge-base; <code>baseCommit</code> and
+                <code>headCommit</code> recorded in metadata.
+              </li>
+              <li><code>DiffHunk.header</code> removed; no-newline markers become flags.</li>
+              <li><code>SCHEMA_VERSION</code> goes to 0.2.0.</li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-003 · symbol mapping</h3>
+            <ul>
+              <li>Written naming rule for <code>qualifiedName</code> (3e).</li>
+              <li>
+                <code>SymbolId.filePath</code> is head-side, and
+                <code>SymbolChange.basePath</code> records where a moved file came from.
+              </li>
+              <li>Detecting formatting-only changes at symbol level (3c).</li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-004 · change graph</h3>
+            <ul>
+              <li>
+                <code>inputTypes</code> and <code>outputTypes</code> removed; M3 adds its own shape
+                later (3d).
+              </li>
+              <li>
+                <code>hasChangedTypes</code> replaced by <code>changedTypes: SymbolId[]</code>, the
+                changed types used in the symbol's signature, so the brief view can name them.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-006 · bucketing</h3>
+            <ul>
+              <li>
+                Buckets hold the <code>FileDiff</code> itself, not just its path, so a reader can
+                open any bucket and see the diff (3b).
+              </li>
+              <li>
+                <code>MechanicalChange</code> splits into file-level and symbol-level entries (3c).
+              </li>
+              <li><code>Unclassified</code> can hold a symbol, a file or a single hunk (3b).</li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-007 · end to end</h3>
+            <ul>
+              <li><code>startedAt</code> and <code>timings</code> removed (epic decision).</li>
+            </ul>
+          </section>
+          <section class="open-q">
+            <h3>Still open</h3>
+            <ul>
+              <li>
+                Changed files that aren't TypeScript (README, CSS, JSON data): which bucket? None of
+                the current reasons fits, and <code>Unclassified</code> is meant for pipeline gaps.
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var canvas = document.getElementById('canvas');
+        var svg = document.getElementById('wires');
+        var NS = 'http://www.w3.org/2000/svg';
+        var cards = {};
+        document.querySelectorAll('.card[data-entity]').forEach(function (c) {
+          cards[c.dataset.entity] = c;
+        });
+        var wires = [];
+        var selected = null;
+
+        function draw() {
+          wires.forEach(function (w) {
+            w.el.remove();
+          });
+          wires = [];
+          var base = canvas.getBoundingClientRect();
+          document.querySelectorAll('.card li[data-ref]').forEach(function (li) {
+            var target = cards[li.dataset.ref];
+            var source = li.closest('.card');
+            if (!target || !source) return;
+            var sr = source.getBoundingClientRect(),
+              lr = li.getBoundingClientRect(),
+              tr = target.getBoundingClientRect();
+            var y1 = lr.top + lr.height / 2 - base.top;
+            var y2 = tr.top + 16 - base.top;
+            var x1, x2, c1, c2;
+            if (Math.abs(sr.left - tr.left) < 4) {
+              x1 = sr.right - base.left;
+              x2 = tr.right - base.left;
+              var bulge = 28 + Math.min(40, Math.abs(y2 - y1) / 6);
+              c1 = x1 + bulge;
+              c2 = x2 + bulge;
+            } else if (tr.left > sr.left) {
+              x1 = sr.right - base.left;
+              x2 = tr.left - base.left - 2;
+              var dx = Math.max(30, (x2 - x1) / 2);
+              c1 = x1 + dx;
+              c2 = x2 - dx;
+            } else {
+              x1 = sr.left - base.left;
+              x2 = tr.right - base.left + 2;
+              var dx2 = Math.max(30, (x1 - x2) / 2);
+              c1 = x1 - dx2;
+              c2 = x2 + dx2;
+            }
+            var p = document.createElementNS(NS, 'path');
+            p.setAttribute(
+              'd',
+              'M' +
+                x1 +
+                ',' +
+                y1 +
+                ' C' +
+                c1 +
+                ',' +
+                y1 +
+                ' ' +
+                c2 +
+                ',' +
+                y2 +
+                ' ' +
+                x2 +
+                ',' +
+                y2,
+            );
+            p.setAttribute('marker-end', 'url(#ah)');
+            svg.appendChild(p);
+            wires.push({ el: p, from: source.dataset.entity, to: target.dataset.entity });
+          });
+          applySelection();
+        }
+
+        function applySelection() {
+          var rel = {};
+          Object.keys(cards).forEach(function (k) {
+            cards[k].classList.remove('rel', 'sel');
+          });
+          canvas.classList.toggle('focus', !!selected);
+          wires.forEach(function (w) {
+            var hot = selected && (w.from === selected || w.to === selected);
+            w.el.classList.toggle('hot', !!hot);
+            w.el.setAttribute('marker-end', hot ? 'url(#ah-hot)' : 'url(#ah)');
+            if (hot) {
+              rel[w.from] = 1;
+              rel[w.to] = 1;
+            }
+          });
+          if (selected) {
+            rel[selected] = 1;
+            Object.keys(rel).forEach(function (k) {
+              if (cards[k]) cards[k].classList.add('rel');
+            });
+            cards[selected].classList.add('sel');
+          }
+        }
+
+        Object.keys(cards).forEach(function (k) {
+          var c = cards[k];
+          function toggle() {
+            selected = selected === k ? null : k;
+            applySelection();
+          }
+          c.addEventListener('click', toggle);
+          c.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggle();
+            }
+          });
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            selected = null;
+            applySelection();
+          }
+        });
+
+        draw();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+        if (window.ResizeObserver)
+          new ResizeObserver(function () {
+            draw();
+          }).observe(canvas);
+        else window.addEventListener('resize', draw);
+      })();
+    </script>
+  </body>
+</html>

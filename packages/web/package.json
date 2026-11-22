@@ -1,0 +1,7 @@
+{
+  "name": "@diffthread/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DiffThread local web UI for browsing walkthroughs (M2, not implemented yet)",
+  "license": "MIT"
+}

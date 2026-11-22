@@ -1,0 +1,32 @@
+{
+  "name": "@diffthread/vcs-git",
+  "version": "0.1.0",
+  "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "DiffThread git adapter: resolves a change's merge-base and head into temporary worktrees and produces its unified diff",
+  "keywords": [
+    "git",
+    "diff",
+    "worktree",
+    "merge-base",
+    "code-review"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.2",
+    "vitest": "^2.1.3"
+  }
+}

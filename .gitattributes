@@ -1,0 +1,7 @@
+# Normalise line endings: LF in the repository and in every checkout, on
+# every OS. Fixtures are compared byte-for-byte across ubuntu and windows CI,
+# so a CRLF checkout (core.autocrlf=true) would change what the tests see.
+* text=auto eol=lf
+
+# Binary assets: never normalise or diff as text.
+*.png binary
