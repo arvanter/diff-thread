@@ -16,6 +16,15 @@
     "cli"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/arvanter/diff-thread#readme",
+  "bugs": {
+    "url": "https://github.com/arvanter/diff-thread/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arvanter/diff-thread.git",
+    "directory": "packages/cli"
+  },
   "type": "module",
   "bin": {
     "diffthread": "./dist/index.js"

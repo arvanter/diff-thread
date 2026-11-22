@@ -16,6 +16,15 @@
     "typescript"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/arvanter/diff-thread#readme",
+  "bugs": {
+    "url": "https://github.com/arvanter/diff-thread/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arvanter/diff-thread.git",
+    "directory": "packages/core"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
