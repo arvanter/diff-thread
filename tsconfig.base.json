@@ -15,6 +15,7 @@
     "sourceMap": true,
     "composite": true,
     "isolatedModules": true,
-    "verbatimModuleSyntax": false
+    "verbatimModuleSyntax": false,
+    "types": ["node"]
   }
 }

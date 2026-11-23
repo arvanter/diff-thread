@@ -1,0 +1,415 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Pipeline from '../src/pipeline/index.js';
+import type {
+  FileDiff,
+  ResolvedRevisions,
+  VcsAdapter,
+  VcsResolveRevisionsOptions,
+} from '../src/types/index.js';
+
+const stageControl = vi.hoisted(() => ({
+  parseDiffThrows: false,
+  parseDiffResult: [] as unknown[],
+}));
+
+vi.mock('../src/pipeline/index.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof Pipeline>();
+
+  return {
+    ...actual,
+    parseDiff: vi.fn(() => {
+      if (stageControl.parseDiffThrows) {
+        throw new Error('parseDiff failed');
+      }
+
+      return stageControl.parseDiffResult;
+    }),
+    mapHunksToSymbols: vi.fn(async () => ({ changes: [], unattributedHunks: [] })),
+    buildChangeGraph: vi.fn(async () => ({ edges: [], contextSymbols: [] })),
+    findEntryPoints: vi.fn(() => []),
+    orderStories: vi.fn(() => []),
+    bucketMechanical: vi.fn(() => ({ mechanicalChanges: [], testChanges: [] })),
+  };
+});
+
+const pipeline = await import('../src/pipeline/index.js');
+const { analyze, AnalysisAbortedError, UNCOMMITTED_CHANGES_DIAGNOSTIC } =
+  await import('../src/analyze.js');
+
+const BASE_SHA = 'a'.repeat(40);
+const HEAD_SHA = 'b'.repeat(40);
+const RAW_DIFF = 'diff --git a/x.ts b/x.ts\n(sentinel)\n';
+const PARSED_FILES: FileDiff[] = [
+  {
+    repoId: 'my-repo',
+    oldPath: 'x.ts',
+    newPath: 'x.ts',
+    status: 'modified',
+    binary: false,
+    hunks: [],
+  },
+];
+
+interface FakeVcs extends VcsAdapter {
+  resolveCalls: VcsResolveRevisionsOptions[];
+  diffCalls: { revisions: ResolvedRevisions; signal: AbortSignal | undefined }[];
+  cleanupCount: number;
+}
+
+function fakeVcs(
+  overrides: Partial<ResolvedRevisions> = {},
+  hooks: { onDiff?: () => void; diffError?: Error; resolveError?: Error } = {},
+): FakeVcs {
+  const vcs: FakeVcs = {
+    resolveCalls: [],
+    diffCalls: [],
+    cleanupCount: 0,
+    resolveRevisions: async (options) => {
+      vcs.resolveCalls.push(options);
+
+      if (hooks.resolveError !== undefined) {
+        throw hooks.resolveError;
+      }
+
+      return {
+        repoRoot: '/work/my-repo',
+        headRef: options.headRef ?? 'HEAD',
+        baseCommit: BASE_SHA,
+        headCommit: HEAD_SHA,
+        basePath: '/tmp/dt-base',
+        headPath: '/tmp/dt-head',
+        hasUncommittedChanges: false,
+        cleanup: async () => {
+          vcs.cleanupCount += 1;
+        },
+        ...overrides,
+      };
+    },
+    getUnifiedDiff: async (revisions, signal) => {
+      vcs.diffCalls.push({ revisions, signal });
+      hooks.onDiff?.();
+
+      if (hooks.diffError !== undefined) {
+        throw hooks.diffError;
+      }
+
+      return RAW_DIFF;
+    },
+  };
+
+  return vcs;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  stageControl.parseDiffThrows = false;
+  stageControl.parseDiffResult = PARSED_FILES;
+});
+
+describe('analyze() wiring', () => {
+  it('passes the resolved commits, not symbolic refs, to getUnifiedDiff', async () => {
+    const vcs = fakeVcs();
+
+    await analyze({ vcs, repoRoot: '/work/my-repo/src', baseRef: 'main', headRef: 'feature' });
+
+    expect(vcs.resolveCalls).toEqual([
+      { repoRoot: '/work/my-repo/src', baseRef: 'main', headRef: 'feature' },
+    ]);
+    expect(vcs.diffCalls).toHaveLength(1);
+    expect(vcs.diffCalls[0]?.revisions.baseCommit).toBe(BASE_SHA);
+    expect(vcs.diffCalls[0]?.revisions.headCommit).toBe(HEAD_SHA);
+  });
+
+  it('feeds the adapter diff text into parseDiff, and its files into mapHunksToSymbols', async () => {
+    await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+
+    expect(pipeline.parseDiff).toHaveBeenCalledWith({ repoId: 'my-repo', rawDiff: RAW_DIFF });
+    expect(pipeline.mapHunksToSymbols).toHaveBeenCalledWith(
+      expect.objectContaining({ files: PARSED_FILES }),
+    );
+    expect(pipeline.bucketMechanical).toHaveBeenCalledWith(
+      expect.objectContaining({ repoId: 'my-repo' }),
+    );
+  });
+
+  it('leaves the head default to the adapter and records the ref it used', async () => {
+    const vcs = fakeVcs();
+    const walkthrough = await analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main' });
+
+    expect(vcs.resolveCalls[0]).not.toHaveProperty('headRef');
+    expect(walkthrough.metadata.headRef).toBe('HEAD');
+  });
+
+  it('records refs as given and the compared commits in metadata, with no clock fields', async () => {
+    const walkthrough = await analyze({
+      vcs: fakeVcs(),
+      repoRoot: '/work/my-repo',
+      baseRef: 'main',
+      headRef: 'feature',
+    });
+
+    expect(walkthrough.schemaVersion).toBe('0.2.0');
+    expect(walkthrough.metadata).toEqual({
+      baseRef: 'main',
+      headRef: 'feature',
+      baseCommit: BASE_SHA,
+      headCommit: HEAD_SHA,
+      warnings: [],
+    });
+  });
+
+  it('keeps absolute and temporary paths out of the Walkthrough', async () => {
+    const walkthrough = await analyze({
+      vcs: fakeVcs(),
+      repoRoot: '/work/my-repo',
+      baseRef: 'main',
+    });
+    const json = JSON.stringify(walkthrough);
+
+    expect(json).not.toContain('/work/');
+    expect(json).not.toContain('/tmp/');
+  });
+
+  it('passes the signal to both adapter calls', async () => {
+    const controller = new AbortController();
+    const vcs = fakeVcs();
+
+    await analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', signal: controller.signal });
+
+    expect(vcs.resolveCalls[0]?.signal).toBe(controller.signal);
+    expect(vcs.diffCalls[0]?.signal).toBe(controller.signal);
+  });
+
+  it('rejects empty refs before touching the adapter', async () => {
+    const vcs = fakeVcs();
+
+    await expect(analyze({ vcs, repoRoot: '/r', baseRef: ' ' })).rejects.toThrow(
+      'base ref must not be empty',
+    );
+    await expect(analyze({ vcs, repoRoot: '/r', baseRef: 'main', headRef: '' })).rejects.toThrow(
+      'head ref must not be empty',
+    );
+    expect(vcs.resolveCalls).toHaveLength(0);
+  });
+
+  describe('cleanup', () => {
+    it('runs exactly once on success', async () => {
+      const vcs = fakeVcs();
+
+      await analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main' });
+      expect(vcs.cleanupCount).toBe(1);
+    });
+
+    it('runs exactly once when a later stage throws', async () => {
+      stageControl.parseDiffThrows = true;
+      const vcs = fakeVcs();
+
+      await expect(analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main' })).rejects.toThrow(
+        'parseDiff failed',
+      );
+      expect(vcs.cleanupCount).toBe(1);
+    });
+
+    it('runs exactly once when getUnifiedDiff rejects', async () => {
+      const vcs = fakeVcs({}, { diffError: new Error('git diff failed') });
+
+      await expect(analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main' })).rejects.toThrow(
+        'git diff failed',
+      );
+      expect(vcs.cleanupCount).toBe(1);
+      expect(pipeline.parseDiff).not.toHaveBeenCalled();
+    });
+
+    it('is not called when resolveRevisions rejects (the adapter cleans up after itself)', async () => {
+      const vcs = fakeVcs({}, { resolveError: new Error('unknown ref') });
+
+      await expect(analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'nope' })).rejects.toThrow(
+        'unknown ref',
+      );
+      expect(vcs.cleanupCount).toBe(0);
+    });
+
+    it('a failing cleanup is reported as a diagnostic and does not discard the result', async () => {
+      const diagnostics: string[] = [];
+      const walkthrough = await analyze({
+        vcs: fakeVcs({ cleanup: async () => Promise.reject(new Error('EBUSY')) }),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        onDiagnostic: (message) => diagnostics.push(message),
+      });
+
+      expect(walkthrough.schemaVersion).toBe('0.2.0');
+      expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
+    });
+
+    it('a failing cleanup does not replace the stage error', async () => {
+      stageControl.parseDiffThrows = true;
+      await expect(
+        analyze({
+          vcs: fakeVcs({ cleanup: async () => Promise.reject(new Error('EBUSY')) }),
+          repoRoot: '/work/my-repo',
+          baseRef: 'main',
+        }),
+      ).rejects.toThrow('parseDiff failed');
+    });
+  });
+
+  describe('repo id', () => {
+    const remote = { url: 'https://github.com/acme/app.git', id: 'github.com/acme/app' };
+
+    it('uses the repoId option first', async () => {
+      const walkthrough = await analyze({
+        vcs: fakeVcs({ remote }),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        repoId: 'custom',
+      });
+
+      expect(walkthrough.repos).toEqual([{ id: 'custom', remoteUrl: remote.url }]);
+    });
+
+    it('falls back to the remote id', async () => {
+      const walkthrough = await analyze({
+        vcs: fakeVcs({ remote }),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+      });
+
+      expect(walkthrough.repos).toEqual([{ id: remote.id, remoteUrl: remote.url }]);
+    });
+
+    it('falls back to the top-level directory name, with no remoteUrl key', async () => {
+      const walkthrough = await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo/packages/x',
+        baseRef: 'main',
+      });
+
+      expect(walkthrough.repos).toEqual([{ id: 'my-repo' }]);
+      expect(walkthrough.repos[0]).not.toHaveProperty('remoteUrl');
+    });
+
+    it('skips blank values', async () => {
+      const walkthrough = await analyze({
+        vcs: fakeVcs({ remote: { url: remote.url, id: ' ' } }),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        repoId: '',
+      });
+
+      expect(walkthrough.repos[0]?.id).toBe('my-repo');
+    });
+
+    it('fails, and cleans up, when no id can be derived', async () => {
+      const vcs = fakeVcs({ repoRoot: '/' });
+
+      await expect(analyze({ vcs, repoRoot: '/', baseRef: 'main' })).rejects.toThrow(
+        'could not derive a repo id',
+      );
+      expect(vcs.cleanupCount).toBe(1);
+    });
+  });
+
+  describe('diagnostics', () => {
+    it('reports uncommitted changes via onDiagnostic, never in the Walkthrough', async () => {
+      const diagnostics: string[] = [];
+      const walkthrough = await analyze({
+        vcs: fakeVcs({ hasUncommittedChanges: true }),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        onDiagnostic: (message) => diagnostics.push(message),
+      });
+
+      expect(diagnostics).toEqual([UNCOMMITTED_CHANGES_DIAGNOSTIC]);
+      expect(walkthrough.metadata.warnings).toEqual([]);
+      expect(JSON.stringify(walkthrough)).not.toContain('uncommitted');
+    });
+
+    it('sends nothing for a clean checkout', async () => {
+      const diagnostics: string[] = [];
+
+      await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        onDiagnostic: (message) => diagnostics.push(message),
+      });
+      expect(diagnostics).toEqual([]);
+    });
+  });
+
+  describe('abort', () => {
+    it('rejects without resolving when the signal is already aborted', async () => {
+      const controller = new AbortController();
+
+      controller.abort();
+      const vcs = fakeVcs();
+
+      await expect(
+        analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', signal: controller.signal }),
+      ).rejects.toBeInstanceOf(AnalysisAbortedError);
+      expect(vcs.resolveCalls).toHaveLength(0);
+      expect(vcs.cleanupCount).toBe(0);
+    });
+
+    it('stops after resolution and still cleans up', async () => {
+      const controller = new AbortController();
+      const vcs = fakeVcs();
+      const resolve = vcs.resolveRevisions;
+
+      vcs.resolveRevisions = async (options) => {
+        const revisions = await resolve(options);
+
+        controller.abort();
+
+        return revisions;
+      };
+
+      await expect(
+        analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', signal: controller.signal }),
+      ).rejects.toBeInstanceOf(AnalysisAbortedError);
+      expect(vcs.diffCalls).toHaveLength(0);
+      expect(vcs.cleanupCount).toBe(1);
+    });
+
+    it('stops between later stages and still cleans up', async () => {
+      const controller = new AbortController();
+      const vcs = fakeVcs({}, { onDiff: () => controller.abort() });
+
+      await expect(
+        analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', signal: controller.signal }),
+      ).rejects.toBeInstanceOf(AnalysisAbortedError);
+      expect(pipeline.parseDiff).not.toHaveBeenCalled();
+      expect(vcs.cleanupCount).toBe(1);
+    });
+
+    it('reports a stage failure caused by the abort as the abort, keeping the cause', async () => {
+      const controller = new AbortController();
+      const killed = new Error('git exited with signal SIGINT');
+      const vcs = fakeVcs({}, { onDiff: () => controller.abort(), diffError: killed });
+
+      const error: unknown = await analyze({
+        vcs,
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        signal: controller.signal,
+      }).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(AnalysisAbortedError);
+      expect((error as Error).cause).toBe(killed);
+      expect(vcs.cleanupCount).toBe(1);
+    });
+
+    it('stays an abort when cleanup also fails', async () => {
+      const controller = new AbortController();
+      const vcs = fakeVcs(
+        { cleanup: async () => Promise.reject(new Error('EBUSY')) },
+        { onDiff: () => controller.abort() },
+      );
+
+      await expect(
+        analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', signal: controller.signal }),
+      ).rejects.toBeInstanceOf(AnalysisAbortedError);
+    });
+  });
+});

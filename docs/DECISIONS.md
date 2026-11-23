@@ -190,3 +190,84 @@ concurrent runs coexist while still cleaning up after killed ones (common
 on Windows); `host/owner/repo` is clone-protocol-independent and won't
 collide across hosts when multi-repo merging arrives.
 **Date:** 2026-11-21.
+
+### No run-dependent data in the Walkthrough
+
+**Decision:** the Walkthrough, `metadata` included, carries nothing that
+varies between two runs on the same commits: no timestamps (`startedAt`),
+no stage timings, no dirty-checkout notice, no cleanup failures. Those go
+to stderr through `analyze()`'s `onDiagnostic` (and, in DT-007, the CLI's
+`--timings`). `metadata.startedAt` and `metadata.timings` were removed in
+schema 0.2.0 (DT-001a). **Do not add them back**, or any other wall-clock
+or per-run field. A reviewer seeing one should treat it as a determinism
+bug.
+**Why:** "same input, same output" has to hold byte for byte so that
+Walkthroughs can be snapshot-tested, diffed and cached. The removal was
+decided in the M1 epic but recorded only there and deferred to DT-007,
+so the scaffold's `startedAt` stayed in the code. Recording the decision
+here keeps it from coming back.
+**Date:** 2026-11-21 (DT-001a review gate).
+
+### Head ref default lives in the adapter
+
+**Decision:** `analyze()` and the `VcsAdapter` contract take an optional
+`headRef`. When it is omitted, the adapter uses its own name for "the
+currently checked-out commit" (`HEAD` for git; e.g. `.` or `@` for other
+VCSs) and reports the ref it used in `ResolvedRevisions.headRef`, which
+becomes `metadata.headRef`. This refines "Diff base: merge-base, commits
+only" above: `--head` still defaults to `HEAD` for git users. It also
+supersedes the DT-001a plan's note that the default is core policy.
+**Why:** `HEAD` is a git token. Keeping it out of core means a non-git
+adapter plugs in without core changing, which is the point of the
+adapter inversion.
+**Date:** 2026-11-21 (DT-001a review gate).
+
+### Repo identity inputs
+
+**Decision:**
+
+- `RepoRef.id` is the first non-blank of: the `repoId` option (CLI
+  `--repo-id`), the primary remote as `host/owner/repo`, then the
+  repository top level's directory name. If all three are blank (e.g. a
+  repo at a drive root with no remote), analysis fails with a clear
+  error.
+- The directory-name fallback is **deliberately location-dependent**:
+  two clones in differently named folders produce different ids, and so
+  different JSON. Hosts that need location-independent output pass a
+  repo id.
+- `RepoRef.remoteUrl` is the remote URL **as configured**, with
+  credentials stripped. SSH and HTTPS clones, or `url.insteadOf` rewrites,
+  give different values. The remote configuration counts as input; `id`
+  is the stable key.
+
+**Why:** both are inputs the user controls, and the alternatives either
+lose information (a constant id) or invent a canonical URL the user never
+configured. Being explicit about it keeps the determinism guarantee
+honest: same commits _and_ same repo identity give the same output.
+**Date:** 2026-11-21 (DT-001a review gate).
+
+### VcsAdapter contract: strict typing, abort and cleanup semantics
+
+**Decision:**
+
+- `VcsAdapter` members are function-typed properties, not methods, so
+  parameters are checked strictly rather than bivariantly. The CLI asserts
+  at compile time that vcs-git's exported types are _identical_ to core's,
+  not merely assignable.
+- Both adapter calls take an optional `AbortSignal`. On abort the adapter
+  stops its subprocesses, cleans up and rejects. `analyze()` reports any
+  failure that happens after the signal fired as `AnalysisAbortedError`,
+  with the original error as `cause`.
+- If `resolveRevisions` rejects, the adapter has already removed what it
+  created. `cleanup()` is idempotent, safe to call concurrently, and may
+  reject. `analyze()` reports a cleanup failure via `onDiagnostic` and
+  never lets it replace the analysis outcome.
+- The adapter types are runtime-only, so they are exempt from the
+  `SCHEMA_VERSION` rule, which covers only types reachable from
+  `Walkthrough`.
+
+**Why:** the DT-001a review gate found that method bivariance let the
+packages drift unnoticed, and that Ctrl-C (which also kills the git child
+process) or a failed Windows worktree removal could mask the real outcome
+or produce the wrong exit code.
+**Date:** 2026-11-21 (DT-001a review gate).

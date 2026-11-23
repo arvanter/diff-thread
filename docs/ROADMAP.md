@@ -36,6 +36,25 @@ already-computed, deterministic structure to something else's LLM calls.
 Includes letting a tool ask to explore past the context frontier M1
 marks — itself a deterministic expansion, not an LLM-chosen one.
 
+## Before going public
+
+The repo is private while a small team builds it. Before changing its
+visibility:
+
+- [ ] **Move planning to a public board.** Convert the epics, tickets and
+      plans in `.ai/` into a Trello board for public reference. Then stop
+      tracking `.ai/` (keep `.ai/*/_template.md` if the `/ticket` and
+      `/plan` commands should still work on a fresh clone), and make
+      CONTRIBUTING.md point contributors at the board and GitHub issues
+      instead of `DT-` tickets.
+- [ ] **Decide what happens to git history.** Untracking `.ai/` only
+      affects future commits; every earlier commit still contains the
+      internal tickets and plans. Either squash or rewrite the history
+      before publishing, or accept that it stays visible. Either way, check
+      it for internal repo names first; the DT-002 spike's findings are
+      meant to be anonymised.
+- [ ] Review `docs/DECISIONS.md` and the fixtures for anything internal.
+
 ## Later add-ons
 
 - Monorepo project references (multiple `tsconfig.json`s in one repo)

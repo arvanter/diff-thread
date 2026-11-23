@@ -93,6 +93,8 @@ Read all modified files **once** here in the main agent — do not leave this to
 
 5. This snapshot replaces all file reading inside the reviewer agents. Agents work from what is provided — they do not call Read, Glob, Grep, or Bash.
 
+6. If the snapshot is too large to embed in four prompts, write it once to `.ai/scratch/{TICKET_ID}-review-snapshot.md`, which is gitignored (see CLAUDE.md, "Working files"). Instead of the embedded block, tell each reviewer to read **only** that file. Never put it in a system temp directory.
+
 ---
 
 ### Phase 2: Run Four Parallel Reviewers
@@ -135,7 +137,7 @@ Launch all four reviewer agents **simultaneously** using the Agent tool. Do not 
 
 #### Reviewer C — Architecture & Convention Guard
 
-> You are an architecture reviewer. CLAUDE.md is already available in your context — do not re-read it. Only read `docs/DECISIONS.md` if the ticket touches the VCS boundary, release process, or package naming (this is the one file you may read if needed). Check the code snapshot for: violations of the VCS boundary (anything past `parse-diff.ts` in `packages/core/src/pipeline/` importing from `@diffthread/vcs-git` or referencing git-specific concepts), the CLI gaining analysis logic instead of staying a thin wrapper, a breaking change to a type in `packages/core/src/types/` without a `SCHEMA_VERSION` bump, optional fields assigned `undefined` directly instead of following the `exactOptionalPropertyTypes` spread pattern, a second concept folded into an existing file instead of getting its own file, and any resolved decision in `docs/DECISIONS.md` being contradicted.
+> You are an architecture reviewer. CLAUDE.md is already available in your context — do not re-read it. Only read `docs/DECISIONS.md` if the ticket touches the VCS boundary, release process, or package naming (this is the one file you may read if needed). Check the code snapshot for: violations of the VCS boundary (anything past `parse-diff.ts` in `packages/core/src/pipeline/` importing from `@diffthread/vcs-git` or referencing git-specific concepts), the CLI gaining analysis logic instead of staying a thin wrapper, a breaking change to a type in `packages/core/src/types/` without a `SCHEMA_VERSION` bump, optional fields assigned `undefined` directly instead of following the `exactOptionalPropertyTypes` spread pattern, a second concept folded into an existing file instead of getting its own file, a change to a type in `packages/core/src/types/` (fields, unions, or runtime-only types such as `VcsAdapter`) with no matching change to `docs/data-model.html` in the same diff, comments that break the CLAUDE.md "Comments" convention (narration, restating code, history, ticket references, TODOs, internal reasoning: anything that isn't a consumer-facing doc on exported API or an eslint-disable reason; flag each with file + line), and any resolved decision in `docs/DECISIONS.md` being contradicted.
 >
 > Report every violation with file + line and the specific rule it breaks.
 >
@@ -240,7 +242,7 @@ Derive the suggestion from what was implemented:
 
 If none of the above apply (e.g. a pure docs or CI change with no runtime surface), say so and skip the prompt.
 
-Frame the ask clearly — describe exactly what to test and what a passing result looks like, then use `AskUserQuestion` with the options:
+Frame the ask clearly — describe exactly what to test and what a passing result looks like. If there are more than a couple of steps, or the user asks for them in a file, write them to `.ai/scratch/{TICKET_ID}-manual-test.md` (gitignored), with each step's command and its pass condition. Then use `AskUserQuestion` with the options:
 
 - Tested — all looks good
 - Tested — found an issue (describe it)
@@ -255,23 +257,25 @@ If the user reports an issue, treat it as a new Critical finding, implement the 
 After Phase 4b is complete (or skipped):
 
 1. If any "Fix it now" changes were made, run `pnpm lint && pnpm typecheck && pnpm build && pnpm test` **once** to confirm everything is green. This is the single check pass for the entire triage — do not run it again per-fix unless a fix was individually large or risky (see Phase 4 step 3).
-2. Present a brief triage summary:
+2. **Republish the data-model artifact** if `docs/data-model.html` differs from `main` (`git diff --quiet main -- docs/data-model.html` exits non-zero). Use the Artifact tool to publish that file to the URL recorded in CLAUDE.md ("Data model diagram"), reading the artifact first if this session hasn't. Do it here, after all fixes, so the published page matches the final code. Include the link in the triage summary. If the diff touched `packages/core/src/types/` but not `docs/data-model.html`, stop and update the HTML first, unless the change is truly invisible in the diagram (doc comments only).
+3. Present a brief triage summary:
    - Fixed: list what was changed
    - Follow-ups: list any issues noted for follow-up tickets
    - Won't fix: list any acknowledged skips
-3. Run the transition script to close the ticket and plan in one step:
+   - Data model: the artifact link if it was republished, or "unchanged"
+4. Run the transition script to close the ticket and plan in one step:
 
 ```bash
 bash scripts/dt-transition.sh DT-XXX done
 ```
 
-4. If all stories in the parent epic are now done, close the epic too:
+5. If all stories in the parent epic are now done, close the epic too:
 
 ```bash
 bash scripts/dt-transition.sh EP-XXX done
 ```
 
-5. Confirm the PR status with the user:
+6. Confirm the PR status with the user:
 
    - If a PR was already opened before the review started (the user chose "Open a PR, then run the review gate" in `/implement`), note that and ask if any fixes from this review need pushing:
 
@@ -285,7 +289,7 @@ bash scripts/dt-transition.sh EP-XXX done
      - Yes — commit, push to a feature branch, and open the PR
      - No — I'll push manually later
 
-6. If any follow-up issues were noted, ask the user if they want to create those tickets now using `/ticket`.
+7. If any follow-up issues were noted, ask the user if they want to create those tickets now using `/ticket`.
 
 ---
 

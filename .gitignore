@@ -6,3 +6,6 @@ coverage/
 .DS_Store
 *.log
 .diffthread/
+
+# Local working files (manual test steps, notes) — never committed
+.ai/scratch/

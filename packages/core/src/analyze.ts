@@ -1,5 +1,11 @@
-import { SCHEMA_VERSION, type Walkthrough } from './types/index.js';
 import {
+  SCHEMA_VERSION,
+  type ResolvedRevisions,
+  type VcsAdapter,
+  type Walkthrough,
+} from './types/index.js';
+import {
+  type ResolvedRepo,
   resolveRevisions,
   parseDiff,
   mapHunksToSymbols,
@@ -10,59 +16,152 @@ import {
 } from './pipeline/index.js';
 
 export interface AnalyzeOptions {
-  repoId: string;
+  vcs: VcsAdapter;
+  /** Any directory inside the repository. */
   repoRoot: string;
   baseRef: string;
-  /** Defaults to the working tree when omitted. */
+  /** Defaults to the adapter's default (`HEAD` for git). Uncommitted changes are never included. */
   headRef?: string;
+  /** Overrides the derived `RepoRef.id`. */
+  repoId?: string;
+  signal?: AbortSignal;
+  /** Run-dependent messages (e.g. a dirty checkout) that must not go into the Walkthrough. */
+  onDiagnostic?: (message: string) => void;
+}
+
+/** Rejected when `signal` aborts; a failure caused by the abort is kept as `cause`. */
+export class AnalysisAbortedError extends Error {
+  constructor(options?: { cause?: unknown }) {
+    super('analysis aborted', options);
+    this.name = 'AnalysisAbortedError';
+  }
+}
+
+export const UNCOMMITTED_CHANGES_DIAGNOSTIC =
+  'uncommitted changes are not included: DiffThread compares commits only (the merge-base of base and head, against head)';
+
+function throwIfAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted === true) {
+    throw new AnalysisAbortedError();
+  }
+}
+
+function asAbortIfAborted(error: unknown, signal: AbortSignal | undefined): unknown {
+  if (signal?.aborted === true && !(error instanceof AnalysisAbortedError)) {
+    return new AnalysisAbortedError({ cause: error });
+  }
+
+  return error;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /**
- * Runs the full six-stage analysis pipeline (see docs/ARCHITECTURE.md) and
- * assembles the result into a `Walkthrough`. This is the single entry
- * point `@diffthread/cli`'s `analyze` command calls — the CLI itself does
- * not call individual pipeline stages.
- *
- * Not yet implemented — stubbed for M1 scaffolding. Each stage it calls is
- * itself a stub, so this throws as soon as the first one runs.
+ * Produces the Walkthrough for the diff between the merge-base of `baseRef`
+ * and the head. Temporary checkouts are always removed; a failure to remove
+ * them is reported through `onDiagnostic`.
  */
 export async function analyze(options: AnalyzeOptions): Promise<Walkthrough> {
-  const resolved = await resolveRevisions({
-    repoId: options.repoId,
-    repoRoot: options.repoRoot,
-    baseRef: options.baseRef,
-    ...(options.headRef !== undefined ? { headRef: options.headRef } : {}),
-  });
+  assertRefsNotEmpty(options);
+  throwIfAborted(options.signal);
+
+  const resolved = await resolve(options);
 
   try {
-    const hunks = parseDiff({ repoId: options.repoId, rawDiff: '' });
-    const { changes, unattributedHunks } = await mapHunksToSymbols({ revisions: resolved, hunks });
-    const graph = await buildChangeGraph({ revisions: resolved, changes });
-    const entryPoints = findEntryPoints({ changes, graph });
-    const stories = orderStories({ entryPoints, changes, graph });
-    const { mechanicalChanges, testChanges } = bucketMechanical({
-      repoId: options.repoId,
-      unattributedHunks,
-      changes,
-    });
-
-    return {
-      schemaVersion: SCHEMA_VERSION,
-      repos: [resolved.repo],
-      stories,
-      mechanicalChanges,
-      testChanges,
-      unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
-      unclassifiedChanges: [],
-      metadata: {
-        baseRef: options.baseRef,
-        headRef: options.headRef ?? 'HEAD',
-        startedAt: new Date().toISOString(),
-        timings: {},
-        warnings: [],
-      },
-    };
+    return await runStages(resolved, options);
+  } catch (error) {
+    throw asAbortIfAborted(error, options.signal);
   } finally {
-    await resolved.cleanup();
+    await cleanUp(resolved.revisions, options.onDiagnostic);
+  }
+}
+
+function assertRefsNotEmpty(options: AnalyzeOptions): void {
+  if (options.baseRef.trim() === '') {
+    throw new Error('base ref must not be empty');
+  }
+
+  if (options.headRef?.trim() === '') {
+    throw new Error('head ref must not be empty');
+  }
+}
+
+async function resolve(options: AnalyzeOptions): Promise<ResolvedRepo> {
+  const { signal } = options;
+
+  try {
+    return await resolveRevisions({
+      vcs: options.vcs,
+      repoRoot: options.repoRoot,
+      baseRef: options.baseRef,
+      ...(options.headRef !== undefined ? { headRef: options.headRef } : {}),
+      ...(options.repoId !== undefined ? { repoId: options.repoId } : {}),
+      ...(signal !== undefined ? { signal } : {}),
+    });
+  } catch (error) {
+    throw asAbortIfAborted(error, signal);
+  }
+}
+
+async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promise<Walkthrough> {
+  const { signal } = options;
+  const { revisions } = resolved;
+  const repoId = resolved.repo.id;
+
+  if (revisions.hasUncommittedChanges) {
+    options.onDiagnostic?.(UNCOMMITTED_CHANGES_DIAGNOSTIC);
+  }
+
+  throwIfAborted(signal);
+  const rawDiff = await options.vcs.getUnifiedDiff(revisions, signal);
+
+  throwIfAborted(signal);
+  const files = parseDiff({ repoId, rawDiff });
+
+  throwIfAborted(signal);
+  const { changes, unattributedHunks } = await mapHunksToSymbols({ resolved, files });
+
+  throwIfAborted(signal);
+  const graph = await buildChangeGraph({ resolved, changes });
+
+  throwIfAborted(signal);
+  const entryPoints = findEntryPoints({ changes, graph });
+  const stories = orderStories({ entryPoints, changes, graph });
+  const { mechanicalChanges, testChanges } = bucketMechanical({
+    repoId,
+    unattributedHunks,
+    changes,
+  });
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    repos: [resolved.repo],
+    stories,
+    mechanicalChanges,
+    testChanges,
+    unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
+    unclassifiedChanges: [],
+    metadata: {
+      baseRef: options.baseRef,
+      headRef: revisions.headRef,
+      baseCommit: revisions.baseCommit,
+      headCommit: revisions.headCommit,
+      warnings: [],
+    },
+  };
+}
+
+async function cleanUp(
+  revisions: ResolvedRevisions,
+  onDiagnostic: AnalyzeOptions['onDiagnostic'],
+): Promise<void> {
+  try {
+    await revisions.cleanup();
+  } catch (error) {
+    onDiagnostic?.(
+      `could not remove temporary checkouts (the next run removes stale ones): ${errorMessage(error)}`,
+    );
   }
 }

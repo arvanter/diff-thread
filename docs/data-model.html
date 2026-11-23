@@ -1,9 +1,13 @@
 <!doctype html>
 <!--
-  DiffThread data model: snapshot of the PROPOSED Walkthrough schema from the
+  DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
-  2026-11-21 DT-001 planning decisions. The source of truth is
-  packages/core/src/types/. Update this file in the same PR as any type change.
+  2026-11-21 DT-001 planning decisions. Items badged DT-001 are IMPLEMENTED
+  (schema 0.2.0, DT-001a); items badged with later tickets are still PROPOSED.
+  The source of truth is packages/core/src/types/. Update this file in the same
+  PR as any type change; /review republishes it to the claude.ai artifact
+  https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf (see CLAUDE.md, "Data model
+  diagram").
 -->
 <html lang="en">
   <head>
@@ -382,9 +386,10 @@
       <div>
         <h1>DiffThread data model</h1>
         <p class="lede">
-          The proposed shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied,
-          compared with the current types in <code>packages/core/src/types/</code>. Select an entity
-          to highlight what it references and what references it.
+          The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
+          with the types in <code>packages/core/src/types/</code>. Changes badged
+          <b class="b new">DT-001</b> are implemented (schema 0.2.0); later tickets are still
+          proposals. Select an entity to highlight what it references and what references it.
         </p>
       </div>
 
@@ -474,19 +479,19 @@
                   </li>
                   <li><code>warnings</code><span class="t">string[]</span></li>
                   <li class="del">
-                    <code>startedAt</code><span class="t">string</span><b class="b del">DT-007</b>
+                    <code>startedAt</code><span class="t">string</span><b class="b del">DT-001</b>
                   </li>
                   <li class="del">
                     <code>timings</code><span class="t">Record&lt;string, number&gt;</span
-                    ><b class="b del">DT-007</b>
+                    ><b class="b del">DT-001</b>
                   </li>
                 </ul>
                 <div class="note">
-                  M1 compares commits only, so <code>headRef</code> defaults to
-                  <code>'HEAD'</code> and means it. <code>baseCommit</code> is the merge-base of
-                  <code>baseRef</code> and <code>headRef</code>, which is what was actually
-                  compared. Timings and the uncommitted-changes warning go to stderr, never into the
-                  JSON.
+                  M1 compares commits only. <code>headRef</code> is as given, or the adapter's
+                  default (<code>'HEAD'</code> for git). <code>baseCommit</code> is the merge-base
+                  of <code>baseRef</code> and <code>headRef</code>, which is what was actually
+                  compared. No run-dependent fields, ever: timestamps, timings and the
+                  uncommitted-changes warning go to stderr, never into the JSON.
                 </div>
               </article>
 
@@ -505,10 +510,11 @@
                   </li>
                 </ul>
                 <div class="note">
-                  <code>id</code> comes from <code>--repo-id</code>, then the
-                  <code>origin</code> remote as <code>host/owner/repo</code>, then the directory
-                  name. <code>remoteUrl</code> is stored with any credentials stripped.
-                  <code>root</code> moves to runtime-only state.
+                  <code>id</code> is the first non-blank of the <code>repoId</code> option
+                  (<code>--repo-id</code>), the <code>origin</code> remote as
+                  <code>host/owner/repo</code>, then the directory name (location-dependent by
+                  design). <code>remoteUrl</code> is the URL as configured, with credentials
+                  stripped. <code>root</code> moves to runtime-only state.
                 </div>
               </article>
             </div>
@@ -788,7 +794,7 @@
                     ><span class="t">Promise&lt;ResolvedRevisions&gt;</span>
                   </li>
                   <li>
-                    <code>getUnifiedDiff(revisions)</code
+                    <code>getUnifiedDiff(revisions, signal?)</code
                     ><span class="t">Promise&lt;string&gt;</span>
                   </li>
                 </ul>
@@ -801,7 +807,8 @@
               </article>
               <article class="card" data-entity="ResolvedRevisions" tabindex="0">
                 <header>
-                  <span class="name">ResolvedRevisions</span><span class="file">vcs-git</span>
+                  <span class="name">ResolvedRevisions</span
+                  ><span class="file">vcs-adapter.ts</span>
                 </header>
                 <ul>
                   <li class="new">
@@ -815,7 +822,14 @@
                   <li class="new">
                     <code>headCommit</code><span class="t">string</span><b class="b new">DT-001</b>
                   </li>
-                  <li><code>baseWorktreePath</code><span class="t">string</span></li>
+                  <li class="new">
+                    <code>headRef</code><span class="t">string · as used</span
+                    ><b class="b new">DT-001</b>
+                  </li>
+                  <li class="chg">
+                    <code>basePath</code><span class="t">string · was baseWorktreePath</span
+                    ><b class="b chg">DT-001</b>
+                  </li>
                   <li class="chg">
                     <code>headPath</code><span class="t">string · worktree</span
                     ><b class="b chg">DT-001</b>
@@ -834,7 +848,8 @@
                   Absolute paths stay here, which is why <code>RepoRef.root</code> can leave the
                   JSON. Head is always its own temporary worktree, so untracked files never reach
                   the analysis. Worktrees are locked with the owning PID so stale ones can be
-                  cleaned up safely.
+                  cleaned up safely. Both adapter calls take an optional <code>AbortSignal</code>;
+                  <code>cleanup()</code> is idempotent and may reject.
                 </div>
               </article>
             </div>
@@ -862,14 +877,20 @@
               </li>
               <li><code>VcsAdapter</code> injected into <code>analyze()</code> (item 2).</li>
               <li>
-                Commits only: no working-tree mode in M1, so <code>headRef</code> defaults to
-                <code>'HEAD'</code>.
+                Commits only: no working-tree mode in M1. The <code>headRef</code> default (<code
+                  >'HEAD'</code
+                >
+                for git) lives in the adapter.
               </li>
               <li>
                 Base resolved to the merge-base; <code>baseCommit</code> and
                 <code>headCommit</code> recorded in metadata.
               </li>
               <li><code>DiffHunk.header</code> removed; no-newline markers become flags.</li>
+              <li>
+                <code>startedAt</code> and <code>timings</code> removed (moved up from DT-007; see
+                DECISIONS.md, "No run-dependent data in the Walkthrough").
+              </li>
               <li><code>SCHEMA_VERSION</code> goes to 0.2.0.</li>
             </ul>
           </section>
@@ -908,12 +929,6 @@
                 <code>MechanicalChange</code> splits into file-level and symbol-level entries (3c).
               </li>
               <li><code>Unclassified</code> can hold a symbol, a file or a single hunk (3b).</li>
-            </ul>
-          </section>
-          <section>
-            <h3>DT-007 · end to end</h3>
-            <ul>
-              <li><code>startedAt</code> and <code>timings</code> removed (epic decision).</li>
             </ul>
           </section>
           <section class="open-q">

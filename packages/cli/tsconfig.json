@@ -5,5 +5,12 @@
     "rootDir": "src"
   },
   "include": ["src"],
-  "references": [{ "path": "../core" }]
+  "references": [
+    {
+      "path": "../vcs-git"
+    },
+    {
+      "path": "../core"
+    }
+  ]
 }
