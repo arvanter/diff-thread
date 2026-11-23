@@ -1,46 +1,42 @@
 #!/usr/bin/env node
-import { Command } from 'commander';
-import { analyze, type Walkthrough } from '@diffthread/core';
+import {
+  analyze,
+  type ResolvedRevisions,
+  type VcsAdapter,
+  type VcsResolveRevisionsOptions,
+} from '@diffthread/core';
+import * as git from '@diffthread/vcs-git';
+import { run } from './program.js';
 
-/**
- * Renders a Walkthrough as readable terminal text: one section per story,
- * in order, plus the mechanical and tests buckets and any unresolved
- * edges. Not yet implemented — stubbed for M1 scaffolding.
- */
-function formatAsText(_walkthrough: Walkthrough): string {
-  throw new Error('formatAsText: not implemented');
-}
+const vcs: VcsAdapter = {
+  resolveRevisions: git.resolveRevisions,
+  getUnifiedDiff: git.getUnifiedDiff,
+};
 
-const program = new Command();
+/* eslint-disable @typescript-eslint/no-unnecessary-type-parameters -- comparing two generic signatures is how TypeScript checks type identity */
+type Equals<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+/* eslint-enable @typescript-eslint/no-unnecessary-type-parameters */
+type _AssertTrue<T extends true> = T;
+export type _VcsGitMatchesCore = [
+  _AssertTrue<Equals<git.ResolveRevisionsOptions, VcsResolveRevisionsOptions>>,
+  _AssertTrue<Equals<git.ResolvedRevisions, ResolvedRevisions>>,
+  _AssertTrue<Equals<typeof git.resolveRevisions, VcsAdapter['resolveRevisions']>>,
+  _AssertTrue<Equals<typeof git.getUnifiedDiff, VcsAdapter['getUnifiedDiff']>>,
+];
 
-program
-  .name('diffthread')
-  .description('Deterministic, guided walkthroughs of code changes')
-  .version('0.1.0');
-
-program
-  .command('analyze')
-  .description('Analyze a TypeScript repo and produce a walkthrough')
-  .requiredOption('--base <ref>', 'base ref to diff against')
-  .option('--head <ref>', 'head ref (defaults to the working tree)')
-  .option('--json', 'output as JSON instead of readable text', false)
-  .action(async (opts: { base: string; head?: string; json: boolean }) => {
-    const walkthrough = await analyze({
-      repoId: 'repo',
-      repoRoot: process.cwd(),
-      baseRef: opts.base,
-      ...(opts.head !== undefined ? { headRef: opts.head } : {}),
-    });
-
-    if (opts.json) {
-      process.stdout.write(`${JSON.stringify(walkthrough, null, 2)}\n`);
-    } else {
-      process.stdout.write(`${formatAsText(walkthrough)}\n`);
-    }
-  });
-
-program.parseAsync(process.argv).catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  process.stderr.write(`diffthread: ${message}\n`);
-  process.exitCode = 1;
+void run(process.argv, {
+  analyze,
+  vcs,
+  cwd: () => process.cwd(),
+  stdout: (text) => process.stdout.write(text),
+  stderr: (text) => process.stderr.write(text),
+  signals: {
+    on: (signal, listener) => process.on(signal, listener),
+    off: (signal, listener) => process.off(signal, listener),
+    exit: (code) => process.exit(code),
+  },
+  setExitCode: (code) => {
+    process.exitCode = code;
+  },
 });

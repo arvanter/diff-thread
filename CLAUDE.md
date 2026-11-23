@@ -60,11 +60,12 @@ being built yet.
 packages/
   vcs-git/   # git adapter — worktree checkout, raw diff text
   core/      # data model + analysis pipeline. No CLI or UI code.
-  cli/       # npm name "diffthread" — commander + Walkthrough formatting
+  cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander + Walkthrough formatting
   web/       # M2 placeholder, not implemented
 fixtures/    # base/head TS source pairs, one per pipeline scenario
 docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md
-.ai/         # epics, tickets, plans
+.ai/         # epics, tickets, plans (internal; moves to a public board before launch, see ROADMAP.md)
+  scratch/   # gitignored local working files: review snapshots, manual test steps, notes
 .claude/     # commands, templates
 scripts/     # dt-transition.sh
 ```
@@ -136,6 +137,29 @@ ticket closes. See `.claude/commands/review.md`.
 
 - **TypeScript strict** everywhere, plus `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes`. No `any`.
+- **Comments: none by default.** Names, types and tests carry the meaning.
+  - **Allowed:** a short doc comment on exported API that tells an outside
+    consumer something the types can't, such as the Walkthrough JSON
+    contract, the `VcsAdapter` contract, or an option's default. Also the
+    reason on an `eslint-disable`.
+  - **Not allowed:** narration, restating the code, history ("moved from
+    DT-007"), ticket references, TODOs, and internal reasoning. Design
+    reasoning goes in `docs/` (ARCHITECTURE.md, DECISIONS.md), and notes
+    for future work go in the relevant ticket or epic.
+- **Lint enforces readability and determinism** (`eslint.config.js`).
+  - **Rule sets:** typescript-eslint's strict and stylistic type-checked
+    sets.
+  - **Size limits:** functions of at most 60 lines, complexity at most 10,
+    nesting at most 3, at most 3 parameters (tests are exempt from the size
+    limits).
+  - **Explicit types:** functions declare their return types.
+  - **Spacing:** a blank line after a group of declarations, around
+    blocks, and before `return`/`throw`. `pnpm exec eslint . --fix` adds
+    them.
+  - **Determinism in core:** no `Date`, `Math.random()` or
+    `localeCompare`, and no `sort()` without a comparator.
+  - **Exceptions:** when a rule is wrong for a line, disable it there with
+    a comment saying why. Don't loosen the config.
 - **One file per pipeline stage** (`packages/core/src/pipeline/`), **one
   file per data-model concept** (`packages/core/src/types/`). A barrel
   `index.ts` per directory; don't fold a second concept into an existing
@@ -151,10 +175,27 @@ ticket closes. See `.claude/commands/review.md`.
   `packages/core/src/pipeline/resolve-revisions.ts` for the pattern).
 - **Walkthrough JSON is a versioned contract** — bump `SCHEMA_VERSION`
   (`packages/core/src/types/schema-version.ts`) on any breaking change to
-  a type under `packages/core/src/types/`.
+  a type under `packages/core/src/types/` that is reachable from
+  `Walkthrough`. Runtime-only types (`VcsAdapter`, `ResolvedRevisions`)
+  are exempt. No wall-clock or per-run fields in the Walkthrough, ever —
+  see DECISIONS.md, "No run-dependent data in the Walkthrough".
+- **Data model diagram** — `docs/data-model.html` is the visual map of
+  the types in `packages/core/src/types/`, published as a claude.ai
+  artifact at <https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf>. Any
+  change to those types (fields, unions, runtime-only types) updates the
+  HTML in the same PR. The `/review` gate republishes the HTML to that same
+  URL before the PR opens; never publish it to a new URL.
 - **Fixtures are plain `base/`/`head/` folders, no committed `.git`** —
   see `fixtures/README.md`. Real git history is built at test time by
   `packages/core/test/helpers/build-fixture-repo.ts`.
+
+- **Working files go in `.ai/scratch/`**, never in a system temp
+  directory. This covers review snapshots, manual test steps, notes, and
+  throwaway probes. The folder is gitignored and excluded from lint, so
+  nothing in it is committed. Name files after the ticket where one
+  applies (e.g. `.ai/scratch/DT-001a-manual-test.md`). Test code that needs a
+  real temp directory at runtime (e.g. `buildFixtureRepo`) still uses
+  `os.tmpdir()`.
 
 See `docs/DECISIONS.md` for the full resolved-decision log and
 `docs/ARCHITECTURE.md` for the architecture this all serves.

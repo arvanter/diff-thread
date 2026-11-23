@@ -1,17 +1,189 @@
 // @ts-check
 import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
+const determinismSyntax = [
   {
-    ignores: ['**/dist/**', '**/node_modules/**', 'fixtures/**'],
+    selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+    message: 'No wall-clock time in core: the Walkthrough must not depend on when it ran.',
   },
   {
+    selector: "NewExpression[callee.name='Date']",
+    message: 'No wall-clock time in core: the Walkthrough must not depend on when it ran.',
+  },
+  {
+    selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+    message: 'No randomness in core: same input, same output.',
+  },
+  {
+    selector: "CallExpression[callee.property.name='localeCompare']",
+    message:
+      'localeCompare depends on the runtime locale; compare by code point with an explicit tie-break.',
+  },
+];
+
+const coreBoundarySyntax = [
+  {
+    selector: 'ImportExpression[source.value=/vcs-git/]',
+    message: 'core must not depend on vcs-git, not even via dynamic import().',
+  },
+  {
+    selector: 'TSImportType[argument.literal.value=/vcs-git/]',
+    message: 'core must not depend on vcs-git, not even via import() types.',
+  },
+];
+
+export default tseslint.config(
+  {
+    ignores: ['**/dist/**', '**/node_modules/**', 'fixtures/**', '.ai/scratch/**'],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        project: [
+          './packages/core/tsconfig.test.json',
+          './packages/cli/tsconfig.test.json',
+          './packages/vcs-git/tsconfig.json',
+        ],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+
+  {
+    plugins: { '@stylistic': stylistic },
     rules: {
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      '@stylistic/line-comment-position': ['error', { position: 'above' }],
+      '@stylistic/padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
+        { blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var'] },
+        { blankLine: 'always', prev: '*', next: 'block-like' },
+        { blankLine: 'always', prev: 'block-like', next: '*' },
+        { blankLine: 'always', prev: '*', next: ['return', 'throw'] },
+        { blankLine: 'always', prev: 'import', next: '*' },
+        { blankLine: 'any', prev: 'import', next: 'import' },
+      ],
+
+      complexity: ['error', 10],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 3],
+      'max-lines-per-function': [
+        'error',
+        { max: 60, skipBlankLines: true, skipComments: true, IIFEs: true },
+      ],
+      'max-nested-callbacks': ['error', 3],
+      'no-nested-ternary': 'error',
+      'no-else-return': ['error', { allowElseIf: false }],
+      'no-lonely-if': 'error',
+      'no-param-reassign': 'error',
+      curly: ['error', 'all'],
+      eqeqeq: ['error', 'always'],
+      'prefer-template': 'error',
+      'object-shorthand': 'error',
+      'no-useless-rename': 'error',
+
+      '@typescript-eslint/explicit-function-return-type': [
+        'error',
+        { allowExpressions: true, allowTypedFunctionExpressions: true },
+      ],
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+      ],
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
+      '@typescript-eslint/naming-convention': [
+        'error',
+        { selector: 'typeLike', format: ['PascalCase'], leadingUnderscore: 'allow' },
+        {
+          selector: 'variable',
+          format: ['camelCase', 'UPPER_CASE', 'PascalCase'],
+          leadingUnderscore: 'allow',
+        },
+        { selector: 'function', format: ['camelCase'] },
+        { selector: 'parameter', format: ['camelCase'], leadingUnderscore: 'allow' },
+      ],
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: true },
+      ],
+
+      '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/no-explicit-any': 'error',
+    },
+  },
+  {
+    files: ['packages/*/test/**'],
+    rules: {
+      'max-lines-per-function': 'off',
+      'max-nested-callbacks': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off',
+      '@typescript-eslint/require-await': 'off',
+    },
+  },
+  {
+    files: ['**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+  },
+
+  {
+    files: ['packages/core/src/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...determinismSyntax, ...coreBoundarySyntax],
+      '@typescript-eslint/require-array-sort-compare': ['error', { ignoreStringArrays: false }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@diffthread/vcs-git',
+              message:
+                'core must not depend on vcs-git; take a VcsAdapter instead (docs/ARCHITECTURE.md#vcs-boundary).',
+            },
+          ],
+          patterns: [
+            { group: ['@diffthread/vcs-git/*'], message: 'core must not depend on vcs-git.' },
+            { group: ['**/vcs-git/**'], message: 'core must not reach into vcs-git by path.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/vcs-git/src/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@diffthread/core',
+              message:
+                'vcs-git must not import core; match the VcsAdapter shape structurally (docs/ARCHITECTURE.md#vcs-boundary).',
+            },
+          ],
+          patterns: [
+            { group: ['@diffthread/core/*'], message: 'vcs-git must not import core.' },
+            { group: ['**/core/**'], message: 'vcs-git must not reach into core by path.' },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportExpression[source.value=/@diffthread\\/core/]',
+          message: 'vcs-git must not import core, not even via dynamic import().',
+        },
+      ],
     },
   },
 );

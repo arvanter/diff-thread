@@ -53,11 +53,11 @@ parser directly.
 ## Data flow
 
 ```
-repoRoot, baseRef, headRef (default HEAD), VcsAdapter (from cli)
+repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |
         v
   [adapter] resolveRevisions ---> { baseCommit (merge-base), headCommit,
-        |                           baseWorktreePath, headPath, remote? }
+        |                           headRef, basePath, headPath, remote? }
         v
   [adapter] getUnifiedDiff -----> git-style extended unified-diff text
         |

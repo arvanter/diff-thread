@@ -7,6 +7,7 @@ const fixturesRoot = fileURLToPath(new URL('../../../fixtures', import.meta.url)
 describe('buildFixtureRepo', () => {
   it('builds a two-commit git repo from base/ and head/', async () => {
     const repo = await buildFixtureRepo(`${fixturesRoot}/simple-call-chain`);
+
     try {
       expect(repo.baseRef).not.toEqual(repo.headRef);
       expect(repo.baseRef).toMatch(/^[0-9a-f]{40}$/);
@@ -17,12 +18,6 @@ describe('buildFixtureRepo', () => {
   });
 });
 
-/**
- * One scenario per fixture under fixtures/. These assert on the full
- * Walkthrough JSON once `analyze()` is implemented (M1) — left as `.todo`
- * until then, per the brief's testing approach. The description for each
- * records what the assertion will check.
- */
 describe.todo('analyze() — fixture scenarios', () => {
   it.todo('simple-call-chain: produces one story ordered a -> b -> c');
   it.todo(
