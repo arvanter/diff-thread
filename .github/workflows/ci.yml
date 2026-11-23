@@ -23,6 +23,8 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Type-aware lint resolves workspace packages' types through dist/.
+      - run: pnpm build
       - run: pnpm lint
 
   typecheck:
