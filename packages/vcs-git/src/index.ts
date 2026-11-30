@@ -1,7 +1,13 @@
-/**
- * The git implementation of `@diffthread/core`'s `VcsAdapter`, which
- * documents the contract. These types must stay identical to core's.
- */
+import { hasUncommittedChanges } from './checkout-status.js';
+import { ensureGitVersion } from './git-version.js';
+import { readRemote } from './remote.js';
+import { findRepoRoot } from './repo-root.js';
+import { resolveCommits } from './resolve-refs.js';
+import { sweepStaleWorktrees } from './stale-sweep.js';
+import { unifiedDiff } from './unified-diff.js';
+import { createCheckouts } from './worktrees.js';
+
+export { GitError, type GitErrorCode } from './errors.js';
 
 export interface ResolveRevisionsOptions {
   repoRoot: string;
@@ -23,13 +29,39 @@ export interface ResolvedRevisions {
   cleanup: () => Promise<void>;
 }
 
-export function resolveRevisions(_options: ResolveRevisionsOptions): Promise<ResolvedRevisions> {
-  return Promise.reject(new Error('resolveRevisions: not implemented'));
+/** Requires git 2.33 or later. Failures reject with a `GitError`. */
+export async function resolveRevisions(
+  options: ResolveRevisionsOptions,
+): Promise<ResolvedRevisions> {
+  const { signal } = options;
+  const headRef = options.headRef ?? 'HEAD';
+
+  await ensureGitVersion(signal);
+
+  const repoRoot = await findRepoRoot(options.repoRoot, signal);
+  const commits = await resolveCommits(repoRoot, { baseRef: options.baseRef, headRef }, signal);
+  const dirty = await hasUncommittedChanges(repoRoot, signal);
+  const remote = await readRemote(repoRoot, signal);
+
+  await sweepStaleWorktrees(repoRoot, signal);
+
+  const checkouts = await createCheckouts(repoRoot, commits, signal);
+
+  return {
+    repoRoot,
+    headRef,
+    ...commits,
+    basePath: checkouts.basePath,
+    headPath: checkouts.headPath,
+    ...(remote === undefined ? {} : { remote }),
+    hasUncommittedChanges: dirty,
+    cleanup: checkouts.cleanup,
+  };
 }
 
 export function getUnifiedDiff(
-  _revisions: ResolvedRevisions,
-  _signal?: AbortSignal,
+  revisions: ResolvedRevisions,
+  signal?: AbortSignal,
 ): Promise<string> {
-  return Promise.reject(new Error('getUnifiedDiff: not implemented'));
+  return unifiedDiff(revisions.headPath, revisions, signal);
 }
