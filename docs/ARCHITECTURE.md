@@ -149,7 +149,10 @@ Per the brief's instruction to pick the conventional option and note it
 here:
 
 - **Module layout**: one file per pipeline stage, one file per data-model
-  concept, barrel `index.ts` per directory. No "god file."
+  concept, barrel `index.ts` per directory. No "god file." Pure,
+  dependency-free helpers shared by several stages (no ts-morph, no core
+  types) live one per file in `packages/core/src/util/`, which is not
+  re-exported from the package root.
 - **ESM throughout** (`"type": "module"`), `NodeNext` module resolution,
   explicit `.js` extensions on relative imports (required by `NodeNext`
   even though the source files are `.ts`).

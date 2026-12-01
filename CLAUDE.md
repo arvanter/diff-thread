@@ -59,7 +59,7 @@ being built yet.
 ```
 packages/
   vcs-git/   # git adapter — worktree checkout, raw diff text
-  core/      # data model + analysis pipeline. No CLI or UI code.
+  core/      # data model (types/), analysis pipeline (pipeline/), shared pure helpers (util/). No CLI or UI code.
   cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander + Walkthrough formatting
   web/       # M2 placeholder, not implemented
 fixtures/    # base/head TS source pairs, one per pipeline scenario
@@ -173,6 +173,9 @@ ticket closes.
   file per data-model concept** (`packages/core/src/types/`). A barrel
   `index.ts` per directory; don't fold a second concept into an existing
   file.
+- **`packages/core/src/util/`** holds pure, dependency-free helpers used by
+  more than one stage (no ts-morph, no core types). One file per helper, a
+  barrel `index.ts`, not re-exported from the package root.
 - **ESM + `NodeNext`** — relative imports need an explicit `.js`
   extension even though source files are `.ts`.
 - **The VCS boundary is enforced, not just conventional** — nothing under

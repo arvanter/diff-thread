@@ -109,7 +109,7 @@ describe('getUnifiedDiff', { timeout: 120_000 }, () => {
     await repo.git('commit', '-m', 'add symlink');
     await repo.git('branch', 'pr-head');
     clean = await snapshot(repo);
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await repo.cleanup();

@@ -35,4 +35,7 @@ describe.todo('analyze() — fixture scenarios', () => {
   it.todo(
     'mechanical-only: formatting + lockfile changes land entirely in mechanicalChanges, with zero stories',
   );
+  it.todo(
+    'file-lifecycle: the added, deleted and renamed files all appear, the pure rename with no hunks',
+  );
 });

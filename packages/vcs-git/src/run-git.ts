@@ -11,6 +11,7 @@ export interface GitRunOptions {
 export interface GitResult {
   exitCode: number;
   stdout: string;
+  stdoutBytes: Buffer;
   stderr: string;
 }
 
@@ -83,9 +84,12 @@ function toSpawnError(error: Error, cwd: string | undefined): Error {
 
 function collect(stdout: Buffer[], stderr: Buffer[], code: number | null): GitResult | GitError {
   try {
+    const stdoutBytes = Buffer.concat(stdout);
+
     return {
       exitCode: code ?? -1,
-      stdout: Buffer.concat(stdout).toString('utf8'),
+      stdout: stdoutBytes.toString('utf8'),
+      stdoutBytes,
       stderr: Buffer.concat(stderr).toString('utf8'),
     };
   } catch (error) {
@@ -166,10 +170,10 @@ export function runGitRaw(
   });
 }
 
-export async function runGit(
+export async function runGitChecked(
   args: readonly string[],
   options: GitRunOptions = {},
-): Promise<string> {
+): Promise<GitResult> {
   const result = await runGitRaw(args, options);
 
   if (result.exitCode !== 0) {
@@ -180,5 +184,12 @@ export async function runGit(
     );
   }
 
-  return result.stdout;
+  return result;
+}
+
+export async function runGit(
+  args: readonly string[],
+  options: GitRunOptions = {},
+): Promise<string> {
+  return (await runGitChecked(args, options)).stdout;
 }
