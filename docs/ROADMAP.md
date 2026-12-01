@@ -12,7 +12,7 @@ on real PRs, not just fixtures.
 
 Status: scaffolded (data model, pipeline stubs, fixtures, CI, workflow
 tooling). Pipeline logic not yet implemented — sequencing lives in the M1
-epic, `.ai/epics/pending/m1-cli-walkthrough.md`.
+epic, `.ai/epics/in-progress/EP-001-m1-cli-walkthrough.md`.
 
 ## M2 — Local web UI
 
@@ -96,7 +96,7 @@ M1 implementation, not after:
    not yet fully specified.
 
 **Status (2026-11-21):** the M1 epic
-(`.ai/epics/pending/m1-cli-walkthrough.md`) assigns each question to a
+(`.ai/epics/in-progress/EP-001-m1-cli-walkthrough.md`) assigns each question to a
 story and records a proposed default — Q1/Q2 in DT-005, Q3 in the DT-002
 feasibility spike, Q4 in DT-004. Q4's "one hop out" baseline has since
 changed: context depth is 3 hops outgoing / 1 incoming (see

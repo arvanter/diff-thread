@@ -66,8 +66,8 @@ fixtures/    # base/head TS source pairs, one per pipeline scenario
 docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md
 .ai/         # epics, tickets, plans (internal; moves to a public board before launch, see ROADMAP.md)
   scratch/   # gitignored local working files: review snapshots, manual test steps, notes
-.claude/     # commands, templates
-scripts/     # dt-transition.sh
+.claude/     # workflow.md (dev-workflow config), agents/ (project reviewers), settings
+scripts/     # dt-transition.sh (manual status moves for contributors without the plugin)
 ```
 
 See `docs/ARCHITECTURE.md` for how the packages depend on each other and
@@ -77,19 +77,25 @@ why the boundaries are drawn where they are.
 
 ## Planning Workflow
 
-| Command      | When to use                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| `/architect` | Large body of work spanning multiple stories — creates an epic in `.ai/epics/pending/`    |
-| `/ticket`    | Create a tracked unit of work (Story, Task, Bug, Spike) — saves to `.ai/tickets/pending/` |
-| `/plan`      | Create an implementation plan for a ticket — saves to `.ai/plans/pending/`                |
-| `/implement` | Execute an existing plan from `.ai/plans/`                                                |
-| `/review`    | Mandatory gate after `/implement` — 4 parallel reviewers, then issue-by-issue triage      |
+The workflow commands come from the `wf@dev-workflow` plugin (enabled in
+`.claude/settings.json`). Everything DiffThread-specific they need — checks,
+Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
+steps — lives in `.claude/workflow.md`; keep that file in step with this one.
+
+| Command         | When to use                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `/wf:architect` | Large body of work spanning multiple stories — creates an `EP-NNN` epic in `.ai/epics/pending/` |
+| `/wf:ticket`    | Create a tracked unit of work (Story, Task, Bug, Spike) — saves to `.ai/tickets/pending/`       |
+| `/wf:plan`      | Create an implementation plan for a ticket — saves to `.ai/plans/pending/`                      |
+| `/wf:implement` | Execute an existing plan from `.ai/plans/`, on the ticket's own branch                          |
+| `/wf:review`    | Mandatory gate after `/wf:implement` — parallel reviewers, then issue-by-issue triage           |
+| `/wf:next`      | Flag stuck items, rank the backlog, pick the next ticket                                        |
 
 ### Workflow order
 
 ```
-/architect  →  /ticket       →  /plan       →  /ticket        →  /implement  →  /review
-(epic)         (Feature/DT-X)   (stories)      (Story/DT-X)      (code)         (gate)
+/wf:architect → /wf:ticket → /wf:plan → /wf:ticket → /wf:implement → /wf:review
+(epic)          (Feature)    (stories)  (Story)      (code)          (gate)
 ```
 
 - Epics and Features are optional for small standalone work.
@@ -97,7 +103,8 @@ why the boundaries are drawn where they are.
   clear and the implementation has no significant unknowns.
 - A ticket is not done until its acceptance criteria pass **and** the
   review gate passes.
-- Ticket IDs use the `DT-` prefix (`DT-001`, `DT-002`, ...).
+- Ticket IDs use the `DT-` prefix (`DT-001`, `DT-002`, ...); epic IDs use
+  `EP-` (`EP-001-m1-cli-walkthrough.md`).
 
 ### File lifecycle
 
@@ -107,8 +114,9 @@ why the boundaries are drawn where they are.
 | Ticket   | `pending/` | `/implement` begins                  | Review gate passes → `done/`      |
 | Plan     | `pending/` | `/implement` begins                  | Review gate passes → `completed/` |
 
-Always move files with `scripts/dt-transition.sh <ID> <status>` — it
-updates the `Status`/`Updated` header fields atomically with the move.
+Always move files with a transition script — the `/wf` commands use the
+plugin's `transition.sh`; by hand, use `scripts/dt-transition.sh <ID> <status>`.
+Both update the `Status`/`Updated` header fields atomically with the move.
 Never leave a file in the wrong folder or with a stale `Status` field.
 
 ### Branch strategy
@@ -122,14 +130,15 @@ Open a PR against `main` for every change — no direct pushes to `main`.
 the change maps to one (e.g. `dt-012`), a short area name otherwise
 (e.g. `ci`, `deps`). Imperative mood, lowercase, no trailing period.
 
-### Review Gate (mandatory after every `/implement`)
+### Review Gate (mandatory after every `/wf:implement`)
 
-`/review` spins up four parallel reviewers — QA Auditor, Adversarial
-Engineer, Architecture & Convention Guard, and a **Determinism Auditor**
-(checking for unstable sort order, `Map`/`Set` iteration-order leaks,
+`/wf:review` spins up four parallel reviewers — the plugin's QA Auditor,
+Adversarial Engineer and Architecture & Convention Guard, plus the
+project's **Determinism Auditor** (`.claude/agents/determinism-auditor.md`:
+unstable sort order, `Map`/`Set` iteration-order leaks,
 `Date.now()`/`Math.random()` in pipeline code, floating hunk-matching
 heuristics) — then triages findings one-by-one with the user before the
-ticket closes. See `.claude/commands/review.md`.
+ticket closes.
 
 ---
 
@@ -183,7 +192,7 @@ ticket closes. See `.claude/commands/review.md`.
   the types in `packages/core/src/types/`, published as a claude.ai
   artifact at <https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf>. Any
   change to those types (fields, unions, runtime-only types) updates the
-  HTML in the same PR. The `/review` gate republishes the HTML to that same
+  HTML in the same PR. The `/wf:review` gate republishes the HTML to that same
   URL before the PR opens; never publish it to a new URL.
 - **Fixtures are plain `base/`/`head/` folders, no committed `.git`** —
   see `fixtures/README.md`. Real git history is built at test time by

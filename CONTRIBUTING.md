@@ -105,11 +105,13 @@ Once the gate passes, move the ticket to `done/` and its plan to
 You don't need any AI tooling to contribute. The workflow above is the
 process, and every artefact is plain Markdown.
 
-If you use [Claude Code](https://claude.com/claude-code), the repo ships
-optional commands in `.claude/commands/` that automate each stage:
-`/architect` (epic), `/ticket`, `/plan`, `/implement`, and `/review` (which
-runs the four review perspectives as parallel reviewers). `CLAUDE.md`
-holds the project guidelines those tools read. They produce the same
+If you use [Claude Code](https://claude.com/claude-code), the repo enables
+the optional [dev-workflow](https://github.com/arvanter/dev-workflow)
+plugin, whose commands automate each stage: `/wf:architect` (epic),
+`/wf:ticket`, `/wf:plan`, `/wf:implement`, `/wf:review` (which runs the
+four review perspectives as parallel reviewers) and `/wf:next`.
+`CLAUDE.md` and `.claude/workflow.md` hold the project guidelines those
+tools read. They produce the same
 artefacts and are held to the same review gate. Whatever tool wrote the
 code, the PR author is responsible for it.
 

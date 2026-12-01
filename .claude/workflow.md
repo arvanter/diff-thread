@@ -1,0 +1,135 @@
+# Workflow config — DiffThread
+
+The dev-workflow commands read this file before doing anything else. Keep
+the section headings as they are: the commands refer to them by name. Delete
+the body of an optional section, or write "None", when it doesn't apply.
+
+## Project
+
+- **Description:** DiffThread — a deterministic CLI (later a web UI and MCP server) that turns a TypeScript PR diff into an ordered Walkthrough of stories for a human reviewer, using static analysis only (ts-morph), never an LLM.
+- **Ticket ID:** `DT-NNN` (zero-padded to 3 digits; split plans add a lower-case letter, e.g. `DT-001a`)
+- **Epic ID:** `EP-NNN`
+- **Base branch:** `main` — every ticket branch starts from it and merges back into it
+- **Ticket branches:** `{type}/{id}-{slug}` — type from the ticket: Story/Feature → `feat`, Bug → `fix`, Task → `chore`, Spike → `spike`; ID and slug in lower case (e.g. `feat/dt-012-story-ordering`); a split plan gets its own branch named with the plan's ID (e.g. `feat/dt-001b-vcs-git-adapter`)
+- **Delivery:** push the ticket branch and open a PR into `main`; never push to `main` directly. CI (ubuntu + windows) must pass on the PR.
+- **Repositories:** This folder
+- **Commits:** Conventional Commits, `type(scope): description` — scope is the ticket ID in lower case (e.g. `dt-012`), otherwise a short area name (e.g. `ci`, `deps`); imperative mood, lower case, no trailing period
+- **Extra ticket types:** None
+- **Scratch folder:** `.ai/scratch/` (gitignored, excluded from lint) — review snapshots, manual test steps, notes, throwaway probes; name files after the ticket (e.g. `DT-001a-manual-test.md`)
+
+## Key directories
+
+- `packages/vcs-git/` — git adapter: worktree checkout, raw diff text. The only package that knows git exists.
+- `packages/core/` — data model (`src/types/`, one file per concept) and analysis pipeline (`src/pipeline/`, one file per stage). No CLI or UI code.
+- `packages/cli/` — npm package `diffthread`: composition root (injects vcs-git into core), commander parsing and Walkthrough formatting only
+- `packages/web/` — M2 placeholder, not implemented
+- `fixtures/` — plain `base/`/`head/` TS source pairs, one per pipeline scenario (see `fixtures/README.md`)
+- `packages/core/test/helpers/build-fixture-repo.ts` — builds real git history from a fixture at test time
+- `docs/` — `ARCHITECTURE.md`, `DECISIONS.md`, `ROADMAP.md`, `data-model.html`
+
+## Context docs
+
+Which docs each command loads. `CLAUDE.md` is always in context, so don't list it.
+
+| Doc                                         | Load in                                    | When                                                                                                                                                                                             |
+| ------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/ARCHITECTURE.md`                      | architect, ticket, plan, implement, review | Always — package boundaries, pipeline stage order, VCS boundary, data model                                                                                                                      |
+| `docs/DECISIONS.md`                         | architect, ticket, plan, implement, review | Always; never re-litigate a resolved decision                                                                                                                                                    |
+| `docs/ROADMAP.md`                           | architect, ticket, plan                    | Always — an epic maps onto one milestone (M1–M4), a ticket outside the current milestone (M1) is scope creep, and a plan touching an open design question must resolve it or explicitly defer it |
+| `docs/ROADMAP.md`                           | review                                     | Only if the ticket touches an open design question (cycle handling, shared-symbol ownership, dual type-checking performance, signature-change blast radius)                                      |
+| The pipeline stage file(s) the work touches | plan, implement                            | Always — each stage file's doc comment states its contract                                                                                                                                       |
+| `fixtures/README.md`                        | plan, implement, review                    | When the work adds or changes a fixture                                                                                                                                                          |
+
+## Checks
+
+Run in `/implement` (after significant changes and at the end) and in `/review` (once before reviewers, once after triage fixes). Build runs before lint because the type-aware lint rules need the built packages.
+
+| Check     | Command          | Runs |
+| --------- | ---------------- | ---- |
+| build     | `pnpm build`     | Auto |
+| typecheck | `pnpm typecheck` | Auto |
+| lint      | `pnpm lint`      | Auto |
+| test      | `pnpm test`      | Auto |
+
+Always run at the workspace root; no scoping by area (`pnpm -r` is cheap at this repo's size). For a single package while iterating: `pnpm --filter @diffthread/core test`.
+
+## Non-negotiables
+
+Rules that stop the workflow. If an epic, ticket or plan would break one, stop and flag it to the user explicitly. Never work around it quietly.
+
+- **Deterministic.** No LLM anywhere in the analysis pipeline, and no other source of non-determinism: same input, same output, byte for byte. No `Date`, `Date.now()`, `Math.random()` or `localeCompare` in `packages/core/src/pipeline/`; no output order that depends on `Map`/`Set` iteration, AST traversal or filesystem read order without an explicit, documented sort and tie-break.
+- **No run-dependent data in the Walkthrough.** No wall-clock or per-run fields anywhere in it, `metadata` included; timings and warnings such as a dirty checkout go to stderr via `onDiagnostic`.
+- **VCS boundary.** Nothing under `packages/core/src/pipeline/` past `parse-diff.ts` imports from `@diffthread/vcs-git` or references git-specific concepts. Only `packages/vcs-git/` knows git exists.
+- **Honest about gaps.** A call or reference that can't be resolved statically becomes an `Edge` with `resolved: false` and a `reason` — never guessed, never silently dropped; it always surfaces in `Walkthrough.unresolvedEdges`.
+- **Read-only tool.** DiffThread never modifies the repository or change it reviews; it writes only to temp directories.
+- **Walkthrough JSON is a versioned contract.** A breaking change to any type under `packages/core/src/types/` reachable from `Walkthrough` bumps `SCHEMA_VERSION` (`packages/core/src/types/schema-version.ts`) in the same change.
+
+## Conventions
+
+The checklist used by the `/plan` and `/implement` convention pre-checks, the plan critic and the architecture reviewer. Phrase each as "if the change does X → check Y".
+
+- **Pipeline:** if the change touches `packages/core/src/pipeline/` → name the stage(s); confirm one file per stage and that nothing past `parse-diff.ts` needs git (that logic belongs in `resolve-revisions.ts`, `parse-diff.ts` or `vcs-git`).
+- **Ordering:** if the change sorts, groups or deduplicates → the comparator and tie-break are explicit; `sort()` always has a comparator; no reliance on `Map`/`Set` iteration order.
+- **Types / schema:** if the change adds or changes a type in `packages/core/src/types/` → state whether it is breaking and bump `SCHEMA_VERSION` if so (runtime-only types such as `VcsAdapter` and `ResolvedRevisions` are exempt); note which other types reference it; one file per concept, with a barrel `index.ts`.
+- **Data-model diagram:** if the change touches a type in `packages/core/src/types/` (fields, unions, runtime-only types) → `docs/data-model.html` changes in the same diff, unless the change is invisible in the diagram (doc comments only).
+- **Optional fields:** if the change adds an optional property → under `exactOptionalPropertyTypes`, spread the key in only when defined, never assign `undefined` (pattern: `resolveRevisions` in `packages/core/src/pipeline/resolve-revisions.ts`).
+- **CLI thinness:** if the change touches `packages/cli/` → argument parsing and Walkthrough formatting only; any analysis logic belongs in `core`.
+- **Fixtures:** if the change adds a fixture → plain `base/`/`head/` folder pair with no committed `.git`, documented in `fixtures/README.md`, not duplicating an existing scenario.
+- **Discriminated unions:** if the change handles `Edge` or `StoryStep` → narrow on the discriminant exhaustively; no unsafe casts.
+- **TypeScript:** strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no `any`; ESM + `NodeNext` with explicit `.js` extensions on relative imports; explicit return types.
+- **Lint limits:** functions ≤ 60 lines, complexity ≤ 10, nesting ≤ 3, ≤ 3 parameters (tests exempt); a rule wrong for one line is disabled on that line with a reason, never loosened in `eslint.config.js`.
+- **Comments:** none by default. Allowed: short doc comments on exported API that tell a consumer what types can't (the Walkthrough JSON contract, the `VcsAdapter` contract, an option's default) and the reason on an `eslint-disable`. Not allowed: narration, restating code, history, ticket references, TODOs, internal reasoning.
+- **Published behaviour:** if the change affects a published package's behaviour → add a changeset (`pnpm changeset`).
+- **Milestone scope:** if the work reaches past the current milestone (M1) → flag it; solve the current milestone's problem, not a hypothetical future one.
+
+## Failure modes
+
+What the adversarial reviewer and the plan critic should hunt for in this project, beyond generic logic errors.
+
+- Output order that depends on `Map`/`Set` insertion order, AST traversal order or `readdir` order with no explicit tie-break — fine on the fixture, flips on a refactor or another OS.
+- Floating or fuzzy heuristics (e.g. matching a hunk to a symbol by approximate position) that could resolve differently across runs of the same diff.
+- An unresolvable reference (DI, callbacks, event emitters, dynamic property access) that is guessed at or silently dropped instead of surfacing as an unresolved `Edge`.
+- Behaviour that only holds on the small fixtures: large real-world repos, renamed or deleted files, binary files, empty diffs, files outside the `tsconfig.json` project.
+- Windows vs POSIX differences: path separators, CRLF line endings in diffs and fixtures, case-insensitive paths (CI runs both).
+- Any write to, or state change in, the reviewed repo (it must stay read-only).
+- Incorrect narrowing of the `Edge`/`StoryStep` discriminated unions.
+
+## Extra agents
+
+Project-specific agents in `.claude/agents/`, run alongside the shared ones.
+
+| Agent               | In `/plan` when | In `/review` when | What to send                                                                                |
+| ------------------- | --------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| determinism-auditor | Never           | Always            | The same body as the shared reviewers (ticket, project rules, check results, code snapshot) |
+
+## Severity rules
+
+Optional overrides to the default severities in `/review`.
+
+- Non-deterministic output is Critical.
+- A Determinism Auditor finding is never Low: even a "theoretical" one is at least Medium unless the user explicitly judges it unreachable.
+- A broken VCS boundary is at least High.
+
+## Manual testing
+
+What to suggest in `/review` Phase 4b, by kind of change.
+
+- **Pipeline stage changed** — run `diffthread analyze --base <ref> --json` against the relevant fixture (or a real repo if one is handy) and check the Walkthrough shows the behaviour the ticket targeted; run it twice and confirm the output is byte-identical.
+- **CLI flag or output format changed** — run `diffthread analyze` with and without the flag and compare the output.
+- **Type/schema change** — confirm `SCHEMA_VERSION` was bumped where appropriate and that `cli` still compiles against the new shape.
+- **Fixture added** — run `buildFixtureRepo` against it manually and confirm its `base/`/`head/` produce the intended scenario.
+- **VCS adapter changed** — exercise it against a real repo on the platform not covered by the session (Windows ↔ Linux) and confirm the reviewed repo is left untouched (`git status` clean, no stray worktrees).
+
+## Close-out
+
+Extra steps `/review` runs before closing a ticket, after triage fixes and manual testing.
+
+- **Republish the data-model artifact** if `docs/data-model.html` differs from `main` (`git diff --quiet main -- docs/data-model.html` exits non-zero): publish that file with the Artifact tool to <https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf> (read the artifact first if this session hasn't), never to a new URL. Include the link in the triage summary, or "Data model: unchanged". If the diff touched `packages/core/src/types/` but not `docs/data-model.html`, stop and update the HTML first unless the change is invisible in the diagram.
+
+## Ranking
+
+Default order (Critical → unblockers → High → clusters → Medium → Low), with High-priority work ordered by the milestone sequence in `docs/ROADMAP.md` (M1 before M2+), and within M1 by the M1 epic's Stories table.
+
+## Status doc
+
+None

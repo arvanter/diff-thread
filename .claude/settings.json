@@ -20,5 +20,16 @@
       "Bash(bash scripts/dt-transition.sh:*)",
       "WebFetch(domain:github.com)"
     ]
+  },
+  "enabledPlugins": {
+    "wf@dev-workflow": true
+  },
+  "extraKnownMarketplaces": {
+    "dev-workflow": {
+      "source": {
+        "source": "github",
+        "repo": "jjvanstone/dev-workflow"
+      }
+    }
   }
 }

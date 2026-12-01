@@ -21,7 +21,7 @@ languages can be added without reshaping the output.
 structure, the full data model as TypeScript types, stubbed pipeline
 module signatures, fixture repos, and CI. No analysis logic is
 implemented yet. See `docs/ROADMAP.md` for the milestone plan and
-`.ai/epics/pending/m1-cli-walkthrough.md` for the M1 work breakdown.
+`.ai/epics/in-progress/EP-001-m1-cli-walkthrough.md` for the M1 work breakdown.
 
 ## Principles
 
@@ -112,8 +112,8 @@ feedback.
 
 See `CONTRIBUTING.md` for setup and the ticket → plan → implement →
 review workflow used in this repo. No AI tooling is required; optional
-Claude Code commands that automate the workflow live in
-`.claude/commands/`.
+Claude Code commands that automate the workflow come from the
+dev-workflow plugin, configured in `.claude/workflow.md`.
 
 ## License
 
