@@ -57,6 +57,11 @@ visibility:
 
 ## Later add-ons
 
+- **C# as a second language** (decided 2026-11-30, see
+  `docs/DECISIONS.md`, "C# as the second language"). A Roslyn-based
+  analyser behind the language seam, producing the same Walkthrough. Its
+  feasibility and cost are measured in the DT-002 spike (Q8); which
+  milestone it lands in is set once those findings are in
 - Monorepo project references (multiple `tsconfig.json`s in one repo)
 - Merging PRs from multiple repos in one organisation into a single view
   — this is why `SymbolId`/`RepoRef` carry repo identity from M1 onward
