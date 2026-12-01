@@ -12,6 +12,7 @@ scenario the pipeline needs to get right.
 | `cycle` | Mutual recursion — story ordering must terminate, not loop |
 | `dependency-injection` | A call that can't be resolved statically — must produce an unresolved edge, never a guess |
 | `mechanical-only` | Formatting + lockfile changes only — no entry points, everything lands in the mechanical bucket |
+| `file-lifecycle` | An added file (at a path containing ` b/`), a deleted file, a pure rename and a rename with an edit — none may go missing from the diff |
 
 ## Format
 
@@ -21,7 +22,8 @@ nesting one inside this repo would make git treat it as a submodule.
 
 At test time, `packages/core/test/helpers/build-fixture-repo.ts` builds a
 throwaway git repo in a temp directory: copies `base/` in and commits it,
-then overlays `head/` and commits that, returning both commit SHAs. This
-lets tests exercise the real `resolveRevisions` git-worktree logic instead
-of a mocked stand-in, while keeping the fixture sources themselves plain
-and diffable in DiffThread's own history.
+then replaces the whole tree with `head/` and commits that, returning both
+commit SHAs. The head commit mirrors `head/` exactly, so a file missing from
+`head/` is a deletion. This lets tests exercise the real `resolveRevisions`
+git-worktree logic instead of a mocked stand-in, while keeping the fixture
+sources themselves plain and diffable in DiffThread's own history.

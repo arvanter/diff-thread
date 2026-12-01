@@ -68,6 +68,7 @@ Rules that stop the workflow. If an epic, ticket or plan would break one, stop a
 
 The checklist used by the `/plan` and `/implement` convention pre-checks, the plan critic and the architecture reviewer. Phrase each as "if the change does X → check Y".
 
+- **Util:** if the change adds or touches `packages/core/src/util/` → the helper is pure and dependency-free (no ts-morph, no core types) and used by more than one stage; one file per helper, barrel `index.ts`, not re-exported from the package root.
 - **Pipeline:** if the change touches `packages/core/src/pipeline/` → name the stage(s); confirm one file per stage and that nothing past `parse-diff.ts` needs git (that logic belongs in `resolve-revisions.ts`, `parse-diff.ts` or `vcs-git`).
 - **Ordering:** if the change sorts, groups or deduplicates → the comparator and tie-break are explicit; `sort()` always has a comparator; no reliance on `Map`/`Set` iteration order.
 - **Types / schema:** if the change adds or changes a type in `packages/core/src/types/` → state whether it is breaking and bump `SCHEMA_VERSION` if so (runtime-only types such as `VcsAdapter` and `ResolvedRevisions` are exempt); note which other types reference it; one file per concept, with a barrel `index.ts`.

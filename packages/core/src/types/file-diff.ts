@@ -6,7 +6,8 @@ export type FileDiffStatus = 'added' | 'deleted' | 'modified' | 'renamed';
  * One changed file, including changes with no hunks (pure renames,
  * binaries, empty files, mode-only changes, which are `modified`). Paths are
  * repo-relative with forward slashes; `oldPath` and `newPath` differ only
- * when `status` is `renamed`.
+ * when `status` is `renamed`. Symlinks and submodules are text: a symlink's
+ * content is its target path, a submodule's is a `Subproject commit <sha>` line.
  */
 export interface FileDiff {
   repoId: string;
