@@ -47,9 +47,9 @@ export interface ResolvedRevisions {
   basePath: string;
   /** Absolute path to a temporary checkout of `headCommit`. */
   headPath: string;
-  /** `url` as configured, credentials stripped; `id` as `host/owner/repo`. */
+  /** `url` as configured, without credentials, query or fragment; `id` as lowercase `host/owner/repo`. */
   remote?: { url: string; id: string };
-  /** The user's checkout has changes that are not included. */
+  /** The user's checkout has changes to tracked files that are not included. Untracked files are ignored. */
   hasUncommittedChanges: boolean;
   /** Removes the temporary checkouts. Idempotent and concurrency-safe; may reject. */
   cleanup: () => Promise<void>;

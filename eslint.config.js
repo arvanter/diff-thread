@@ -47,7 +47,7 @@ export default tseslint.config(
         project: [
           './packages/core/tsconfig.test.json',
           './packages/cli/tsconfig.test.json',
-          './packages/vcs-git/tsconfig.json',
+          './packages/vcs-git/tsconfig.test.json',
         ],
         tsconfigRootDir: import.meta.dirname,
       },

@@ -74,16 +74,33 @@ cd /path/to/some-other-typescript-repo
 npx diffthread analyze --base main
 ```
 
+Requires **git 2.33 or later** on `PATH`.
+
 - `--base <ref>`: required. Any git ref — branch, tag, or commit SHA.
   DiffThread compares from the merge-base of this ref and head, matching
   a PR's "Files changed" view.
 - `--head <ref>`: optional, defaults to `HEAD`. M1 compares commits only:
-  uncommitted changes are not included (you'll get a warning if there
-  are any).
+  uncommitted changes are not included (you'll get a warning if tracked
+  files have any; untracked files are never included and never warned
+  about).
 - `--repo-id <id>`: optional. Identifies the repo in the output; defaults
   to the `origin` remote as `host/owner/repo`, else the directory name.
 - `--json`: output the full `Walkthrough` as JSON instead of readable
   terminal text.
+
+Known limits of the git adapter:
+
+- Ref names that depend on the reflog or the clock (`HEAD@{1}`,
+  `main@{yesterday}`) are rejected, so the same command always means the
+  same commits.
+- Attributes come only from the two commits' `.gitattributes`;
+  `.git/info/attributes` and your global attributes file are ignored.
+  Custom clean/smudge filters and LFS are not run: files are analysed as
+  committed.
+- Paths that can't exist on your OS (case-only collisions or
+  NTFS-invalid names on Windows) can't be checked out there.
+- Output can differ between git versions; it is identical across machines
+  running the same git version.
 
 If the ordering feels wrong on a real PR, that's exactly the kind of
 feedback M1 exists to surface — see the "Open design questions" in

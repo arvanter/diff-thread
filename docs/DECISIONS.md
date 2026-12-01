@@ -235,16 +235,45 @@ adapter inversion.
   two clones in differently named folders produce different ids, and so
   different JSON. Hosts that need location-independent output pass a
   repo id.
-- `RepoRef.remoteUrl` is the remote URL **as configured**, with
-  credentials stripped. SSH and HTTPS clones, or `url.insteadOf` rewrites,
-  give different values. The remote configuration counts as input; `id`
-  is the stable key.
+- `RepoRef.remoteUrl` is the remote URL **as configured** (after the
+  user's `url.insteadOf` rewrites), with credentials, query string and
+  fragment stripped. SSH and HTTPS clones, or different rewrites, give
+  different values. The remote configuration counts as input; `id` is
+  the stable key, and is lowercased because the major hosts treat repo
+  paths case-insensitively.
 
 **Why:** both are inputs the user controls, and the alternatives either
 lose information (a constant id) or invent a canonical URL the user never
 configured. Being explicit about it keeps the determinism guarantee
 honest: same commits _and_ same repo identity give the same output.
 **Date:** 2026-11-21 (DT-001a review gate).
+
+### Read-only toward the reviewed repo
+
+**Decision:** DiffThread never changes the user's work: their working
+tree, index, refs, config, or other worktrees' registrations. It may make
+temporary, non-destructive writes that it owns and always removes: the
+two locked worktrees under the system temp directory and their admin
+entries in `.git/worktrees/`. The stale sweep only removes entries
+DiffThread created (its lock reason, its temp-folder prefix, a dead PID
+on this host), never a blanket `git worktree prune`.
+**Why:** a review tool must be safe to run on a checkout with work in
+progress. Real worktrees were kept over a scratch-index checkout that
+writes nothing to `.git`, because the admin entries are harmless and
+cleaned up. A blanket prune was removed because it deleted users' own
+worktree registrations.
+**Date:** 2026-11-30 (DT-001b review gate).
+
+### Ref resolution is pinned to the commit graph
+
+**Decision:** refs that depend on the reflog or the clock (`HEAD@{1}`,
+`main@{yesterday}`, `@{-1}`) are rejected; `@{upstream}` and
+`@{push}` are allowed. When base and head have several merge-bases
+(criss-cross merges), the lowest SHA by code point is used.
+**Why:** the same refs on the same commit graph must always give the same
+commits. git doesn't document its choice among several merge-bases as
+stable.
+**Date:** 2026-11-30 (DT-001b review gate).
 
 ### VcsAdapter contract: strict typing, abort and cleanup semantics
 
