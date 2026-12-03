@@ -2,8 +2,10 @@
 
 ## M1 — CLI walkthrough as text/JSON
 
-`diffthread analyze --base <ref> [--head <ref>]` run inside a single
-TypeScript repo with one `tsconfig.json`. Compares two **commits** — the
+`diffthread analyze --base <ref> [--head <ref>] [--project <tsconfig>]`
+run inside a single TypeScript repo, on one tsconfig (the root one, or
+the one `--project` names). Angular templates and styles are linked to
+their components. Compares two **commits** — the
 merge-base of base and head, and head (default `HEAD`) — exactly as a PR's
 "Files changed" view does; uncommitted changes are not included. Outputs
 the walkthrough as JSON (`--json`) and as readable text in the terminal
@@ -60,8 +62,10 @@ visibility:
 - **C# as a second language** (decided 2026-11-30, see
   `docs/DECISIONS.md`, "C# as the second language"). A Roslyn-based
   analyser behind the language seam, producing the same Walkthrough. Its
-  feasibility and cost are measured in the DT-002 spike (Q8); which
-  milestone it lands in is set once those findings are in
+  feasibility and cost were measured in the DT-002 spike (Q8): feasible
+  on a legacy .NET Framework repo, approach decided (see DECISIONS.md, "C#
+  analyser: Roslyn from static project files"); SDK-style projects not yet
+  measured; milestone not yet set
 - Monorepo project references (multiple `tsconfig.json`s in one repo)
 - Merging PRs from multiple repos in one organisation into a single view
   — this is why `SymbolId`/`RepoRef` carry repo identity from M1 onward
@@ -89,8 +93,12 @@ M1 implementation, not after:
    entry-point order itself needs a deterministic tie-break (file path?
    declaration order in the diff?) since iteration order of an
    intermediate `Map`/`Set` must never leak into the output (determinism
-   principle).
-3. **Performance of dual type-checking.** Loading two full ts-morph
+   principle). The DT-002 spike adds a candidate rule: a symbol reached
+   from many entry points gets its own story, placed first (see the M1
+   epic, story 5).
+3. **Performance of dual type-checking.** _Resolved 2026-12-02 by the
+   DT-002 spike: affordable, no M1 optimisation (see DECISIONS.md,
+   "Analysis performance")._ Loading two full ts-morph
    `Project`s (base + head) for a large repo is the most likely place M1
    feels too slow to be usable on a real PR. Needs a benchmark against a
    real large repo before deciding whether e.g. incremental/scoped
@@ -104,6 +112,7 @@ M1 implementation, not after:
 (`.ai/epics/in-progress/EP-001-m1-cli-walkthrough.md`) assigns each question to a
 story and records a proposed default — Q1/Q2 in DT-005, Q3 in the DT-002
 feasibility spike, Q4 in DT-004. Q4's "one hop out" baseline has since
-changed: context depth is 3 hops outgoing / 1 incoming (see
-`docs/DECISIONS.md`, "Context graph depth"). Each question is resolved
+changed: context depth is 3 hops outgoing / 2 incoming (see
+`docs/DECISIONS.md`, "Context depth: incoming depth 2, frontier symbols
+carry their location"). Each question is resolved
 when its story's plan logs the final rule in `docs/DECISIONS.md`.

@@ -117,6 +117,9 @@ markers keep truncation honest (never silent) and give M2/M4 a hook for
 "fog of war" exploration without making M1 output non-static.
 **Open:** exact cap values, and whether incoming depth goes to 2 — set by
 the M1 feasibility spike (DT-002) and story DT-004's plan.
+**Superseded in part:** incoming depth is now 2, see "Context depth:
+incoming depth 2, frontier symbols carry their location" (2026-12-02).
+Cap values remain open for DT-004.
 **Date:** 2026-11-20.
 
 ### VCS adapter: dependency inversion, CLI as composition root
@@ -328,3 +331,140 @@ hypothetical one. Same rules as TypeScript: static analysis only
 (Roslyn), deterministic output, unresolvable references become unresolved
 edges.
 **Date:** 2026-11-30.
+
+### Analysis performance: two full Projects are affordable (roadmap Q3)
+
+**Decision:** M1 loads base and head as two full ts-morph Projects with
+package type declarations, and searches references per symbol. No
+optimisation work in M1. If it is ever needed, the first candidate is
+sharing `node_modules` declarations between the two Projects, which are
+over 90% of each.
+**Why:** measured by the DT-002 spike on two real repos: base + head load
+in 6.8–9.5 s (14.8 s with full checking) under 1 GB; reference search
+3–7 ms median per symbol after a one-off 3–5 s warm-up; a 100-symbol PR
+projects to 12–21 s end to end. Resolves roadmap open question 3.
+**Date:** 2026-12-02 (DT-002).
+
+### Worktree dependencies come from the user's checkout
+
+**Decision:** in both worktrees, a bare package import resolves from the
+matching path in the user's checkout, using TypeScript's own resolver and
+the project's compiler options, with `typeRoots` remapped to the checkout.
+Relative imports and `paths` aliases resolve inside the worktree only. A
+resolution that lands in the checkout outside `node_modules` (for example a
+workspace package linked into it) is a gap, never analysed, because it is
+code from another commit. Known limitation: base is checked against the
+checkout's installed package versions, so a PR that changes a dependency
+can show a false signature change or hide one. The checkout's installed
+packages are therefore an input, like repo identity: the same commits
+_and_ the same installed packages give the same output. The checkout path
+reaches core through the adapter's `ResolvedRevisions`, so the VCS
+boundary holds.
+**Why:** a fresh worktree resolves no packages at all (76–1,498
+unresolved-import errors on the two repos measured); this rule removes
+every one and gives
+the same files and errors as loading the checkout itself (DT-002, Q3).
+**Date:** 2026-12-02 (DT-002).
+
+### DiffThread never runs package install or restore
+
+**Decision:** DiffThread never runs `npm install`, `dotnet restore` or any
+other package install, restore or build command, in the reviewed repo or
+in its worktrees. It reuses what the user's checkout already has; when
+that is missing, it reports a clear error.
+**Why:** install and restore are slow, need network access and
+credentials, can run scripts from the repo, and change the user's machine.
+A review tool cannot rely on any of that. Extends "Read-only toward the
+reviewed repo".
+**Date:** 2026-12-02 (DT-002).
+
+### `--project <tsconfig>` is part of M1
+
+**Decision:** `diffthread analyze` takes `--project <path>` to choose the
+tsconfig. The path is repo-relative and loaded at the same path in both
+worktrees; if it is missing in either, analysis fails with a clear error.
+Without the flag, the root `tsconfig.json` is used; if there is none,
+analysis fails with a clear error that suggests `--project`. Wherever the
+path appears in output it is repo-relative with forward slashes. A PR
+spanning several tsconfigs in a monorepo stays out of M1.
+**Why:** neither repo measured fits "one root tsconfig": the Angular app's
+root config pulls in specs, e2e and conflicting test typings, and the
+monorepo has no root tsconfig at all (DT-002, Q4). This settles the
+exception the M1 epic left open.
+**Date:** 2026-12-02 (DT-002).
+
+### Context depth: incoming depth 2, frontier symbols carry their location
+
+**Decision:** incoming context goes to depth 2 by default (outgoing stays
+3), within the per-symbol and total caps DT-004 sets. Every frontier
+symbol carries its location: the repo-relative, forward-slash file path
+(as in `SymbolId.filePath`) and the 1-based line of its declaration on the
+head side (base side for a symbol that only exists in base). It is never
+a worktree path, which would differ on every run. This is a new
+Walkthrough field: a breaking change with a `SCHEMA_VERSION` bump and a
+`docs/data-model.html` update in story 4. This settles the "whether
+incoming depth goes to 2" part of "Context graph depth"'s **Open:** line;
+cap values remain DT-004's.
+**Why:** depth 2 cost ≤ 66 ms on the PRs measured, but added up to 42
+callers around a single changed method, so it needs caps. The location
+tells an M1 reader exactly where context was cut off, and is what a later
+UI (M2) or MCP tool (M4) would expand from (DT-002, Q6).
+**Date:** 2026-12-02 (DT-002).
+
+### C# analyser: Roslyn from static project files
+
+**Decision:** refines "C# as the second language". A C# analyser builds
+Roslyn compilations with `AdhocWorkspace` from the project files read
+statically (sources, package and framework references, `DefineConstants`,
+`LangVersion`, facade assemblies), with no MSBuild evaluation and no
+restore. Projects are discovered from `.csproj` files, not the solution
+file, and their paths matched case-insensitively. In `SymbolId`, an
+overload gets a disambiguating `qualifiedName` (for example its parameter
+types) and a partial type gets a deterministic primary file. Both change
+what `SymbolId` fields mean, so they are a breaking change with a
+`SCHEMA_VERSION` bump and a `docs/data-model.html` update when C# lands.
+Feasible; milestone not yet set.
+**Why:** on a legacy .NET Framework repo it lost 1 of 101,237 name
+references against the build, loaded base and head in under 4 s at 520 MB,
+and searched references in 0.4 ms median. MSBuild evaluation would run
+repo-defined code on the reviewer's machine (DT-002, Q8). SDK-style C# is
+not yet measured.
+**Date:** 2026-12-02 (DT-002).
+
+### Angular template discovery is part of M1
+
+**Decision:** M1 links each Angular component's template and style files
+through its `@Component` decorator (`templateUrl`, `styleUrls`), never by
+file name, and parses templates with Angular's own template parser so
+bindings become edges into component members. Template and style hunks
+attribute to their component (story 3); template binding edges join the
+graph (story 4).
+
+- **Schema:** a template binding edge and a template or style hunk on a
+  component are new to the Walkthrough (a new edge kind or attribution
+  rule): a breaking change with a `SCHEMA_VERSION` bump and a
+  `docs/data-model.html` update in stories 3–4.
+- **Gaps:** a component whose template can't be linked (a computed
+  `templateUrl`, a missing file) and a template read that doesn't resolve
+  to a member become unresolved edges or unclassified changes with a
+  reason, never dropped.
+- **Locale strings:** not committed here. The spike only showed exact key
+  matches on changed template lines; keys used from TypeScript, keys
+  shared by several components and unmatched locale hunks need a design,
+  which story 3's plan makes or defers.
+- **Which compiler:** story 3's plan chooses between the reviewed repo's
+  installed `@angular/compiler` and one bundled with DiffThread. The
+  installed one runs package code from the reviewed repo's
+  `node_modules`, the reason "C# analyser: Roslyn from static project
+  files" rejected MSBuild evaluation and "DiffThread never runs package
+  install or restore" avoids scripts. Prefer bundling, as with
+  TypeScript (ts-morph's own compiler analyses repos on other TypeScript
+  versions); a bundled compiler is a new dependency, which needs a Stack
+  Reference row in CLAUDE.md and its own entry here.
+  **Why:** on the Angular PRs measured, most of the change lived in
+  templates and locale files the TypeScript graph cannot see, so a story
+  missed what the PR was about. Decorator linking found 125 of 125
+  templates; bindings resolved with no real gaps; the missing story
+  appeared (DT-002, Q9). File-name matching was rejected as a floating
+  heuristic.
+  **Date:** 2026-12-02 (DT-002).
