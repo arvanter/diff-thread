@@ -123,7 +123,7 @@ What to suggest in `/review` Phase 4b, by kind of change.
 
 ## Close-out
 
-Extra steps `/review` runs before closing a ticket, after triage fixes and manual testing.
+Extra steps `/review` runs before it ships the PR, after triage fixes and manual testing.
 
 - **Republish the data-model artifact** if `docs/data-model.html` differs from `main` (`git diff --quiet main -- docs/data-model.html` exits non-zero): publish that file with the Artifact tool to <https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf> (read the artifact first if this session hasn't), never to a new URL. Include the link in the triage summary, or "Data model: unchanged". If the diff touched `packages/core/src/types/` but not `docs/data-model.html`, stop and update the HTML first unless the change is invisible in the diagram.
 
