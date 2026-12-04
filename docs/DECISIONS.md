@@ -85,8 +85,8 @@ without giving up scoping for internal libraries.
 ### Review gate: 4 parallel reviewers, not 3
 
 **Decision:** the `/review` command's reviewer set adds a **Determinism
-Auditor** to the 3 adapted from earlier projects (QA Auditor,
-Adversarial Engineer, Architecture Guard).
+Auditor** to the 3 shared reviewers of the dev-workflow plugin (QA
+Auditor, Adversarial Engineer, Architecture Guard).
 **Why:** determinism is DiffThread's first-listed principle — a dedicated
 pass for unstable sort order, `Map`/`Set` iteration-order leaks,
 `Date.now()`/`Math.random()` in pipeline code, and floating
