@@ -101,18 +101,24 @@ steps — lives in `.claude/workflow.md`; keep that file in step with this one.
 - Epics and Features are optional for small standalone work.
 - `/plan` is optional — skip it when the ticket's acceptance criteria are
   clear and the implementation has no significant unknowns.
-- A ticket is not done until its acceptance criteria pass **and** the
-  review gate passes.
+- A ticket is done only when its PR merges. Before that, its acceptance
+  criteria must pass and the review gate must pass on the local change,
+  before anything is committed. While the PR is open the ticket is
+  `In Review`; the move to done is the PR's last commit, added when the PR
+  is ready to merge.
 - Ticket IDs use the `DT-` prefix (`DT-001`, `DT-002`, ...); epic IDs use
   `EP-` (`EP-001-m1-cli-walkthrough.md`).
 
 ### File lifecycle
 
-| Artefact | Created in | Moves to `in-progress/` when...      | Moves to done when...             |
-| -------- | ---------- | ------------------------------------ | --------------------------------- |
-| Epic     | `pending/` | First story starts being implemented | All stories done → `completed/`   |
-| Ticket   | `pending/` | `/implement` begins                  | Review gate passes → `done/`      |
-| Plan     | `pending/` | `/implement` begins                  | Review gate passes → `completed/` |
+| Artefact | Created in | Moves to `in-progress/` when...      | Moves to done when...                                     |
+| -------- | ---------- | ------------------------------------ | --------------------------------------------------------- |
+| Epic     | `pending/` | First story starts being implemented | All stories done → `completed/`                           |
+| Ticket   | `pending/` | `/implement` begins                  | PR ready to merge → `done/`, as the PR's last commit      |
+| Plan     | `pending/` | `/implement` begins                  | PR ready to merge → `completed/`, as the PR's last commit |
+
+Between the review gate and the merge, the ticket stays in `in-progress/`
+with `Status: In Review` (its plan `Reviewed — Pending Merge`).
 
 Always move files with a transition script — the `/wf` commands use the
 plugin's `transition.sh`; by hand, use `scripts/dt-transition.sh <ID> <status>`.
@@ -122,6 +128,11 @@ Never leave a file in the wrong folder or with a stale `Status` field.
 ### Branch strategy
 
 Open a PR against `main` for every change — no direct pushes to `main`.
+Create ticket branches with no upstream
+(`git switch --no-track -c <branch> origin/main`) and push them by name
+(`git push -u origin <branch>`), never with a bare `git push`: a branch
+that tracks `main` pushes straight to it. Nothing is committed or pushed
+before the review gate passes, and never without asking first.
 
 ### Commit message format
 
@@ -137,8 +148,10 @@ Adversarial Engineer and Architecture & Convention Guard, plus the
 project's **Determinism Auditor** (`.claude/agents/determinism-auditor.md`:
 unstable sort order, `Map`/`Set` iteration-order leaks,
 `Date.now()`/`Math.random()` in pipeline code, floating hunk-matching
-heuristics) — then triages findings one-by-one with the user before the
-ticket closes.
+heuristics) — then triages findings one-by-one with the user. It runs on
+the local, uncommitted change; only after it passes is the work committed
+and the PR opened, with the ticket `In Review`. When the PR is ready to
+merge, `/wf:review {ID}` adds the move to done as the PR's last commit.
 
 ---
 
