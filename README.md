@@ -83,7 +83,7 @@ your checkout". A package that is missing from an otherwise installed
 checkout becomes a warning in the output instead. Yarn Plug'n'Play repos
 have no `node_modules` and are not supported.
 
-DiffThread reads every repository with its own bundled TypeScript 5.9
+DiffThread reads every repository with the TypeScript 5.9 it bundles
 (through ts-morph), not the TypeScript your repository installs. A
 tsconfig that uses an option or value added after TypeScript 5.9 stops
 the run with a "could not be read" error, and a repository on a much

@@ -1,0 +1,7 @@
+{
+  // hand-written, with a trailing comma
+  "name": "lenient-cjs",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "types": "index.d.ts",
+}
