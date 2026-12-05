@@ -70,6 +70,9 @@ visibility:
   (project loading and the stages built on it) moves into a TypeScript
   language-adapter package behind an interface, the way `VcsAdapter`
   keeps git out of core, so each language ships as its own package
+- Reading repositories on other TypeScript versions with a matching
+  compiler, instead of the one bundled TypeScript (see DECISIONS.md,
+  "Bundled TypeScript: 5.9 through ts-morph 27")
 - Monorepo project references (multiple `tsconfig.json`s in one repo)
 - Merging PRs from multiple repos in one organisation into a single view
   — this is why `SymbolId`/`RepoRef` carry repo identity from M1 onward

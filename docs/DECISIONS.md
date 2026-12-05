@@ -513,9 +513,27 @@ repo or next to the temporary checkouts gives the same result and warning
 as one that is not installed. A symlink that leads outside the repo is
 unresolved with its own warning. The resolution mode is
 derived per import from the containing file's format and the import's
-own syntax, because ts-morph's resolution hook gets no mode and would
-otherwise resolve ESM imports with `require` conditions under
-`node16`/`nodenext`. Known limit: the hook gets import names, not import nodes, so when one file imports the same specifier in two modes (`import x = require('dual')` and `import('dual')`), both use the mode of the first import in the file. The tsconfig itself is parsed through a host that
+own syntax, as `tsc` 5.9 derives it, because ts-morph's resolution hook
+gets no mode and would otherwise resolve ESM imports with `require`
+conditions under `node16`/`nodenext`. This is not only a
+`node16`/`nodenext` matter: since TypeScript 5.9 every file under
+`node_modules` has a format under every module resolution, and under
+`bundler` an `import x = require()` gets `require` conditions. Under a
+`node16`-family `module` the file's format decides; under any other
+`module` (such as `esnext` with `bundler`) a file is CommonJS only when
+it is `.cjs`/`.cts` or its nearest `package.json` says
+`"type": "commonjs"`, and then every import in it uses `require` unless
+it carries a `resolution-mode` attribute or is an `import()` call under
+`"module": "preserve"`; otherwise import syntax decides. DiffThread reads
+that nearest `package.json` itself, as leniently as TypeScript does
+(comments and trailing commas allowed), inside the two checkouts, the same way in the pre-program walk and in the program's
+resolution hook, so an import resolves the same way in both (one
+exception under Known limits). A name with no
+import node (a module augmentation, a JSDoc `@import`, a
+`/// <reference types>`) uses the file's default mode as
+`tsc` 5.9 computes it, never its raw format, in the walk and in the
+program alike; automatic type packages (`types` or every `@types`) get
+no mode, as in `tsc`. Known limits: the hook gets import names, not import nodes, so when one file imports the same specifier in two modes (`import x = require('dual')` and `import('dual')`), both use the mode of the first import in the file; and TypeScript hands the type-reference hook bare names, so a `resolution-mode` attribute on a `/// <reference types>` is honoured in the walk but not in the program. The tsconfig itself is parsed through a host that
 serves the worktree's `node_modules` paths from the checkout, so an
 `extends` package config works; `typeRoots` under `node_modules` map to
 the checkout and, when unset, default to every `node_modules/@types`
@@ -550,3 +568,58 @@ unresolved package in an installed checkout is a real, reportable gap,
 not a reason to stop. Yarn Plug'n'Play repos have no `node_modules`, so
 they land on the install error (TypeScript can't resolve PnP).
 **Date:** 2026-12-04 (DT-003a).
+
+### Bundled TypeScript: 5.9 through ts-morph 27
+
+**Decision:** DiffThread reads every repository with the TypeScript
+bundled in ts-morph: 5.9.2, through `ts-morph` `^27.0.2` (was 5.5.2
+through ts-morph 23). The range is kept, not pinned, so patch releases
+come in for free; the resolved ts-morph release is therefore part of the
+input, like the installed packages: the same commits, packages and
+ts-morph release give the same output. Known limit: a repository on a
+much older or newer TypeScript is read with 5.9, so a tsconfig option
+newer than 5.9 stops the run with "could not be read", and resolution or
+parsing can differ from the repository's own compiler. Reading such
+repositories with a matching compiler is a later add-on (ROADMAP.md).
+Forced change: `ts.getModeForUsageLocation` now takes a full
+`SourceFile` and, under `bundler`, reads its `fileName`, so passing only
+`{ impliedNodeFormat }` crashed. DiffThread passes a copy of the real
+file whose format is set only under a `node16`-family `module`, so
+TypeScript never reads its internal `package.json` scope, and applies
+the `"type": "commonjs"` rule itself (see "Package resolution"). The
+legacy `resolveModuleNames`/`resolveTypeReferenceDirectives` hooks are
+unchanged in ts-morph 27 and TypeScript 5.9 still calls them. No existing
+test expectation changed.
+**Why:** the reviewed repositories use TypeScript 5.9; on 5.5,
+5.6–5.9 tsconfig options were config errors. ts-morph 28 (TypeScript
+6.0) was rejected for now: 6.0 changes defaults that 5.9 repositories
+rely on (`types` defaults to `[]`, `target`, `module` and
+`moduleResolution` default to the latest standard and `bundler`, and
+`baseUrl` and `moduleResolution: node10` are deprecation errors).
+Measured on the same machine, old and new runs alternating: repo A
+(`backend/tsconfig.json`) 4.6 s → 5.0 s (+9%), repo B
+(`tsconfig.app.json`) 4.6 s → 4.8 s (+4%) (medians of
+three warm runs), with the same files and no warnings before or after.
+The extra time is TypeScript 5.9's own: in an earlier run, the old
+resolution code on 5.9 took the same time.
+**Date:** 2026-12-05 (DT-009).
+
+### Language analysis: each language's compiler API, not LSP
+
+**Decision:** each language is analysed in-process through its own
+compiler API: ts-morph for TypeScript, Roslyn for C# (see "C# analyser:
+Roslyn from static project files"). DiffThread does not drive language
+servers over the Language Server Protocol (LSP) for analysis. A future
+language with no usable compiler API may be reconsidered for LSP, and
+its call hierarchy requests, in a spike then.
+**Why:** LSP answers one cursor-sized question at a time from a separate
+process whose results depend on what it has indexed so far, which makes
+deterministic output hard to guarantee. When it can't resolve a
+reference it returns nothing, where the analysis must record an
+unresolved edge with a reason. Quality also varies by server, so a
+shared protocol would not save the per-language work. The compiler APIs
+see the whole program for base and head at once. The LSP advantage of
+matching the analysed repo's own language version can be had by loading
+a compiler that matches the repo's version (see "Bundled TypeScript: 5.9
+through ts-morph 27"), never the repo's installed one.
+**Date:** 2026-12-05.

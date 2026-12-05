@@ -3,7 +3,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRevisions } from '@diffthread/vcs-git';
-import { Project } from 'ts-morph';
+import { Project, ts, type ResolutionHost } from 'ts-morph';
 import { loadProjects, type LoadedProjects, type LoadedSide } from '../src/pipeline/index.js';
 import {
   createCheckoutResolution,
@@ -145,6 +145,19 @@ describe('loadProjects: choosing the tsconfig', { timeout: 120_000 }, () => {
 
     await expect(result).rejects.toThrow(/project references are not supported/);
     await expect(result).rejects.toThrow(/--project/);
+  });
+
+  it('loads a config using options added after TypeScript 5.5', async () => {
+    const loaded = await loadProjects({ revisions, project: 'apps/tsconfig.modern.json' });
+
+    expect(loaded.project).toBe('apps/tsconfig.modern.json');
+
+    for (const side of [loaded.base, loaded.head]) {
+      const options = side.project.getCompilerOptions();
+
+      expect(options.module).toBe(ts.ModuleKind.Node20);
+      expect(options.target).toBe(ts.ScriptTarget.ES2024);
+    }
   });
 
   it('rejects a config that matches no files, naming it', async () => {
@@ -420,6 +433,197 @@ describe('loadProjects: resolving imports', { timeout: 120_000 }, () => {
       expect(resolvedImport(loaded.head, 'src/esm/entry.ts', 'dual-lib')).toBe(
         `${dualLib}/index.d.mts`,
       );
+    });
+  });
+});
+
+describe('loadProjects: resolving imports under bundler', { timeout: 120_000 }, () => {
+  it('loads a bundler config and gives a dual-format package its import types', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ revisions, load }) => {
+      const loaded = await load('tsconfig.bundler.json');
+      const dualLib = `${slashed(revisions.repoRoot)}/node_modules/dual-lib`;
+
+      for (const side of [loaded.base, loaded.head]) {
+        expect(resolvedImport(side, 'src/main.ts', 'dual-lib')).toBe(`${dualLib}/index.d.mts`);
+        expect(resolvedImport(side, 'src/esm/entry.ts', 'dual-lib')).toBe(`${dualLib}/index.d.mts`);
+      }
+    });
+  });
+
+  it('types installed files as tsc does: require only under "type": "commonjs"', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ load }) => {
+      const loaded = await load('tsconfig.bundler.json');
+
+      for (const side of [loaded.base, loaded.head]) {
+        const messages = side.project
+          .getPreEmitDiagnostics()
+          .filter((d) => d.getSourceFile()?.getFilePath().includes('/bundler/') === true)
+          .map((d) => {
+            const message = d.getMessageText();
+
+            return typeof message === 'string' ? message : message.getMessageText();
+          });
+
+        expect(side.projectFiles).toEqual(
+          expect.arrayContaining(['bundler/augmented.ts', 'bundler/typed.ts']),
+        );
+        expect(messages).toEqual([]);
+      }
+    });
+  });
+
+  it('gives each import the mode tsc 5.9 gives it in a CommonJS file', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ revisions }) => {
+      const walk = (module: ts.ModuleKind, path: string[]): string[] => {
+        const resolution = createCheckoutResolution({
+          side: 'head',
+          project: 'tsconfig.bundler.json',
+          root: slashed(revisions.headPath),
+          checkout: slashed(revisions.repoRoot),
+        });
+        const project = new Project({
+          compilerOptions: { module, moduleResolution: ts.ModuleResolutionKind.Bundler },
+          resolutionHost: resolution.factory,
+        });
+
+        return resolution.dependenciesOf(project.addSourceFileAtPath(join(...path)).compilerNode);
+      };
+
+      const installed = (...path: string[]): string[] => [
+        revisions.repoRoot,
+        'node_modules',
+        ...path,
+      ];
+      const inRepo = (...path: string[]): string[] => [revisions.headPath, ...path];
+      const dualLib = `${slashed(revisions.repoRoot)}/node_modules/dual-lib`;
+      const esnext = ts.ModuleKind.ESNext;
+
+      expect(walk(esnext, installed('refs-cjs', 'nested', 'index.d.ts'))).toEqual([
+        `${dualLib}/index.d.cts`,
+      ]);
+      expect(walk(esnext, installed('refs-cjs', 'override.d.ts'))).toEqual([
+        `${dualLib}/index.d.mts`,
+      ]);
+      expect(walk(esnext, installed('lenient-cjs', 'index.d.ts'))).toEqual([
+        `${dualLib}/index.d.cts`,
+      ]);
+      expect(walk(esnext, inRepo('cjs', 'legacy.cts'))).toEqual([`${dualLib}/index.d.cts`]);
+      expect(walk(esnext, inRepo('cjs', 'later.cts'))).toEqual([`${dualLib}/index.d.cts`]);
+      expect(walk(ts.ModuleKind.Preserve, inRepo('cjs', 'later.cts'))).toEqual([
+        `${dualLib}/index.d.mts`,
+      ]);
+    });
+  });
+
+  it('picks the same files in the walk before the program exists', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ revisions }) => {
+      const resolution = createCheckoutResolution({
+        side: 'head',
+        project: 'tsconfig.bundler.json',
+        root: slashed(revisions.headPath),
+        checkout: slashed(revisions.repoRoot),
+      });
+      const project = new Project({
+        compilerOptions: {
+          module: ts.ModuleKind.ESNext,
+          moduleResolution: ts.ModuleResolutionKind.Bundler,
+        },
+        resolutionHost: resolution.factory,
+      });
+      const dependencies = (name: string): string[] =>
+        resolution.dependenciesOf(
+          project.addSourceFileAtPath(join(revisions.repoRoot, 'node_modules', name, 'index.d.ts'))
+            .compilerNode,
+        );
+      const dualLib = `${slashed(revisions.repoRoot)}/node_modules/dual-lib`;
+
+      expect(dependencies('augments-dual')).toEqual([`${dualLib}/index.d.mts`]);
+      expect(dependencies('cjs-typed')).toEqual([`${dualLib}/index.d.cts`]);
+    });
+  });
+
+  it('works out a file format again when the program asks with other options', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ revisions }) => {
+      const resolution = createCheckoutResolution({
+        side: 'head',
+        project: 'tsconfig.json',
+        root: slashed(revisions.headPath),
+        checkout: slashed(revisions.repoRoot),
+      });
+      let host: ResolutionHost | undefined;
+      const project = new Project({
+        compilerOptions: {
+          module: ts.ModuleKind.NodeNext,
+          moduleResolution: ts.ModuleResolutionKind.NodeNext,
+        },
+        resolutionHost: (projectHost, getOptions) => {
+          host = resolution.factory(projectHost, getOptions);
+
+          return host;
+        },
+      });
+      const file = join(revisions.repoRoot, 'node_modules', 'augments-dual', 'index.d.ts');
+      const dualLib = `${slashed(revisions.repoRoot)}/node_modules/dual-lib`;
+
+      expect(resolution.dependenciesOf(project.addSourceFileAtPath(file).compilerNode)).toEqual([
+        `${dualLib}/index.d.cts`,
+      ]);
+
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- ts-morph offers only the legacy hook, so the test calls it as TypeScript does
+      const underBundler = host?.resolveModuleNames?.(
+        ['dual-lib'],
+        slashed(file),
+        undefined,
+        undefined,
+        {
+          module: ts.ModuleKind.ESNext,
+          moduleResolution: ts.ModuleResolutionKind.Bundler,
+        },
+      );
+
+      expect(underBundler?.map((resolved) => resolved?.resolvedFileName)).toEqual([
+        `${dualLib}/index.d.mts`,
+      ]);
+    });
+  });
+
+  it('resolves a type reference the same way in the walk and in the program', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ revisions }) => {
+      const resolution = createCheckoutResolution({
+        side: 'head',
+        project: 'tsconfig.bundler.json',
+        root: slashed(revisions.headPath),
+        checkout: slashed(revisions.repoRoot),
+      });
+      let host: ResolutionHost | undefined;
+      const options = {
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+      };
+      const project = new Project({
+        compilerOptions: options,
+        resolutionHost: (projectHost, getOptions) => {
+          host = resolution.factory(projectHost, getOptions);
+
+          return host;
+        },
+      });
+      const file = join(revisions.repoRoot, 'node_modules', 'refs-cjs', 'index.d.ts');
+      const walked = resolution.dependenciesOf(project.addSourceFileAtPath(file).compilerNode);
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- ts-morph offers only the legacy hook, so the test calls it as TypeScript does
+      const inProgram = host?.resolveTypeReferenceDirectives?.(
+        ['dual-lib'],
+        slashed(file),
+        undefined,
+        options,
+        undefined,
+      );
+      const dualLib = `${slashed(revisions.repoRoot)}/node_modules/dual-lib`;
+
+      expect(walked).toEqual([`${dualLib}/index.d.cts`]);
+      expect(inProgram?.map((resolved) => resolved?.resolvedFileName)).toEqual([
+        `${dualLib}/index.d.cts`,
+      ]);
     });
   });
 });
