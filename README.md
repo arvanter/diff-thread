@@ -74,7 +74,19 @@ cd /path/to/some-other-typescript-repo
 npx diffthread analyze --base main
 ```
 
-Requires **git 2.33 or later** on `PATH`.
+Requires **git 2.33 or later** on `PATH`, and the repo's dependencies
+installed in your checkout (`npm install` or your package manager's
+equivalent). DiffThread never installs anything itself: it resolves
+package imports for both revisions from your checkout's `node_modules`.
+If nothing is installed, it stops with "dependencies are not installed in
+your checkout". A package that is missing from an otherwise installed
+checkout becomes a warning in the output instead. Yarn Plug'n'Play repos
+have no `node_modules` and are not supported.
+
+DiffThread reads your code with TypeScript 5.5 (bundled through ts-morph).
+A tsconfig that uses options or values added in a later TypeScript
+(for example `"module": "node20"` or `"target": "es2024"`) stops the run
+with a "could not be read" error.
 
 - `--base <ref>`: required. Any git ref — branch, tag, or commit SHA.
   DiffThread compares from the merge-base of this ref and head, matching
@@ -85,6 +97,12 @@ Requires **git 2.33 or later** on `PATH`.
   about).
 - `--repo-id <id>`: optional. Identifies the repo in the output; defaults
   to the `origin` remote as `host/owner/repo`, else the directory name.
+- `--project <path>`: optional. The tsconfig to analyse, relative to the
+  repository root and loaded at the same path in both revisions; defaults
+  to `tsconfig.json`. Use it when the root has no `tsconfig.json` or
+  when the app's own config lives elsewhere (for example
+  `--project apps/web/tsconfig.app.json`). A config made only of project
+  references is not supported: point at one of the configs it references.
 - `--json`: output the full `Walkthrough` as JSON instead of readable
   terminal text.
 

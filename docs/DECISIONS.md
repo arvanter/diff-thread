@@ -468,3 +468,85 @@ graph (story 4).
   appeared (DT-002, Q9). File-name matching was rejected as a floating
   heuristic.
   **Date:** 2026-12-02 (DT-002).
+
+### Project loading: chunked, with the program as the authority
+
+**Decision:** each side's Project is created from the parsed tsconfig
+options (never the tsconfig path, so ts-morph doesn't parse it a second
+time without the checkout-aware host). Its files are then parsed in chunks
+of 50: the config's file names, the `types` entries (or the automatic
+type packages) and, breadth-first, every TypeScript-extension file they
+import or reference. Between chunks the loader yields to the event loop
+and checks the abort signal. Then the program and checker are built once.
+Base loads fully before head. Lib files are not pre-parsed: ts-morph
+serves them from its own in-memory lib folder, and adding them by path
+would make them program roots.
+ts-morph makes every cached source file a program root, so pre-parsed
+dependency files lose their "from an external library" flag,
+`project.getSourceFiles()` includes `node_modules`, and the program's file
+order follows the walk (deterministic, but it can differ from `tsc`).
+Later stages therefore find project files through
+`LoadedSide.projectFiles` (inside the worktree, not under `node_modules`,
+not lib files) and never through `getSourceFiles()` or
+`isFromExternalLibrary()`. The program stays the authority: a dependency
+the walk misses (an implicit `tslib` import, a JSX runtime) is parsed
+during the program build, which only blocks a little longer.
+**Why:** a plain load blocks the event loop for the whole load, so Ctrl-C
+can't stop it. On the Angular repo measured, the chunked load gives the
+same 1,499 files and the same diagnostics as a plain load, takes about
+1.5–1.7 s per side (level with a plain load, warm disk) and never blocks
+for more than 0.38 s, including the program and checker build.
+**Date:** 2026-12-04 (DT-003a).
+
+### Package resolution: worktree first, inside the checkout root, mode per import
+
+**Decision:** refines "Worktree dependencies come from the user's
+checkout". A non-relative specifier from a worktree file is first
+resolved in the worktree with every `node_modules` path hidden, so only
+`paths`, `baseUrl` and `rootDirs` can match it; a `baseUrl` import of the
+repo's own code therefore never resolves to the checkout's copy. A `#` subpath import never goes to the checkout. A specifier matched by a `paths` key whose targets find nothing falls back to the checkout's installed packages, as `tsc` falls back to `node_modules`, so patterns such as `"@angular/*": ["./node_modules/@angular/*"]` or a catch-all `"*"` still resolve packages; it never resolves to the checkout's own source, and when nothing is found it is an unresolved alias. A bare specifier still unresolved is resolved again from
+the containing file's path in the checkout; following symlinks, the
+result must lie under the checkout's `node_modules`. Every lookup, for
+modules, type packages and the tsconfig and its `extends`, sees only the
+two checkouts: a path outside them reads as missing, so a package above the
+repo or next to the temporary checkouts gives the same result and warning
+as one that is not installed. A symlink that leads outside the repo is
+unresolved with its own warning. The resolution mode is
+derived per import from the containing file's format and the import's
+own syntax, because ts-morph's resolution hook gets no mode and would
+otherwise resolve ESM imports with `require` conditions under
+`node16`/`nodenext`. Known limit: the hook gets import names, not import nodes, so when one file imports the same specifier in two modes (`import x = require('dual')` and `import('dual')`), both use the mode of the first import in the file. The tsconfig itself is parsed through a host that
+serves the worktree's `node_modules` paths from the checkout, so an
+`extends` package config works; `typeRoots` under `node_modules` map to
+the checkout and, when unset, default to every `node_modules/@types`
+from the config's directory up to the checkout root.
+**Why:** sending every bare specifier to the checkout would analyse the
+checkout's copy of `baseUrl` imports (common in Angular) instead of the
+commit's; resolving above the repo would make the output depend on the
+machine; and a dual ESM/CommonJS package got the wrong types without the
+per-import mode (shown on the `package-import` fixture).
+**Date:** 2026-12-04 (DT-003a).
+
+### Missing packages: when analysis stops, when it warns
+
+**Decision:** after each side's program is built, an unresolved import
+that the checker resolves anyway through an exact ambient module (`declare module 'virtual-mod'`) is not a gap. A pattern ambient module (`declare module '*'`, `'@company/*'`) never clears a missing package, so a catch-all declaration can't hide one or the install error. If an import an install could fix remains (a
+package, a tsconfig `types` package, a Node built-in without
+`@types/node`, a package found only above the repo) and no `node_modules`
+directory exists from the tsconfig's directory up to the checkout root,
+analysis stops with "dependencies are not installed in your checkout",
+listing the first five packages in code-point order. A missing `extends`
+package gives the same error then, or names the package when other
+packages are installed. Otherwise every gap becomes one entry in
+`metadata.warnings`, per package name (not deep path) and reason, with
+the sides it occurs on, sorted by code point. Unresolved `paths` aliases
+and `#` subpath imports get their own wording and never trigger the
+install error, because installing wouldn't fix them. `metadata.project`
+records the tsconfig analysed, repo-relative with forward slashes; both
+`project` is a new required field, so `SCHEMA_VERSION` goes to `0.3.0` (pre-1.0: a breaking change bumps the minor).
+**Why:** a checkout with no packages installed would produce a
+walkthrough full of false gaps, so stopping is more honest; a single
+unresolved package in an installed checkout is a real, reportable gap,
+not a reason to stop. Yarn Plug'n'Play repos have no `node_modules`, so
+they land on the install error (TypeScript can't resolve PnP).
+**Date:** 2026-12-04 (DT-003a).

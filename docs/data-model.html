@@ -6,7 +6,7 @@
   (schema 0.2.0, DT-001a); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
-  https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf (see CLAUDE.md, "Data model
+  https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
   diagram").
 -->
 <html lang="en">
@@ -439,7 +439,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.2.0 · DT-001</b>
+                    ><b class="b chg">0.3.0 · DT-003</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -476,6 +476,10 @@
                   </li>
                   <li class="new">
                     <code>headCommit</code><span class="t">string</span><b class="b new">DT-001</b>
+                  </li>
+                  <li class="new">
+                    <code>project</code><span class="t">string · tsconfig, repo-relative</span
+                    ><b class="b new">DT-003</b>
                   </li>
                   <li><code>warnings</code><span class="t">string[]</span></li>
                   <li class="del">
@@ -903,6 +907,14 @@
                 <code>SymbolChange.basePath</code> records where a moved file came from.
               </li>
               <li>Detecting formatting-only changes at symbol level (3c).</li>
+              <li>
+                <code>AnalysisMetadata.project</code> records the tsconfig analysed, and
+                <code>warnings</code> lists package imports that did not resolve from the checkout.
+              </li>
+              <li>
+                <code>SCHEMA_VERSION</code> goes to 0.3.0: <code>project</code> is a new required
+                field.
+              </li>
             </ul>
           </section>
           <section>

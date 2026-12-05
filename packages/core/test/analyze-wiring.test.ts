@@ -10,6 +10,8 @@ import type {
 const stageControl = vi.hoisted(() => ({
   parseDiffThrows: false,
   parseDiffResult: [] as unknown[],
+  loaded: {},
+  loadProjectsError: undefined as ((signal: AbortSignal | undefined) => Error) | undefined,
 }));
 
 vi.mock('../src/pipeline/index.js', async (importOriginal) => {
@@ -23,6 +25,13 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       }
 
       return stageControl.parseDiffResult;
+    }),
+    loadProjects: vi.fn(async (options: { signal?: AbortSignal }) => {
+      if (stageControl.loadProjectsError !== undefined) {
+        throw stageControl.loadProjectsError(options.signal);
+      }
+
+      return stageControl.loaded;
     }),
     mapHunksToSymbols: vi.fn(async () => ({ changes: [], unattributedHunks: [] })),
     buildChangeGraph: vi.fn(async () => ({ edges: [], contextSymbols: [] })),
@@ -100,10 +109,19 @@ function fakeVcs(
   return vcs;
 }
 
+const LOADED = {
+  project: 'tsconfig.json',
+  base: { project: 'base-project', projectFiles: [] },
+  head: { project: 'head-project', projectFiles: [] },
+  warnings: [],
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   stageControl.parseDiffThrows = false;
   stageControl.parseDiffResult = PARSED_FILES;
+  stageControl.loaded = LOADED;
+  stageControl.loadProjectsError = undefined;
 });
 
 describe('analyze() wiring', () => {
@@ -148,12 +166,13 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.2.0');
+    expect(walkthrough.schemaVersion).toBe('0.3.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
       baseCommit: BASE_SHA,
       headCommit: HEAD_SHA,
+      project: 'tsconfig.json',
       warnings: [],
     });
   });
@@ -190,6 +209,84 @@ describe('analyze() wiring', () => {
       'head ref must not be empty',
     );
     expect(vcs.resolveCalls).toHaveLength(0);
+  });
+
+  describe('loading projects', () => {
+    it('passes the checkouts, the project and the signal to loadProjects', async () => {
+      const controller = new AbortController();
+
+      await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        project: 'apps/web/tsconfig.app.json',
+        signal: controller.signal,
+      });
+
+      expect(pipeline.loadProjects).toHaveBeenCalledWith({
+        revisions: expect.objectContaining({
+          repoRoot: '/work/my-repo',
+          basePath: '/tmp/dt-base',
+          headPath: '/tmp/dt-head',
+        }) as unknown,
+        project: 'apps/web/tsconfig.app.json',
+        signal: controller.signal,
+      });
+    });
+
+    it('leaves the project default to loadProjects', async () => {
+      await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+
+      expect(vi.mocked(pipeline.loadProjects).mock.calls[0]?.[0]).not.toHaveProperty('project');
+    });
+
+    it('hands the loaded projects to both symbol stages', async () => {
+      await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+
+      expect(pipeline.mapHunksToSymbols).toHaveBeenCalledWith(
+        expect.objectContaining({ projects: LOADED }),
+      );
+      expect(pipeline.buildChangeGraph).toHaveBeenCalledWith(
+        expect.objectContaining({ projects: LOADED }),
+      );
+    });
+
+    it('records the project and its warnings in metadata', async () => {
+      stageControl.loaded = {
+        ...LOADED,
+        project: 'apps/web/tsconfig.app.json',
+        warnings: ['package import `x` did not resolve from the checkout (head)'],
+      };
+
+      const walkthrough = await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        project: 'apps/web/tsconfig.app.json',
+      });
+
+      expect(walkthrough.metadata.project).toBe('apps/web/tsconfig.app.json');
+      expect(walkthrough.metadata.warnings).toEqual([
+        'package import `x` did not resolve from the checkout (head)',
+      ]);
+    });
+
+    it('reports a load stopped by the signal as the abort, and cleans up once', async () => {
+      const controller = new AbortController();
+      const vcs = fakeVcs();
+
+      stageControl.loadProjectsError = (signal) => {
+        controller.abort();
+
+        return signal?.reason instanceof Error ? signal.reason : new Error('aborted');
+      };
+
+      await expect(
+        analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', signal: controller.signal }),
+      ).rejects.toBeInstanceOf(AnalysisAbortedError);
+      expect(pipeline.mapHunksToSymbols).not.toHaveBeenCalled();
+      expect(vcs.cleanupCount).toBe(1);
+    });
   });
 
   describe('cleanup', () => {
@@ -238,7 +335,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.2.0');
+      expect(walkthrough.schemaVersion).toBe('0.3.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

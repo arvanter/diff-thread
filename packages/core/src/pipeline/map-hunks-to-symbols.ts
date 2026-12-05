@@ -1,8 +1,8 @@
 import type { DiffHunk, FileDiff, SymbolChange } from '../types/index.js';
-import type { ResolvedRepo } from './resolve-revisions.js';
+import type { LoadedProjects } from './load-projects.js';
 
 export interface MapHunksToSymbolsOptions {
-  resolved: ResolvedRepo;
+  projects: LoadedProjects;
   files: FileDiff[];
 }
 

@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "target": "not-a-target"
+  },
+  "include": ["web/src"]
+}

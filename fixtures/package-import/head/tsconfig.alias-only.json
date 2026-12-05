@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@app/missing": ["src/missing/index.ts"] }
+  },
+  "files": ["alias-only/index.ts"]
+}

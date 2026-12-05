@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@app/missing": ["src/missing/index.ts"],
+      "fake-*": ["./node_modules/fake-*"]
+    }
+  }
+}

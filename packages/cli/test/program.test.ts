@@ -4,14 +4,21 @@ import { AnalysisAbortedError, type AnalyzeOptions, type Walkthrough } from '@di
 import { describeError, run, type CliDeps, type HandledSignal } from '../src/program.js';
 
 const WALKTHROUGH: Walkthrough = {
-  schemaVersion: '0.2.0',
+  schemaVersion: '0.3.0',
   repos: [{ id: 'my-repo' }],
   stories: [],
   mechanicalChanges: [],
   testChanges: [],
   unresolvedEdges: [],
   unclassifiedChanges: [],
-  metadata: { baseRef: 'main', headRef: 'HEAD', baseCommit: 'a', headCommit: 'b', warnings: [] },
+  metadata: {
+    baseRef: 'main',
+    headRef: 'HEAD',
+    baseCommit: 'a',
+    headCommit: 'b',
+    project: 'tsconfig.json',
+    warnings: [],
+  },
 };
 
 function harness(analyzeImpl: (options: AnalyzeOptions) => Promise<Walkthrough>) {
@@ -69,10 +76,23 @@ function waitForAbort(started: () => void) {
 }
 
 describe('cli analyze', () => {
-  it('passes --base, --head, --repo-id and the cwd to analyze()', async () => {
+  it('passes --base, --head, --repo-id, --project and the cwd to analyze()', async () => {
     const h = harness(async () => WALKTHROUGH);
 
-    await run(argv('--base', 'main', '--head', 'feature', '--repo-id', 'custom', '--json'), h.deps);
+    await run(
+      argv(
+        '--base',
+        'main',
+        '--head',
+        'feature',
+        '--repo-id',
+        'custom',
+        '--project',
+        'apps/web/tsconfig.app.json',
+        '--json',
+      ),
+      h.deps,
+    );
 
     expect(h.analyze).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -81,13 +101,14 @@ describe('cli analyze', () => {
         baseRef: 'main',
         headRef: 'feature',
         repoId: 'custom',
+        project: 'apps/web/tsconfig.app.json',
       }),
     );
     expect(JSON.parse(h.out.stdout)).toEqual(WALKTHROUGH);
     expect(h.out.exitCode).toBeUndefined();
   });
 
-  it('omits headRef and repoId when the flags are absent', async () => {
+  it('omits headRef, repoId and project when the flags are absent', async () => {
     const h = harness(async () => WALKTHROUGH);
 
     await run(argv('--base', 'main', '--json'), h.deps);
@@ -96,6 +117,19 @@ describe('cli analyze', () => {
 
     expect(options).not.toHaveProperty('headRef');
     expect(options).not.toHaveProperty('repoId');
+    expect(options).not.toHaveProperty('project');
+  });
+
+  it('prints a project loading error and exits 1', async () => {
+    const h = harness(async () =>
+      Promise.reject(new Error('apps/x/tsconfig.json not found in base')),
+    );
+
+    await run(argv('--base', 'main', '--project', 'apps/x/tsconfig.json'), h.deps);
+
+    expect(h.out.stderr).toBe('diffthread: apps/x/tsconfig.json not found in base\n');
+    expect(h.out.stdout).toBe('');
+    expect(h.out.exitCode).toBe(1);
   });
 
   it('writes diagnostics to stderr, not stdout', async () => {

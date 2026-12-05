@@ -65,6 +65,9 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
   [core]   parseDiff -----------> FileDiff[]              <-- VCS-agnostic from here down
         |
         v
+  [core]   loadProjects --------> LoadedProjects { project, base, head, warnings }
+        |                         (one tsconfig, both worktrees, packages from the checkout)
+        v
   [core]   mapHunksToSymbols ----> SymbolChange[], unattributedHunks
         |
         v
@@ -89,6 +92,16 @@ stage 1, `parse-diff` is the stage 1b split described below, through
 `bucket-mechanical` for stage 6). `analyze()` is the only function that
 calls all of them in order; nothing else in `core` or `cli` calls an
 individual stage directly.
+
+`load-projects` loads the base and head ts-morph Projects from the same
+tsconfig. Three internal files support it and are not exported from the
+pipeline barrel: `checkout-resolution` (the resolution host: worktree
+first, then the user's checkout for bare package imports, never outside
+the checkout root), `load-in-chunks` (parses the program's files in
+chunks, yielding and checking the abort signal between them) and
+`unresolved-imports` (turns the imports that stayed unresolved into
+`metadata.warnings`, or into the "dependencies are not installed" error).
+See DECISIONS.md, "Project loading".
 
 ### The VCS boundary {#vcs-boundary}
 

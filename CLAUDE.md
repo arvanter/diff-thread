@@ -185,7 +185,9 @@ merge, `/wf:review {ID}` adds the move to done as the PR's last commit.
 - **One file per pipeline stage** (`packages/core/src/pipeline/`), **one
   file per data-model concept** (`packages/core/src/types/`). A barrel
   `index.ts` per directory; don't fold a second concept into an existing
-  file.
+  file. A stage may have private helper files next to it in `pipeline/`
+  (e.g. `checkout-resolution.ts` for `load-projects.ts`); they are not
+  exported from the pipeline barrel.
 - **`packages/core/src/util/`** holds pure, dependency-free helpers used by
   more than one stage (no ts-morph, no core types). One file per helper, a
   barrel `index.ts`, not re-exported from the package root.
@@ -206,13 +208,16 @@ merge, `/wf:review {ID}` adds the move to done as the PR's last commit.
   see DECISIONS.md, "No run-dependent data in the Walkthrough".
 - **Data model diagram** — `docs/data-model.html` is the visual map of
   the types in `packages/core/src/types/`, published as a claude.ai
-  artifact at <https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf>. Any
+  artifact at <https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF>. Any
   change to those types (fields, unions, runtime-only types) updates the
   HTML in the same PR. The `/wf:review` gate republishes the HTML to that same
   URL before the PR opens; never publish it to a new URL.
 - **Fixtures are plain `base/`/`head/` folders, no committed `.git`** —
   see `fixtures/README.md`. Real git history is built at test time by
-  `packages/core/test/helpers/build-fixture-repo.ts`.
+  `packages/core/test/helpers/build-fixture-repo.ts`. Fake installed
+  packages go in a fixture's `installed/` folder (never a committed
+  `node_modules`), which the helper copies into the built repo's
+  `node_modules`.
 
 - **Working files go in `.ai/scratch/`**, never in a system temp
   directory. This covers review snapshots, manual test steps, notes, and

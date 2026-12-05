@@ -16,13 +16,13 @@
     "typescript"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/arvanter/diff-thread#readme",
+  "homepage": "https://github.com/Stones-Projects/diffthread#readme",
   "bugs": {
-    "url": "https://github.com/arvanter/diff-thread/issues"
+    "url": "https://github.com/Stones-Projects/diffthread/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/arvanter/diff-thread.git",
+    "url": "git+https://github.com/Stones-Projects/diffthread.git",
     "directory": "packages/core"
   },
   "type": "module",

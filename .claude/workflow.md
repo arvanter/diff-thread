@@ -20,7 +20,7 @@ the body of an optional section, or write "None", when it doesn't apply.
 ## Key directories
 
 - `packages/vcs-git/` — git adapter: worktree checkout, raw diff text. The only package that knows git exists.
-- `packages/core/` — data model (`src/types/`, one file per concept) and analysis pipeline (`src/pipeline/`, one file per stage). No CLI or UI code.
+- `packages/core/` — data model (`src/types/`, one file per concept) and analysis pipeline (`src/pipeline/`, one file per stage, plus stage-private helper files that the pipeline barrel does not export). No CLI or UI code.
 - `packages/cli/` — npm package `diffthread`: composition root (injects vcs-git into core), commander parsing and Walkthrough formatting only
 - `packages/web/` — M2 placeholder, not implemented
 - `fixtures/` — plain `base/`/`head/` TS source pairs, one per pipeline scenario (see `fixtures/README.md`)
@@ -69,13 +69,13 @@ Rules that stop the workflow. If an epic, ticket or plan would break one, stop a
 The checklist used by the `/plan` and `/implement` convention pre-checks, the plan critic and the architecture reviewer. Phrase each as "if the change does X → check Y".
 
 - **Util:** if the change adds or touches `packages/core/src/util/` → the helper is pure and dependency-free (no ts-morph, no core types) and used by more than one stage; one file per helper, barrel `index.ts`, not re-exported from the package root.
-- **Pipeline:** if the change touches `packages/core/src/pipeline/` → name the stage(s); confirm one file per stage and that nothing past `parse-diff.ts` needs git (that logic belongs in `resolve-revisions.ts`, `parse-diff.ts` or `vcs-git`).
+- **Pipeline:** if the change touches `packages/core/src/pipeline/` → name the stage(s); confirm one file per stage (a stage's private helper files sit next to it and stay out of the pipeline barrel) and that nothing past `parse-diff.ts` needs git (that logic belongs in `resolve-revisions.ts`, `parse-diff.ts` or `vcs-git`).
 - **Ordering:** if the change sorts, groups or deduplicates → the comparator and tie-break are explicit; `sort()` always has a comparator; no reliance on `Map`/`Set` iteration order.
 - **Types / schema:** if the change adds or changes a type in `packages/core/src/types/` → state whether it is breaking and bump `SCHEMA_VERSION` if so (runtime-only types such as `VcsAdapter` and `ResolvedRevisions` are exempt); note which other types reference it; one file per concept, with a barrel `index.ts`.
 - **Data-model diagram:** if the change touches a type in `packages/core/src/types/` (fields, unions, runtime-only types) → `docs/data-model.html` changes in the same diff, unless the change is invisible in the diagram (doc comments only).
 - **Optional fields:** if the change adds an optional property → under `exactOptionalPropertyTypes`, spread the key in only when defined, never assign `undefined` (pattern: `resolveRevisions` in `packages/core/src/pipeline/resolve-revisions.ts`).
 - **CLI thinness:** if the change touches `packages/cli/` → argument parsing and Walkthrough formatting only; any analysis logic belongs in `core`.
-- **Fixtures:** if the change adds a fixture → plain `base/`/`head/` folder pair with no committed `.git`, documented in `fixtures/README.md`, not duplicating an existing scenario.
+- **Fixtures:** if the change adds a fixture → plain `base/`/`head/` folder pair with no committed `.git` (fake installed packages in an `installed/` overlay, never a committed `node_modules`), documented in `fixtures/README.md`, not duplicating an existing scenario.
 - **Discriminated unions:** if the change handles `Edge` or `StoryStep` → narrow on the discriminant exhaustively; no unsafe casts.
 - **TypeScript:** strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no `any`; ESM + `NodeNext` with explicit `.js` extensions on relative imports; explicit return types.
 - **Lint limits:** functions ≤ 60 lines, complexity ≤ 10, nesting ≤ 3, ≤ 3 parameters (tests exempt); a rule wrong for one line is disabled on that line with a reason, never loosened in `eslint.config.js`.
@@ -125,7 +125,7 @@ What to suggest in `/review` Phase 4b, by kind of change.
 
 Extra steps `/review` runs before it ships the PR, after triage fixes and manual testing.
 
-- **Republish the data-model artifact** if `docs/data-model.html` differs from `main` (`git diff --quiet main -- docs/data-model.html` exits non-zero): publish that file with the Artifact tool to <https://claude.ai/artifact/EKLXB2J1QKhwoLAa2uXckf> (read the artifact first if this session hasn't), never to a new URL. Include the link in the triage summary, or "Data model: unchanged". If the diff touched `packages/core/src/types/` but not `docs/data-model.html`, stop and update the HTML first unless the change is invisible in the diagram.
+- **Republish the data-model artifact** if `docs/data-model.html` differs from `main` (`git diff --quiet main -- docs/data-model.html` exits non-zero): publish that file with the Artifact tool to <https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF> (read the artifact first if this session hasn't), never to a new URL. Include the link in the triage summary, or "Data model: unchanged". If the diff touched `packages/core/src/types/` but not `docs/data-model.html`, stop and update the HTML first unless the change is invisible in the diagram.
 
 ## Ranking
 

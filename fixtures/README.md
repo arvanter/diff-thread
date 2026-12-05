@@ -13,6 +13,8 @@ scenario the pipeline needs to get right.
 | `dependency-injection` | A call that can't be resolved statically — must produce an unresolved edge, never a guess |
 | `mechanical-only` | Formatting + lockfile changes only — no entry points, everything lands in the mechanical bucket |
 | `file-lifecycle` | An added file (at a path containing ` b/`), a deleted file, a pure rename and a rename with an edit — none may go missing from the diff |
+| `package-import` | Loading with packages from the user's checkout: a tsconfig `extends` array ending in an installed package's config, `baseUrl` and `paths`, a `types` package, an installed package, a dual ESM/CommonJS package imported from both formats under `nodenext`, a workspace package linked to source outside `node_modules`, a `paths` alias with no target, and ambient modules (`virtual-mod`, `*.html`) that are not gaps. `tsconfig.no-extends.json` loads the same sources without a package `extends`, `tsconfig.alias-only.json` loads only an unresolved alias, `tsconfig.helpers.json` turns on `importHelpers` with no `tslib` installed, `tsconfig.paths-to-packages.json` adds a `paths` pattern that points into `node_modules`, `tsconfig.catch-all.json` adds a `declare module '*'` file, and `src/optional.ts` calls `require` on a package that does not exist, which TypeScript does not treat as an import in a `.ts` file. `src/wrapped.ts` imports the installed `wraps-shared`, whose types import the linked `@acme/shared`, `tsconfig.preserve-symlinks.json` turns on `preserveSymlinks`, and `tsconfig.wrong-case.json` loads `case/index.ts`, which imports `src/util/helper.ts` as `Helper`. Has an `installed/` overlay |
+| `project-flag` | Choosing the tsconfig with `--project`: no root `tsconfig.json`, `apps/web/tsconfig.app.json` in both sides, `apps/admin/tsconfig.json` only in head, a references-only solution config, a config that matches no files (`tsconfig.empty.json`) one with an invalid option (`tsconfig.broken.json`) and one extending a file above the repository (`tsconfig.outside.json`) |
 
 ## Format
 
@@ -27,3 +29,16 @@ commit SHAs. The head commit mirrors `head/` exactly, so a file missing from
 `head/` is a deletion. This lets tests exercise the real `resolveRevisions`
 git-worktree logic instead of a mocked stand-in, while keeping the fixture
 sources themselves plain and diffable in DiffThread's own history.
+
+## Installed packages
+
+DiffThread resolves package imports from the user's checkout, never from
+the temporary worktrees, so some fixtures need packages "installed". A
+fixture can't commit a `node_modules/` folder (the root `.gitignore`
+ignores it everywhere), so it keeps fake packages in an `installed/`
+folder instead. `buildFixtureRepo(dir, { installed: 'installed' })` copies
+that folder to `<repo>/node_modules` after both commits, as untracked
+files, so it never reaches the worktrees. `links` adds directory links
+inside it (junctions on Windows), and `installedAbove` puts it one level
+above the repo. Tests remove a package from the copy to simulate a
+partial install.
