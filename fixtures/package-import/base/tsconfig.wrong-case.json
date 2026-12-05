@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "files": ["case/index.ts", "src/util/helper.ts"],
+  "include": []
+}

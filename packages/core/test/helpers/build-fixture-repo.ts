@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -20,6 +20,16 @@ export interface FixtureRepoOptions {
    * `core.autocrlf=false` and the fixture's bytes as they are.
    */
   autocrlf?: boolean;
+  /**
+   * A folder inside the fixture whose contents are copied, after both
+   * commits, to `<repo>/node_modules` as untracked files: the fixture's
+   * "installed packages".
+   */
+  installed?: string;
+  /** Places the `installed` overlay in the folder above the repo instead. */
+  installedAbove?: boolean;
+  /** Directory links inside the overlay: path under `node_modules` → repo-relative target. */
+  links?: Readonly<Record<string, string>>;
 }
 
 const EMPTY_GLOBAL_CONFIG = 'gitconfig';
@@ -86,6 +96,30 @@ async function commitSnapshot(
   return git(repoRoot, ['rev-parse', 'HEAD']);
 }
 
+async function installPackages(
+  fixtureDir: string,
+  repoRoot: string,
+  options: FixtureRepoOptions,
+): Promise<void> {
+  if (options.installed === undefined) {
+    return;
+  }
+
+  const nodeModules = join(
+    options.installedAbove === true ? dirname(repoRoot) : repoRoot,
+    'node_modules',
+  );
+
+  await cp(join(fixtureDir, options.installed), nodeModules, { recursive: true });
+
+  for (const [linkPath, target] of Object.entries(options.links ?? {})) {
+    const link = join(nodeModules, linkPath);
+
+    await mkdir(dirname(link), { recursive: true });
+    await symlink(join(repoRoot, target), link, process.platform === 'win32' ? 'junction' : 'dir');
+  }
+}
+
 export async function buildFixtureRepo(
   fixtureDir: string,
   options: FixtureRepoOptions = {},
@@ -115,6 +149,8 @@ export async function buildFixtureRepo(
       message: 'head',
       crlf,
     });
+
+    await installPackages(fixtureDir, repoRoot, options);
 
     return { repoRoot, baseRef, headRef, cleanup };
   } catch (error) {

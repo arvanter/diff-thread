@@ -1,8 +1,8 @@
 import type { Edge, SymbolChange } from '../types/index.js';
-import type { ResolvedRepo } from './resolve-revisions.js';
+import type { LoadedProjects } from './load-projects.js';
 
 export interface BuildChangeGraphOptions {
-  resolved: ResolvedRepo;
+  projects: LoadedProjects;
   changes: SymbolChange[];
 }
 

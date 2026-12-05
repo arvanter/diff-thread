@@ -26,6 +26,14 @@ export interface CliDeps {
   setExitCode: (code: number) => void;
 }
 
+interface AnalyzeFlags {
+  base: string;
+  head?: string;
+  repoId?: string;
+  project?: string;
+  json: boolean;
+}
+
 function formatAsText(_walkthrough: Walkthrough): string {
   throw new Error('formatAsText: not implemented');
 }
@@ -100,8 +108,12 @@ export function createProgram(deps: CliDeps): Command {
       '--repo-id <id>',
       'repo id in the output (defaults to the origin remote, then the directory name)',
     )
+    .option(
+      '--project <path>',
+      'tsconfig to analyse, relative to the repository root (defaults to tsconfig.json)',
+    )
     .option('--json', 'output as JSON instead of readable text', false)
-    .action(async (opts: { base: string; head?: string; repoId?: string; json: boolean }) => {
+    .action(async (opts: AnalyzeFlags) => {
       const controller = new AbortController();
       const handlers = installSignalHandlers(controller, deps.signals, deps.stderr);
 
@@ -114,6 +126,7 @@ export function createProgram(deps: CliDeps): Command {
           baseRef: opts.base,
           ...(opts.head !== undefined ? { headRef: opts.head } : {}),
           ...(opts.repoId !== undefined ? { repoId: opts.repoId } : {}),
+          ...(opts.project !== undefined ? { project: opts.project } : {}),
           signal: controller.signal,
           onDiagnostic: (message) => deps.stderr(`diffthread: ${message}\n`),
         });

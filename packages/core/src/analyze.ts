@@ -13,6 +13,8 @@ import {
   findEntryPoints,
   orderStories,
   bucketMechanical,
+  loadProjects,
+  type LoadedProjects,
 } from './pipeline/index.js';
 
 export interface AnalyzeOptions {
@@ -24,6 +26,8 @@ export interface AnalyzeOptions {
   headRef?: string;
   /** Overrides the derived `RepoRef.id`. */
   repoId?: string;
+  /** Repo-relative path of the tsconfig to analyse. Defaults to `tsconfig.json`. */
+  project?: string;
   signal?: AbortSignal;
   /** Run-dependent messages (e.g. a dirty checkout) that must not go into the Walkthrough. */
   onDiagnostic?: (message: string) => void;
@@ -119,12 +123,13 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
 
   throwIfAborted(signal);
   const files = parseDiff({ repoId, rawDiff });
+  const projects = await load(revisions, options);
 
   throwIfAborted(signal);
-  const { changes, unattributedHunks } = await mapHunksToSymbols({ resolved, files });
+  const { changes, unattributedHunks } = await mapHunksToSymbols({ projects, files });
 
   throwIfAborted(signal);
-  const graph = await buildChangeGraph({ resolved, changes });
+  const graph = await buildChangeGraph({ projects, changes });
 
   throwIfAborted(signal);
   const entryPoints = findEntryPoints({ changes, graph });
@@ -148,9 +153,25 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
       headRef: revisions.headRef,
       baseCommit: revisions.baseCommit,
       headCommit: revisions.headCommit,
-      warnings: [],
+      project: projects.project,
+      warnings: projects.warnings,
     },
   };
+}
+
+async function load(
+  revisions: ResolvedRevisions,
+  options: AnalyzeOptions,
+): Promise<LoadedProjects> {
+  const { signal, project } = options;
+
+  throwIfAborted(signal);
+
+  return loadProjects({
+    revisions,
+    ...(project !== undefined ? { project } : {}),
+    ...(signal !== undefined ? { signal } : {}),
+  });
 }
 
 async function cleanUp(

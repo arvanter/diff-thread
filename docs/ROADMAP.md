@@ -65,7 +65,11 @@ visibility:
   feasibility and cost were measured in the DT-002 spike (Q8): feasible
   on a legacy .NET Framework repo, approach decided (see DECISIONS.md, "C#
   analyser: Roslyn from static project files"); SDK-style projects not yet
-  measured; milestone not yet set
+  measured; milestone not yet set. Its epic starts by drawing the
+  language seam as a package boundary: the ts-morph code in core
+  (project loading and the stages built on it) moves into a TypeScript
+  language-adapter package behind an interface, the way `VcsAdapter`
+  keeps git out of core, so each language ships as its own package
 - Monorepo project references (multiple `tsconfig.json`s in one repo)
 - Merging PRs from multiple repos in one organisation into a single view
   — this is why `SymbolId`/`RepoRef` carry repo identity from M1 onward

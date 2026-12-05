@@ -22,6 +22,13 @@ export interface AnalysisMetadata {
   /** The merge-base of `baseRef` and `headRef`: what was actually compared. */
   baseCommit: string;
   headCommit: string;
+  /** The tsconfig analysed, repo-relative with forward slashes. */
+  project: string;
+  /**
+   * Gaps that limited the analysis without stopping it, such as package
+   * imports that did not resolve, each labelled with the sides it occurs
+   * on. Sorted by code point.
+   */
   warnings: string[];
 }
 

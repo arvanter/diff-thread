@@ -1,0 +1,11 @@
+{
+  "extends": ["./tsconfig.base.json", "fake-tsconfig/tsconfig.json"],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "types": ["fake-types"],
+    "paths": {
+      "@app/missing": ["src/missing/index.ts"]
+    }
+  },
+  "include": ["src"]
+}
