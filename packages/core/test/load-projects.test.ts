@@ -3,7 +3,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRevisions } from '@diffthread/vcs-git';
-import { Project } from 'ts-morph';
+import { Project, ts } from 'ts-morph';
 import { loadProjects, type LoadedProjects, type LoadedSide } from '../src/pipeline/index.js';
 import {
   createCheckoutResolution,
@@ -145,6 +145,19 @@ describe('loadProjects: choosing the tsconfig', { timeout: 120_000 }, () => {
 
     await expect(result).rejects.toThrow(/project references are not supported/);
     await expect(result).rejects.toThrow(/--project/);
+  });
+
+  it('loads a config using options added after TypeScript 5.5', async () => {
+    const loaded = await loadProjects({ revisions, project: 'apps/tsconfig.modern.json' });
+
+    expect(loaded.project).toBe('apps/tsconfig.modern.json');
+
+    for (const side of [loaded.base, loaded.head]) {
+      const options = side.project.getCompilerOptions();
+
+      expect(options.module).toBe(ts.ModuleKind.Node20);
+      expect(options.target).toBe(ts.ScriptTarget.ES2024);
+    }
   });
 
   it('rejects a config that matches no files, naming it', async () => {
@@ -420,6 +433,66 @@ describe('loadProjects: resolving imports', { timeout: 120_000 }, () => {
       expect(resolvedImport(loaded.head, 'src/esm/entry.ts', 'dual-lib')).toBe(
         `${dualLib}/index.d.mts`,
       );
+    });
+  });
+});
+
+describe('loadProjects: resolving imports under bundler', { timeout: 120_000 }, () => {
+  it('loads a bundler config and gives a dual-format package its import types', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ revisions, load }) => {
+      const loaded = await load('tsconfig.bundler.json');
+      const dualLib = `${slashed(revisions.repoRoot)}/node_modules/dual-lib`;
+
+      for (const side of [loaded.base, loaded.head]) {
+        expect(resolvedImport(side, 'src/main.ts', 'dual-lib')).toBe(`${dualLib}/index.d.mts`);
+        expect(resolvedImport(side, 'src/esm/entry.ts', 'dual-lib')).toBe(`${dualLib}/index.d.mts`);
+      }
+    });
+  });
+
+  it('types installed files as tsc does: require only under "type": "commonjs"', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ load }) => {
+      const loaded = await load('tsconfig.bundler.json');
+
+      for (const side of [loaded.base, loaded.head]) {
+        const messages = side.project
+          .getPreEmitDiagnostics()
+          .filter((d) => d.getSourceFile()?.getFilePath().includes('/bundler/') === true)
+          .map((d) => {
+            const message = d.getMessageText();
+
+            return typeof message === 'string' ? message : message.getMessageText();
+          });
+
+        expect(messages).toEqual([]);
+      }
+    });
+  });
+
+  it('picks the same files in the walk before the program exists', async () => {
+    await withPackageImport(FULL_INSTALL, async ({ revisions }) => {
+      const resolution = createCheckoutResolution({
+        side: 'head',
+        project: 'tsconfig.bundler.json',
+        root: slashed(revisions.headPath),
+        checkout: slashed(revisions.repoRoot),
+      });
+      const project = new Project({
+        compilerOptions: {
+          module: ts.ModuleKind.ESNext,
+          moduleResolution: ts.ModuleResolutionKind.Bundler,
+        },
+        resolutionHost: resolution.factory,
+      });
+      const dependencies = (name: string): string[] =>
+        resolution.dependenciesOf(
+          project.addSourceFileAtPath(join(revisions.repoRoot, 'node_modules', name, 'index.d.ts'))
+            .compilerNode,
+        );
+      const dualLib = `${slashed(revisions.repoRoot)}/node_modules/dual-lib`;
+
+      expect(dependencies('augments-dual')).toEqual([`${dualLib}/index.d.mts`]);
+      expect(dependencies('cjs-typed')).toEqual([`${dualLib}/index.d.cts`]);
     });
   });
 });

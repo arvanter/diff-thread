@@ -40,11 +40,17 @@ interface Resolver {
   worktreeOnly: ts.ModuleResolutionHost;
   worktreeCache: ts.ModuleResolutionCache;
   checkoutCache: ts.ModuleResolutionCache;
-  formats: Map<string, ts.ResolutionMode>;
+  formats: Map<string, FileFormat>;
+  packageTypes: Map<string, string | undefined>;
   listings: Map<string, string[]>;
   gaps: ResolutionGap[];
   recorded: Set<string>;
   getOptions: () => ts.CompilerOptions;
+}
+
+interface FileFormat {
+  implied: ts.ResolutionMode;
+  emit: ts.ResolutionMode;
 }
 
 interface Request {
@@ -337,20 +343,77 @@ function resolveModule(
   return undefined;
 }
 
-function formatOf(
-  resolver: Resolver,
-  fileName: string,
-  options: ts.CompilerOptions,
-): ts.ResolutionMode {
-  const { formats, checkoutCache, real } = resolver;
+function isNodeModuleKind(options: ts.CompilerOptions): boolean {
+  const kind = options.module;
 
-  if (!formats.has(fileName)) {
-    const cache = checkoutCache.getPackageJsonInfoCache();
+  return kind !== undefined && kind >= ts.ModuleKind.Node16 && kind <= ts.ModuleKind.NodeNext;
+}
 
-    formats.set(fileName, ts.getImpliedNodeFormatForFile(fileName, cache, real, options));
+function typeField(manifest: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(manifest);
+
+    return typeof parsed === 'object' &&
+      parsed !== null &&
+      'type' in parsed &&
+      typeof parsed.type === 'string'
+      ? parsed.type
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function packageType(resolver: Resolver, dir: string): string | undefined {
+  const { packageTypes, real, context } = resolver;
+
+  if (!packageTypes.has(dir)) {
+    const manifest = real.readFile(`${withSlash(dir)}package.json`);
+    const parent = posix.dirname(dir);
+    const atTop = parent === dir || !isInsideRoots(parent, context);
+    const fromParent = atTop ? undefined : packageType(resolver, parent);
+
+    packageTypes.set(dir, manifest !== undefined ? typeField(manifest) : fromParent);
   }
 
-  return formats.get(fileName);
+  return packageTypes.get(dir);
+}
+
+function emitFormat(
+  resolver: Resolver,
+  fileName: string,
+  implied: ts.ResolutionMode,
+): ts.ResolutionMode {
+  if (implied === ts.ModuleKind.ESNext) {
+    return implied;
+  }
+
+  const commonJs =
+    implied === ts.ModuleKind.CommonJS &&
+    (/\.c[jt]s$/.test(fileName) ||
+      packageType(resolver, posix.dirname(slashed(fileName))) === 'commonjs');
+
+  return commonJs ? ts.ModuleKind.CommonJS : undefined;
+}
+
+function formatOf(resolver: Resolver, fileName: string, options: ts.CompilerOptions): FileFormat {
+  const { formats, checkoutCache, real } = resolver;
+  const cached = formats.get(fileName);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const cache = checkoutCache.getPackageJsonInfoCache();
+  const implied = ts.getImpliedNodeFormatForFile(fileName, cache, real, options);
+  const format = {
+    implied,
+    emit: isNodeModuleKind(options) ? implied : emitFormat(resolver, fileName, implied),
+  };
+
+  formats.set(fileName, format);
+
+  return format;
 }
 
 function isRequireOrImportCall(node: ts.Node, inJavaScript: boolean): node is ts.CallExpression {
@@ -398,20 +461,35 @@ export function moduleReferences(file: ts.SourceFile): ts.StringLiteralLike[] {
   return references;
 }
 
+function requireUnlessOverridden(
+  file: ts.SourceFile,
+  literal: ts.StringLiteralLike,
+): ts.ResolutionMode {
+  return ts.getModeForUsageLocation(file, literal, {}) ?? ts.ModuleKind.CommonJS;
+}
+
 function usageModes(
   file: ts.SourceFile,
-  format: ts.ResolutionMode,
+  format: FileFormat,
   options: ts.CompilerOptions,
 ): [string, ts.ResolutionMode][] {
+  const nodeKind = isNodeModuleKind(options);
+  const commonJs = !nodeKind && format.emit === ts.ModuleKind.CommonJS;
+  const standIn: ts.SourceFile = {
+    ...file,
+    impliedNodeFormat: nodeKind ? format.implied : undefined,
+  };
   const seen = new Set<string>();
   const modes: [string, ts.ResolutionMode][] = [];
 
   for (const literal of moduleReferences(file)) {
     if (!seen.has(literal.text)) {
+      const mode = ts.getModeForUsageLocation(standIn, literal, options);
+
       seen.add(literal.text);
       modes.push([
         literal.text,
-        ts.getModeForUsageLocation({ impliedNodeFormat: format }, literal, options),
+        commonJs && mode !== undefined ? requireUnlessOverridden(standIn, literal) : mode,
       ]);
     }
   }
@@ -457,7 +535,7 @@ function referenceDependencies(resolver: Resolver, file: ts.SourceFile): string[
   }
 
   for (const reference of file.typeReferenceDirectives) {
-    const mode = reference.resolutionMode ?? format;
+    const mode = reference.resolutionMode ?? format.emit;
     const request = { name: reference.fileName, containingFile: file.fileName, mode };
     const resolved = resolveTypeDirective(resolver, request, options)?.resolvedFileName;
 
@@ -504,7 +582,7 @@ function resolveModuleNames(
   return names.map((name) =>
     resolveModule(
       resolver,
-      { name, containingFile, mode: modes.has(name) ? modes.get(name) : format },
+      { name, containingFile, mode: modes.has(name) ? modes.get(name) : format.emit },
       options,
     ),
   );
@@ -607,6 +685,7 @@ export function createCheckoutResolution(context: SideContext): CheckoutResoluti
       worktreeCache: ts.createModuleResolutionCache(context.root, canonical, options),
       checkoutCache: ts.createModuleResolutionCache(context.checkout, canonical, options),
       formats: new Map(),
+      packageTypes: new Map(),
       listings: new Map(),
       gaps,
       recorded: new Set(),

@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "module": "node20",
+    "target": "es2024"
+  },
+  "include": ["web/src"]
+}
