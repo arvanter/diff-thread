@@ -21,7 +21,7 @@ languages can be added without reshaping the output.
 structure, the full data model as TypeScript types, stubbed pipeline
 module signatures, fixture repos, and CI. No analysis logic is
 implemented yet. See `docs/ROADMAP.md` for the milestone plan and
-`.ai/epics/in-progress/EP-001-m1-cli-walkthrough.md` for the M1 work breakdown.
+the [EP-001](https://github.com/Stones-Projects/diffthread/issues/15) issue for the M1 work breakdown.
 
 ## Principles
 

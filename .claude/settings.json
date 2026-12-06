@@ -17,7 +17,8 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git fetch:*)",
-      "Bash(bash scripts/dt-transition.sh:*)",
+      "Bash(bash *dev-workflow*scripts/transition.sh*)",
+      "Bash(bash *dev-workflow*scripts/github.sh*)",
       "WebFetch(domain:github.com)"
     ]
   },

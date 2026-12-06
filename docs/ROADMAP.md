@@ -14,7 +14,7 @@ on real PRs, not just fixtures.
 
 Status: scaffolded (data model, pipeline stubs, fixtures, CI, workflow
 tooling). Pipeline logic not yet implemented — sequencing lives in the M1
-epic, `.ai/epics/in-progress/EP-001-m1-cli-walkthrough.md`.
+epic, [EP-001](https://github.com/Stones-Projects/diffthread/issues/15).
 
 ## M2 — Local web UI
 
@@ -43,12 +43,12 @@ marks — itself a deterministic expansion, not an LLM-chosen one.
 The repo is private while a small team builds it. Before changing its
 visibility:
 
-- [ ] **Move planning to a public board.** Convert the epics, tickets and
-      plans in `.ai/` into a Trello board for public reference. Then stop
-      tracking `.ai/` (keep `.ai/*/_template.md` if the `/ticket` and
-      `/plan` commands should still work on a fresh clone), and make
-      CONTRIBUTING.md point contributors at the board and GitHub issues
-      instead of `DT-` tickets.
+- [x] **Move planning to a public board.** The epics, tickets and plans
+      are GitHub issues on the DiffThread Project board, `.ai/` is no
+      longer tracked, and CONTRIBUTING.md points contributors at the board
+      (see DECISIONS.md, "Planning lives in GitHub Issues"; it replaces the
+      earlier Trello plan).
+- [ ] **Make the Project board public** when the repo goes public.
 - [ ] **Decide what happens to git history.** Untracking `.ai/` only
       affects future commits; every earlier commit still contains the
       internal tickets and plans. Either squash or rewrite the history
@@ -116,7 +116,7 @@ M1 implementation, not after:
    not yet fully specified.
 
 **Status (2026-11-21):** the M1 epic
-(`.ai/epics/in-progress/EP-001-m1-cli-walkthrough.md`) assigns each question to a
+([EP-001](https://github.com/Stones-Projects/diffthread/issues/15)) assigns each question to a
 story and records a proposed default — Q1/Q2 in DT-005, Q3 in the DT-002
 feasibility spike, Q4 in DT-004. Q4's "one hop out" baseline has since
 changed: context depth is 3 hops outgoing / 2 incoming (see

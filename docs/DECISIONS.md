@@ -97,6 +97,9 @@ reviewers aren't specifically looking for.
 ### Ticket prefix: `DT-`
 
 **Decision:** `.ai/tickets/` filenames use `DT-NNN-*.md`.
+**Superseded in part:** the ID now starts the ticket's GitHub issue title
+as `[DT-NNN]` instead of a filename, see "Planning lives in GitHub Issues"
+(2026-12-05). The `DT-` prefix itself is unchanged.
 **Date:** 2026-11-16.
 
 ### Context graph depth: asymmetric, bounded, frontier-marked
@@ -622,4 +625,23 @@ see the whole program for base and head at once. The LSP advantage of
 matching the analysed repo's own language version can be had by loading
 a compiler that matches the repo's version (see "Bundled TypeScript: 5.9
 through ts-morph 27"), never the repo's installed one.
+**Date:** 2026-12-05.
+
+### Planning lives in GitHub Issues
+
+**Decision:** designs, epics, tickets and plans are GitHub issues on the
+`Stones-Projects` "DiffThread" Project board, managed through the
+dev-workflow plugin's GitHub tracker mode. Titles keep the project IDs
+(`[DT-012] …`, `[EP-001] Epic: …`), a plan is a sub-issue of its ticket,
+and a ticket a sub-issue of its epic. Type and priority are labels, and
+status is the issue's open or closed state plus the board's Status
+column, with the body's `**Status:**` line kept in step. The `.ai/`
+folder holds only the local, gitignored scratch folder. This replaces the
+earlier plan to copy planning into a Trello board before going public.
+**Why:** issues, PRs and the board sit in one place, a PR closes its
+ticket and plan when it merges, and the planning becomes visible to
+contributors once the repo is public, without anyone needing the repo
+checked out. The plugin's GitHub mode does the bookkeeping. The stages
+are unchanged, but a ticket now closes when its PR merges rather than in
+a final commit, and the close-out after the merge commits nothing.
 **Date:** 2026-12-05.

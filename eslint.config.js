@@ -36,7 +36,7 @@ const coreBoundarySyntax = [
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/node_modules/**', 'fixtures/**', '.ai/scratch/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', 'fixtures/**', '.ai/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
