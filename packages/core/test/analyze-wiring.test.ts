@@ -37,6 +37,8 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       changes: [],
       formattingOnly: [],
       unattributedHunks: [],
+      resourceOwners: [],
+      warnings: [],
     })),
     buildChangeGraph: vi.fn(async () => ({ edges: [], contextSymbols: [] })),
     findEntryPoints: vi.fn(() => []),
@@ -170,7 +172,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.4.0');
+    expect(walkthrough.schemaVersion).toBe('0.5.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -275,6 +277,8 @@ describe('analyze() wiring', () => {
         changes: [],
         formattingOnly: [],
         unattributedHunks: [],
+        resourceOwners: [],
+        warnings: [],
       };
 
       vi.mocked(pipeline.mapHunksToSymbols).mockResolvedValueOnce(mapped);
@@ -306,6 +310,35 @@ describe('analyze() wiring', () => {
       expect(walkthrough.metadata.project).toBe('apps/web/tsconfig.app.json');
       expect(walkthrough.metadata.warnings).toEqual([
         'package import `x` did not resolve from the checkout (head)',
+      ]);
+    });
+
+    it('merges the loader and mapper warnings in code point order', async () => {
+      stageControl.loaded = {
+        ...LOADED,
+        warnings: ['package import `x` did not resolve from the checkout (head)'],
+      };
+      vi.mocked(pipeline.mapHunksToSymbols).mockResolvedValueOnce({
+        changes: [],
+        formattingOnly: [],
+        unattributedHunks: [],
+        resourceOwners: [],
+        warnings: [
+          'src/z.ts: Z templateUrl `URL`: not a string literal (base)',
+          'Src/a.ts: A templateUrl `URL`: not a string literal (head)',
+        ],
+      });
+
+      const walkthrough = await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+      });
+
+      expect(walkthrough.metadata.warnings).toEqual([
+        'Src/a.ts: A templateUrl `URL`: not a string literal (head)',
+        'package import `x` did not resolve from the checkout (head)',
+        'src/z.ts: Z templateUrl `URL`: not a string literal (base)',
       ]);
     });
 
@@ -373,7 +406,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.4.0');
+      expect(walkthrough.schemaVersion).toBe('0.5.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

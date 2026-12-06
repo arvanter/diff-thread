@@ -3,7 +3,7 @@
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
   2026-11-21 DT-001 planning decisions. Items badged DT-001 and DT-003 are
-  IMPLEMENTED (schema 0.4.0); items badged with later tickets are still PROPOSED.
+  IMPLEMENTED (schema 0.5.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -388,7 +388,7 @@
         <p class="lede">
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
-          <b class="b new">DT-001</b> and DT-003 are implemented (schema 0.4.0); later tickets are
+          <b class="b new">DT-001</b> and DT-003 are implemented (schema 0.5.0); later tickets are
           still proposals. Select an entity to highlight what it references and what references it.
         </p>
       </div>
@@ -439,7 +439,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.4.0 · DT-003</b>
+                    ><b class="b chg">0.5.0 · DT-003</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -607,7 +607,8 @@
                 <ul>
                   <li data-ref="SymbolId"><code>symbol</code><span class="t">SymbolId</span></li>
                   <li class="chg">
-                    <code>kind</code><span class="t">SymbolKind · + property, module</span
+                    <code>kind</code
+                    ><span class="t">SymbolKind · + property, module, template, styles</span
                     ><b class="b chg">DT-003</b>
                   </li>
                   <li data-ref="DiffHunk"><code>hunks</code><span class="t">DiffHunk[]</span></li>
@@ -629,8 +630,9 @@
                   <code>oldFilePath</code> is the base-side path, set only when the symbol's file
                   was renamed, so <code>symbol.filePath</code> is always the head-side path
                   (base-side for a deleted file). <code>hunks</code> is never empty; a hunk may be a
-                  slice of a diff hunk. A <code>module</code> symbol's signature is empty, so it is
-                  never <code>signature-changed</code>. A pure rename produces no
+                  slice of a diff hunk. A <code>module</code>, <code>template</code> or
+                  <code>styles</code> symbol's signature is empty, so it is never
+                  <code>signature-changed</code>. A pure rename produces no
                   <code>SymbolChange</code>.
                 </div>
               </article>
@@ -658,7 +660,11 @@
                   <code>export=</code> for <code>export = </code> of an expression,
                   <code>&lt;module&gt;</code> for loose top-level logic and lines shared by two
                   top-level symbols. Overloads, accessor pairs and merged declarations are one
-                  symbol. Locals and object-literal members are never symbols.
+                  symbol. Locals and object-literal members are never symbols. The template and
+                  style files a class links to are <code>Class.&lt;template&gt;</code> and
+                  <code>Class.&lt;styles&gt;</code> in the class's file (their hunks are in the
+                  linked files); a file linked by several classes is
+                  <code>&lt;template&gt;</code> or <code>&lt;styles&gt;</code> in that file.
                 </div>
               </article>
 
@@ -932,7 +938,9 @@
               </li>
               <li>
                 <code>SCHEMA_VERSION</code> goes to 0.3.0 (<code>project</code> is a new required
-                field), then 0.4.0 (the <code>SymbolChange</code> union and new kinds).
+                field), then 0.4.0 (the <code>SymbolChange</code> union and new kinds), then 0.5.0
+                (<code>SymbolKind</code> gains <code>template</code> and <code>styles</code> for
+                Angular template and style files linked through <code>@Component</code>).
               </li>
             </ul>
           </section>

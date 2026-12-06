@@ -1,4 +1,5 @@
 import { ts } from 'ts-morph';
+import { SymbolKind } from '../types/index.js';
 import type { SymbolEntry } from './symbol-index.js';
 
 type Head = (node: ts.Node) => ts.Node | string;
@@ -234,7 +235,7 @@ function declarationSignature(declaration: ts.Node): string {
 }
 
 export function signatureText(entry: SymbolEntry): string {
-  if (entry.kind === 'module') {
+  if (entry.kind === SymbolKind.module) {
     return '';
   }
 

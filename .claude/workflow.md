@@ -91,6 +91,7 @@ The checklist used by the `/plan` and `/implement` convention pre-checks, the ep
 - **Ordering:** if the change sorts, groups or deduplicates → the comparator and tie-break are explicit; `sort()` always has a comparator; no reliance on `Map`/`Set` iteration order.
 - **Types / schema:** if the change adds or changes a type in `packages/core/src/types/` → state whether it is breaking and bump `SCHEMA_VERSION` if so (runtime-only types such as `VcsAdapter` and `ResolvedRevisions` are exempt); note which other types reference it; one file per concept, with a barrel `index.ts`.
 - **Data-model diagram:** if the change touches a type in `packages/core/src/types/` (fields, unions, runtime-only types) → `docs/data-model.html` changes in the same diff, unless the change is invisible in the diagram (doc comments only).
+- **Named constants:** if the change adds or touches code that compares or produces values from a fixed set (reasons, kinds, roles, lookup-key prefixes) → the set is one `as const` object with a type derived from it, and the code uses the constant, never a retyped string; no TypeScript `enum`. Touched code that still uses raw strings for such a set is converted in the same change.
 - **Optional fields:** if the change adds an optional property → under `exactOptionalPropertyTypes`, spread the key in only when defined, never assign `undefined` (pattern: `resolveRevisions` in `packages/core/src/pipeline/resolve-revisions.ts`).
 - **CLI thinness:** if the change touches `packages/cli/` → argument parsing and Walkthrough formatting only; any analysis logic belongs in `core`.
 - **Fixtures:** if the change adds a fixture → plain `base/`/`head/` folder pair with no committed `.git` (fake installed packages in an `installed/` overlay, never a committed `node_modules`), documented in `fixtures/README.md`, not duplicating an existing scenario.
@@ -115,6 +116,8 @@ What the adversarial reviewer and the epic and plan critics should hunt for in t
 - Incorrect narrowing of the `Edge`/`StoryStep` discriminated unions.
 - A "no real change" verdict (formatting-only, same signature) that compares each symbol's text on its own and misses what changes behaviour around it: symbol order, statement boundaries moved by a line break (ASI), comments outside the span, or printer output that depends on how the node was built.
 - Line numbers taken from TypeScript's line map, which also breaks at a lone `\r`, U+2028 and U+2029, where git counts `\n` only.
+- Work that runs over the whole program on every run (an `Array.includes` inside a loop over files, repeated directory listings), even when the diff can't need it: fine on fixtures, seconds on a large repo.
+- A per-side owner that differs between base and head only because something around it changed, which splits one edit into a false `removed` + `added`.
 
 ## Extra agents
 

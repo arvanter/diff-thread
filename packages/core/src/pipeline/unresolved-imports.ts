@@ -6,6 +6,7 @@ import {
   type GapKind,
   type ResolutionGap,
 } from './checkout-resolution.js';
+import { Side } from './side.js';
 
 const LISTED_PACKAGES = 5;
 
@@ -100,10 +101,10 @@ export function describeGap(gap: ResolutionGap): string {
 
 function sidesLabel(inBase: boolean, inHead: boolean): string {
   if (inBase && inHead) {
-    return 'base and head';
+    return `${Side.base} and ${Side.head}`;
   }
 
-  return inBase ? 'base' : 'head';
+  return inBase ? Side.base : Side.head;
 }
 
 export function sideWarnings(base: readonly string[], head: readonly string[]): string[] {

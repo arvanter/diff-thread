@@ -2,8 +2,7 @@ import { readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { ts, type ResolutionHost, type ResolutionHostFactory } from 'ts-morph';
 import { compareCodePoints } from '../util/index.js';
-
-export type Side = 'base' | 'head';
+import type { Side } from './side.js';
 
 export interface SideContext {
   side: Side;

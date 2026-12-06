@@ -1,12 +1,19 @@
 import type { ts } from 'ts-morph';
 import type { DiffHunk } from '../types/index.js';
 import { lineRange, overlapsAny, smallestContaining } from './line-span.js';
+import { Side } from './side.js';
 import { MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
+import { UnattributedReason } from './unattributed-reason.js';
 
-export type LineOwner = { qualifiedName: string } | { reason: 'outside-declarations' };
+const LineSide = { old: 'old', new: 'new' } as const;
+
+type LineSide = (typeof LineSide)[keyof typeof LineSide];
+
+export type LineOwner =
+  { qualifiedName: string } | { reason: typeof UnattributedReason.outsideDeclarations };
 
 export interface HunkOwners {
-  changed: (side: 'base' | 'head', line: number) => string;
+  changed: (side: Side, line: number) => string;
   context: (oldLine: number, newLine: number) => string | undefined;
 }
 
@@ -24,7 +31,7 @@ interface NumberedLine {
   owner: string | undefined;
 }
 
-const OUTSIDE: LineOwner = { reason: 'outside-declarations' };
+const OUTSIDE: LineOwner = { reason: UnattributedReason.outsideDeclarations };
 
 export function ownerOfLine(
   file: ts.SourceFile,
@@ -73,11 +80,11 @@ function positionLines(hunk: DiffHunk): PositionedLine[] {
 
 function changedOwner(line: PositionedLine, owners: HunkOwners): string | undefined {
   if (line.text.startsWith('-') && line.oldLine !== undefined) {
-    return owners.changed('base', line.oldLine);
+    return owners.changed(Side.base, line.oldLine);
   }
 
   return line.text.startsWith('+') && line.newLine !== undefined
-    ? owners.changed('head', line.newLine)
+    ? owners.changed(Side.head, line.newLine)
     : undefined;
 }
 
@@ -168,7 +175,7 @@ function sideEnds(lines: NumberedLine[]): SideEnds {
   };
 }
 
-function startOn(group: NumberedLine[], side: 'old' | 'new'): number {
+function startOn(group: NumberedLine[], side: LineSide): number {
   const [first] = group;
   const firstOnSide = group.find((line) => line[`${side}Line`] !== undefined);
 
@@ -182,9 +189,9 @@ function holds(group: NumberedLine[], line: NumberedLine | undefined): boolean {
 function sliceOf(group: NumberedLine[], hunk: DiffHunk, ends: SideEnds): DiffHunk {
   return {
     ...hunk,
-    oldStart: startOn(group, 'old'),
+    oldStart: startOn(group, LineSide.old),
     oldLines: group.filter((line) => line.oldLine !== undefined).length,
-    newStart: startOn(group, 'new'),
+    newStart: startOn(group, LineSide.new),
     newLines: group.filter((line) => line.newLine !== undefined).length,
     lines: group.map((line) => line.text),
     oldNoNewlineAtEnd: hunk.oldNoNewlineAtEnd && holds(group, ends.lastOld),

@@ -1,5 +1,5 @@
 import { parsePatch, type ParsedDiff } from 'diff';
-import type { DiffHunk, FileDiff, FileDiffStatus } from '../types/index.js';
+import { FileDiffStatus, type DiffHunk, type FileDiff } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 
 export interface ParseDiffOptions {
@@ -134,7 +134,7 @@ function parseSection(section: Section, repoId: string): FileDiff {
   assertPathsAgree(paths, [bodyPaths, gitPaths], context);
   assertDevNullMatchesStatus(status, bodyPaths, context);
 
-  const filePath = status === 'deleted' ? paths.oldPath : paths.newPath;
+  const filePath = status === FileDiffStatus.deleted ? paths.oldPath : paths.newPath;
   const hunkContext: HunkContext = { ...context, filePath, status };
   const hunks = body.length === 0 ? [] : parseHunks(body, header.bodyStart ?? 0, hunkContext);
 
@@ -264,14 +264,14 @@ function statusOf(header: Header, context: Context): FileDiffStatus {
   }
 
   if (header.added) {
-    return 'added';
+    return FileDiffStatus.added;
   }
 
   if (header.deleted) {
-    return 'deleted';
+    return FileDiffStatus.deleted;
   }
 
-  return renamed ? 'renamed' : 'modified';
+  return renamed ? FileDiffStatus.renamed : FileDiffStatus.modified;
 }
 
 interface MaybePathPair {
@@ -328,15 +328,15 @@ function candidatePaths([header, body, git]: PathSources): MaybePathPair {
 function resolvePaths(status: FileDiffStatus, sources: PathSources, context: Context): PathPair {
   const { oldPath, newPath } = candidatePaths(sources);
 
-  if (status === 'added' || status === 'deleted') {
-    return samePaths(status === 'added' ? newPath : oldPath, context);
+  if (status === FileDiffStatus.added || status === FileDiffStatus.deleted) {
+    return samePaths(status === FileDiffStatus.added ? newPath : oldPath, context);
   }
 
   if (oldPath === undefined || newPath === undefined) {
     fail('cannot determine the file paths', 0, context);
   }
 
-  if (status === 'modified' && oldPath !== newPath) {
+  if (status === FileDiffStatus.modified && oldPath !== newPath) {
     fail(`'${oldPath}' and '${newPath}' differ but there are no rename headers`, 0, context);
   }
 
@@ -379,8 +379,8 @@ function assertDevNullMatchesStatus(
     return;
   }
 
-  const expectOldNull = status === 'added';
-  const expectNewNull = status === 'deleted';
+  const expectOldNull = status === FileDiffStatus.added;
+  const expectNewNull = status === FileDiffStatus.deleted;
 
   if (
     (body.oldPath === undefined) !== expectOldNull ||
@@ -574,26 +574,30 @@ function orderHunks(headers: HunkHeader[], parsed: string[][], context: HunkCont
   return hunks;
 }
 
+const SideShape = { empty: 'empty', lines: 'lines', invalid: 'invalid' } as const;
+
+type SideShape = (typeof SideShape)[keyof typeof SideShape];
+
 function assertHunkFitsStatus(header: HunkHeader, context: HunkContext): void {
   const oldSide = sideShape(header.oldStart, header.oldLines);
   const newSide = sideShape(header.newStart, header.newLines);
   const fits =
-    oldSide !== 'invalid' &&
-    newSide !== 'invalid' &&
-    (context.status !== 'added' || oldSide === 'empty') &&
-    (context.status !== 'deleted' || newSide === 'empty');
+    oldSide !== SideShape.invalid &&
+    newSide !== SideShape.invalid &&
+    (context.status !== FileDiffStatus.added || oldSide === SideShape.empty) &&
+    (context.status !== FileDiffStatus.deleted || newSide === SideShape.empty);
 
   if (!fits) {
     fail(`hunk does not fit a ${context.status} file`, header.index, context);
   }
 }
 
-function sideShape(start: number, lines: number): 'empty' | 'lines' | 'invalid' {
+function sideShape(start: number, lines: number): SideShape {
   if (start === 0) {
-    return lines === 0 ? 'empty' : 'invalid';
+    return lines === 0 ? SideShape.empty : SideShape.invalid;
   }
 
-  return 'lines';
+  return SideShape.lines;
 }
 
 function overlaps(previous: HunkHeader, next: HunkHeader): boolean {
@@ -738,20 +742,20 @@ function assertSideOpen(result: StrippedLines, kind: string, at: LineRef): void 
 }
 
 function pathKey(file: FileDiff): string {
-  return file.status === 'deleted' ? file.oldPath : file.newPath;
+  return file.status === FileDiffStatus.deleted ? file.oldPath : file.newPath;
 }
 
 const STATUS_RANK: Readonly<Record<FileDiffStatus, number>> = {
-  deleted: 0,
-  added: 1,
-  modified: 2,
-  renamed: 3,
+  [FileDiffStatus.deleted]: 0,
+  [FileDiffStatus.added]: 1,
+  [FileDiffStatus.modified]: 2,
+  [FileDiffStatus.renamed]: 3,
 };
 
-function compareFiles(a: FileDiff, b: FileDiff): number {
+function compareFiles(left: FileDiff, right: FileDiff): number {
   return (
-    compareCodePoints(pathKey(a), pathKey(b)) ||
-    compareCodePoints(a.oldPath, b.oldPath) ||
-    STATUS_RANK[a.status] - STATUS_RANK[b.status]
+    compareCodePoints(pathKey(left), pathKey(right)) ||
+    compareCodePoints(left.oldPath, right.oldPath) ||
+    STATUS_RANK[left.status] - STATUS_RANK[right.status]
   );
 }

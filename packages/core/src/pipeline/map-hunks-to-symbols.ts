@@ -1,10 +1,13 @@
 import type { ts } from 'ts-morph';
-import type {
+import {
   ChangeKind,
-  DiffHunk,
-  FileDiff,
-  SymbolChange,
-  SymbolChangeVariant,
+  FileDiffStatus,
+  SymbolKind,
+  type DiffHunk,
+  type FileDiff,
+  type SymbolChange,
+  type SymbolChangeVariant,
+  type SymbolId,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import {
@@ -19,7 +22,12 @@ import type { LoadedProjects, LoadedSide } from './load-projects.js';
 import { nextTurn } from './next-turn.js';
 import { fileTokens, ownTokens, type Token } from './own-tokens.js';
 import { signatureText } from './signature-text.js';
-import { indexSymbols, projectSourceFile, type SymbolEntry } from './symbol-index.js';
+import { readAngularResourceLinks } from './angular-resource-links.js';
+import { mixedRenameWarnings, readResourceSides, ResourceChanges } from './resource-changes.js';
+import { isResourceRole, type ResourceLinkReader } from './resource-owners.js';
+import { reasonKey, symbolKey } from './owner-keys.js';
+import { UnattributedReason } from './unattributed-reason.js';
+import { indexSymbols, isScriptFile, projectSourceFile, type SymbolEntry } from './symbol-index.js';
 
 export interface MapHunksToSymbolsOptions {
   projects: LoadedProjects;
@@ -27,7 +35,7 @@ export interface MapHunksToSymbolsOptions {
   signal?: AbortSignal;
 }
 
-export type UnattributedReason = 'not-in-project' | 'outside-declarations';
+export { UnattributedReason } from './unattributed-reason.js';
 
 export interface UnattributedHunk {
   /** A diff hunk, or the slice of one that no symbol owns. */
@@ -42,6 +50,10 @@ export interface MapHunksToSymbolsResult {
   formattingOnly: SymbolChange[];
   /** Sorted by file path, then new start, then old start, then reason. */
   unattributedHunks: UnattributedHunk[];
+  /** Each template or styles symbol in `changes`, sorted as `changes`, with the classes that link it. */
+  resourceOwners: { symbol: SymbolId; usedBy: SymbolId[] }[];
+  /** Template and style references that could not be linked, labelled with their sides. Sorted by code point. */
+  warnings: string[];
 }
 
 interface ParsedSide {
@@ -70,7 +82,7 @@ interface OrderedUnattributed extends UnattributedHunk {
   sliceIndex: number;
 }
 
-type Owner = LineOwner | { reason: 'not-in-project' };
+type Owner = LineOwner | { reason: typeof UnattributedReason.notInProject };
 
 interface OwnedSlices {
   owner: Owner;
@@ -133,12 +145,12 @@ function symbolsInSameOrder(base: ParsedSide, head: ParsedSide): boolean {
 }
 
 function fileContext(diff: FileDiff, projects: LoadedProjects): FileContext {
-  const base = parsedSide(projects.base, diff.oldPath, diff.status !== 'added');
-  const head = parsedSide(projects.head, diff.newPath, diff.status !== 'deleted');
+  const base = parsedSide(projects.base, diff.oldPath, diff.status !== FileDiffStatus.added);
+  const head = parsedSide(projects.head, diff.newPath, diff.status !== FileDiffStatus.deleted);
 
   return {
     diff,
-    path: diff.status === 'deleted' ? diff.oldPath : diff.newPath,
+    path: diff.status === FileDiffStatus.deleted ? diff.oldPath : diff.newPath,
     base,
     head,
     symbolsInSameOrder: symbolsInSameOrder(base, head),
@@ -147,12 +159,12 @@ function fileContext(diff: FileDiff, projects: LoadedProjects): FileContext {
 
 function ownerOf(side: ParsedSide, line: number): Owner {
   return side.file === undefined
-    ? { reason: 'not-in-project' }
+    ? { reason: UnattributedReason.notInProject }
     : ownerOfLine(side.file, side.entries, line);
 }
 
 function keyOf(owner: Owner): string {
-  return 'reason' in owner ? `reason:${owner.reason}` : `symbol:${owner.qualifiedName}`;
+  return 'reason' in owner ? reasonKey(owner.reason) : symbolKey(owner.qualifiedName);
 }
 
 function hunkOwners(context: FileContext, known: Map<string, Owner>): HunkOwners {
@@ -204,20 +216,20 @@ function changeOf(
 ): SymbolChangeVariant {
   if (base === undefined) {
     return head === undefined
-      ? { change: 'modified', signature: '' }
-      : { change: 'added', signatureAfter: signatureText(head) };
+      ? { change: ChangeKind.modified, signature: '' }
+      : { change: ChangeKind.added, signatureAfter: signatureText(head) };
   }
 
   if (head === undefined) {
-    return { change: 'removed', signatureBefore: signatureText(base) };
+    return { change: ChangeKind.removed, signatureBefore: signatureText(base) };
   }
 
   const signatureBefore = signatureText(base);
   const signatureAfter = signatureText(head);
 
   return signatureBefore === signatureAfter
-    ? { change: 'modified', signature: signatureAfter }
-    : { change: 'signature-changed', signatureBefore, signatureAfter };
+    ? { change: ChangeKind.modified, signature: signatureAfter }
+    : { change: ChangeKind.signatureChanged, signatureBefore, signatureAfter };
 }
 
 function symbolChange(
@@ -231,7 +243,7 @@ function symbolChange(
 
   return {
     symbol: { repoId: diff.repoId, filePath: path, qualifiedName },
-    kind: (head ?? base)?.kind ?? 'module',
+    kind: (head ?? base)?.kind ?? SymbolKind.module,
     hunks: slices.map((slice) => slice.hunk),
     ...(diff.oldPath !== path ? { oldFilePath: diff.oldPath } : {}),
     ...changeOf(base, head),
@@ -296,10 +308,10 @@ function mapFile(context: FileContext): FileResult {
 }
 
 const CHANGE_RANK: Readonly<Record<ChangeKind, number>> = {
-  removed: 0,
-  added: 1,
-  modified: 2,
-  'signature-changed': 3,
+  [ChangeKind.removed]: 0,
+  [ChangeKind.added]: 1,
+  [ChangeKind.modified]: 2,
+  [ChangeKind.signatureChanged]: 3,
 };
 
 function compareChanges(left: SymbolChange, right: SymbolChange): number {
@@ -322,6 +334,41 @@ function compareUnattributed(left: OrderedUnattributed, right: OrderedUnattribut
   );
 }
 
+const RESOURCE_LINK_READERS: readonly ResourceLinkReader[] = [readAngularResourceLinks];
+
+function isResourceFile(diff: FileDiff): boolean {
+  return !isScriptFile(diff.oldPath) && !isScriptFile(diff.newPath);
+}
+
+function touchesNonScriptFile(diff: FileDiff): boolean {
+  return !isScriptFile(diff.oldPath) || !isScriptFile(diff.newPath);
+}
+
+function mapAnyFile(
+  diff: FileDiff,
+  projects: LoadedProjects,
+  resources: ResourceChanges,
+): FileResult {
+  if (!isResourceFile(diff)) {
+    return mapFile(fileContext(diff, projects));
+  }
+
+  const unattributed = resources
+    .collect(diff)
+    .map((slice) => ({ ...slice, reason: UnattributedReason.notInProject }));
+
+  return { changes: [], formattingOnly: [], unattributed };
+}
+
+function resourceOwnersOf(
+  changes: readonly SymbolChange[],
+  resources: ResourceChanges,
+): MapHunksToSymbolsResult['resourceOwners'] {
+  return changes
+    .filter((change) => isResourceRole(change.kind))
+    .map((change) => ({ symbol: change.symbol, usedBy: resources.usedBy(change.symbol) }));
+}
+
 /**
  * Attributes every changed line of every hunk to the symbol that owns it,
  * slicing hunks that span several symbols, and classifies each symbol's
@@ -332,30 +379,37 @@ function compareUnattributed(left: OrderedUnattributed, right: OrderedUnattribut
 export async function mapHunksToSymbols(
   options: MapHunksToSymbolsOptions,
 ): Promise<MapHunksToSymbolsResult> {
-  const changes: SymbolChange[] = [];
-  const formattingOnly: SymbolChange[] = [];
-  const unattributed: OrderedUnattributed[] = [];
+  const { projects, files, signal } = options;
+  const all: FileResult = { changes: [], formattingOnly: [], unattributed: [] };
 
-  options.signal?.throwIfAborted();
+  signal?.throwIfAborted();
 
-  for (const [index, diff] of options.files.entries()) {
-    if (index > 0) {
-      await nextTurn();
-      options.signal?.throwIfAborted();
-    }
+  const { sides, warnings } = await readResourceSides(projects, files, {
+    readers: files.some(touchesNonScriptFile) ? RESOURCE_LINK_READERS : [],
+    ...(signal !== undefined ? { signal } : {}),
+  });
+  const resources = new ResourceChanges(sides);
 
-    const result = mapFile(fileContext(diff, options.projects));
+  for (const diff of files) {
+    await nextTurn();
+    signal?.throwIfAborted();
 
-    changes.push(...result.changes);
-    formattingOnly.push(...result.formattingOnly);
-    unattributed.push(...result.unattributed);
+    const result = mapAnyFile(diff, projects, resources);
+
+    all.changes.push(...result.changes);
+    all.formattingOnly.push(...result.formattingOnly);
+    all.unattributed.push(...result.unattributed);
   }
 
+  const changes = [...all.changes, ...resources.changes()].sort(compareChanges);
+
   return {
-    changes: changes.sort(compareChanges),
-    formattingOnly: formattingOnly.sort(compareChanges),
-    unattributedHunks: unattributed
+    changes,
+    formattingOnly: all.formattingOnly.sort(compareChanges),
+    unattributedHunks: all.unattributed
       .sort(compareUnattributed)
       .map(({ hunk, reason }) => ({ hunk, reason })),
+    resourceOwners: resourceOwnersOf(changes, resources),
+    warnings: [...warnings, ...mixedRenameWarnings(files, sides)].sort(compareCodePoints),
   };
 }

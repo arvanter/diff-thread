@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { changedLineNumbers } from '../src/pipeline/hunk-slices.js';
 import type { LoadedProjects, LoadedSide } from '../src/pipeline/index.js';
-import type { DiffHunk, SymbolChange } from '../src/types/index.js';
+import type { DiffHunk, SymbolChange, SymbolId } from '../src/types/index.js';
 import { compareCodePoints } from '../src/util/index.js';
 import {
   fixturesRoot,
@@ -17,6 +17,8 @@ const FULL_INSTALL = {
   installed: 'installed',
   links: { '@acme/shared': 'packages/shared' },
 };
+
+const ANGULAR_INSTALL = { installed: 'installed' };
 
 function range(hunk: DiffHunk): string {
   return `-${String(hunk.oldStart)},${String(hunk.oldLines)} +${String(hunk.newStart)},${String(hunk.newLines)}`;
@@ -94,6 +96,7 @@ const ALL_FIXTURES: [string, MapFixtureOptions][] = [
   ['formatting-only', {}],
   ['union-order', {}],
   ['symbol-shapes', {}],
+  ['angular-component', { repo: ANGULAR_INSTALL }],
 ];
 
 describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => {
@@ -228,6 +231,82 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
     });
   });
 
+  it('angular-component: linked templates and styles attribute to their components', async () => {
+    const mapped = await mapFixture('angular-component', { repo: ANGULAR_INSTALL });
+    const symbol = (filePath: string, qualifiedName: string): SymbolId => ({
+      repoId: 'fixture',
+      filePath,
+      qualifiedName,
+    });
+
+    expect(outline(mapped)).toEqual({
+      changes: [
+        'src/app/added/added.component.ts#AddedComponent class added -0,0 +3,5',
+        'src/app/added/added.component.ts#AddedComponent.<template> template added -0,0 +1,1',
+        'src/app/broken/broken.component.ts#BrokenComponent class signature-changed -3,5 +3,6',
+        'src/app/inline/inline.component.ts#InlineComponent class signature-changed -2,6 +2,6',
+        'src/app/profile/profile.component.ts#ProfileComponent class signature-changed -2,7 +2,7',
+        'src/app/profile/profile.component.ts#ProfileComponent.<template> template modified -1,5 +1,5',
+        'src/app/shared/table.css#<styles> styles modified -1,3 +1,4',
+        'src/app/user-card/user-card.component.ts#UserCardComponent.<styles> styles modified -1,3 +1,3',
+        'src/app/user-card/user-card.component.ts#UserCardComponent.<template> template modified -1,3 +1,4',
+        'src/app/user-card/user-card.component.ts#UserCardComponent.save method added -10,1 +11,4',
+      ],
+      formattingOnly: [
+        'src/app/user-card/user-card.component.ts#UserCardComponent class modified -7,3 +7,4',
+      ],
+      unattributed: [
+        'src/app/added/added.component.ts outside-declarations -0,0 +1,2',
+        'src/app/legacy/legacy.component.html not-in-project -1,1 +1,1',
+        'src/app/widget/widget.component.css not-in-project -1,3 +1,3',
+        'src/assets/i18n/en.json not-in-project -1,3 +1,4',
+        'src/index.html not-in-project -1,5 +1,5',
+      ],
+    });
+    expect(mapped.result.changes.map((change) => change.hunks[0]?.filePath)).toEqual([
+      'src/app/added/added.component.ts',
+      'src/app/added/added.component.html',
+      'src/app/broken/broken.component.ts',
+      'src/app/inline/inline.component.ts',
+      'src/app/profile/profile.component.ts',
+      'src/app/profile/profile-view.component.html',
+      'src/app/shared/table.css',
+      'src/app/user-card/user-card.component.css',
+      'src/app/user-card/user-card.component.html',
+      'src/app/user-card/user-card.component.ts',
+    ]);
+    expect(mapped.result.resourceOwners).toEqual([
+      {
+        symbol: symbol('src/app/added/added.component.ts', 'AddedComponent.<template>'),
+        usedBy: [symbol('src/app/added/added.component.ts', 'AddedComponent')],
+      },
+      {
+        symbol: symbol('src/app/profile/profile.component.ts', 'ProfileComponent.<template>'),
+        usedBy: [symbol('src/app/profile/profile.component.ts', 'ProfileComponent')],
+      },
+      {
+        symbol: symbol('src/app/shared/table.css', '<styles>'),
+        usedBy: [
+          symbol('src/app/orders/orders.component.ts', 'OrdersComponent'),
+          symbol('src/app/user-card/user-card.component.ts', 'UserCardComponent'),
+        ],
+      },
+      {
+        symbol: symbol('src/app/user-card/user-card.component.ts', 'UserCardComponent.<styles>'),
+        usedBy: [symbol('src/app/user-card/user-card.component.ts', 'UserCardComponent')],
+      },
+      {
+        symbol: symbol('src/app/user-card/user-card.component.ts', 'UserCardComponent.<template>'),
+        usedBy: [symbol('src/app/user-card/user-card.component.ts', 'UserCardComponent')],
+      },
+    ]);
+    expect(mapped.result.warnings).toEqual([
+      "src/app/broken/broken.component.ts: BrokenComponent styleUrls `'./missing.css'`: not found (head)",
+      "src/app/legacy/legacy.component.ts: LegacyComponent templateUrl `BASE + 'legacy.component.html'`: not a string literal (base and head)",
+      'src/app/moved/moved.component.ts: MovedComponent templateUrl `TEMPLATE`: not a string literal (base and head)',
+    ]);
+  });
+
   it('package-import: a package-typed helper is modified, never signature-changed', async () => {
     for (const project of [undefined, 'tsconfig.bundler.json']) {
       const mapped = await mapFixture('package-import', {
@@ -252,32 +331,34 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
     },
   );
 
-  it.each(['symbol-shapes', 'file-lifecycle', 'module-wiring'])(
-    '%s: two runs are deep-equal and sorted by the stated comparators',
-    async (name) => {
-      const first = await mapFixture(name);
-      const second = await mapFixture(name);
-      const byPathThenName = (left: SymbolChange, right: SymbolChange): number =>
-        compareCodePoints(left.symbol.filePath, right.symbol.filePath) ||
-        compareCodePoints(left.symbol.qualifiedName, right.symbol.qualifiedName);
-      const byPosition = (left: DiffHunk, right: DiffHunk): number =>
-        compareCodePoints(left.filePath, right.filePath) ||
-        left.newStart - right.newStart ||
-        left.oldStart - right.oldStart;
-      const unattributed = first.result.unattributedHunks.map((entry) => entry.hunk);
+  it.each<[string, MapFixtureOptions]>([
+    ['symbol-shapes', {}],
+    ['file-lifecycle', {}],
+    ['module-wiring', {}],
+    ['angular-component', { repo: ANGULAR_INSTALL }],
+  ])('%s: two runs are deep-equal and sorted by the stated comparators', async (name, options) => {
+    const first = await mapFixture(name, options);
+    const second = await mapFixture(name, options);
+    const byPathThenName = (left: SymbolChange, right: SymbolChange): number =>
+      compareCodePoints(left.symbol.filePath, right.symbol.filePath) ||
+      compareCodePoints(left.symbol.qualifiedName, right.symbol.qualifiedName);
+    const byPosition = (left: DiffHunk, right: DiffHunk): number =>
+      compareCodePoints(left.filePath, right.filePath) ||
+      left.newStart - right.newStart ||
+      left.oldStart - right.oldStart;
+    const unattributed = first.result.unattributedHunks.map((entry) => entry.hunk);
 
-      expect(second.result).toEqual(first.result);
-      expect([...first.result.changes].sort(byPathThenName)).toEqual(first.result.changes);
-      expect([...first.result.formattingOnly].sort(byPathThenName)).toEqual(
-        first.result.formattingOnly,
-      );
-      expect([...unattributed].sort(byPosition)).toEqual(unattributed);
+    expect(second.result).toEqual(first.result);
+    expect([...first.result.changes].sort(byPathThenName)).toEqual(first.result.changes);
+    expect([...first.result.formattingOnly].sort(byPathThenName)).toEqual(
+      first.result.formattingOnly,
+    );
+    expect([...unattributed].sort(byPosition)).toEqual(unattributed);
 
-      for (const change of [...first.result.changes, ...first.result.formattingOnly]) {
-        expect([...change.hunks].sort(byPosition)).toEqual(change.hunks);
-      }
-    },
-  );
+    for (const change of [...first.result.changes, ...first.result.formattingOnly]) {
+      expect([...change.hunks].sort(byPosition)).toEqual(change.hunks);
+    }
+  });
 });
 
 describe('mapHunksToSymbols with CRLF line endings', { timeout: 300_000 }, () => {
