@@ -87,7 +87,7 @@ Rules that stop the workflow. If a design, epic, ticket or plan would break one,
 The checklist used by the `/plan` and `/implement` convention pre-checks, the epic and plan critics, and the architecture reviewer. Phrase each as "if the change does X → check Y".
 
 - **Util:** if the change adds or touches `packages/core/src/util/` → the helper is pure and dependency-free (no ts-morph, no core types) and used by more than one stage; one file per helper, barrel `index.ts`, not re-exported from the package root.
-- **Pipeline:** if the change touches `packages/core/src/pipeline/` → name the stage(s); confirm one file per stage (a stage's private helper files sit next to it and stay out of the pipeline barrel) and that nothing past `parse-diff.ts` needs git (that logic belongs in `resolve-revisions.ts`, `parse-diff.ts` or `vcs-git`).
+- **Pipeline:** if the change touches `packages/core/src/pipeline/` → name the stage(s); confirm one file per stage (a stage's private helper files sit next to it and stay out of the pipeline barrel; a helper shared by several stages that can't go in `util/` does the same, and ARCHITECTURE.md names the stages sharing it) and that nothing past `parse-diff.ts` needs git (that logic belongs in `resolve-revisions.ts`, `parse-diff.ts` or `vcs-git`).
 - **Ordering:** if the change sorts, groups or deduplicates → the comparator and tie-break are explicit; `sort()` always has a comparator; no reliance on `Map`/`Set` iteration order.
 - **Types / schema:** if the change adds or changes a type in `packages/core/src/types/` → state whether it is breaking and bump `SCHEMA_VERSION` if so (runtime-only types such as `VcsAdapter` and `ResolvedRevisions` are exempt); note which other types reference it; one file per concept, with a barrel `index.ts`.
 - **Data-model diagram:** if the change touches a type in `packages/core/src/types/` (fields, unions, runtime-only types) → `docs/data-model.html` changes in the same diff, unless the change is invisible in the diagram (doc comments only).
@@ -113,6 +113,8 @@ What the adversarial reviewer and the epic and plan critics should hunt for in t
 - Windows vs POSIX differences: path separators, CRLF line endings in diffs and fixtures, case-insensitive paths (CI runs both).
 - Any write to, or state change in, the reviewed repo (it must stay read-only).
 - Incorrect narrowing of the `Edge`/`StoryStep` discriminated unions.
+- A "no real change" verdict (formatting-only, same signature) that compares each symbol's text on its own and misses what changes behaviour around it: symbol order, statement boundaries moved by a line break (ASI), comments outside the span, or printer output that depends on how the node was built.
+- Line numbers taken from TypeScript's line map, which also breaks at a lone `\r`, U+2028 and U+2029, where git counts `\n` only.
 
 ## Extra agents
 

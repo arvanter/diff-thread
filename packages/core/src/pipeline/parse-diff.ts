@@ -668,6 +668,10 @@ function toHunk(header: HunkHeader, rawLines: string[], context: HunkContext): D
     );
   }
 
+  if (!lines.some((line) => !line.startsWith(' '))) {
+    fail('hunk has no added or removed line', header.index, context);
+  }
+
   return {
     repoId: context.repoId,
     filePath: context.filePath,

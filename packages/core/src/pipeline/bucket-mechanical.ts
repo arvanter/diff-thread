@@ -1,9 +1,13 @@
-import type { DiffHunk, MechanicalChange, SymbolChange, TestChange } from '../types/index.js';
+import type { FileDiff, MechanicalChange, SymbolChange, TestChange } from '../types/index.js';
+import type { UnattributedHunk } from './map-hunks-to-symbols.js';
 
 export interface BucketMechanicalOptions {
   repoId: string;
-  unattributedHunks: DiffHunk[];
+  /** Every changed file, including those with no hunks (pure renames, binaries). */
+  files: FileDiff[];
+  unattributedHunks: UnattributedHunk[];
   changes: SymbolChange[];
+  formattingOnly: SymbolChange[];
 }
 
 export interface BucketMechanicalResult {

@@ -1,4 +1,4 @@
-import type { Edge, SymbolChange } from '../types/index.js';
+import type { Edge, SymbolChange, SymbolId } from '../types/index.js';
 import type { LoadedProjects } from './load-projects.js';
 
 export interface BuildChangeGraphOptions {
@@ -9,7 +9,7 @@ export interface BuildChangeGraphOptions {
 export interface ChangeGraph {
   edges: Edge[];
   /** Unchanged symbols loaded for context; never diffed. */
-  contextSymbols: SymbolChange[];
+  contextSymbols: SymbolId[];
 }
 
 /** Resolves call and reference edges around the changed symbols. */

@@ -126,7 +126,11 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
   const projects = await load(revisions, options);
 
   throwIfAborted(signal);
-  const { changes, unattributedHunks } = await mapHunksToSymbols({ projects, files });
+  const { changes, formattingOnly, unattributedHunks } = await mapHunksToSymbols({
+    projects,
+    files,
+    ...(signal !== undefined ? { signal } : {}),
+  });
 
   throwIfAborted(signal);
   const graph = await buildChangeGraph({ projects, changes });
@@ -136,8 +140,10 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
   const stories = orderStories({ entryPoints, changes, graph });
   const { mechanicalChanges, testChanges } = bucketMechanical({
     repoId,
+    files,
     unattributedHunks,
     changes,
+    formattingOnly,
   });
 
   return {
