@@ -4,18 +4,34 @@ The dev-workflow commands read this file before doing anything else. Keep
 the section headings as they are: the commands refer to them by name. Delete
 the body of an optional section, or write "None", when it doesn't apply.
 
+**Config version:** 3
+
+Bump this only when you add the sections a newer plugin version expects
+(see **Config versions** in the plugin README). The commands warn when it is
+behind.
+
 ## Project
 
 - **Description:** DiffThread — a deterministic CLI (later a web UI and MCP server) that turns a TypeScript PR diff into an ordered Walkthrough of stories for a human reviewer, using static analysis only (ts-morph), never an LLM.
 - **Ticket ID:** `DT-NNN` (zero-padded to 3 digits; split plans add a lower-case letter, e.g. `DT-001a`)
 - **Epic ID:** `EP-NNN`
+- **Design ID:** `DS-NNN` — fixed: the transition script recognises designs by this prefix, so the Ticket ID prefix must not be `DS`
 - **Base branch:** `main` — every ticket branch starts from it and merges back into it
 - **Ticket branches:** `{type}/{id}-{slug}` — type from the ticket: Story/Feature → `feat`, Bug → `fix`, Task → `chore`, Spike → `spike`; ID and slug in lower case (e.g. `feat/dt-012-story-ordering`); a split plan gets its own branch named with the plan's ID (e.g. `feat/dt-001b-vcs-git-adapter`)
 - **Delivery:** push the ticket branch and open a PR into `main`; never push to `main` directly. CI (ubuntu + windows) must pass on the PR.
 - **Repositories:** This folder
-- **Commits:** Conventional Commits, `type(scope): description` — scope is the ticket ID in lower case (e.g. `dt-012`), otherwise a short area name (e.g. `ci`, `deps`); imperative mood, lower case, no trailing period
+- **Commits:** Conventional Commits, `type(scope): description` — scope is the ticket ID in lower case (e.g. `dt-012`), otherwise a short area name (e.g. `ci`, `deps`); imperative mood, lower case, no trailing period — always a single line, with no body and no `Co-Authored-By` or other tool attribution
 - **Extra ticket types:** None
-- **Scratch folder:** `.ai/scratch/` (gitignored, excluded from lint) — review snapshots, manual test steps, notes, throwaway probes; name files after the ticket (e.g. `DT-001a-manual-test.md`)
+- **Scratch folder:** `.ai/scratch/` (the only thing left in `.ai/`, which is gitignored; excluded from lint) — check baselines and results, pulled issue bodies, review snapshots, manual test steps, notes, throwaway probes; name files after the ticket (e.g. `DT-001a-manual-test.md`)
+
+## Tracker
+
+Where designs, epics, tickets and plans live: GitHub issues on a Project board. Every command reads and writes them there, and stops if `gh` can't reach them (see **Trackers** in the plugin README for the setup).
+
+- **Tracker:** `github`
+- **Repo:** `Stones-Projects/diffthread`
+- **Project:** `Stones-Projects/1`
+- **Status field:** `Status`, with options Pending → `Todo`, In Progress → `In Progress`, Done → `Done`
 
 ## Key directories
 
@@ -31,18 +47,20 @@ the body of an optional section, or write "None", when it doesn't apply.
 
 Which docs each command loads. `CLAUDE.md` is always in context, so don't list it.
 
-| Doc                                         | Load in                                    | When                                                                                                                                                                                             |
-| ------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/ARCHITECTURE.md`                      | architect, ticket, plan, implement, review | Always — package boundaries, pipeline stage order, VCS boundary, data model                                                                                                                      |
-| `docs/DECISIONS.md`                         | architect, ticket, plan, implement, review | Always; never re-litigate a resolved decision                                                                                                                                                    |
-| `docs/ROADMAP.md`                           | architect, ticket, plan                    | Always — an epic maps onto one milestone (M1–M4), a ticket outside the current milestone (M1) is scope creep, and a plan touching an open design question must resolve it or explicitly defer it |
-| `docs/ROADMAP.md`                           | review                                     | Only if the ticket touches an open design question (cycle handling, shared-symbol ownership, dual type-checking performance, signature-change blast radius)                                      |
-| The pipeline stage file(s) the work touches | plan, implement                            | Always — each stage file's doc comment states its contract                                                                                                                                       |
-| `fixtures/README.md`                        | plan, implement, review                    | When the work adds or changes a fixture                                                                                                                                                          |
+`design` is the brainstorm that comes before an epic: it loads the docs that frame what to build and why.
+
+| Doc                                         | Load in                                            | When                                                                                                                                                                                             |
+| ------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/ARCHITECTURE.md`                      | design, architect, ticket, plan, implement, review | Always — package boundaries, pipeline stage order, VCS boundary, data model                                                                                                                      |
+| `docs/DECISIONS.md`                         | design, architect, ticket, plan, implement, review | Always; never re-litigate a resolved decision                                                                                                                                                    |
+| `docs/ROADMAP.md`                           | design, architect, ticket, plan                    | Always — an epic maps onto one milestone (M1–M4), a ticket outside the current milestone (M1) is scope creep, and a plan touching an open design question must resolve it or explicitly defer it |
+| `docs/ROADMAP.md`                           | review                                             | Only if the ticket touches an open design question (cycle handling, shared-symbol ownership, dual type-checking performance, signature-change blast radius)                                      |
+| The pipeline stage file(s) the work touches | plan, implement                                    | Always — each stage file's doc comment states its contract                                                                                                                                       |
+| `fixtures/README.md`                        | plan, implement, review                            | When the work adds or changes a fixture                                                                                                                                                          |
 
 ## Checks
 
-Run in `/implement` (after significant changes and at the end) and in `/review` (once before reviewers, once after triage fixes). Build runs before lint because the type-aware lint rules need the built packages.
+Run in `/implement` (once on a new ticket branch as the baseline, after significant changes, and at the end) and in `/review` (once before reviewers, unless `/implement`'s final run still matches the code, and once after triage fixes). Build runs before lint because the type-aware lint rules need the built packages.
 
 | Check     | Command          | Runs |
 | --------- | ---------------- | ---- |
@@ -55,7 +73,7 @@ Always run at the workspace root; no scoping by area (`pnpm -r` is cheap at this
 
 ## Non-negotiables
 
-Rules that stop the workflow. If an epic, ticket or plan would break one, stop and flag it to the user explicitly. Never work around it quietly.
+Rules that stop the workflow. If a design, epic, ticket or plan would break one, stop and flag it to the user explicitly. Never work around it quietly.
 
 - **Deterministic.** No LLM anywhere in the analysis pipeline, and no other source of non-determinism: same input, same output, byte for byte. No `Date`, `Date.now()`, `Math.random()` or `localeCompare` in `packages/core/src/pipeline/`; no output order that depends on `Map`/`Set` iteration, AST traversal or filesystem read order without an explicit, documented sort and tie-break.
 - **No run-dependent data in the Walkthrough.** No wall-clock or per-run fields anywhere in it, `metadata` included; timings and warnings such as a dirty checkout go to stderr via `onDiagnostic`.
@@ -66,7 +84,7 @@ Rules that stop the workflow. If an epic, ticket or plan would break one, stop a
 
 ## Conventions
 
-The checklist used by the `/plan` and `/implement` convention pre-checks, the plan critic and the architecture reviewer. Phrase each as "if the change does X → check Y".
+The checklist used by the `/plan` and `/implement` convention pre-checks, the epic and plan critics, and the architecture reviewer. Phrase each as "if the change does X → check Y".
 
 - **Util:** if the change adds or touches `packages/core/src/util/` → the helper is pure and dependency-free (no ts-morph, no core types) and used by more than one stage; one file per helper, barrel `index.ts`, not re-exported from the package root.
 - **Pipeline:** if the change touches `packages/core/src/pipeline/` → name the stage(s); confirm one file per stage (a stage's private helper files sit next to it and stay out of the pipeline barrel) and that nothing past `parse-diff.ts` needs git (that logic belongs in `resolve-revisions.ts`, `parse-diff.ts` or `vcs-git`).
@@ -81,11 +99,12 @@ The checklist used by the `/plan` and `/implement` convention pre-checks, the pl
 - **Lint limits:** functions ≤ 60 lines, complexity ≤ 10, nesting ≤ 3, ≤ 3 parameters (tests exempt); a rule wrong for one line is disabled on that line with a reason, never loosened in `eslint.config.js`.
 - **Comments:** none by default. Allowed: short doc comments on exported API that tell a consumer what types can't (the Walkthrough JSON contract, the `VcsAdapter` contract, an option's default) and the reason on an `eslint-disable`. Not allowed: narration, restating code, history, ticket references, TODOs, internal reasoning.
 - **Published behaviour:** if the change affects a published package's behaviour → add a changeset (`pnpm changeset`).
+- **Decisions log:** if the change touches `docs/DECISIONS.md` → new entries are appended; an old entry is never reworded, only marked with a `**Superseded in part:**` line that names what replaced it.
 - **Milestone scope:** if the work reaches past the current milestone (M1) → flag it; solve the current milestone's problem, not a hypothetical future one.
 
 ## Failure modes
 
-What the adversarial reviewer and the plan critic should hunt for in this project, beyond generic logic errors.
+What the adversarial reviewer and the epic and plan critics should hunt for in this project, beyond generic logic errors.
 
 - Output order that depends on `Map`/`Set` insertion order, AST traversal order or `readdir` order with no explicit tie-break — fine on the fixture, flips on a refactor or another OS.
 - Floating or fuzzy heuristics (e.g. matching a hunk to a symbol by approximate position) that could resolve differently across runs of the same diff.

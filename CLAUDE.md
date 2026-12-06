@@ -64,11 +64,14 @@ packages/
   web/       # M2 placeholder, not implemented
 fixtures/    # base/head TS source pairs, one per pipeline scenario
 docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md
-.ai/         # epics, tickets, plans (internal; moves to a public board before launch, see ROADMAP.md)
-  scratch/   # gitignored local working files: review snapshots, manual test steps, notes
+.ai/         # gitignored; holds only scratch/
+  scratch/   # local working files: check results, pulled issue bodies, review snapshots, manual test steps, notes
 .claude/     # workflow.md (dev-workflow config), agents/ (project reviewers), settings
-scripts/     # dt-transition.sh (manual status moves for contributors without the plugin)
 ```
+
+Epics, tickets and plans are GitHub issues on the
+[DiffThread Project board](https://github.com/orgs/Stones-Projects/projects/1),
+not files in the repo.
 
 See `docs/ARCHITECTURE.md` for how the packages depend on each other and
 why the boundaries are drawn where they are.
@@ -81,49 +84,56 @@ The workflow commands come from the `wf@dev-workflow` plugin (enabled in
 `.claude/settings.json`). Everything DiffThread-specific they need — checks,
 Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
 steps — lives in `.claude/workflow.md`; keep that file in step with this one.
+Its Tracker section puts every design, epic, ticket and plan on GitHub, so
+the commands need plugin 0.10.0 or later and `gh` with the `project` scope.
 
-| Command         | When to use                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `/wf:architect` | Large body of work spanning multiple stories — creates an `EP-NNN` epic in `.ai/epics/pending/` |
-| `/wf:ticket`    | Create a tracked unit of work (Story, Task, Bug, Spike) — saves to `.ai/tickets/pending/`       |
-| `/wf:plan`      | Create an implementation plan for a ticket — saves to `.ai/plans/pending/`                      |
-| `/wf:implement` | Execute an existing plan from `.ai/plans/`, on the ticket's own branch                          |
-| `/wf:review`    | Mandatory gate after `/wf:implement` — parallel reviewers, then issue-by-issue triage           |
-| `/wf:next`      | Flag stuck items, rank the backlog, pick the next ticket                                        |
+| Command         | When to use                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `/wf:design`    | Brainstorm what to build and why, before an epic — creates a `[DS-NNN] Design:` issue       |
+| `/wf:architect` | Large body of work spanning multiple stories — creates an `[EP-NNN] Epic:` issue            |
+| `/wf:ticket`    | Create a tracked unit of work (Story, Task, Bug, Spike) — creates a `[DT-NNN]` ticket issue |
+| `/wf:plan`      | Create an implementation plan for a ticket — creates a `plan` sub-issue of the ticket       |
+| `/wf:implement` | Execute an existing plan issue, on the ticket's own branch                                  |
+| `/wf:review`    | Mandatory gate after `/wf:implement` — parallel reviewers, then issue-by-issue triage       |
+| `/wf:next`      | Flag stuck items, rank the backlog, pick the next ticket                                    |
 
 ### Workflow order
 
 ```
-/wf:architect → /wf:ticket → /wf:plan → /wf:ticket → /wf:implement → /wf:review
-(epic)          (Feature)    (stories)  (Story)      (code)          (gate)
+/wf:design → /wf:architect → /wf:ticket → /wf:plan → /wf:ticket → /wf:implement → /wf:review
+(design)     (epic)          (Feature)    (stories)  (Story)      (code)          (gate)
 ```
 
-- Epics and Features are optional for small standalone work.
+- Designs, epics and Features are optional for small standalone work.
 - `/plan` is optional — skip it when the ticket's acceptance criteria are
   clear and the implementation has no significant unknowns.
 - A ticket is done only when its PR merges. Before that, its acceptance
   criteria must pass and the review gate must pass on the local change,
   before anything is committed. While the PR is open the ticket is
-  `In Review`; the move to done is the PR's last commit, added when the PR
-  is ready to merge.
+  `In Review`. The PR description starts `Closes #{ticket} · Closes #{plan}`,
+  so merging closes both; `/wf:review {ID}` then runs the close-out, which
+  commits nothing.
 - Ticket IDs use the `DT-` prefix (`DT-001`, `DT-002`, ...); epic IDs use
-  `EP-` (`EP-001-m1-cli-walkthrough.md`).
+  `EP-` (`EP-001`); design IDs use `DS-` (`DS-001`). Issue titles start with the ID in brackets.
 
-### File lifecycle
+### Issue lifecycle
 
-| Artefact | Created in | Moves to `in-progress/` when...      | Moves to done when...                                     |
-| -------- | ---------- | ------------------------------------ | --------------------------------------------------------- |
-| Epic     | `pending/` | First story starts being implemented | All stories done → `completed/`                           |
-| Ticket   | `pending/` | `/implement` begins                  | PR ready to merge → `done/`, as the PR's last commit      |
-| Plan     | `pending/` | `/implement` begins                  | PR ready to merge → `completed/`, as the PR's last commit |
+| Artefact | Created as       | Moves to In Progress when...         | Done when...                                     |
+| -------- | ---------------- | ------------------------------------ | ------------------------------------------------ |
+| Design   | Open, board Todo | Its epic moves to In Progress        | Its epic is done → closed, board Done            |
+| Epic     | Open, board Todo | First story starts being implemented | All stories done → closed, board Done            |
+| Ticket   | Open, board Todo | `/implement` begins                  | Its PR merges (`Closes #N`) → closed, board Done |
+| Plan     | Open, board Todo | `/implement` begins                  | Its PR merges (`Closes #N`) → closed, board Done |
 
-Between the review gate and the merge, the ticket stays in `in-progress/`
-with `Status: In Review` (its plan `Reviewed — Pending Merge`).
+Between the review gate and the merge, the ticket stays open and In
+Progress with `Status: In Review` in its body (its plan
+`Reviewed — Pending Merge`). Cancelled and out-of-date items are closed as
+not planned.
 
-Always move files with a transition script — the `/wf` commands use the
-plugin's `transition.sh`; by hand, use `scripts/dt-transition.sh <ID> <status>`.
-Both update the `Status`/`Updated` header fields atomically with the move.
-Never leave a file in the wrong folder or with a stale `Status` field.
+Always change a status with the plugin's `transition.sh`, which updates the
+body's `Status`/`Updated` fields and the board column together. By hand,
+edit the body's `**Status:**` line and move the board card to match. Never
+leave an issue with a board column and a `Status` line that disagree.
 
 ### Branch strategy
 
@@ -140,6 +150,8 @@ before the review gate passes, and never without asking first.
 `type(scope): description` — `scope` is the ticket ID in lowercase when
 the change maps to one (e.g. `dt-012`), a short area name otherwise
 (e.g. `ci`, `deps`). Imperative mood, lowercase, no trailing period.
+Always a single line, with no body and no `Co-Authored-By` or other tool
+attribution (the plugin blocks commits that break this).
 
 ### Review Gate (mandatory after every `/wf:implement`)
 
@@ -150,8 +162,8 @@ unstable sort order, `Map`/`Set` iteration-order leaks,
 `Date.now()`/`Math.random()` in pipeline code, floating hunk-matching
 heuristics) — then triages findings one-by-one with the user. It runs on
 the local, uncommitted change; only after it passes is the work committed
-and the PR opened, with the ticket `In Review`. When the PR is ready to
-merge, `/wf:review {ID}` adds the move to done as the PR's last commit.
+and the PR opened, with the ticket `In Review`. After the PR merges,
+`/wf:review {ID}` runs the close-out on GitHub.
 
 ---
 
@@ -220,9 +232,9 @@ merge, `/wf:review {ID}` adds the move to done as the PR's last commit.
   `node_modules`.
 
 - **Working files go in `.ai/scratch/`**, never in a system temp
-  directory. This covers review snapshots, manual test steps, notes, and
-  throwaway probes. The folder is gitignored and excluded from lint, so
-  nothing in it is committed. Name files after the ticket where one
+  directory. This covers check results, pulled issue bodies, review
+  snapshots, manual test steps, notes, and throwaway probes. All of `.ai/`
+  is gitignored and excluded from lint, so nothing in it is committed. Name files after the ticket where one
   applies (e.g. `.ai/scratch/DT-001a-manual-test.md`). Test code that needs a
   real temp directory at runtime (e.g. `buildFixtureRepo`) still uses
   `os.tmpdir()`.

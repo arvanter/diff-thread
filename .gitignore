@@ -7,5 +7,5 @@ coverage/
 *.log
 .diffthread/
 
-# Local working files (manual test steps, notes) — never committed
-.ai/scratch/
+# Local working files only (.ai/scratch/: check results, pulled issue bodies, notes) — never committed
+/.ai/
