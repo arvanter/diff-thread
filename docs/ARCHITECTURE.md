@@ -69,7 +69,8 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |                         (one tsconfig, both worktrees, packages from the checkout)
         v
   [core]   mapHunksToSymbols ----> { changes, formattingOnly: SymbolChange[],
-        |                           unattributedHunks (each with a reason) }
+        |                           unattributedHunks (each with a reason),
+        |                           resourceOwners, warnings }
         |
         v
   [core]   buildChangeGraph -----> ChangeGraph { edges, contextSymbols }
@@ -102,21 +103,40 @@ the checkout root), `load-in-chunks` (parses the program's files in
 chunks, yielding and checking the abort signal between them) and
 `unresolved-imports` (turns the imports that stayed unresolved into
 `metadata.warnings`, or into the "dependencies are not installed" error).
+Shared with `map-hunks-to-symbols` (through `angular-resource-links` and
+`resource-changes`): `sideWarnings` from `unresolved-imports` (labels each
+warning with the sides it appears on), `side` (the `Side` constant, `base`
+or `head`) and, from `util/`, `findWithExactCase` (a repo-relative path as
+stored, each segment matching its case exactly, given a directory-listing
+function) and `errorCode`.
 See DECISIONS.md, "Project loading".
 
 `map-hunks-to-symbols` reads only the parsed source files of the program
-(`LoadedSide.projectFiles`), never the type checker. Five internal files
+(`LoadedSide.projectFiles`), never the type checker. Seven internal files
 support it and are not exported from the pipeline barrel: `symbol-index`
 (the symbols a file declares, with their names, kinds and spans),
 `line-span` (a line's text extent and which symbol spans hold it, shared
 by the index and line ownership), `hunk-slices` (the owner of each changed
-line, and slicing a hunk per owner), `signature-text` (a symbol's printed declaration without its body)
-and `own-tokens` (a symbol's own tokens, for formatting-only detection).
+line, and slicing a hunk per owner), `signature-text` (a symbol's printed declaration without its body),
+`own-tokens` (a symbol's own tokens, for formatting-only detection),
+`unattributed-reason` (the reasons a line has no symbol; the barrel
+re-exports the constant through the stage) and `owner-keys` (the slice
+owner keys `hunk-slices` groups by).
+Three more attribute template and style files: `angular-resource-links`
+(the only Angular-specific file: the files each component links through
+`@Component`, and the references it can't link), `resource-owners` (one
+side's owner of each linked file) and `resource-changes` (slices and
+classifies the hunks of linked files). Besides the changes, the stage
+returns `resourceOwners` (the classes that use each changed template or
+style symbol, for DT-004) and `warnings`, which `analyze()` merges into
+`metadata.warnings`.
 `next-turn` (yield to the event loop) is shared with `load-in-chunks`:
-the loader yields between chunks of files and the mapper between files,
-and both check the abort signal each time. See
+the loader yields between chunks of files, the mapper between files and
+`angular-resource-links` between chunks of files, and each checks the
+abort signal every time. See
 DECISIONS.md, "Symbol mapping", "Signatures are printed declaration
-syntax" and "Formatting-only is decided per symbol on its own tokens".
+syntax", "Formatting-only is decided per symbol on its own tokens" and
+"Angular templates and styles: linked resources".
 
 ### The VCS boundary {#vcs-boundary}
 

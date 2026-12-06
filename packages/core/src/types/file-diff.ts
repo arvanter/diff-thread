@@ -1,6 +1,13 @@
 import type { DiffHunk } from './diff.js';
 
-export type FileDiffStatus = 'added' | 'deleted' | 'modified' | 'renamed';
+export const FileDiffStatus = {
+  added: 'added',
+  deleted: 'deleted',
+  modified: 'modified',
+  renamed: 'renamed',
+} as const;
+
+export type FileDiffStatus = (typeof FileDiffStatus)[keyof typeof FileDiffStatus];
 
 /**
  * One changed file, including changes with no hunks (pure renames,

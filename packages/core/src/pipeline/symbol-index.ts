@@ -1,5 +1,5 @@
 import { ts } from 'ts-morph';
-import type { SymbolKind } from '../types/index.js';
+import { SymbolKind } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import { isSharedLine, lineCount, lineRange } from './line-span.js';
 import type { LoadedSide } from './load-projects.js';
@@ -46,7 +46,7 @@ class IndexBuilder {
 
   loose(node: ts.Node, scope: Scope): void {
     if (scope.topLevel) {
-      this.add({ qualifiedName: MODULE_SYMBOL, kind: 'module' }, node);
+      this.add({ qualifiedName: MODULE_SYMBOL, kind: SymbolKind.module }, node);
     }
   }
 
@@ -78,7 +78,7 @@ class IndexBuilder {
       const range = lineRange(this.sourceFile, line);
 
       if (range !== undefined && isSharedLine(entries, range)) {
-        this.add({ qualifiedName: MODULE_SYMBOL, kind: 'module' }, this.sourceFile, range);
+        this.add({ qualifiedName: MODULE_SYMBOL, kind: SymbolKind.module }, this.sourceFile, range);
       }
     }
   }
@@ -166,7 +166,9 @@ function isDefaultExport(node: ts.FunctionDeclaration | ts.ClassDeclaration): bo
   );
 }
 
-function declarationName(node: ts.FunctionDeclaration | ts.ClassDeclaration): string | undefined {
+export function declarationName(
+  node: ts.FunctionDeclaration | ts.ClassDeclaration,
+): string | undefined {
   if (node.name !== undefined) {
     return node.name.text;
   }
@@ -194,7 +196,7 @@ function memberName(member: ts.ClassElement, index: IndexBuilder): string | unde
 
 function memberKind(member: ts.ClassElement): SymbolKind | undefined {
   if (ts.isPropertyDeclaration(member)) {
-    return 'property';
+    return SymbolKind.property;
   }
 
   const isCallable =
@@ -203,7 +205,7 @@ function memberKind(member: ts.ClassElement): SymbolKind | undefined {
     ts.isGetAccessorDeclaration(member) ||
     ts.isSetAccessorDeclaration(member);
 
-  return isCallable ? 'method' : undefined;
+  return isCallable ? SymbolKind.method : undefined;
 }
 
 function isStatic(member: ts.ClassElement): boolean {
@@ -238,7 +240,7 @@ const visitFunction: StatementHandler = (node, scope, index) => {
   if (name === undefined) {
     index.loose(node, scope);
   } else {
-    index.add({ qualifiedName: scope.prefix + name, kind: 'function' }, node);
+    index.add({ qualifiedName: scope.prefix + name, kind: SymbolKind.function }, node);
   }
 };
 
@@ -252,7 +254,7 @@ const visitClass: StatementHandler = (node, scope, index) => {
     return;
   }
 
-  index.add({ qualifiedName: scope.prefix + name, kind: 'class' }, node);
+  index.add({ qualifiedName: scope.prefix + name, kind: SymbolKind.class }, node);
   visitClassMembers(declaration, scope.prefix + name, index);
 };
 
@@ -322,7 +324,9 @@ const visitVariables: StatementHandler = (node, scope, index) => {
       return;
     }
 
-    const kind = isFunctionInitializer(declarator.initializer) ? 'function' : 'variable';
+    const kind = isFunctionInitializer(declarator.initializer)
+      ? SymbolKind.function
+      : SymbolKind.variable;
 
     index.add(
       { qualifiedName: scope.prefix + declarator.name.text, kind },
@@ -337,7 +341,9 @@ const visitExportAssignment: StatementHandler = (node, scope, index) => {
 
   if (!ts.isIdentifier(assignment.expression)) {
     const name = assignment.isExportEquals === true ? 'export=' : 'default';
-    const kind = isFunctionInitializer(assignment.expression) ? 'function' : 'variable';
+    const kind = isFunctionInitializer(assignment.expression)
+      ? SymbolKind.function
+      : SymbolKind.variable;
 
     index.add({ qualifiedName: `${scope.prefix}${name}`, kind }, node);
   }
@@ -372,9 +378,9 @@ const ignoreWiring: StatementHandler = () => undefined;
 const STATEMENT_HANDLERS: ReadonlyMap<ts.SyntaxKind, StatementHandler> = new Map([
   [ts.SyntaxKind.FunctionDeclaration, visitFunction],
   [ts.SyntaxKind.ClassDeclaration, visitClass],
-  [ts.SyntaxKind.InterfaceDeclaration, visitNamed('interface')],
-  [ts.SyntaxKind.TypeAliasDeclaration, visitNamed('type-alias')],
-  [ts.SyntaxKind.EnumDeclaration, visitNamed('enum')],
+  [ts.SyntaxKind.InterfaceDeclaration, visitNamed(SymbolKind.interface)],
+  [ts.SyntaxKind.TypeAliasDeclaration, visitNamed(SymbolKind.typeAlias)],
+  [ts.SyntaxKind.EnumDeclaration, visitNamed(SymbolKind.enum)],
   [ts.SyntaxKind.VariableStatement, visitVariables],
   [ts.SyntaxKind.ExportAssignment, visitExportAssignment],
   [ts.SyntaxKind.ModuleDeclaration, visitNamespace],
@@ -409,9 +415,17 @@ export function indexSymbols(sourceFile: ts.SourceFile): SymbolEntry[] {
 }
 
 export function projectSourceFile(side: LoadedSide, path: string): ts.SourceFile | undefined {
-  if (!side.projectFiles.includes(path) || !SCRIPT_FILE.test(path)) {
+  return side.projectFiles.includes(path) ? scriptSourceFile(side, path) : undefined;
+}
+
+export function scriptSourceFile(side: LoadedSide, path: string): ts.SourceFile | undefined {
+  if (!isScriptFile(path)) {
     return undefined;
   }
 
   return side.project.getSourceFile(`${side.root}/${path}`)?.compilerNode;
+}
+
+export function isScriptFile(path: string): boolean {
+  return SCRIPT_FILE.test(path);
 }

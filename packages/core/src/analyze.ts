@@ -16,6 +16,7 @@ import {
   loadProjects,
   type LoadedProjects,
 } from './pipeline/index.js';
+import { compareCodePoints } from './util/index.js';
 
 export interface AnalyzeOptions {
   vcs: VcsAdapter;
@@ -126,7 +127,7 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
   const projects = await load(revisions, options);
 
   throwIfAborted(signal);
-  const { changes, formattingOnly, unattributedHunks } = await mapHunksToSymbols({
+  const { changes, formattingOnly, unattributedHunks, warnings } = await mapHunksToSymbols({
     projects,
     files,
     ...(signal !== undefined ? { signal } : {}),
@@ -160,7 +161,7 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
       baseCommit: revisions.baseCommit,
       headCommit: revisions.headCommit,
       project: projects.project,
-      warnings: projects.warnings,
+      warnings: [...projects.warnings, ...warnings].sort(compareCodePoints),
     },
   };
 }

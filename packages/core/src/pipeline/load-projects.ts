@@ -2,16 +2,16 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { Project, ts } from 'ts-morph';
 import type { ResolvedRevisions } from '../types/index.js';
-import { compareCodePoints } from '../util/index.js';
+import { compareCodePoints, errorCode, findWithExactCase } from '../util/index.js';
 import {
   createCheckoutResolution,
   isInsideRoots,
   isRelative,
   slashed,
   toCheckout,
-  type Side,
   type SideContext,
 } from './checkout-resolution.js';
+import { Side } from './side.js';
 import { loadInChunks } from './load-in-chunks.js';
 import {
   describeGap,
@@ -78,27 +78,21 @@ function normaliseProjectPath(given: string | undefined): string {
   return normalised;
 }
 
-function existsWithExactCase(root: string, relativePath: string): boolean {
-  let dir = root;
-
+function findProject(root: string, project: string, side: Side): string | undefined {
   try {
-    for (const segment of relativePath.split('/')) {
-      if (!readdirSync(dir).includes(segment)) {
-        return false;
-      }
-
-      dir = join(dir, segment);
-    }
-  } catch {
-    return false;
+    return findWithExactCase(root, project, (dir) => readdirSync(dir));
+  } catch (error) {
+    throw new Error(
+      `${project} could not be read in ${side} (${errorCode(error) ?? 'unknown error'})`,
+    );
   }
-
-  return true;
 }
 
 function assertProjectExists(root: string, project: string, side: Side): void {
-  if (existsWithExactCase(root, project)) {
-    if (statSync(join(root, project)).isDirectory()) {
+  const found = findProject(root, project, side);
+
+  if (found !== undefined) {
+    if (statSync(join(root, found)).isDirectory()) {
       throw new Error(`${project} is a directory in ${side}: pass the tsconfig file itself`);
     }
 
@@ -329,14 +323,20 @@ export async function loadProjects(options: LoadProjectsOptions): Promise<Loaded
   const { repoRoot, basePath, headPath } = options.revisions;
   const checkout = slashed(repoRoot);
 
-  assertProjectExists(basePath, project, 'base');
-  assertProjectExists(headPath, project, 'head');
+  assertProjectExists(basePath, project, Side.base);
+  assertProjectExists(headPath, project, Side.head);
 
-  const base = await loadSide({ side: 'base', project, root: slashed(basePath), checkout }, signal);
+  const base = await loadSide(
+    { side: Side.base, project, root: slashed(basePath), checkout },
+    signal,
+  );
 
   signal?.throwIfAborted();
 
-  const head = await loadSide({ side: 'head', project, root: slashed(headPath), checkout }, signal);
+  const head = await loadSide(
+    { side: Side.head, project, root: slashed(headPath), checkout },
+    signal,
+  );
 
   return {
     project,

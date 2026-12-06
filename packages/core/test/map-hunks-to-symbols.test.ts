@@ -478,3 +478,287 @@ describe('mapHunksToSymbols abort', () => {
     expect(result.changes).toHaveLength(120);
   });
 });
+
+const NG = "import { Component } from '@angular/core';\n";
+
+function component(name: string, options: string): string {
+  return `${NG}@Component({ ${options} })\nexport class ${name} {}\n`;
+}
+
+describe('mapHunksToSymbols for linked template and style files', () => {
+  it('owns a changed template and style file by the class that links them', async () => {
+    const result = await run({
+      base: {
+        'src/card.ts': component(
+          'Card',
+          "templateUrl: './card.html', styleUrls: ['./card.css', './extra.css']",
+        ),
+        'src/card.html': '<p>old</p>\n',
+        'src/card.css': 'p { color: red; }\n',
+        'src/extra.css': 'a {}\n',
+      },
+      head: {
+        'src/card.ts': component(
+          'Card',
+          "templateUrl: './card.html', styleUrls: ['./card.css', './extra.css']",
+        ),
+        'src/card.html': '<p>new</p>\n',
+        'src/card.css': 'p { color: blue; }\n',
+        'src/extra.css': 'a { b: c; }\n',
+      },
+    });
+
+    expect(brief(result.changes)).toEqual([
+      'src/card.ts#Card.<styles> styles modified',
+      'src/card.ts#Card.<template> template modified',
+    ]);
+    expect(result.changes.map((change) => change.hunks.map((hunk) => hunk.filePath))).toEqual([
+      ['src/card.css', 'src/extra.css'],
+      ['src/card.html'],
+    ]);
+    expect(result.changes[0]).toMatchObject({ change: 'modified', signature: '' });
+    expect(result.unattributedHunks).toEqual([]);
+    expect(result.resourceOwners).toEqual([
+      {
+        symbol: { repoId: 'repo', filePath: 'src/card.ts', qualifiedName: 'Card.<styles>' },
+        usedBy: [{ repoId: 'repo', filePath: 'src/card.ts', qualifiedName: 'Card' }],
+      },
+      {
+        symbol: { repoId: 'repo', filePath: 'src/card.ts', qualifiedName: 'Card.<template>' },
+        usedBy: [{ repoId: 'repo', filePath: 'src/card.ts', qualifiedName: 'Card' }],
+      },
+    ]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('slices a template that moved from one class to another within one hunk', async () => {
+    const result = await run({
+      base: {
+        'src/a.ts': component('A', "templateUrl: './x.html'"),
+        'src/b.ts': component('B', "selector: 'b'"),
+        'src/x.html': 'l1\nl2\nl3\nold\nm1\nm2\nl4\nl5\nl6\n',
+      },
+      head: {
+        'src/a.ts': component('A', "selector: 'a'"),
+        'src/b.ts': component('B', "templateUrl: './x.html'"),
+        'src/x.html': 'l1\nl2\nl3\nm1\nm2\nnew\nl4\nl5\nl6\n',
+      },
+    });
+    const template = (name: string): SymbolChange | undefined =>
+      result.changes.find((change) => change.symbol.qualifiedName === name);
+
+    expect(brief(result.changes.filter((change) => change.kind === 'template'))).toEqual([
+      'src/a.ts#A.<template> template removed',
+      'src/b.ts#B.<template> template added',
+    ]);
+    expect(template('A.<template>')?.hunks.map((hunk) => hunk.lines)).toEqual([
+      [' l1', ' l2', ' l3', '-old'],
+    ]);
+    expect(template('B.<template>')?.hunks.map((hunk) => hunk.lines)).toEqual([
+      [' m1', ' m2', '+new', ' l4', ' l5', ' l6'],
+    ]);
+  });
+
+  it('keeps same-named classes in different files apart', async () => {
+    const files = (text: string): Record<string, string> => ({
+      'src/a/foo.ts': component('Foo', "templateUrl: './foo.html'"),
+      'src/a/foo.html': `${text}\n`,
+      'src/b/foo.ts': component('Foo', "templateUrl: './foo.html'"),
+      'src/b/foo.html': `${text}\n`,
+    });
+    const result = await run({ base: files('old'), head: files('new') });
+
+    expect(brief(result.changes)).toEqual([
+      'src/a/foo.ts#Foo.<template> template modified',
+      'src/b/foo.ts#Foo.<template> template modified',
+    ]);
+  });
+
+  it('never calls a template change formatting-only', async () => {
+    const result = await run({
+      base: {
+        'src/a.ts': component('A', "templateUrl: './a.html'"),
+        'src/a.html': '<p>\n  x\n</p>\n',
+      },
+      head: {
+        'src/a.ts': component('A', "templateUrl: './a.html'"),
+        'src/a.html': '<p>\n    x\n</p>\n',
+      },
+    });
+
+    expect(result.formattingOnly).toEqual([]);
+    expect(brief(result.changes)).toEqual(['src/a.ts#A.<template> template modified']);
+  });
+
+  it('names a file several classes link after the file, used by the head-side classes', async () => {
+    const result = await run({
+      base: {
+        'src/a.ts': component('A', "styleUrls: ['./table.css']"),
+        'src/b.ts': component('B', "styleUrls: ['./table.css']"),
+        'src/c.ts': component('C', "selector: 'c'"),
+        'src/table.css': 'td {}\n',
+      },
+      head: {
+        'src/a.ts': component('A', "selector: 'a'"),
+        'src/b.ts': component('B', "styleUrls: ['./table.css']"),
+        'src/c.ts': component('C', "styleUrls: ['./table.css']"),
+        'src/table.css': 'td { x: y; }\n',
+      },
+    });
+
+    expect(brief(result.changes.filter((change) => change.kind === 'styles'))).toEqual([
+      'src/table.css#<styles> styles modified',
+    ]);
+    expect(result.resourceOwners).toEqual([
+      {
+        symbol: { repoId: 'repo', filePath: 'src/table.css', qualifiedName: '<styles>' },
+        usedBy: [
+          { repoId: 'repo', filePath: 'src/b.ts', qualifiedName: 'B' },
+          { repoId: 'repo', filePath: 'src/c.ts', qualifiedName: 'C' },
+        ],
+      },
+    ]);
+  });
+
+  it('warns when a linked file is renamed to a script file, leaving its lines not in the project', async () => {
+    const result = await run({
+      base: {
+        'src/x.ts': component('X', "templateUrl: './card.html'"),
+        'src/card.html': '<p>a</p>\n<p>b</p>\n<p>c</p>\n',
+      },
+      head: {
+        'src/x.ts': component('X', "selector: 'x'"),
+        'src/card.ts': '<p>a</p>\n<p>b</p>\n<p>c</p>\nexport const card = 1;\n',
+      },
+      renames: { 'src/card.html': 'src/card.ts' },
+    });
+
+    expect(result.warnings).toEqual([
+      'src/card.html → src/card.ts: renamed between a linked template file and a script file; its base lines are not attributed to src/x.ts#X.<template>',
+    ]);
+  });
+
+  it('warns, and leaves the file not in the project, when classes link it in both roles', async () => {
+    const files = (text: string): Record<string, string> => ({
+      'src/a.ts': component('A', "templateUrl: './x.html'"),
+      'src/b.ts': component('B', "styleUrls: ['./x.html']"),
+      'src/x.html': `${text}\n`,
+    });
+    const result = await run({ base: files('old'), head: files('new') });
+
+    expect(result.changes.filter((change) => change.kind !== 'class')).toEqual([]);
+    expect(result.unattributedHunks.map((hunk) => hunk.reason)).toEqual(['not-in-project']);
+    expect(result.warnings).toEqual([
+      'src/x.html: linked as a template and as styles by different classes (base and head)',
+    ]);
+  });
+
+  it('reads no links, so reports no unlinkable reference, when only script files changed', async () => {
+    const broken = component('Broken', "styleUrls: ['./missing.css']");
+    const result = await run({
+      base: { 'src/broken.ts': broken, 'src/a.ts': 'export const a = 1;\n' },
+      head: { 'src/broken.ts': broken, 'src/a.ts': 'export const a = 2;\n' },
+    });
+
+    expect(brief(result.changes)).toEqual(['src/a.ts#a variable modified']);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('keeps an edit whole under the head owner when a class links the file on both sides', async () => {
+    const one = component('A', "styleUrls: ['./table.css']");
+    const shared = {
+      'src/a.ts': one,
+      'src/b.ts': component('B', "styleUrls: ['./table.css']"),
+    };
+    const alone = { 'src/a.ts': one, 'src/b.ts': component('B', "selector: 'b'") };
+    const becomesShared = await run({
+      base: { ...alone, 'src/table.css': 'td {}\n' },
+      head: { ...shared, 'src/table.css': 'td { x: y; }\n' },
+    });
+    const stopsBeingShared = await run({
+      base: { ...shared, 'src/table.css': 'td {}\n' },
+      head: { ...alone, 'src/table.css': 'td { x: y; }\n' },
+    });
+
+    const styles = (result: MapHunksToSymbolsResult): SymbolChange[] =>
+      result.changes.filter((change) => change.kind === 'styles');
+
+    expect(brief(styles(becomesShared))).toEqual(['src/table.css#<styles> styles modified']);
+    expect(changedLines(styles(becomesShared).flatMap((change) => change.hunks))).toEqual([
+      '-td {}',
+      '+td { x: y; }',
+    ]);
+    expect(brief(styles(stopsBeingShared))).toEqual(['src/a.ts#A.<styles> styles modified']);
+    expect(changedLines(styles(stopsBeingShared).flatMap((change) => change.hunks))).toEqual([
+      '-td {}',
+      '+td { x: y; }',
+    ]);
+  });
+
+  it('takes a removed shared file from base, naming its users by head-side paths', async () => {
+    const result = await run({
+      base: {
+        'src/old.ts': component('A', "styleUrls: ['./table.css']"),
+        'src/b.ts': component('B', "styleUrls: ['./table.css']"),
+        'src/table.css': 'td {}\n',
+      },
+      head: {
+        'src/new.ts': component('A', "selector: 'a'"),
+        'src/b.ts': component('B', "selector: 'b'"),
+      },
+      renames: { 'src/old.ts': 'src/new.ts' },
+    });
+
+    expect(brief(result.changes.filter((change) => change.kind === 'styles'))).toEqual([
+      'src/table.css#<styles> styles removed',
+    ]);
+    expect(result.resourceOwners).toEqual([
+      {
+        symbol: { repoId: 'repo', filePath: 'src/table.css', qualifiedName: '<styles>' },
+        usedBy: [
+          { repoId: 'repo', filePath: 'src/b.ts', qualifiedName: 'B' },
+          { repoId: 'repo', filePath: 'src/new.ts', qualifiedName: 'A' },
+        ],
+      },
+    ]);
+  });
+
+  it('records the old class path when the linking class file was renamed', async () => {
+    const result = await run({
+      base: { 'src/old.ts': component('A', "templateUrl: './a.html'"), 'src/a.html': 'x\n' },
+      head: { 'src/new.ts': component('A', "templateUrl: './a.html'"), 'src/a.html': 'y\n' },
+      renames: { 'src/old.ts': 'src/new.ts' },
+    });
+
+    expect(result.changes).toEqual([
+      expect.objectContaining({
+        symbol: { repoId: 'repo', filePath: 'src/new.ts', qualifiedName: 'A.<template>' },
+        oldFilePath: 'src/old.ts',
+        change: 'modified',
+      }),
+    ]);
+  });
+
+  it('leaves unlinked files not in the project and reports unlinkable references once per side', async () => {
+    const legacy = component('Legacy', "templateUrl: BASE + 'legacy.html'");
+    const result = await run({
+      base: { 'src/legacy.ts': legacy, 'src/legacy.html': 'x\n', 'src/i18n/en.json': '{}\n' },
+      head: {
+        'src/legacy.ts': legacy,
+        'src/legacy.html': 'y\n',
+        'src/i18n/en.json': '{ "a": 1 }\n',
+        'src/broken.ts': component('Broken', "styleUrls: ['./missing.css']"),
+      },
+    });
+
+    expect(
+      result.unattributedHunks
+        .filter((entry) => entry.reason === 'not-in-project')
+        .map((entry) => entry.hunk.filePath),
+    ).toEqual(['src/i18n/en.json', 'src/legacy.html']);
+    expect(result.warnings).toEqual([
+      "src/broken.ts: Broken styleUrls `'./missing.css'`: not found (head)",
+      "src/legacy.ts: Legacy templateUrl `BASE + 'legacy.html'`: not a string literal (base and head)",
+    ]);
+  });
+});

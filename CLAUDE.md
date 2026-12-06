@@ -211,6 +211,14 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
 - **The VCS boundary is enforced, not just conventional** — nothing under
   `packages/core/src/pipeline/` past `parse-diff.ts` may import from
   `@diffthread/vcs-git` or reference git-specific concepts.
+- **Fixed sets of values are named constants, not repeated strings.**
+  Declare the set once as an `as const` object and derive its type from
+  it (see `UnattributedReason` in
+  `packages/core/src/pipeline/unattributed-reason.ts`); code refers to
+  the values through the constant (`UnattributedReason.notInProject`),
+  never by retyping the string. No TypeScript `enum`: the
+  Walkthrough JSON carries the plain strings. Clean up as you go: a change
+  that touches code using raw strings for such a set converts that code.
 - **Optional fields under `exactOptionalPropertyTypes`** — never assign
   `undefined` to an optional property directly; spread the key in only
   when the value is defined (see `resolveRevisions` in
