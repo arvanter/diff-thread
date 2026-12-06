@@ -1,5 +1,6 @@
 import type { Project, ts } from 'ts-morph';
 import { pathKey } from './checkout-resolution.js';
+import { nextTurn } from './next-turn.js';
 
 export interface Walk {
   seeds: readonly string[];
@@ -10,12 +11,6 @@ export interface ChunkOptions {
   chunkSize: number;
   signal?: AbortSignal;
   onChunk?: (parsed: number) => void;
-}
-
-function nextTurn(): Promise<void> {
-  return new Promise((resolve) => {
-    setImmediate(resolve);
-  });
 }
 
 export async function loadInChunks(

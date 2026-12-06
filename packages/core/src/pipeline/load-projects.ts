@@ -31,6 +31,8 @@ export interface LoadProjectsOptions {
 
 export interface LoadedSide {
   project: Project;
+  /** The side's checkout root: absolute, forward slashes. */
+  root: string;
   /**
    * The program's own source files: inside the checkout, not under
    * `node_modules`, not lib files. Repo-relative, forward slashes, sorted by
@@ -307,7 +309,7 @@ async function loadSide(context: SideContext, signal?: AbortSignal): Promise<Sid
   }
 
   return {
-    loaded: { project, projectFiles: projectFilesOf(project, context.root) },
+    loaded: { project, root: context.root, projectFiles: projectFilesOf(project, context.root) },
     gaps: gaps.map(describeGap),
   };
 }

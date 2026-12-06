@@ -651,6 +651,16 @@ describe('parseDiff — malformed input', () => {
     expect(error.line).toBe(4);
   });
 
+  it('rejects a hunk with no added or removed line', () => {
+    const error = parseError(
+      diffText('diff --git a/x.ts b/x.ts', '--- a/x.ts', '+++ b/x.ts', '@@ -1 +1 @@', ' a'),
+    );
+
+    expect(error.message).toContain('no added or removed line');
+    expect(error.filePath).toBe('x.ts');
+    expect(error.line).toBe(4);
+  });
+
   it('rejects a hunk with more lines than its header counts', () => {
     const error = parseError(
       diffText(

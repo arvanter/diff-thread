@@ -18,14 +18,26 @@ export interface DiffHunk {
   newNoNewlineAtEnd: boolean;
 }
 
-export type ChangeKind = 'added' | 'removed' | 'modified' | 'signature-changed';
+export type SymbolChangeVariant =
+  | { change: 'added'; signatureAfter: string }
+  | { change: 'removed'; signatureBefore: string }
+  | { change: 'modified'; signature: string }
+  | { change: 'signature-changed'; signatureBefore: string; signatureAfter: string };
 
-export interface SymbolChange {
+export type ChangeKind = SymbolChangeVariant['change'];
+
+interface SymbolChangeBase {
   symbol: SymbolId;
   kind: SymbolKind;
-  change: ChangeKind;
-  /** Empty for a pure rename or move. */
+  /** Never empty; a hunk may be a slice of a diff hunk. */
   hunks: DiffHunk[];
-  signatureBefore?: string;
-  signatureAfter?: string;
+  /** Base-side path, present only when the file was renamed. */
+  oldFilePath?: string;
 }
+
+/**
+ * One changed symbol. Signatures are the declaration's printed syntax
+ * without its body; a `module` symbol's signature is empty, so it is never
+ * `signature-changed`. A pure rename produces no `SymbolChange`.
+ */
+export type SymbolChange = SymbolChangeBase & SymbolChangeVariant;

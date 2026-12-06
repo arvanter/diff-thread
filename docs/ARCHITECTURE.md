@@ -68,7 +68,8 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
   [core]   loadProjects --------> LoadedProjects { project, base, head, warnings }
         |                         (one tsconfig, both worktrees, packages from the checkout)
         v
-  [core]   mapHunksToSymbols ----> SymbolChange[], unattributedHunks
+  [core]   mapHunksToSymbols ----> { changes, formattingOnly: SymbolChange[],
+        |                           unattributedHunks (each with a reason) }
         |
         v
   [core]   buildChangeGraph -----> ChangeGraph { edges, contextSymbols }
@@ -102,6 +103,20 @@ chunks, yielding and checking the abort signal between them) and
 `unresolved-imports` (turns the imports that stayed unresolved into
 `metadata.warnings`, or into the "dependencies are not installed" error).
 See DECISIONS.md, "Project loading".
+
+`map-hunks-to-symbols` reads only the parsed source files of the program
+(`LoadedSide.projectFiles`), never the type checker. Five internal files
+support it and are not exported from the pipeline barrel: `symbol-index`
+(the symbols a file declares, with their names, kinds and spans),
+`line-span` (a line's text extent and which symbol spans hold it, shared
+by the index and line ownership), `hunk-slices` (the owner of each changed
+line, and slicing a hunk per owner), `signature-text` (a symbol's printed declaration without its body)
+and `own-tokens` (a symbol's own tokens, for formatting-only detection).
+`next-turn` (yield to the event loop) is shared with `load-in-chunks`:
+the loader yields between chunks of files and the mapper between files,
+and both check the abort signal each time. See
+DECISIONS.md, "Symbol mapping", "Signatures are printed declaration
+syntax" and "Formatting-only is decided per symbol on its own tokens".
 
 ### The VCS boundary {#vcs-boundary}
 

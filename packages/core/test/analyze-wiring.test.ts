@@ -33,7 +33,11 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
 
       return stageControl.loaded;
     }),
-    mapHunksToSymbols: vi.fn(async () => ({ changes: [], unattributedHunks: [] })),
+    mapHunksToSymbols: vi.fn(async () => ({
+      changes: [],
+      formattingOnly: [],
+      unattributedHunks: [],
+    })),
     buildChangeGraph: vi.fn(async () => ({ edges: [], contextSymbols: [] })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
@@ -111,8 +115,8 @@ function fakeVcs(
 
 const LOADED = {
   project: 'tsconfig.json',
-  base: { project: 'base-project', projectFiles: [] },
-  head: { project: 'head-project', projectFiles: [] },
+  base: { project: 'base-project', root: '/base', projectFiles: [] },
+  head: { project: 'head-project', root: '/head', projectFiles: [] },
   warnings: [],
 };
 
@@ -166,7 +170,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.3.0');
+    expect(walkthrough.schemaVersion).toBe('0.4.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -249,6 +253,40 @@ describe('analyze() wiring', () => {
       expect(pipeline.buildChangeGraph).toHaveBeenCalledWith(
         expect.objectContaining({ projects: LOADED }),
       );
+    });
+
+    it('passes the signal to mapHunksToSymbols', async () => {
+      const controller = new AbortController();
+
+      await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        signal: controller.signal,
+      });
+
+      expect(pipeline.mapHunksToSymbols).toHaveBeenCalledWith(
+        expect.objectContaining({ signal: controller.signal }),
+      );
+    });
+
+    it('hands the mapped symbols and the parsed files to bucketMechanical', async () => {
+      const mapped = {
+        changes: [],
+        formattingOnly: [],
+        unattributedHunks: [],
+      };
+
+      vi.mocked(pipeline.mapHunksToSymbols).mockResolvedValueOnce(mapped);
+
+      await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+
+      const [options] = vi.mocked(pipeline.bucketMechanical).mock.calls[0] ?? [];
+
+      expect(options?.files).toBe(PARSED_FILES);
+      expect(options?.changes).toBe(mapped.changes);
+      expect(options?.formattingOnly).toBe(mapped.formattingOnly);
+      expect(options?.unattributedHunks).toBe(mapped.unattributedHunks);
     });
 
     it('records the project and its warnings in metadata', async () => {
@@ -335,7 +373,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.3.0');
+      expect(walkthrough.schemaVersion).toBe('0.4.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

@@ -199,7 +199,10 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
   `index.ts` per directory; don't fold a second concept into an existing
   file. A stage may have private helper files next to it in `pipeline/`
   (e.g. `checkout-resolution.ts` for `load-projects.ts`); they are not
-  exported from the pipeline barrel.
+  exported from the pipeline barrel. A helper shared by more than one
+  stage that can't go in `util/` (it uses ts-morph or isn't pure, e.g.
+  `next-turn.ts`) also stays in `pipeline/` outside the barrel, and
+  ARCHITECTURE.md names the stages that share it.
 - **`packages/core/src/util/`** holds pure, dependency-free helpers used by
   more than one stage (no ts-morph, no core types). One file per helper, a
   barrel `index.ts`, not re-exported from the package root.

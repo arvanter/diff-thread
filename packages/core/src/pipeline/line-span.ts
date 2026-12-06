@@ -1,0 +1,77 @@
+import type { ts } from 'ts-morph';
+import type { Span, SymbolEntry } from './symbol-index.js';
+
+const lineStartsByFile = new WeakMap<ts.SourceFile, number[]>();
+
+function gitLineStarts(file: ts.SourceFile): number[] {
+  const cached = lineStartsByFile.get(file);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const starts = [0];
+
+  for (
+    let index = file.text.indexOf('\n');
+    index >= 0;
+    index = file.text.indexOf('\n', index + 1)
+  ) {
+    starts.push(index + 1);
+  }
+
+  lineStartsByFile.set(file, starts);
+
+  return starts;
+}
+
+export function lineCount(file: ts.SourceFile): number {
+  return gitLineStarts(file).length;
+}
+
+export function lineRange(file: ts.SourceFile, line: number): Span | undefined {
+  const starts = gitLineStarts(file);
+  const start = starts[line - 1];
+
+  if (start === undefined) {
+    return undefined;
+  }
+
+  const text = file.text.slice(start, starts[line] ?? file.text.length);
+  const first = text.search(/\S/);
+
+  return first < 0
+    ? { start, end: start }
+    : { start: start + first, end: start + text.trimEnd().length };
+}
+
+export function smallestContaining(
+  entries: readonly SymbolEntry[],
+  range: Span,
+): SymbolEntry | undefined {
+  let best: SymbolEntry | undefined;
+  let bestLength = Number.POSITIVE_INFINITY;
+
+  for (const entry of entries) {
+    for (const span of entry.spans) {
+      const length = span.end - span.start;
+
+      if (span.start <= range.start && range.end <= span.end && length < bestLength) {
+        best = entry;
+        bestLength = length;
+      }
+    }
+  }
+
+  return best;
+}
+
+export function overlapsAny(entries: readonly SymbolEntry[], range: Span): boolean {
+  return entries.some((entry) =>
+    entry.spans.some((span) => span.start < range.end && range.start < span.end),
+  );
+}
+
+export function isSharedLine(entries: readonly SymbolEntry[], range: Span): boolean {
+  return smallestContaining(entries, range) === undefined && overlapsAny(entries, range);
+}
