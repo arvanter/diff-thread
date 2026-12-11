@@ -304,7 +304,12 @@ describe('projectSourceFile', () => {
     project.createSourceFile('/repo/data.json', '{}');
     project.createSourceFile('/repo/other.ts', 'export const o = 1;');
 
-    return { project, root: '/repo', projectFiles: ['data.json', 'src/a.ts'] };
+    return {
+      project,
+      root: '/repo',
+      projectFiles: ['data.json', 'src/a.ts'],
+      resolvedImport: () => undefined,
+    };
   }
 
   it('finds a project script file from its repo-relative path', () => {

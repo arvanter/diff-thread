@@ -116,6 +116,7 @@ What the adversarial reviewer and the epic and plan critics should hunt for in t
 - Incorrect narrowing of the `Edge`/`StoryStep` discriminated unions.
 - A "no real change" verdict (formatting-only, same signature) that compares each symbol's text on its own and misses what changes behaviour around it: symbol order, statement boundaries moved by a line break (ASI), comments outside the span, or printer output that depends on how the node was built.
 - Line numbers taken from TypeScript's line map, which also breaks at a lone `\r`, U+2028 and U+2029, where git counts `\n` only.
+- A tie-break on absolute file paths (temp worktree, the user's checkout, the lib folder): they differ per machine and OS; compare repo-relative paths, repo code before external.
 - Work that runs over the whole program on every run (an `Array.includes` inside a loop over files, repeated directory listings), even when the diff can't need it: fine on fixtures, seconds on a large repo.
 - A per-side owner that differs between base and head only because something around it changed, which splits one edit into a false `removed` + `added`.
 
@@ -140,6 +141,7 @@ Optional overrides to the default severities in `/review`.
 What to suggest in `/review` Phase 4b, by kind of change.
 
 - **Pipeline stage changed** — run `diffthread analyze --base <ref> --json` against the relevant fixture (or a real repo if one is handy) and check the Walkthrough shows the behaviour the ticket targeted; run it twice and confirm the output is byte-identical.
+- **Pipeline stage changed, before the CLI reaches it** — run the pipeline up to that stage on a real commit range of this repo with a scratch vitest probe (own config under `.ai/scratch/`, not `*.test.ts`), twice, and check the output is identical and its gaps are real.
 - **CLI flag or output format changed** — run `diffthread analyze` with and without the flag and compare the output.
 - **Type/schema change** — confirm `SCHEMA_VERSION` was bumped where appropriate and that `cli` still compiles against the new shape.
 - **Fixture added** — run `buildFixtureRepo` against it manually and confirm its `base/`/`head/` produce the intended scenario.

@@ -40,7 +40,7 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       resourceOwners: [],
       warnings: [],
     })),
-    buildChangeGraph: vi.fn(async () => ({ edges: [], contextSymbols: [] })),
+    buildChangeGraph: vi.fn(async () => ({ edges: [], contextSymbols: [], typeInfo: [] })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
     bucketMechanical: vi.fn(() => ({ mechanicalChanges: [], testChanges: [] })),
@@ -117,8 +117,18 @@ function fakeVcs(
 
 const LOADED = {
   project: 'tsconfig.json',
-  base: { project: 'base-project', root: '/base', projectFiles: [] },
-  head: { project: 'head-project', root: '/head', projectFiles: [] },
+  base: {
+    project: 'base-project',
+    root: '/base',
+    projectFiles: [],
+    resolvedImport: () => undefined,
+  },
+  head: {
+    project: 'head-project',
+    root: '/head',
+    projectFiles: [],
+    resolvedImport: () => undefined,
+  },
   warnings: [],
 };
 
@@ -172,7 +182,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.5.0');
+    expect(walkthrough.schemaVersion).toBe('0.6.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -254,6 +264,30 @@ describe('analyze() wiring', () => {
       );
       expect(pipeline.buildChangeGraph).toHaveBeenCalledWith(
         expect.objectContaining({ projects: LOADED }),
+      );
+    });
+
+    it('hands the parsed files and the changes to buildChangeGraph, with no signal key when none is given', async () => {
+      await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+
+      expect(pipeline.buildChangeGraph).toHaveBeenCalledWith(
+        expect.objectContaining({ files: PARSED_FILES, changes: [] }),
+      );
+      expect(vi.mocked(pipeline.buildChangeGraph).mock.calls[0]?.[0]).not.toHaveProperty('signal');
+    });
+
+    it('passes the signal to buildChangeGraph', async () => {
+      const controller = new AbortController();
+
+      await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        signal: controller.signal,
+      });
+
+      expect(pipeline.buildChangeGraph).toHaveBeenCalledWith(
+        expect.objectContaining({ signal: controller.signal }),
       );
     });
 
@@ -406,7 +440,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.5.0');
+      expect(walkthrough.schemaVersion).toBe('0.6.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

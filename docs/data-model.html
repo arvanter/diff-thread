@@ -2,8 +2,8 @@
 <!--
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
-  2026-11-21 DT-001 planning decisions. Items badged DT-001 and DT-003 are
-  IMPLEMENTED (schema 0.5.0); items badged with later tickets are still PROPOSED.
+  2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003 and DT-004 are
+  IMPLEMENTED (schema 0.6.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -14,6 +14,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DiffThread Data Model</title>
+    <meta
+      name="claude:search"
+      content="A visual map of the DiffThread data model: the TypeScript types behind a review Walkthrough, drawn as cards joined by wires. Click a card to focus it and see the types it references. It also lists the schema version history. Also known as a type diagram or entity map."
+    />
     <meta name="claude:viewport-fit-sides" content="cover" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -388,8 +392,9 @@
         <p class="lede">
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
-          <b class="b new">DT-001</b> and DT-003 are implemented (schema 0.5.0); later tickets are
-          still proposals. Select an entity to highlight what it references and what references it.
+          <b class="b new">DT-001</b>, DT-003 and DT-004 are implemented (schema 0.6.0); later
+          tickets are still proposals. Select an entity to highlight what it references and what
+          references it.
         </p>
       </div>
 
@@ -439,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.5.0 · DT-003</b>
+                    ><b class="b chg">0.6.0 · DT-004</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -556,22 +561,9 @@
                   </li>
                   <li data-ref="Edge"><code>incoming</code><span class="t">Edge[]</span></li>
                   <li data-ref="Edge"><code>outgoing</code><span class="t">Edge[]</span></li>
-                  <li class="new" data-ref="SymbolId">
-                    <code>changedTypes</code><span class="t">SymbolId[]</span
-                    ><b class="b new">DT-004</b>
-                  </li>
-                  <li class="del">
-                    <code>hasChangedTypes</code><span class="t">boolean</span
-                    ><b class="b del">DT-004</b>
-                  </li>
-                  <li class="del">
-                    <code>inputTypes</code><span class="t">string[]</span
-                    ><b class="b del">DT-004</b>
-                  </li>
-                  <li class="del">
-                    <code>outputTypes</code><span class="t">string[]</span
-                    ><b class="b del">DT-004</b>
-                  </li>
+                  <li><code>inputTypes</code><span class="t">string[]</span></li>
+                  <li><code>outputTypes</code><span class="t">string[]</span></li>
+                  <li><code>hasChangedTypes</code><span class="t">boolean</span></li>
                 </ul>
               </article>
 
@@ -583,14 +575,20 @@
                   <div class="variant">resolved: true</div>
                   <li data-ref="SymbolId"><code>from</code><span class="t">SymbolId</span></li>
                   <li data-ref="SymbolId"><code>to</code><span class="t">SymbolId</span></li>
-                  <li>
-                    <code>kind</code><span class="t">'call' | 'reference' | 'type-usage'</span>
+                  <li class="chg">
+                    <code>kind</code><span class="t">EdgeKind · call, reference, type-usage</span
+                    ><b class="b chg">DT-004</b>
                   </li>
                   <div class="variant">resolved: false</div>
                   <li data-ref="SymbolId"><code>from</code><span class="t">SymbolId</span></li>
                   <li><code>toHint</code><span class="t">string</span></li>
-                  <li><code>kind</code><span class="t">EdgeKind</span></li>
-                  <li><code>reason</code><span class="t">string</span></li>
+                  <li class="chg">
+                    <code>kind</code><span class="t">EdgeKind</span><b class="b chg">DT-004</b>
+                  </li>
+                  <li class="chg">
+                    <code>reason</code><span class="t">UnresolvedReason · 9 named reasons</span
+                    ><b class="b chg">DT-004</b>
+                  </li>
                 </ul>
               </article>
             </div>
@@ -948,12 +946,24 @@
             <h3>DT-004 · change graph</h3>
             <ul>
               <li>
-                <code>inputTypes</code> and <code>outputTypes</code> removed; M3 adds its own shape
-                later (3d).
+                <code>EdgeKind</code> is a named set: <code>call</code>, <code>reference</code>,
+                <code>type-usage</code>.
               </li>
               <li>
-                <code>hasChangedTypes</code> replaced by <code>changedTypes: SymbolId[]</code>, the
-                changed types used in the symbol's signature, so the brief view can name them.
+                An unresolved edge's <code>reason</code> narrows from <code>string</code> to the
+                named set <code>UnresolvedReason</code>: <code>interface-member</code>,
+                <code>abstract-member</code>, <code>injection-token</code>,
+                <code>callback-parameter</code>, <code>callback-property</code>,
+                <code>local-variable</code>, <code>dynamic-property-access</code>,
+                <code>any-typed</code>, <code>no-symbol</code>, <code>unresolved-import</code>,
+                <code>dependency-import-unresolved</code>. <code>SCHEMA_VERSION</code> goes to
+                0.6.0.
+              </li>
+              <li>
+                <code>Step.inputTypes</code>, <code>outputTypes</code> and
+                <code>hasChangedTypes</code> stay, filled from the declaration's own annotations;
+                the earlier plan to drop them for <code>changedTypes: SymbolId[]</code> was dropped
+                in DT-004 planning.
               </li>
             </ul>
           </section>

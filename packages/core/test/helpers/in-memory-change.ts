@@ -1,5 +1,5 @@
 import { structuredPatch } from 'diff';
-import { Project } from 'ts-morph';
+import { Project, ts } from 'ts-morph';
 import type { LoadedProjects, LoadedSide } from '../../src/pipeline/index.js';
 import { isScriptFile } from '../../src/pipeline/symbol-index.js';
 import type { DiffHunk, FileDiff, FileDiffStatus } from '../../src/types/index.js';
@@ -31,7 +31,16 @@ function loadSide(root: string, files: Files, outside: readonly string[]): Loade
     .filter((path) => isScriptFile(path) && !outside.includes(path))
     .sort(compareCodePoints);
 
-  return { project, root, projectFiles };
+  const host = project.getModuleResolutionHost();
+
+  return {
+    project,
+    root,
+    projectFiles,
+    resolvedImport: (containingFile, specifier) =>
+      ts.resolveModuleName(specifier, containingFile, project.getCompilerOptions(), host)
+        .resolvedModule?.resolvedFileName,
+  };
 }
 
 function hunksOf(path: string, before: string, after: string): DiffHunk[] {

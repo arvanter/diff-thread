@@ -73,7 +73,7 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |                           resourceOwners, warnings }
         |
         v
-  [core]   buildChangeGraph -----> ChangeGraph { edges, contextSymbols }
+  [core]   buildChangeGraph -----> ChangeGraph { edges, contextSymbols, typeInfo }
         |
         v
   [core]   findEntryPoints ------> SymbolId[]
@@ -137,6 +137,27 @@ abort signal every time. See
 DECISIONS.md, "Symbol mapping", "Signatures are printed declaration
 syntax", "Formatting-only is decided per symbol on its own tokens" and
 "Angular templates and styles: linked resources".
+
+`build-change-graph` walks each changed symbol's declaration through the
+type checker and returns its outgoing edges, and each change's parameter
+and return annotations. Four internal files support it and are not exported
+from the pipeline barrel: `edge-targets` (classifies what a call, type or
+reference targets, in a fixed order, and names a target's symbol),
+`edge-hints` (the `toHint` text of an unresolved edge), `injection-token`
+(the only framework-specific checks: a constructor parameter decorated with
+`@Inject(token)`, a property initialised with `inject(token)`) and
+`type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
+through the stage). It shares `symbol-index` (to name a target's symbol and find a change's declarations)
+and `signature-text` (its printer, for type annotations) with
+`map-hunks-to-symbols`, `side` with the loader and mapper, and `next-turn`
+with the loader and mapper: it
+yields between chunks of changes and checks the abort signal each time. See
+DECISIONS.md, "Change graph edges: what is repo code, and how a target is
+classified" and "Step type info: annotations as written". It reads
+`LoadedSide.resolvedImport`, the loader's own record of the file each
+import resolved to, so an import the checker gives no symbol is told apart
+from one that resolved to no file. `util/` holds `slashed` (backslashes to
+forward slashes), which the loader and this stage both use.
 
 ### The VCS boundary {#vcs-boundary}
 

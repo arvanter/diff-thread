@@ -2,9 +2,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getUnifiedDiff, resolveRevisions } from '@diffthread/vcs-git';
 import {
+  buildChangeGraph,
   loadProjects,
   mapHunksToSymbols,
   parseDiff,
+  type ChangeGraph,
   type LoadedProjects,
   type MapHunksToSymbolsResult,
 } from '../../src/pipeline/index.js';
@@ -18,6 +20,10 @@ export interface MappedFixture {
   result: MapHunksToSymbolsResult;
 }
 
+export interface GraphedFixture extends MappedFixture {
+  graph: ChangeGraph;
+}
+
 export interface MapFixtureOptions {
   repo?: FixtureRepoOptions;
   project?: string;
@@ -25,11 +31,13 @@ export interface MapFixtureOptions {
   inspect?: (projects: LoadedProjects) => void;
 }
 
-/** Runs a fixture (a name under `fixtures/`, or an absolute path) through the real pipeline up to `mapHunksToSymbols`. */
-export async function mapFixture(
+type Stages<T> = (projects: LoadedProjects, files: FileDiff[]) => Promise<T>;
+
+async function runFixture<T>(
   name: string,
-  options: MapFixtureOptions = {},
-): Promise<MappedFixture> {
+  options: MapFixtureOptions,
+  stages: Stages<T>,
+): Promise<T> {
   const repo = await buildFixtureRepo(resolve(fixturesRoot, name), options.repo);
 
   try {
@@ -48,11 +56,32 @@ export async function mapFixture(
 
       options.inspect?.(projects);
 
-      return { files, result: await mapHunksToSymbols({ projects, files }) };
+      return await stages(projects, files);
     } finally {
       await revisions.cleanup();
     }
   } finally {
     await repo.cleanup();
   }
+}
+
+/** Runs a fixture (a name under `fixtures/`, or an absolute path) through the real pipeline up to `mapHunksToSymbols`. */
+export function mapFixture(name: string, options: MapFixtureOptions = {}): Promise<MappedFixture> {
+  return runFixture(name, options, async (projects, files) => ({
+    files,
+    result: await mapHunksToSymbols({ projects, files }),
+  }));
+}
+
+/** Runs a fixture through the real pipeline up to `buildChangeGraph`. */
+export function graphFixture(
+  name: string,
+  options: MapFixtureOptions = {},
+): Promise<GraphedFixture> {
+  return runFixture(name, options, async (projects, files) => {
+    const result = await mapHunksToSymbols({ projects, files });
+    const graph = await buildChangeGraph({ projects, files, changes: result.changes });
+
+    return { files, result, graph };
+  });
 }

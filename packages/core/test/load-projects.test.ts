@@ -8,12 +8,11 @@ import { loadProjects, type LoadedProjects, type LoadedSide } from '../src/pipel
 import {
   createCheckoutResolution,
   isInsideRoots,
-  slashed,
   toCheckout,
 } from '../src/pipeline/checkout-resolution.js';
 import { loadInChunks } from '../src/pipeline/load-in-chunks.js';
 import type { ResolvedRevisions } from '../src/types/index.js';
-import { compareCodePoints } from '../src/util/index.js';
+import { compareCodePoints, slashed } from '../src/util/index.js';
 import {
   buildFixtureRepo,
   type FixtureRepo,
