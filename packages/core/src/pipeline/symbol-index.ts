@@ -16,6 +16,8 @@ export interface SymbolEntry {
   kind: SymbolKind;
   spans: Span[];
   declarations: ts.Node[];
+  /** Lines `<module>` owns because they are shared by several declarations; empty for other symbols. */
+  sharedLines: Span[];
 }
 
 interface SymbolName {
@@ -78,7 +80,10 @@ class IndexBuilder {
       const range = lineRange(this.sourceFile, line);
 
       if (range !== undefined && isSharedLine(entries, range)) {
-        this.add({ qualifiedName: MODULE_SYMBOL, kind: SymbolKind.module }, this.sourceFile, range);
+        const symbol = { qualifiedName: MODULE_SYMBOL, kind: SymbolKind.module };
+
+        this.add(symbol, this.sourceFile, range);
+        this.entryFor(symbol).sharedLines.push(range);
       }
     }
   }
@@ -100,7 +105,13 @@ class IndexBuilder {
       return existing;
     }
 
-    const created: SymbolEntry = { qualifiedName, kind, spans: [], declarations: [] };
+    const created: SymbolEntry = {
+      qualifiedName,
+      kind,
+      spans: [],
+      declarations: [],
+      sharedLines: [],
+    };
 
     this.entries.set(qualifiedName, created);
 

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { posix } from 'node:path';
 import { ts, type ResolutionHost, type ResolutionHostFactory } from 'ts-morph';
-import { compareCodePoints } from '../util/index.js';
+import { compareCodePoints, slashed } from '../util/index.js';
 import type { Side } from './side.js';
 
 export interface SideContext {
@@ -25,6 +25,7 @@ export interface CheckoutResolution {
   gaps: ResolutionGap[];
   dependenciesOf: (file: ts.SourceFile) => string[];
   typeSeeds: () => string[];
+  resolvedImport: (containingFile: string, specifier: string) => string | undefined;
 }
 
 type SpecifierKind = 'relative' | 'alias' | 'subpath' | 'bare';
@@ -44,6 +45,7 @@ interface Resolver {
   listings: Map<string, string[]>;
   gaps: ResolutionGap[];
   recorded: Set<string>;
+  resolvedImports: Map<string, string>;
   getOptions: () => ts.CompilerOptions;
 }
 
@@ -57,10 +59,6 @@ interface Request {
   name: string;
   containingFile: string;
   mode: ts.ResolutionMode;
-}
-
-export function slashed(path: string): string {
-  return path.replace(/\\/g, '/');
 }
 
 function canonical(path: string): string {
@@ -603,6 +601,10 @@ function typeSeeds(resolver: Resolver): string[] {
   return seeds;
 }
 
+function importKey(containingFile: string, specifier: string): string {
+  return `${containingFile}\n${specifier}`;
+}
+
 function resolveModuleNames(
   resolver: Resolver,
   args: ModuleNamesArgs,
@@ -614,13 +616,19 @@ function resolveModuleNames(
       ? new Map<string, ts.ResolutionMode>()
       : new Map(usageModes(sourceFile, format, options));
 
-  return names.map((name) =>
-    resolveModule(
+  return names.map((name) => {
+    const resolved = resolveModule(
       resolver,
       { name, containingFile, mode: modes.has(name) ? modes.get(name) : format.fallback },
       options,
-    ),
-  );
+    );
+
+    if (resolved !== undefined) {
+      resolver.resolvedImports.set(importKey(containingFile, name), resolved.resolvedFileName);
+    }
+
+    return resolved;
+  });
 }
 
 function typeFromCheckout(
@@ -727,6 +735,7 @@ export function createCheckoutResolution(context: SideContext): CheckoutResoluti
       listings: new Map(),
       gaps,
       recorded: new Set(),
+      resolvedImports: new Map(),
       getOptions: getCompilerOptions,
     };
 
@@ -746,5 +755,7 @@ export function createCheckoutResolution(context: SideContext): CheckoutResoluti
       ...referenceDependencies(active(), file),
     ],
     typeSeeds: () => typeSeeds(active()),
+    resolvedImport: (containingFile, specifier) =>
+      active().resolvedImports.get(importKey(containingFile, specifier)),
   };
 }

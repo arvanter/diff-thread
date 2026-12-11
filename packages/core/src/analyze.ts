@@ -134,7 +134,12 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
   });
 
   throwIfAborted(signal);
-  const graph = await buildChangeGraph({ projects, changes });
+  const graph = await buildChangeGraph({
+    projects,
+    files,
+    changes,
+    ...(signal !== undefined ? { signal } : {}),
+  });
 
   throwIfAborted(signal);
   const entryPoints = findEntryPoints({ changes, graph });

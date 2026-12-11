@@ -2,12 +2,11 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { Project, ts } from 'ts-morph';
 import type { ResolvedRevisions } from '../types/index.js';
-import { compareCodePoints, errorCode, findWithExactCase } from '../util/index.js';
+import { compareCodePoints, errorCode, findWithExactCase, slashed } from '../util/index.js';
 import {
   createCheckoutResolution,
   isInsideRoots,
   isRelative,
-  slashed,
   toCheckout,
   type SideContext,
 } from './checkout-resolution.js';
@@ -40,6 +39,8 @@ export interface LoadedSide {
    * dependency declarations.
    */
   projectFiles: string[];
+  /** The file the loader resolved `specifier`, imported from `containingFile` (a program file name), to, typed or not; `undefined` when it resolved to none. */
+  resolvedImport: (containingFile: string, specifier: string) => string | undefined;
 }
 
 export interface LoadedProjects {
@@ -303,7 +304,12 @@ async function loadSide(context: SideContext, signal?: AbortSignal): Promise<Sid
   }
 
   return {
-    loaded: { project, root: context.root, projectFiles: projectFilesOf(project, context.root) },
+    loaded: {
+      project,
+      root: context.root,
+      projectFiles: projectFilesOf(project, context.root),
+      resolvedImport: resolution.resolvedImport,
+    },
     gaps: gaps.map(describeGap),
   };
 }

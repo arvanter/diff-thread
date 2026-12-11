@@ -215,7 +215,7 @@ function alwaysMultiLine(node: ts.Node, context: ts.TransformationContext): ts.N
   return ts.isBlock(visited) ? factory.createBlock(visited.statements, true) : visited;
 }
 
-function print(node: ts.Node): string {
+export function printSyntax(node: ts.Node): string {
   const result = ts.transform(node, [(context) => (root) => alwaysMultiLine(root, context)]);
   const [normalised] = result.transformed;
   const text =
@@ -231,7 +231,7 @@ function print(node: ts.Node): string {
 function declarationSignature(declaration: ts.Node): string {
   const head = (HEADS.get(declaration.kind) ?? whole)(declaration);
 
-  return typeof head === 'string' ? head : print(head);
+  return typeof head === 'string' ? head : printSyntax(head);
 }
 
 export function signatureText(entry: SymbolEntry): string {

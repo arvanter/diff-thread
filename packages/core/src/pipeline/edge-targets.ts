@@ -1,0 +1,617 @@
+import { isAbsolute, relative } from 'node:path';
+import { ts } from 'ts-morph';
+import { UnresolvedReason, type SymbolId } from '../types/index.js';
+import { compareCodePoints, slashed } from '../util/index.js';
+import { hasInjectionToken, injectedToken } from './injection-token.js';
+import type { LoadedSide } from './load-projects.js';
+import { indexSymbols, MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
+
+export const NO_EDGE = { noEdge: true } as const;
+
+export type Target = { to: SymbolId } | { reason: UnresolvedReason } | typeof NO_EDGE;
+
+interface FileIndex {
+  entries: SymbolEntry[];
+  names: ReadonlyMap<ts.Node, string>;
+}
+
+const MAX_ALIAS_HOPS = 64;
+
+export class TargetSide {
+  readonly program: ts.Program;
+  readonly checker: ts.TypeChecker;
+  private readonly indexes = new Map<ts.SourceFile, FileIndex>();
+
+  constructor(
+    readonly loaded: LoadedSide,
+    private readonly headPathOf: (path: string) => string,
+  ) {
+    this.program = loaded.project.getProgram().compilerObject;
+    this.checker = this.program.getTypeChecker();
+  }
+
+  sourceFile(path: string): ts.SourceFile | undefined {
+    return this.program.getSourceFile(`${this.loaded.root}/${path}`);
+  }
+
+  index(file: ts.SourceFile): FileIndex {
+    const cached = this.indexes.get(file);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const entries = indexSymbols(file);
+    const names = new Map<ts.Node, string>();
+
+    for (const entry of entries) {
+      for (const declaration of entry.declarations) {
+        if (!ts.isSourceFile(declaration)) {
+          names.set(declaration, entry.qualifiedName);
+        }
+      }
+    }
+
+    const created = { entries, names };
+
+    this.indexes.set(file, created);
+
+    return created;
+  }
+
+  repoPath(file: ts.SourceFile): string | undefined {
+    return this.repoPathOf(file.fileName);
+  }
+
+  isExternal(file: ts.SourceFile): boolean {
+    return this.program.isSourceFileDefaultLibrary(file) || this.isExternalPath(file.fileName);
+  }
+
+  isExternalPath(fileName: string): boolean {
+    const path = this.repoPathOf(fileName);
+
+    return path === undefined || path.split('/').includes('node_modules');
+  }
+
+  private repoPathOf(fileName: string): string | undefined {
+    const path = slashed(relative(this.loaded.root, fileName));
+
+    return path.startsWith('../') || isAbsolute(path) ? undefined : path;
+  }
+
+  locate(declaration: ts.Node, repoId: string): Target {
+    const file = declaration.getSourceFile();
+    const path = this.repoPath(file);
+
+    if (path === undefined) {
+      return NO_EDGE;
+    }
+
+    const { names } = this.index(file);
+    let qualifiedName = MODULE_SYMBOL;
+
+    for (let node: ts.Node = declaration; !ts.isSourceFile(node); node = node.parent) {
+      const name = names.get(node);
+
+      if (name !== undefined) {
+        qualifiedName = name;
+        break;
+      }
+    }
+
+    return { to: { repoId, filePath: this.headPathOf(path), qualifiedName } };
+  }
+}
+
+function moduleSpecifierOf(declaration: ts.Node): ts.Expression | undefined {
+  for (let node: ts.Node = declaration; !ts.isSourceFile(node); node = node.parent) {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      return node.moduleSpecifier;
+    }
+
+    if (ts.isImportEqualsDeclaration(node)) {
+      return ts.isExternalModuleReference(node.moduleReference)
+        ? node.moduleReference.expression
+        : undefined;
+    }
+  }
+
+  return undefined;
+}
+
+function isAlias(symbol: ts.Symbol): boolean {
+  return (symbol.flags & ts.SymbolFlags.Alias) !== 0;
+}
+
+interface UntypedHop {
+  declaration: ts.Node;
+  resolvedFile: string | undefined;
+}
+
+function untypedHop(side: TargetSide, alias: ts.Symbol): UntypedHop | undefined {
+  const declaration = alias.declarations?.[0];
+  const specifier = declaration === undefined ? undefined : moduleSpecifierOf(declaration);
+
+  if (
+    declaration === undefined ||
+    specifier === undefined ||
+    !ts.isStringLiteralLike(specifier) ||
+    side.checker.getSymbolAtLocation(specifier) !== undefined
+  ) {
+    return undefined;
+  }
+
+  return {
+    declaration,
+    resolvedFile: side.loaded.resolvedImport(declaration.getSourceFile().fileName, specifier.text),
+  };
+}
+
+function hopTarget(
+  side: TargetSide,
+  { declaration, resolvedFile }: UntypedHop,
+): Target | undefined {
+  if (resolvedFile === undefined) {
+    return {
+      reason: side.isExternal(declaration.getSourceFile())
+        ? UnresolvedReason.dependencyImportUnresolved
+        : UnresolvedReason.unresolvedImport,
+    };
+  }
+
+  return side.isExternalPath(resolvedFile) ? NO_EDGE : undefined;
+}
+
+function importGap(side: TargetSide, alias: ts.Symbol): Target | undefined {
+  let current: ts.Symbol | undefined = alias;
+
+  for (let hop = 0; current !== undefined && isAlias(current) && hop < MAX_ALIAS_HOPS; hop += 1) {
+    const untyped = untypedHop(side, current);
+
+    if (untyped !== undefined) {
+      return hopTarget(side, untyped);
+    }
+
+    current = side.checker.getImmediateAliasedSymbol(current);
+  }
+
+  return undefined;
+}
+
+function importTarget(side: TargetSide, names: readonly ts.Node[]): Target | undefined {
+  for (const name of names) {
+    const symbol = side.checker.getSymbolAtLocation(name);
+    const target = symbol !== undefined && isAlias(symbol) ? importGap(side, symbol) : undefined;
+
+    if (target !== undefined) {
+      return target;
+    }
+  }
+
+  return undefined;
+}
+
+function unwrap(expression: ts.Expression): ts.Expression {
+  let current = expression;
+
+  while (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current)) {
+    current = current.expression;
+  }
+
+  return current;
+}
+
+function rootOf(expression: ts.Expression): ts.Expression {
+  let current = unwrap(expression);
+
+  while (
+    ts.isPropertyAccessExpression(current) ||
+    ts.isElementAccessExpression(current) ||
+    ts.isCallExpression(current)
+  ) {
+    current = unwrap(current.expression);
+  }
+
+  return current;
+}
+
+function nameOf(expression: ts.Expression): ts.Node {
+  const callee = unwrap(expression);
+
+  if (ts.isPropertyAccessExpression(callee)) {
+    return callee.name;
+  }
+
+  if (ts.isElementAccessExpression(callee)) {
+    return callee.argumentExpression;
+  }
+
+  return ts.isQualifiedName(callee) ? callee.right : callee;
+}
+
+function isLiteralKey(key: ts.Expression): boolean {
+  return ts.isStringLiteralLike(key) || ts.isNumericLiteral(key);
+}
+
+function isDynamicAccess(expression: ts.Expression): boolean {
+  const callee = unwrap(expression);
+
+  return ts.isElementAccessExpression(callee) && !isLiteralKey(callee.argumentExpression);
+}
+
+function resolvedSymbol(side: TargetSide, name: ts.Node): ts.Symbol | undefined {
+  const symbol = side.checker.getSymbolAtLocation(name);
+
+  return symbol !== undefined && isAlias(symbol) ? side.checker.getAliasedSymbol(symbol) : symbol;
+}
+
+interface RepoDeclaration {
+  declaration: ts.Declaration;
+  path: string;
+}
+
+function compareRepoDeclarations(left: RepoDeclaration, right: RepoDeclaration): number {
+  return compareCodePoints(left.path, right.path) || left.declaration.pos - right.declaration.pos;
+}
+
+function repoDeclarations(side: TargetSide, symbol: ts.Symbol): ts.Declaration[] {
+  return (symbol.declarations ?? [])
+    .flatMap((declaration): RepoDeclaration[] => {
+      const file = declaration.getSourceFile();
+      const path = side.repoPath(file);
+
+      return path === undefined || side.isExternal(file) ? [] : [{ declaration, path }];
+    })
+    .sort(compareRepoDeclarations)
+    .map(({ declaration }) => declaration);
+}
+
+function declarationOf(side: TargetSide, symbol: ts.Symbol): ts.Declaration | undefined {
+  return symbol.valueDeclaration ?? repoDeclarations(side, symbol)[0] ?? symbol.declarations?.[0];
+}
+
+function hasUnionReceiver(side: TargetSide, expression: ts.Expression): boolean {
+  const callee = unwrap(expression);
+
+  return (
+    (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) &&
+    side.checker.getTypeAtLocation(callee.expression).isUnion()
+  );
+}
+
+function calleeDeclarations(
+  side: TargetSide,
+  expression: ts.Expression,
+  symbol: ts.Symbol,
+): ts.Declaration[] {
+  if (symbol.valueDeclaration === undefined && hasUnionReceiver(side, expression)) {
+    const inRepo = repoDeclarations(side, symbol);
+
+    if (inRepo.length > 0) {
+      return inRepo;
+    }
+  }
+
+  const declaration = declarationOf(side, symbol);
+
+  return declaration === undefined ? [] : [declaration];
+}
+
+function isAny(type: ts.Type): boolean {
+  return (type.flags & ts.TypeFlags.Any) !== 0;
+}
+
+function hasAnyReceiver(side: TargetSide, expression: ts.Expression): boolean {
+  const callee = unwrap(expression);
+
+  return (
+    (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) &&
+    isAny(side.checker.getTypeAtLocation(callee.expression))
+  );
+}
+
+function startsOutsideRepo(side: TargetSide, callee: ts.Expression): boolean {
+  const symbol = resolvedSymbol(side, rootOf(callee));
+  const declaration = symbol === undefined ? undefined : declarationOf(side, symbol);
+
+  return declaration !== undefined && side.isExternal(declaration.getSourceFile());
+}
+
+function calleeDeclaration(
+  side: TargetSide,
+  expression: ts.Expression,
+): ts.Declaration[] | { reason: UnresolvedReason } {
+  const symbol = resolvedSymbol(side, nameOf(expression));
+
+  if (symbol === undefined) {
+    return {
+      reason: hasAnyReceiver(side, expression)
+        ? UnresolvedReason.anyTyped
+        : UnresolvedReason.noSymbol,
+    };
+  }
+
+  const declarations = calleeDeclarations(side, expression, symbol);
+
+  if (declarations.length === 0) {
+    return { reason: UnresolvedReason.noSymbol };
+  }
+
+  return isAny(side.checker.getTypeAtLocation(expression))
+    ? { reason: UnresolvedReason.anyTyped }
+    : declarations;
+}
+
+function parameterOf(declaration: ts.Node): ts.ParameterDeclaration | undefined {
+  let current = declaration;
+
+  while (
+    ts.isBindingElement(current) ||
+    ts.isObjectBindingPattern(current) ||
+    ts.isArrayBindingPattern(current)
+  ) {
+    current = current.parent;
+  }
+
+  return ts.isParameter(current) ? current : undefined;
+}
+
+function isFunctionWrittenThere(declaration: ts.VariableDeclaration): boolean {
+  const initializer =
+    declaration.initializer === undefined ? undefined : unwrap(declaration.initializer);
+
+  return (
+    initializer !== undefined &&
+    (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
+  );
+}
+
+function isLocalVariable(declaration: ts.Declaration): boolean {
+  let current: ts.Node = declaration;
+
+  while (
+    ts.isBindingElement(current) ||
+    ts.isObjectBindingPattern(current) ||
+    ts.isArrayBindingPattern(current)
+  ) {
+    current = current.parent;
+  }
+
+  if (
+    !ts.isVariableDeclaration(current) ||
+    ts.findAncestor(current, ts.isFunctionLike) === undefined
+  ) {
+    return false;
+  }
+
+  return current !== declaration || !isFunctionWrittenThere(current);
+}
+
+function isUnsetFunctionProperty(declaration: ts.Declaration): boolean {
+  return (
+    ts.isPropertyDeclaration(declaration) &&
+    declaration.initializer === undefined &&
+    declaration.type !== undefined &&
+    ts.isFunctionTypeNode(declaration.type)
+  );
+}
+
+function isAbstract(declaration: ts.Declaration): boolean {
+  return (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Abstract) !== 0;
+}
+
+function memberReason(declaration: ts.Declaration): UnresolvedReason | undefined {
+  const parameter = parameterOf(declaration);
+
+  if (parameter !== undefined) {
+    return hasInjectionToken(parameter)
+      ? UnresolvedReason.injectionToken
+      : UnresolvedReason.callbackParameter;
+  }
+
+  if (isLocalVariable(declaration)) {
+    return UnresolvedReason.localVariable;
+  }
+
+  if (isUnsetFunctionProperty(declaration)) {
+    return UnresolvedReason.callbackProperty;
+  }
+
+  if (ts.isMethodSignature(declaration) || ts.isPropertySignature(declaration)) {
+    return UnresolvedReason.interfaceMember;
+  }
+
+  return isAbstract(declaration) ? UnresolvedReason.abstractMember : undefined;
+}
+
+function hasInjectedReceiver(side: TargetSide, expression: ts.Expression): boolean {
+  const callee = unwrap(expression);
+
+  if (!ts.isPropertyAccessExpression(callee) && !ts.isElementAccessExpression(callee)) {
+    return false;
+  }
+
+  const receiver = resolvedSymbol(side, nameOf(callee.expression));
+  const declaration = receiver === undefined ? undefined : declarationOf(side, receiver);
+
+  if (declaration === undefined) {
+    return false;
+  }
+
+  if (ts.isPropertyDeclaration(declaration)) {
+    return isTokenInjected(side, declaration);
+  }
+
+  const parameter = parameterOf(declaration);
+
+  return parameter !== undefined && hasInjectionToken(parameter);
+}
+
+function isTokenInjected(side: TargetSide, property: ts.PropertyDeclaration): boolean {
+  const token = injectedToken(property);
+
+  if (token === undefined) {
+    return false;
+  }
+
+  const symbol = resolvedSymbol(side, token);
+  const declaration = symbol === undefined ? undefined : declarationOf(side, symbol);
+
+  return declaration === undefined || !ts.isClassLike(declaration);
+}
+
+export function calleeTargets(side: TargetSide, callee: ts.Expression, repoId: string): Target[] {
+  const fromImport = importTarget(side, [nameOf(callee), rootOf(callee)]);
+
+  if (fromImport !== undefined) {
+    return [fromImport];
+  }
+
+  if (isDynamicAccess(callee)) {
+    return [{ reason: UnresolvedReason.dynamicPropertyAccess }];
+  }
+
+  const declarations = calleeDeclaration(side, callee);
+
+  if (!('reason' in declarations)) {
+    return declarations.map((declaration) =>
+      declarationTarget(side, { callee, declaration, repoId }),
+    );
+  }
+
+  return declarations.reason === UnresolvedReason.anyTyped && startsOutsideRepo(side, callee)
+    ? [NO_EDGE]
+    : [declarations];
+}
+
+function declarationTarget(
+  side: TargetSide,
+  {
+    callee,
+    declaration,
+    repoId,
+  }: { callee: ts.Expression; declaration: ts.Declaration; repoId: string },
+): Target {
+  if (side.isExternal(declaration.getSourceFile())) {
+    return NO_EDGE;
+  }
+
+  const reason =
+    memberReason(declaration) ??
+    (hasInjectedReceiver(side, callee) ? UnresolvedReason.injectionToken : undefined);
+
+  return reason === undefined ? side.locate(constructed(callee, declaration), repoId) : { reason };
+}
+
+function constructed(callee: ts.Expression, declaration: ts.Declaration): ts.Declaration {
+  const { parent } = callee;
+  const isNew = ts.isNewExpression(parent) && parent.expression === callee;
+
+  return (
+    (isNew && ts.isClassLike(declaration)
+      ? declaration.members.find(ts.isConstructorDeclaration)
+      : undefined) ?? declaration
+  );
+}
+
+function leftmostName(name: ts.EntityName | ts.Expression): ts.Node {
+  let current: ts.Node = name;
+
+  while (ts.isQualifiedName(current) || ts.isPropertyAccessExpression(current)) {
+    current = ts.isQualifiedName(current) ? current.left : current.expression;
+  }
+
+  return current;
+}
+
+function rightmostName(name: ts.EntityName | ts.Expression): ts.Node {
+  if (ts.isQualifiedName(name)) {
+    return name.right;
+  }
+
+  return ts.isPropertyAccessExpression(name) ? name.name : name;
+}
+
+export function typeTarget(
+  side: TargetSide,
+  name: ts.EntityName | ts.Expression,
+  repoId: string,
+): Target {
+  const right = rightmostName(name);
+  const fromImport = importTarget(side, [right, leftmostName(name)]);
+
+  if (fromImport !== undefined) {
+    return fromImport;
+  }
+
+  const symbol = resolvedSymbol(side, right);
+  const declaration = symbol === undefined ? undefined : declarationOf(side, symbol);
+
+  if (declaration === undefined) {
+    return { reason: UnresolvedReason.noSymbol };
+  }
+
+  if (side.isExternal(declaration.getSourceFile()) || ts.isTypeParameterDeclaration(declaration)) {
+    return NO_EDGE;
+  }
+
+  return side.locate(declaration, repoId);
+}
+
+function isModuleLevelVariable(declaration: ts.Declaration): boolean {
+  if (!ts.isVariableDeclaration(declaration)) {
+    return false;
+  }
+
+  const statement = declaration.parent.parent;
+
+  return (
+    ts.isVariableStatement(statement) &&
+    (ts.isSourceFile(statement.parent) || ts.isModuleBlock(statement.parent))
+  );
+}
+
+function isReferenceable(declaration: ts.Declaration): boolean {
+  return (
+    ts.isFunctionDeclaration(declaration) ||
+    ts.isMethodDeclaration(declaration) ||
+    ts.isClassDeclaration(declaration) ||
+    isModuleLevelVariable(declaration)
+  );
+}
+
+function valueSymbolAt(side: TargetSide, identifier: ts.Identifier): ts.Symbol | undefined {
+  const { parent } = identifier;
+
+  return ts.isShorthandPropertyAssignment(parent)
+    ? side.checker.getShorthandAssignmentValueSymbol(parent)
+    : side.checker.getSymbolAtLocation(identifier);
+}
+
+/** What an identifier used as a value targets: only functions, methods, classes and module-level variables. */
+export function referenceTarget(
+  side: TargetSide,
+  identifier: ts.Identifier,
+  repoId: string,
+): Target {
+  const raw = valueSymbolAt(side, identifier);
+  const alias = raw !== undefined && isAlias(raw);
+  const fromImport = alias ? importGap(side, raw) : undefined;
+
+  if (fromImport !== undefined) {
+    return fromImport;
+  }
+
+  const symbol = alias ? side.checker.getAliasedSymbol(raw) : raw;
+  const declaration = symbol === undefined ? undefined : declarationOf(side, symbol);
+
+  if (
+    declaration === undefined ||
+    side.isExternal(declaration.getSourceFile()) ||
+    !isReferenceable(declaration)
+  ) {
+    return NO_EDGE;
+  }
+
+  return side.locate(declaration, repoId);
+}

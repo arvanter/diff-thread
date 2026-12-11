@@ -196,7 +196,12 @@ describe('readAngularResourceLinks', () => {
 
       project.addSourceFileAtPath(`${root}/src/a.ts`);
 
-      const result = await readAngularResourceLinks({ project, root, projectFiles: ['src/a.ts'] });
+      const result = await readAngularResourceLinks({
+        project,
+        root,
+        projectFiles: ['src/a.ts'],
+        resolvedImport: () => undefined,
+      });
 
       expect(brief(result)).toEqual(['src/a.ts#A template src/user.html']);
       expect(result.gaps).toEqual(["src/a.ts: A styleUrls `'./User.html'`: not found"]);
@@ -231,6 +236,7 @@ describe('readAngularResourceLinks', () => {
       project,
       root: '/repo',
       projectFiles: ['src/a.ts'],
+      resolvedImport: () => undefined,
     });
 
     expect(result.gaps).toEqual([

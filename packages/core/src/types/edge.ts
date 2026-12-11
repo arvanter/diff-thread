@@ -1,10 +1,17 @@
 import type { SymbolId } from './symbol.js';
+import type { UnresolvedReason } from './unresolved-reason.js';
 
-export type EdgeKind = 'call' | 'reference' | 'type-usage';
+export const EdgeKind = {
+  call: 'call',
+  reference: 'reference',
+  typeUsage: 'type-usage',
+} as const;
+
+export type EdgeKind = (typeof EdgeKind)[keyof typeof EdgeKind];
 
 /**
- * A directed relationship between two symbols. A call or reference that
- * can't be resolved statically has `resolved: false` and a `reason`, and
+ * A directed relationship between two symbols. A call, reference or type
+ * usage that can't be resolved statically has `resolved: false` and a `reason`, and
  * also appears in `Walkthrough.unresolvedEdges`.
  */
 export type Edge =
@@ -17,8 +24,12 @@ export type Edge =
   | {
       resolved: false;
       from: SymbolId;
-      /** What the call looked like, e.g. `this.handler(...)`. */
+      /**
+       * The source text of the call, reference or type that could not be
+       * resolved, with call arguments collapsed and whitespace normalised,
+       * e.g. `this.logger.log(...)`.
+       */
       toHint: string;
       kind: EdgeKind;
-      reason: string;
+      reason: UnresolvedReason;
     };

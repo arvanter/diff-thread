@@ -4,6 +4,7 @@ export * from './symbol.js';
 export * from './diff.js';
 export * from './file-diff.js';
 export * from './vcs-adapter.js';
+export * from './unresolved-reason.js';
 export * from './edge.js';
 export * from './step.js';
 export * from './story.js';
