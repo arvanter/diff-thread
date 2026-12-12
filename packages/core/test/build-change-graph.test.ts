@@ -207,6 +207,45 @@ describe('buildChangeGraph: constructors', () => {
       'src/build.ts#build call src/classes.ts#Plain',
     ]);
   });
+
+  it('links `super(...)` to the base constructor when the base declares one, else to the base class', async () => {
+    const bases = [
+      'export class Gauge {',
+      '  constructor(readonly level: number) {}',
+      '}',
+      '',
+      'export class Plain {}',
+      '',
+    ].join('\n');
+    const derived = (body: string): string =>
+      [
+        "import { Gauge, Plain } from './bases';",
+        '',
+        'export class Fuel extends Gauge {',
+        '  constructor() {',
+        `    super(${body});`,
+        '  }',
+        '}',
+        '',
+        'export class Empty extends Plain {',
+        '  constructor() {',
+        '    super();',
+        `    void ${body};`,
+        '  }',
+        '}',
+        '',
+      ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { 'src/bases.ts': bases, 'src/derived.ts': derived('0') },
+        head: { 'src/bases.ts': bases, 'src/derived.ts': derived('1') },
+      }),
+    ).toEqual([
+      'src/derived.ts#Empty.constructor call src/bases.ts#Plain',
+      'src/derived.ts#Fuel.constructor call src/bases.ts#Gauge.constructor',
+    ]);
+  });
 });
 
 describe('buildChangeGraph: injected fields and callback properties', () => {
@@ -566,9 +605,9 @@ describe('buildChangeGraph: classifying targets', () => {
 
 describe('buildChangeGraph: walking changed declarations', () => {
   it(
-    'gives a leaf function no edges',
+    'gives a leaf function no outgoing edges, only its caller’s edge into it',
     async () => {
-      expect(await fixtureEdges('simple-call-chain')).toEqual([]);
+      expect(await fixtureEdges('simple-call-chain')).toEqual(['src/b.ts#b call src/c.ts#c']);
     },
     FIXTURE_TIMEOUT,
   );

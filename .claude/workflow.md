@@ -78,7 +78,7 @@ Rules that stop the workflow. If a design, epic, ticket or plan would break one,
 - **Deterministic.** No LLM anywhere in the analysis pipeline, and no other source of non-determinism: same input, same output, byte for byte. No `Date`, `Date.now()`, `Math.random()` or `localeCompare` in `packages/core/src/pipeline/`; no output order that depends on `Map`/`Set` iteration, AST traversal or filesystem read order without an explicit, documented sort and tie-break.
 - **No run-dependent data in the Walkthrough.** No wall-clock or per-run fields anywhere in it, `metadata` included; timings and warnings such as a dirty checkout go to stderr via `onDiagnostic`.
 - **VCS boundary.** Nothing under `packages/core/src/pipeline/` past `parse-diff.ts` imports from `@diffthread/vcs-git` or references git-specific concepts. Only `packages/vcs-git/` knows git exists.
-- **Honest about gaps.** A call or reference that can't be resolved statically becomes an `Edge` with `resolved: false` and a `reason` — never guessed, never silently dropped; it always surfaces in `Walkthrough.unresolvedEdges`.
+- **Honest about gaps.** A call or reference that can't be resolved statically becomes an `Edge` with `resolved: false` and a `reason` — never guessed, never silently dropped; it always surfaces in `Walkthrough.unresolvedEdges`. Scoped exception: gaps inside unchanged context code are not listed (DECISIONS.md, "Gaps in unchanged context are not reported").
 - **Read-only tool.** DiffThread never modifies the repository or change it reviews; it writes only to temp directories.
 - **Walkthrough JSON is a versioned contract.** A breaking change to any type under `packages/core/src/types/` reachable from `Walkthrough` bumps `SCHEMA_VERSION` (`packages/core/src/types/schema-version.ts`) in the same change.
 
@@ -119,6 +119,7 @@ What the adversarial reviewer and the epic and plan critics should hunt for in t
 - A tie-break on absolute file paths (temp worktree, the user's checkout, the lib folder): they differ per machine and OS; compare repo-relative paths, repo code before external.
 - Work that runs over the whole program on every run (an `Array.includes` inside a loop over files, repeated directory listings), even when the diff can't need it: fine on fixtures, seconds on a large repo.
 - A per-side owner that differs between base and head only because something around it changed, which splits one edit into a false `removed` + `added`.
+- A separate rule for which symbols can be linked or searched, kept apart from the walk that actually makes the edges: the two drift, and callers go missing with nothing in the output to show it.
 
 ## Extra agents
 

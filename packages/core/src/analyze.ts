@@ -158,6 +158,7 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
     stories,
     mechanicalChanges,
     testChanges,
+    context: graph.context,
     unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
     unclassifiedChanges: [],
     metadata: {

@@ -3,7 +3,7 @@
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
   2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003 and DT-004 are
-  IMPLEMENTED (schema 0.6.0); items badged with later tickets are still PROPOSED.
+  IMPLEMENTED (schema 0.7.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -392,7 +392,7 @@
         <p class="lede">
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
-          <b class="b new">DT-001</b>, DT-003 and DT-004 are implemented (schema 0.6.0); later
+          <b class="b new">DT-001</b>, DT-003 and DT-004 are implemented (schema 0.7.0); later
           tickets are still proposals. Select an entity to highlight what it references and what
           references it.
         </p>
@@ -444,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.6.0 · DT-004</b>
+                    ><b class="b chg">0.7.0 · DT-004</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -454,7 +454,14 @@
                   <li data-ref="TestChange">
                     <code>testChanges</code><span class="t">TestChange[]</span>
                   </li>
-                  <li data-ref="Edge"><code>unresolvedEdges</code><span class="t">Edge[]</span></li>
+                  <li class="new" data-ref="ContextGraph">
+                    <code>context</code><span class="t">ContextGraph</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="chg" data-ref="Edge">
+                    <code>unresolvedEdges</code><span class="t">Edge[] · from changed symbols</span
+                    ><b class="b chg">DT-004</b>
+                  </li>
                   <li class="chg" data-ref="Unclassified">
                     <code>unclassified</code><span class="t">Unclassified[]</span
                     ><b class="b chg">DT-006</b>
@@ -586,10 +593,96 @@
                     <code>kind</code><span class="t">EdgeKind</span><b class="b chg">DT-004</b>
                   </li>
                   <li class="chg">
-                    <code>reason</code><span class="t">UnresolvedReason · 9 named reasons</span
+                    <code>reason</code><span class="t">UnresolvedReason · 11 named reasons</span
                     ><b class="b chg">DT-004</b>
                   </li>
                 </ul>
+              </article>
+
+              <article class="card is-new" data-entity="ContextGraph" tabindex="0">
+                <header>
+                  <span class="name">ContextGraph</span><span class="file">context-graph.ts</span>
+                </header>
+                <ul>
+                  <li class="new" data-ref="ContextSymbol">
+                    <code>symbols</code><span class="t">ContextSymbol[]</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new" data-ref="Edge">
+                    <code>edges</code><span class="t">Edge[] · both ends unchanged</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new" data-ref="FrontierEntry">
+                    <code>frontier</code><span class="t">FrontierEntry[]</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  The unchanged code around the change, shared by every story: callees up to 3 hops
+                  out, callers up to 2 hops in. Each unchanged symbol appears once; every resolved
+                  edge endpoint in the Walkthrough is a changed symbol or listed here. Edges with a
+                  changed end live with the stories' steps.
+                </div>
+              </article>
+
+              <article class="card is-new" data-entity="ContextSymbol" tabindex="0">
+                <header>
+                  <span class="name">ContextSymbol</span><span class="file">context-symbol.ts</span>
+                </header>
+                <ul>
+                  <li class="new" data-ref="SymbolId">
+                    <code>symbol</code><span class="t">SymbolId</span><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new">
+                    <code>outgoingDistance?</code><span class="t">number</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new">
+                    <code>incomingDistance?</code><span class="t">number</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new">
+                    <code>line</code><span class="t">number · git's line count</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new">
+                    <code>affectedBySignatureChange</code><span class="t">boolean</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  At least one distance is present. <code>line</code> is the first declaration's
+                  line on head (base for a symbol only in base). Affected: an unchanged caller
+                  within two incoming hops of a <code>signature-changed</code> symbol.
+                </div>
+              </article>
+
+              <article class="card is-new" data-entity="FrontierEntry" tabindex="0">
+                <header>
+                  <span class="name">FrontierEntry</span><span class="file">frontier.ts</span>
+                </header>
+                <ul>
+                  <li class="new" data-ref="SymbolId">
+                    <code>symbol</code><span class="t">SymbolId · changed or context</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new">
+                    <code>reasons</code
+                    ><span class="t">FrontierReason[] · depth-limit, caller-cap, total-cap</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new">
+                    <code>line</code><span class="t">number</span><b class="b new">DT-004</b>
+                  </li>
+                  <li class="new">
+                    <code>hiddenCallers?</code><span class="t">number · with caller-cap</span
+                    ><b class="b new">DT-004</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  Where loading stopped: some of the symbol's neighbours are not in the Walkthrough.
+                  A later UI or MCP tool would expand from here.
+                </div>
               </article>
             </div>
 
@@ -964,6 +1057,13 @@
                 <code>hasChangedTypes</code> stay, filled from the declaration's own annotations;
                 the earlier plan to drop them for <code>changedTypes: SymbolId[]</code> was dropped
                 in DT-004 planning.
+              </li>
+              <li>
+                New <code>Walkthrough.context</code> (<code>ContextGraph</code>): unchanged
+                <code>ContextSymbol</code>s with their distances, lines and the signature-change
+                flag, their own edges, and <code>FrontierEntry</code>s marking where loading
+                stopped. <code>unresolvedEdges</code> lists only gaps that start in changed code.
+                <code>SCHEMA_VERSION</code> goes to 0.7.0.
               </li>
             </ul>
           </section>

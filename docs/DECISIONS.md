@@ -123,6 +123,11 @@ the M1 feasibility spike (DT-002) and story DT-004's plan.
 **Superseded in part:** incoming depth is now 2, see "Context depth:
 incoming depth 2, frontier symbols carry their location" (2026-12-02).
 Cap values remain open for DT-004.
+**Superseded in part:** the **Open:** line is closed: the caller cap is 5
+and the total cap 200, see "Context caps: measured values"; level 1 is
+admitted in full even past the total cap, and only symbols cut by a limit
+are frontier, see "Context expansion: how the graph grows around a change"
+(2026-12-11).
 **Date:** 2026-11-20.
 
 ### VCS adapter: dependency inversion, CLI as composition root
@@ -412,6 +417,11 @@ cap values remain DT-004's.
 callers around a single changed method, so it needs caps. The location
 tells an M1 reader exactly where context was cut off, and is what a later
 UI (M2) or MCP tool (M4) would expand from (DT-002, Q6).
+**Superseded in part:** the total cap applies from the second hop only,
+an incoming level-2 symbol is marked frontier without a search, and
+symbols left unexpanded by the kind rules are not frontier; the location
+is `FrontierEntry.line` with the symbol's `SymbolId`. See "Context
+expansion: how the graph grows around a change" (2026-12-11).
 **Date:** 2026-12-02 (DT-002).
 
 ### C# analyser: Roslyn from static project files
@@ -972,6 +982,10 @@ broken import is never misreported as a missing symbol, and checking
 external before members keeps lib methods out of `unresolvedEdges`. The
 loader already resolves modules through the checkout-aware host, so the
 checker's "this import doesn't resolve" always matches the loader's.
+**Superseded in part:** `super(...)` is a `call` to the base class's
+constructor when it declares one, else to the base class, as `new` is, so
+a changed constructor's subclass callers are found from both ends (DT-004b,
+2026-12-11).
 **Date:** 2026-12-10 (DT-004a).
 
 ### Step type info: annotations as written
@@ -1001,3 +1015,202 @@ no entry.
 checker-printed types flip with unrelated edits (see "Signatures are
 printed declaration syntax").
 **Date:** 2026-12-10 (DT-004a).
+
+### Context expansion: how the graph grows around a change
+
+**Decision:** `buildChangeGraph` loads unchanged context breadth-first from
+the changed symbols, level by level: level 1 (outgoing and incoming
+together), then 2, then 3. Outgoing hops walk a symbol's declaration as
+"Change graph edges" describes; incoming hops search for callers (see
+"Caller search: the reference search proposes, the walk decides").
+
+- **Pure chains.** An out-chain follows only outgoing edges and an
+  in-chain only incoming ones. A symbol reached in one direction expands
+  only in that direction; reached both ways, it has both distances
+  (`outgoingDistance`, `incomingDistance`: the level at which the
+  expansion first loaded it in that direction) and expands both ways. A
+  distance is how the symbol was loaded, not its shortest path in the
+  final graph: a caller cut by the caller cap but loaded another way keeps
+  its edge to the changed symbol without an incoming distance of 1. Changed symbols reached through context
+  are not context and are not seeded again; the edges through the context
+  symbol are kept (A → B → C).
+- **Kinds.** Outgoing hops expand through `call` and `reference` edges; a
+  `type-usage` target is loaded at that hop but not expanded. Incoming hop
+  1 takes callers of every kind (so the users of a changed type are
+  found); only a caller reached by `call` or `reference` is searched for
+  its own callers. Whether a symbol expands in a direction is decided from
+  all its arrivals at the level where it first arrives in that direction,
+  never by arrival order.
+- **Order.** Within a level, new symbols are admitted in `symbolIdToKey`
+  order, by code point, so the caps cut the same symbols on every run.
+- **Caller cap.** Per searched symbol, on its unchanged callers only
+  (changed callers are always kept): callers are distinct enclosing
+  symbols, and the first `CALLER_CAP` by key are loaded. A caller cut by
+  the cap but loaded another way (an out-chain symbol that also calls it)
+  keeps its edge. `hiddenCallers` counts the callers past the cap
+  that end up with no edge (a caller within the cap that the total cap
+  dropped is not counted: the symbol gets `total-cap` for it instead), and the symbol gets a `caller-cap` frontier entry when that
+  count is above 0. A removed and an added change with the same `SymbolId`
+  are searched on both sides as one unit: their callers merge by key, with
+  one cap and one frontier entry.
+- **Total cap.** Counts context symbols. Level 1 is always admitted in
+  full, even past the cap, so a changed symbol never loses a direct edge;
+  from level 2, once the count reaches `TOTAL_CAP`, new symbols are not
+  admitted, no edge to them is emitted, and each symbol that proposed one
+  gets a `total-cap` frontier entry. Once level 1 alone has reached the
+  cap, the incoming level-1 symbols that would expand are not searched and
+  get `total-cap`, since every caller found would be dropped.
+- **Depth limit.** An outgoing level-3 symbol that would expand is walked:
+  if it has a resolved target that is neither changed nor loaded, it gets
+  `depth-limit`. An incoming level-2 symbol that would expand gets
+  `depth-limit` without a search (a search only to decide would cost one
+  per symbol), unless it can't be searched (`<module>`, setter-only
+  accessors), since it would have no callers to show.
+- **Frontier.** "Every symbol whose neighbours weren't loaded" means the
+  symbols cut by a limit: the three reasons above, on changed and context
+  symbols alike. Symbols left unexpanded by the kind rules (`type-usage`
+  targets, level-1 callers reached only by `type-usage`) are not frontier:
+  their neighbours are out of scope by rule, not cut.
+- **Edges emitted.** An outgoing edge from a walked symbol (changed, or a
+  context symbol on an out-chain, levels 0–3) to a changed or loaded
+  symbol, and an incoming edge from a caller that is changed or loaded to
+  the searched symbol. Nothing else, so the result depends only on the
+  loaded set, never on processing order. `ChangeGraph.edges` holds the
+  edges with a changed end; `context.edges` those with two unchanged ends.
+- **Line.** A context or frontier symbol's `line` is the 1-based line of
+  its earliest declaration (`getStart`: leading comments skipped,
+  decorators included), on head, or base for a symbol only in base,
+  counted as git counts lines (`\n` only). `<module>` is line 1.
+- **Sort orders.** `context.symbols` and `context.frontier` by
+  `symbolIdToKey`, by code point; a frontier entry's `reasons` by code
+  point; edges as in "Change graph edges".
+- **Abort.** The expansion yields to the event loop before every walk and
+  search, and between the candidate walks of one search, and checks the
+  signal each time and once more when it ends.
+
+**Why:** levels and key order make the caps cut the same symbols on every
+run, whatever order the checker or the file system returns things in.
+Pure chains and expanding kinds keep the context about what the change
+calls and what calls it, not everything that shares a type with it.
+**Date:** 2026-12-11 (DT-004b).
+
+### Caller search: the reference search proposes, the walk decides
+
+**Decision:** a symbol's callers come from the language service's
+`findReferences`, run on the side the symbol is walked on (base for a
+removed symbol, head otherwise). The service is created lazily, on the
+first search on a side, from the side's own Project, so it shares the
+checkout module resolution and the parsed files. Every reference in every
+returned group is a candidate, except those in external files (as in
+"Change graph edges"), inside import or export declarations, or in
+`export default name` / `export = name`. A candidate is mapped to a node in
+the side's own program by file name and position, then to its enclosing
+symbol by the symbol mapping rule; checkers are never compared. Each
+candidate is then walked as a changed symbol would be, and it is a caller
+only if that walk gives a resolved edge to the searched symbol, with that
+edge's kind.
+
+- **Search positions:** the declaration's name (a computed name's
+  expression); a constructor at its `constructor` keyword, which finds
+  `new X()` and `super(...)`; an unnamed default export at its `default`
+  keyword; `export =` at its `export` keyword. For a symbol with several
+  declarations, the first in source order.
+- **Not searched:** `<module>` (nothing calls it), template and style
+  symbols, and setter-only accessors. Every class property and getter is
+  searched, whatever its initialiser, since calling one gives a `call`
+  edge (`onSave = debounce(...)`, `save = this.save.bind(this)`, a getter
+  that returns a function); a plain data property costs a search that finds
+  no caller.
+- **Identity:** a caller found in base that also exists in head is the
+  head symbol (head path, head line), and its own searches and walks run
+  on head. Each side remembers where it located a symbol, so a symbol
+  found on base under its head path (a renamed file) is found again there.
+  A removed symbol's callers are found on base, so a changed caller's
+  edge to it is its base-side edge, even when head no longer calls it.
+- **Candidate order:** candidates are walked in `symbolIdToKey` order, not
+  in the order `findReferences` returns them, so the checker answers the
+  same queries in the same order on every run.
+- **One base symbol per head key:** a symbol found on base is cached
+  under its head-path key, which relies on a renamed file's new path never
+  also existing in base. That holds while the diff is made without
+  rewrite-breaking (git's `-B`); turning that on first needs this lookup
+  made independent of processing order.
+
+**Why:** a probe on TypeScript 5.9 showed `findReferences` files every use
+in an importing file under that file's import alias, and uses through a
+base class or interface under that member's group, so filtering groups by
+their definition drops nearly every caller in another file. Letting the
+walk decide means an edge is classified by one code path whichever end
+finds it: `new X()` → `X.constructor`, union receivers, interface members
+(which stay unresolved edges from the caller's side, never resolved
+incoming edges), and the reference-target rules all behave the same.
+**Known limits:** reading a class property, an accessor or an enum member
+gives no edge, so only code that calls a property or getter is found as
+its caller, and the signature-change flag can't reach code that only
+reads a changed property. A type used in a class's
+index signature maps to the class, whose walk skips index signatures, so
+it gives no incoming edge. `new Y()` for a subclass `Y` that declares no
+constructor links to `Y`, not to the base constructor, so a constructor
+search finds `super(...)` calls but not those sites.
+**Date:** 2026-12-11 (DT-004b).
+
+### The first caller search freezes the event loop once per side
+
+**Decision:** the language service's first `findReferences` on a side
+builds its program and checker synchronously, which blocks the event loop
+for a few seconds on a large program (2.8–4.9 s in the DT-002 spike). This
+is accepted: it happens at most once per side (base only when a removed
+symbol needs callers), Ctrl-C is honoured as soon as it ends, and the CLI's
+existing "cleaning up" message appears then. A worker thread was
+rejected.
+**Why:** a worker would need the Projects rebuilt on its side of the
+boundary, doubling memory and load time to save a few seconds of
+unresponsiveness once per run.
+**Date:** 2026-12-10 (DT-004b planning).
+
+### Affected by a signature change
+
+**Decision:** resolves ROADMAP open question 4. From each
+`signature-changed` symbol S, computed on the final graph and separately
+from the distances: its unchanged callers as S's incoming search shows them
+(hop 1, any kind), and their unchanged callers as their own searches show
+them (hop 2, only through hop-1 callers reached by `call` or `reference`).
+Every unchanged symbol reached gets `affectedBySignatureChange: true`,
+even one that is closer to another changed symbol. A path through a changed
+symbol stops there, since that symbol was edited along with S. Out-chain
+edges never count, and callers hidden by a cap are counted in
+`hiddenCallers`, not flagged.
+**Why:** the reviewer of a signature change needs to see which untouched
+code calls it, directly or one call removed; a caller that only uses S's
+type in an annotation is affected, but its own callers are not.
+**Date:** 2026-12-11 (DT-004b).
+
+### Gaps in unchanged context are not reported
+
+**Decision:** an explicit, scoped exception to "Honest about gaps":
+unresolved edges that start in an unchanged context symbol are not
+emitted, so `Walkthrough.unresolvedEdges` lists only gaps that start in
+changed code, and `context.edges` holds only resolved edges.
+**Why:** a gap in code the PR doesn't touch is not something the reviewer
+can act on, and listing every gap found while walking up to three hops out
+would bury the ones in the change. The context is bounded and marked by
+its frontier, so nothing is presented as complete that isn't.
+**Date:** 2026-12-10 (DT-004b planning, user decision 9B).
+
+### Context caps: measured values
+
+**Decision:** `CALLER_CAP` = 5 callers per searched symbol and
+`TOTAL_CAP` = 200 context symbols, constants in
+`context-expansion.ts`, not options.
+**Why:** measured on 13 merged PRs from two of the DT-002 spike's repos
+(an Angular app and a Node backend with a web front end; 1 to 67 changed
+symbols each), running the stages up to `buildChangeGraph` with no caps.
+Of 244 caller searches, half found no unchanged caller, the 95th
+percentile was 2 and the largest 31; the caller cap is that 95th
+percentile rounded up to a multiple of 5. With the caller cap at 5, the
+context held 2 to 212 symbols per PR, 179 or fewer on 12 of the 13; the
+total cap is the smallest multiple of 25 that leaves at least 90% of the
+PRs uncut. The whole stage took at most 1.6 s per PR, the slowest single
+search 0.47 s (the first on a side, which builds the language service),
+so walking every candidate costs little.
+**Date:** 2026-12-11 (DT-004b).

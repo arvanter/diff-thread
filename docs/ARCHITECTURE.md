@@ -73,7 +73,8 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |                           resourceOwners, warnings }
         |
         v
-  [core]   buildChangeGraph -----> ChangeGraph { edges, contextSymbols, typeInfo }
+  [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo }
+        |                         (context: ContextGraph { symbols, edges, frontier })
         |
         v
   [core]   findEntryPoints ------> SymbolId[]
@@ -116,7 +117,8 @@ See DECISIONS.md, "Project loading".
 support it and are not exported from the pipeline barrel: `symbol-index`
 (the symbols a file declares, with their names, kinds and spans),
 `line-span` (a line's text extent and which symbol spans hold it, shared
-by the index and line ownership), `hunk-slices` (the owner of each changed
+by the index and line ownership, and a position's line counted as git
+counts it, used by `build-change-graph`'s `context-expansion` helper), `hunk-slices` (the owner of each changed
 line, and slicing a hunk per owner), `signature-text` (a symbol's printed declaration without its body),
 `own-tokens` (a symbol's own tokens, for formatting-only detection),
 `unattributed-reason` (the reasons a line has no symbol; the barrel
@@ -139,21 +141,31 @@ syntax", "Formatting-only is decided per symbol on its own tokens" and
 "Angular templates and styles: linked resources".
 
 `build-change-graph` walks each changed symbol's declaration through the
-type checker and returns its outgoing edges, and each change's parameter
-and return annotations. Four internal files support it and are not exported
-from the pipeline barrel: `edge-targets` (classifies what a call, type or
-reference targets, in a fixed order, and names a target's symbol),
+type checker and returns its outgoing edges, the unchanged context around
+the changes (callers and callees, with their frontier), and each change's
+parameter and return annotations. Seven internal files support it and are
+not exported from the pipeline barrel: `symbol-walk` (one symbol's outgoing
+edges, cached per side and symbol for the run), `reference-search` (a
+symbol's callers: the language service's reference search proposes
+candidates, and each candidate's own walk decides), `context-expansion`
+(the level-by-level expansion, its caps, frontier and the signature-change
+flag), `edge-targets` (classifies what a call, type or reference targets,
+in a fixed order, names a target's symbol and remembers where each side
+found it),
 `edge-hints` (the `toHint` text of an unresolved edge), `injection-token`
 (the only framework-specific checks: a constructor parameter decorated with
 `@Inject(token)`, a property initialised with `inject(token)`) and
 `type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
 through the stage). It shares `symbol-index` (to name a target's symbol and find a change's declarations)
 and `signature-text` (its printer, for type annotations) with
-`map-hunks-to-symbols`, `side` with the loader and mapper, and `next-turn`
+`map-hunks-to-symbols`, `line-span` (a context symbol's line) with the index
+and line ownership, `side` with the loader and mapper, and `next-turn`
 with the loader and mapper: it
-yields between chunks of changes and checks the abort signal each time. See
+yields between chunks of changes and between the searches and walks of the
+expansion, and checks the abort signal each time. See
 DECISIONS.md, "Change graph edges: what is repo code, and how a target is
-classified" and "Step type info: annotations as written". It reads
+classified", "Step type info: annotations as written", "Context expansion:
+how the graph grows around a change" and "Affected by a signature change". It reads
 `LoadedSide.resolvedImport`, the loader's own record of the file each
 import resolved to, so an import the checker gives no symbol is told apart
 from one that resolved to no file. `util/` holds `slashed` (backslashes to
@@ -183,8 +195,8 @@ runtime `ResolvedRevisions`, never in the Walkthrough JSON.
 ## Data model
 
 Defined in `packages/core/src/types/`, one file per concept
-(`repo.ts`, `symbol.ts`, `diff.ts`, `edge.ts`, `step.ts`, `story.ts`,
-`walkthrough.ts`). Treated as a versioned public contract — see
+(`repo.ts`, `symbol.ts`, `diff.ts`, `edge.ts`, `context-symbol.ts`,
+`frontier.ts`, `context-graph.ts`, `step.ts`, `story.ts`, `walkthrough.ts`). Treated as a versioned public contract — see
 `SCHEMA_VERSION` in `schema-version.ts`; bump it on any breaking change to
 these types.
 

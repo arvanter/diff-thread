@@ -1,0 +1,490 @@
+import {
+  EdgeKind,
+  FrontierReason,
+  symbolIdToKey,
+  type ContextSymbol,
+  type Edge,
+  type FrontierEntry,
+  type SymbolId,
+} from '../types/index.js';
+import { compareCodePoints } from '../util/index.js';
+import type { TargetSide } from './edge-targets.js';
+import { lineOf } from './line-span.js';
+import { nextTurn } from './next-turn.js';
+import { callersOf, firstDeclaration, isSearchable, type Caller } from './reference-search.js';
+import { type Side } from './side.js';
+import { MODULE_SYMBOL } from './symbol-index.js';
+import { compareEdges, edgeKey, walkSymbol, type LocatedSymbol } from './symbol-walk.js';
+
+export const CALLER_CAP = 5;
+export const TOTAL_CAP = 200;
+
+const OUTGOING_DEPTH = 3;
+const INCOMING_DEPTH = 2;
+
+const Direction = { outgoing: 'outgoing', incoming: 'incoming' } as const;
+
+type Direction = (typeof Direction)[keyof typeof Direction];
+
+const EXPANDING_KINDS: ReadonlySet<EdgeKind> = new Set([EdgeKind.call, EdgeKind.reference]);
+
+export type ExpansionSides = Readonly<Record<Side, TargetSide>>;
+
+export interface Seed {
+  symbol: SymbolId;
+  located: LocatedSymbol[];
+  signatureChanged: boolean;
+}
+
+export interface ExpansionOptions {
+  sides: ExpansionSides;
+  seeds: ReadonlyMap<string, Seed>;
+  signal?: AbortSignal;
+}
+
+export interface Expanded {
+  edges: Edge[];
+  symbols: ContextSymbol[];
+  frontier: FrontierEntry[];
+}
+
+interface Unit {
+  key: string;
+  located: LocatedSymbol[];
+}
+
+interface ContextNode {
+  symbol: SymbolId;
+  home: LocatedSymbol | undefined;
+  distance: Partial<Record<Direction, number>>;
+  expands: Partial<Record<Direction, boolean>>;
+}
+
+interface Proposal {
+  symbol: SymbolId;
+  foundOn: Set<TargetSide>;
+  kinds: Record<Direction, Set<EdgeKind>>;
+  proposers: Set<string>;
+}
+
+function byKey<T extends { key: string }>(left: T, right: T): number {
+  return compareCodePoints(left.key, right.key);
+}
+
+function isSearchableUnit(unit: Unit): boolean {
+  return unit.located.some((located) => isSearchable(located.entry));
+}
+
+function lineOfHome(home: LocatedSymbol | undefined): number {
+  const declaration = home === undefined ? undefined : firstDeclaration(home.entry);
+
+  if (declaration === undefined || home?.symbol.qualifiedName === MODULE_SYMBOL) {
+    return 1;
+  }
+
+  const file = declaration.getSourceFile();
+
+  return lineOf(file, declaration.getStart(file));
+}
+
+function mergeCallers(found: readonly Caller[]): Caller[] {
+  const merged = new Map<string, Caller>();
+
+  for (const caller of found) {
+    const existing = merged.get(caller.key);
+
+    if (existing === undefined) {
+      merged.set(caller.key, { ...caller, edges: [...caller.edges] });
+      continue;
+    }
+
+    const keys = new Set(existing.edges.map(edgeKey));
+
+    existing.edges.push(...caller.edges.filter((edge) => !keys.has(edgeKey(edge))));
+  }
+
+  return [...merged.values()].sort(byKey);
+}
+
+class Expansion {
+  readonly nodes = new Map<string, ContextNode>();
+  readonly walked = new Map<string, readonly Edge[]>();
+  readonly searches = new Map<string, Caller[]>();
+  readonly frontier = new Map<string, Set<FrontierReason>>();
+
+  constructor(private readonly options: ExpansionOptions) {}
+
+  isChanged(key: string): boolean {
+    return this.options.seeds.has(key);
+  }
+
+  private async yieldTurn(): Promise<void> {
+    await nextTurn();
+    this.options.signal?.throwIfAborted();
+  }
+
+  markFrontier(key: string, reason: FrontierReason): void {
+    const reasons = this.frontier.get(key) ?? new Set<FrontierReason>();
+
+    reasons.add(reason);
+    this.frontier.set(key, reasons);
+  }
+
+  homeOf(proposal: Proposal): LocatedSymbol | undefined {
+    const { head, base } = this.options.sides;
+    const { symbol, foundOn } = proposal;
+    const headEntry = head.entryOf(symbol);
+
+    if (headEntry !== undefined) {
+      return { side: head, symbol, entry: headEntry };
+    }
+
+    const baseEntry = foundOn.has(base) ? base.entryOf(symbol) : undefined;
+
+    return baseEntry === undefined ? undefined : { side: base, symbol, entry: baseEntry };
+  }
+
+  private propose(
+    proposals: Map<string, Proposal>,
+    direction: Direction,
+    arrival: { symbol: SymbolId; kind: EdgeKind; proposer: string; foundOn: TargetSide },
+  ): void {
+    const key = symbolIdToKey(arrival.symbol);
+
+    if (this.isChanged(key)) {
+      return;
+    }
+
+    let proposal = proposals.get(key);
+
+    if (proposal === undefined) {
+      proposal = {
+        symbol: arrival.symbol,
+        foundOn: new Set(),
+        kinds: { outgoing: new Set(), incoming: new Set() },
+        proposers: new Set(),
+      };
+      proposals.set(key, proposal);
+    }
+
+    proposal.foundOn.add(arrival.foundOn);
+    proposal.kinds[direction].add(arrival.kind);
+    proposal.proposers.add(arrival.proposer);
+  }
+
+  async proposeOutgoing(units: readonly Unit[], proposals: Map<string, Proposal>): Promise<void> {
+    for (const unit of units) {
+      await this.yieldTurn();
+      this.walked.set(
+        unit.key,
+        unit.located.flatMap((located) => this.proposeTargets(proposals, unit.key, located)),
+      );
+    }
+  }
+
+  private proposeTargets(
+    proposals: Map<string, Proposal>,
+    proposer: string,
+    located: LocatedSymbol,
+  ): readonly Edge[] {
+    const edges = walkSymbol(located);
+
+    for (const edge of edges) {
+      if (edge.resolved) {
+        this.propose(proposals, Direction.outgoing, {
+          symbol: edge.to,
+          kind: edge.kind,
+          proposer,
+          foundOn: located.side,
+        });
+      }
+    }
+
+    return edges;
+  }
+
+  async proposeIncoming(
+    units: readonly Unit[],
+    level: number,
+    proposals: Map<string, Proposal>,
+  ): Promise<void> {
+    if (level > 1 && this.nodes.size >= TOTAL_CAP) {
+      for (const unit of units.filter(isSearchableUnit)) {
+        this.markFrontier(unit.key, FrontierReason.totalCap);
+      }
+
+      return;
+    }
+
+    for (const unit of units) {
+      await this.yieldTurn();
+
+      const found: Caller[] = [];
+
+      for (const located of unit.located) {
+        found.push(...(await callersOf(located, () => this.yieldTurn())));
+      }
+
+      const callers = mergeCallers(found);
+      const shown = callers.filter((caller) => !this.isChanged(caller.key)).slice(0, CALLER_CAP);
+
+      this.searches.set(unit.key, callers);
+
+      for (const { caller, edges } of shown) {
+        for (const edge of edges) {
+          this.propose(proposals, Direction.incoming, {
+            symbol: caller.symbol,
+            kind: edge.kind,
+            proposer: unit.key,
+            foundOn: caller.side,
+          });
+        }
+      }
+    }
+  }
+
+  admit(proposals: ReadonlyMap<string, Proposal>, level: number): void {
+    for (const key of [...proposals.keys()].sort(compareCodePoints)) {
+      const proposal = proposals.get(key);
+      const existing = this.nodes.get(key);
+
+      if (proposal === undefined) {
+        continue;
+      }
+
+      if (existing === undefined && level > 1 && this.nodes.size >= TOTAL_CAP) {
+        for (const proposer of proposal.proposers) {
+          this.markFrontier(proposer, FrontierReason.totalCap);
+        }
+
+        continue;
+      }
+
+      const node = existing ?? {
+        symbol: proposal.symbol,
+        home: this.homeOf(proposal),
+        distance: {},
+        expands: {},
+      };
+
+      this.nodes.set(key, node);
+      this.arrive(node, proposal, level);
+    }
+  }
+
+  private arrive(node: ContextNode, proposal: Proposal, level: number): void {
+    for (const direction of [Direction.outgoing, Direction.incoming]) {
+      const kinds = proposal.kinds[direction];
+
+      if (kinds.size > 0 && node.distance[direction] === undefined) {
+        node.distance[direction] = level;
+        node.expands[direction] = [...kinds].some((kind) => EXPANDING_KINDS.has(kind));
+      }
+    }
+  }
+
+  unitsAt(direction: Direction, level: number): Unit[] {
+    return [...this.nodes.entries()]
+      .filter(([, node]) => node.distance[direction] === level && node.expands[direction] === true)
+      .map(([key, node]) => ({ key, located: node.home === undefined ? [] : [node.home] }))
+      .sort(byKey);
+  }
+
+  async markDepthLimits(): Promise<void> {
+    for (const unit of this.unitsAt(Direction.outgoing, OUTGOING_DEPTH)) {
+      await this.yieldTurn();
+
+      const edges = unit.located.flatMap((located) => walkSymbol(located));
+
+      this.walked.set(unit.key, edges);
+
+      if (edges.some((edge) => edge.resolved && !this.isLoaded(symbolIdToKey(edge.to)))) {
+        this.markFrontier(unit.key, FrontierReason.depthLimit);
+      }
+    }
+
+    for (const unit of this.unitsAt(Direction.incoming, INCOMING_DEPTH).filter(isSearchableUnit)) {
+      this.markFrontier(unit.key, FrontierReason.depthLimit);
+    }
+  }
+
+  isLoaded(key: string): boolean {
+    return this.isChanged(key) || this.nodes.has(key);
+  }
+}
+
+async function expandLevels(expansion: Expansion, seedUnits: readonly Unit[]): Promise<void> {
+  let outgoing = seedUnits;
+  let incoming = seedUnits;
+
+  for (let level = 1; level <= OUTGOING_DEPTH; level += 1) {
+    const proposals = new Map<string, Proposal>();
+
+    await expansion.proposeOutgoing(outgoing, proposals);
+
+    if (level <= INCOMING_DEPTH) {
+      await expansion.proposeIncoming(incoming, level, proposals);
+    }
+
+    expansion.admit(proposals, level);
+    outgoing = expansion.unitsAt(Direction.outgoing, level);
+    incoming = expansion.unitsAt(Direction.incoming, level);
+  }
+
+  await expansion.markDepthLimits();
+}
+
+function emittedEdges(expansion: Expansion): { edges: Edge[]; incoming: Map<string, Edge[]> } {
+  const emitted = new Map<string, Edge>();
+  const incoming = new Map<string, Edge[]>();
+
+  for (const [key, edges] of expansion.walked) {
+    for (const edge of edges) {
+      const keep = edge.resolved
+        ? expansion.isLoaded(symbolIdToKey(edge.to))
+        : expansion.isChanged(key);
+
+      if (keep) {
+        emitted.set(edgeKey(edge), edge);
+      }
+    }
+  }
+
+  for (const [key, callers] of expansion.searches) {
+    const shown = callers.filter((caller) => expansion.isLoaded(caller.key));
+    const edges = shown.flatMap((caller) => caller.edges);
+
+    incoming.set(key, edges);
+
+    for (const edge of edges) {
+      emitted.set(edgeKey(edge), edge);
+    }
+  }
+
+  return { edges: [...emitted.values()].sort(compareEdges), incoming };
+}
+
+function markHiddenCallers(expansion: Expansion): Map<string, number> {
+  const hidden = new Map<string, number>();
+
+  for (const [key, callers] of expansion.searches) {
+    const count = callers
+      .filter((caller) => !expansion.isChanged(caller.key))
+      .slice(CALLER_CAP)
+      .filter((caller) => !expansion.isLoaded(caller.key)).length;
+
+    if (count > 0) {
+      hidden.set(key, count);
+      expansion.markFrontier(key, FrontierReason.callerCap);
+    }
+  }
+
+  return hidden;
+}
+
+function addUnchangedCallers(
+  expansion: Expansion,
+  edges: readonly Edge[],
+  affected: Set<string>,
+): string[] {
+  const expanding: string[] = [];
+
+  for (const edge of edges) {
+    const key = symbolIdToKey(edge.from);
+
+    if (!expansion.isChanged(key)) {
+      affected.add(key);
+
+      if (EXPANDING_KINDS.has(edge.kind)) {
+        expanding.push(key);
+      }
+    }
+  }
+
+  return expanding;
+}
+
+function affectedKeys(
+  expansion: Expansion,
+  seeds: ReadonlyMap<string, Seed>,
+  incoming: ReadonlyMap<string, readonly Edge[]>,
+): Set<string> {
+  const affected = new Set<string>();
+
+  for (const [key, seed] of seeds) {
+    if (seed.signatureChanged) {
+      for (const caller of addUnchangedCallers(expansion, incoming.get(key) ?? [], affected)) {
+        addUnchangedCallers(expansion, incoming.get(caller) ?? [], affected);
+      }
+    }
+  }
+
+  return affected;
+}
+
+function contextSymbols(expansion: Expansion, affected: ReadonlySet<string>): ContextSymbol[] {
+  return [...expansion.nodes.entries()]
+    .sort(([left], [right]) => compareCodePoints(left, right))
+    .map(([key, node]) => ({
+      symbol: node.symbol,
+      ...(node.distance.outgoing !== undefined ? { outgoingDistance: node.distance.outgoing } : {}),
+      ...(node.distance.incoming !== undefined ? { incomingDistance: node.distance.incoming } : {}),
+      line: lineOfHome(node.home),
+      affectedBySignatureChange: affected.has(key),
+    }));
+}
+
+function seedHome(seed: Seed, sides: ExpansionSides): LocatedSymbol | undefined {
+  return seed.located.find((located) => located.side === sides.head) ?? seed.located[0];
+}
+
+function frontierEntries(
+  expansion: Expansion,
+  options: ExpansionOptions,
+  hidden: ReadonlyMap<string, number>,
+): FrontierEntry[] {
+  return [...expansion.frontier.entries()]
+    .sort(([left], [right]) => compareCodePoints(left, right))
+    .flatMap(([key, reasons]): FrontierEntry[] => {
+      const node = expansion.nodes.get(key);
+      const seed = options.seeds.get(key);
+      const symbol = node?.symbol ?? seed?.symbol;
+      const hiddenCallers = hidden.get(key);
+
+      if (symbol === undefined) {
+        return [];
+      }
+
+      return [
+        {
+          symbol,
+          reasons: [...reasons].sort(compareCodePoints),
+          line: lineOfHome(
+            node?.home ?? (seed === undefined ? undefined : seedHome(seed, options.sides)),
+          ),
+          ...(hiddenCallers !== undefined ? { hiddenCallers } : {}),
+        },
+      ];
+    });
+}
+
+export async function expandContext(options: ExpansionOptions): Promise<Expanded> {
+  const expansion = new Expansion(options);
+  const seedUnits = [...options.seeds.entries()]
+    .map(([key, seed]) => ({ key, located: seed.located }))
+    .sort(byKey);
+
+  await expandLevels(expansion, seedUnits);
+
+  const { edges, incoming } = emittedEdges(expansion);
+  const hidden = markHiddenCallers(expansion);
+  const expanded = {
+    edges,
+    symbols: contextSymbols(expansion, affectedKeys(expansion, options.seeds, incoming)),
+    frontier: frontierEntries(expansion, options, hidden),
+  };
+
+  options.signal?.throwIfAborted();
+
+  return expanded;
+}
