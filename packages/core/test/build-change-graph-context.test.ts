@@ -1,0 +1,730 @@
+import { describe, expect, it } from 'vitest';
+import { CALLER_CAP, TOTAL_CAP } from '../src/pipeline/context-expansion.js';
+import { buildChangeGraph, mapHunksToSymbols, type ChangeGraph } from '../src/pipeline/index.js';
+import { Side } from '../src/pipeline/side.js';
+import {
+  ChangeKind,
+  type ContextSymbol,
+  type Edge,
+  type FrontierEntry,
+} from '../src/types/index.js';
+import { inMemoryChange, type InMemoryChange } from './helpers/in-memory-change.js';
+import { graphFixture } from './helpers/map-fixture.js';
+
+const FIXTURE_TIMEOUT = 60_000;
+
+function describeEdge(edge: Edge): string {
+  const from = `${edge.from.filePath}#${edge.from.qualifiedName}`;
+
+  return edge.resolved
+    ? `${from} ${edge.kind} ${edge.to.filePath}#${edge.to.qualifiedName}`
+    : `${from} ${edge.kind} ? ${edge.toHint} (${edge.reason})`;
+}
+
+function describeSymbol(context: ContextSymbol): string {
+  const distances = [
+    context.outgoingDistance === undefined ? [] : [`out ${String(context.outgoingDistance)}`],
+    context.incomingDistance === undefined ? [] : [`in ${String(context.incomingDistance)}`],
+  ].flat();
+  const affected = context.affectedBySignatureChange ? ' affected' : '';
+
+  return `${context.symbol.filePath}#${context.symbol.qualifiedName} ${distances.join(' ')} line ${String(context.line)}${affected}`;
+}
+
+function describeFrontier(entry: FrontierEntry): string {
+  const hidden = entry.hiddenCallers === undefined ? '' : ` hidden ${String(entry.hiddenCallers)}`;
+
+  return `${entry.symbol.filePath}#${entry.symbol.qualifiedName} ${entry.reasons.join(',')} line ${String(entry.line)}${hidden}`;
+}
+
+interface DescribedGraph {
+  edges: string[];
+  contextEdges: string[];
+  symbols: string[];
+  frontier: string[];
+}
+
+function describeGraph(graph: ChangeGraph): DescribedGraph {
+  return {
+    edges: graph.edges.map(describeEdge),
+    contextEdges: graph.context.edges.map(describeEdge),
+    symbols: graph.context.symbols.map(describeSymbol),
+    frontier: graph.context.frontier.map(describeFrontier),
+  };
+}
+
+async function graphOf(change: InMemoryChange): Promise<ChangeGraph> {
+  const { projects, files } = inMemoryChange(change);
+  const { changes } = await mapHunksToSymbols({ projects, files });
+
+  return buildChangeGraph({ projects, files, changes });
+}
+
+describe('buildChangeGraph: callers', () => {
+  it(
+    'finds the callers of a changed helper, with their lines',
+    async () => {
+      const { graph } = await graphFixture('shared-helper');
+
+      expect(describeGraph(graph)).toEqual({
+        edges: [
+          'src/handle-order.ts#handleOrder call src/calculate-total.ts#calculateTotal',
+          'src/handle-refund.ts#handleRefund call src/calculate-total.ts#calculateTotal',
+        ],
+        contextEdges: [],
+        symbols: [
+          'src/handle-order.ts#handleOrder in 1 line 3',
+          'src/handle-refund.ts#handleRefund in 1 line 3',
+        ],
+        frontier: [],
+      });
+    },
+    FIXTURE_TIMEOUT,
+  );
+
+  it('never makes a call through an interface a resolved incoming edge', async () => {
+    const logger = 'export interface Logger {\n  log(message: string): void;\n}\n';
+    const consoleLogger = (suffix: string): string =>
+      [
+        "import type { Logger } from './logger';",
+        '',
+        'export class ConsoleLogger implements Logger {',
+        '  log(message: string): void {',
+        `    console.log(message${suffix});`,
+        '  }',
+        '}',
+        '',
+      ].join('\n');
+    const service = [
+      "import type { Logger } from './logger';",
+      '',
+      'export class OrderService {',
+      '  constructor(private readonly logger: Logger) {}',
+      '',
+      '  placeOrder(orderId: string): void {',
+      '    this.logger.log(orderId);',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const unchanged = { 'src/logger.ts': logger, 'src/order-service.ts': service };
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { ...unchanged, 'src/console-logger.ts': consoleLogger('') },
+          head: { ...unchanged, 'src/console-logger.ts': consoleLogger(" + '!'") },
+        }),
+      ),
+    ).toEqual({ edges: [], contextEdges: [], symbols: [], frontier: [] });
+  });
+
+  it('finds callers that import the symbol by name, under another name, by default and by namespace', async () => {
+    const total = (step: number): string =>
+      [
+        'export function total(values: number[]): number {',
+        `  return values.length + ${String(step)};`,
+        '}',
+        '',
+        'export default function (values: number[]): number {',
+        `  return values.length * ${String(step)};`,
+        '}',
+        '',
+      ].join('\n');
+    const callers = {
+      'src/named.ts':
+        "import { total } from './total';\n\nexport function named(): number {\n  return total([]);\n}\n",
+      'src/renamed.ts':
+        "import { total as sum } from './total';\n\nexport function renamed(): number {\n  return sum([]);\n}\n",
+      'src/defaulted.ts':
+        "import product from './total';\n\nexport function defaulted(): number {\n  return product([]);\n}\n",
+      'src/spaced.ts':
+        "import * as totals from './total';\n\nexport function spaced(): number {\n  return totals.total([]);\n}\n",
+    };
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { ...callers, 'src/total.ts': total(1) },
+          head: { ...callers, 'src/total.ts': total(2) },
+        }),
+      ),
+    ).toEqual({
+      edges: [
+        'src/defaulted.ts#defaulted call src/total.ts#default',
+        'src/named.ts#named call src/total.ts#total',
+        'src/renamed.ts#renamed call src/total.ts#total',
+        'src/spaced.ts#spaced call src/total.ts#total',
+      ],
+      contextEdges: [],
+      symbols: [
+        'src/defaulted.ts#defaulted in 1 line 3',
+        'src/named.ts#named in 1 line 3',
+        'src/renamed.ts#renamed in 1 line 3',
+        'src/spaced.ts#spaced in 1 line 3',
+      ],
+      frontier: [],
+    });
+  });
+
+  it('finds a caller through a union receiver for the member that changed', async () => {
+    const shapes = (size: number): string =>
+      [
+        'export class Circle {',
+        '  draw(): number {',
+        '    return 1;',
+        '  }',
+        '}',
+        '',
+        'export class Square {',
+        '  draw(): number {',
+        `    return ${String(size)};`,
+        '  }',
+        '}',
+        '',
+      ].join('\n');
+    const render = [
+      "import type { Circle, Square } from './shapes';",
+      '',
+      'export function render(shape: Circle | Square): number {',
+      '  return shape.draw();',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/shapes.ts': shapes(2), 'src/render.ts': render },
+          head: { 'src/shapes.ts': shapes(3), 'src/render.ts': render },
+        }),
+      ),
+    ).toEqual({
+      edges: ['src/render.ts#render call src/shapes.ts#Square.draw'],
+      contextEdges: [],
+      symbols: ['src/render.ts#render in 1 line 3'],
+      frontier: [],
+    });
+  });
+
+  it('finds callers of a changed constructor through `new` and `super(...)`', async () => {
+    const base = (step: number): string =>
+      [
+        'export class Gauge {',
+        '  constructor(readonly level: number) {',
+        `    this.level = level + ${String(step)};`,
+        '  }',
+        '}',
+        '',
+      ].join('\n');
+    const users = [
+      "import { Gauge } from './gauge';",
+      '',
+      'export function make(): Gauge {',
+      '  return new Gauge(1);',
+      '}',
+      '',
+      'export class Fuel extends Gauge {',
+      '  constructor() {',
+      '    super(2);',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+
+    const described = describeGraph(
+      await graphOf({
+        base: { 'src/gauge.ts': base(1), 'src/users.ts': users },
+        head: { 'src/gauge.ts': base(2), 'src/users.ts': users },
+      }),
+    );
+
+    expect(described.edges).toEqual([
+      'src/users.ts#Fuel.constructor call src/gauge.ts#Gauge.constructor',
+      'src/users.ts#make call src/gauge.ts#Gauge.constructor',
+    ]);
+  });
+
+  it(
+    'finds a removed symbol’s caller in base and lists it once, under its head path and line',
+    async () => {
+      const { graph } = await graphFixture('moved-caller');
+
+      expect(describeGraph(graph)).toEqual({
+        edges: [
+          'src/caller.ts#run call src/legacy.ts#legacy',
+          'src/caller.ts#run call src/modern.ts#legacy',
+        ],
+        contextEdges: [],
+        symbols: ['src/caller.ts#run in 1 line 5'],
+        frontier: [],
+      });
+    },
+    FIXTURE_TIMEOUT,
+  );
+});
+
+function pad(index: number): string {
+  return String(index).padStart(3, '0');
+}
+
+function functions(names: readonly string[], body: (name: string) => string): string {
+  return names
+    .map((name) => `export function ${name}(): number {\n  return ${body(name)};\n}\n`)
+    .join('\n');
+}
+
+function named(prefix: string, count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `${prefix}${pad(index)}`);
+}
+
+function targetFile(value: number): string {
+  return `export function target(): number {\n  return ${String(value)};\n}\n`;
+}
+
+function callersFile(names: readonly string[]): string {
+  return `import { target } from './target';\n\n${functions(names, () => 'target()')}`;
+}
+
+describe('buildChangeGraph: expanding through unchanged code', () => {
+  it(
+    'keeps a changed → unchanged → changed chain as edges through the unchanged symbol',
+    async () => {
+      const { graph } = await graphFixture('chain-through-unchanged');
+
+      expect(describeGraph(graph)).toEqual({
+        edges: ['src/a.ts#a call src/b.ts#b', 'src/b.ts#b call src/c.ts#c'],
+        contextEdges: [],
+        symbols: ['src/b.ts#b out 1 in 1 line 3'],
+        frontier: [],
+      });
+    },
+    FIXTURE_TIMEOUT,
+  );
+
+  it('expands a symbol reached by type-usage and by call at the same level, in either key order', async () => {
+    const box = ['export class Base {}', '', 'export class Box extends Base {}', ''].join('\n');
+    const users = (typer: string, caller: string, value: string): string =>
+      [
+        "import { Box } from './box';",
+        '',
+        `export function ${typer}(box: Box): string {`,
+        `  return String(box) + '${value}';`,
+        '}',
+        '',
+        `export function ${caller}(): Box {`,
+        `  return new Box() ?? '${value}';`,
+        '}',
+        '',
+      ].join('\n');
+    const orders = [
+      ['aTyped', 'zCalled'],
+      ['zTyped', 'aCalled'],
+    ] as const;
+
+    for (const [typer, caller] of orders) {
+      const described = describeGraph(
+        await graphOf({
+          base: { 'src/box.ts': box, 'src/users.ts': users(typer, caller, '1') },
+          head: { 'src/box.ts': box, 'src/users.ts': users(typer, caller, '2') },
+        }),
+      );
+
+      expect(described.symbols).toEqual([
+        'src/box.ts#Base out 2 line 1',
+        'src/box.ts#Box out 1 line 3',
+      ]);
+      expect(described.contextEdges).toEqual(['src/box.ts#Box type-usage src/box.ts#Base']);
+    }
+  });
+});
+
+describe('buildChangeGraph: depth limit', () => {
+  it('stops three hops out and two hops in, marking where it stopped', async () => {
+    const chain = [
+      'export function out1(): number {\n  return out2();\n}\n',
+      'export function out2(): number {\n  return out3();\n}\n',
+      'export function out3(): number {\n  return out4();\n}\n',
+      'export function out4(): number {\n  return 4;\n}\n',
+      'export function in1(): number {\n  return middle(0);\n}\n',
+      'export function in2(): number {\n  return in1();\n}\n',
+      'export function in3(): number {\n  return in2();\n}\n',
+    ].join('\n');
+    const middle = (value: number): string =>
+      `export function middle(input: number): number {\n  return out1() + input + ${String(value)};\n}\n`;
+    const described = describeGraph(
+      await graphOf({
+        base: { 'src/chain.ts': `${chain}\n${middle(1)}` },
+        head: { 'src/chain.ts': `${chain}\n${middle(2)}` },
+      }),
+    );
+
+    expect(described.symbols).toEqual([
+      'src/chain.ts#in1 in 1 line 17',
+      'src/chain.ts#in2 in 2 line 21',
+      'src/chain.ts#out1 out 1 line 1',
+      'src/chain.ts#out2 out 2 line 5',
+      'src/chain.ts#out3 out 3 line 9',
+    ]);
+    expect(described.frontier).toEqual([
+      'src/chain.ts#in2 depth-limit line 21',
+      'src/chain.ts#out3 depth-limit line 9',
+    ]);
+    expect(described.contextEdges).toEqual([
+      'src/chain.ts#in2 call src/chain.ts#in1',
+      'src/chain.ts#out1 call src/chain.ts#out2',
+      'src/chain.ts#out2 call src/chain.ts#out3',
+    ]);
+  });
+});
+
+describe('buildChangeGraph: what a type-usage reaches', () => {
+  it('loads a symbol used only as a type, but does not expand it in either direction', async () => {
+    const box = 'export class Base {}\n\nexport class Box extends Base {}\n';
+    const shape = (field: string): string => `export interface Shape {\n  ${field}: number;\n}\n`;
+    const users = [
+      "import type { Box } from './box';",
+      "import type { Shape } from './shape';",
+      '',
+      'export function area(shape: Shape): number {',
+      '  return 1;',
+      '}',
+      '',
+      'export function report(): number {',
+      '  return area({ width: 1 } as never);',
+      '}',
+      '',
+    ].join('\n');
+    const typed = (value: string): string =>
+      `import type { Box } from './box';\n\nexport function typed(box: Box): string {\n  return String(box) + '${value}';\n}\n`;
+    const unchanged = { 'src/box.ts': box, 'src/users.ts': users };
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { ...unchanged, 'src/shape.ts': shape('width'), 'src/typed.ts': typed('1') },
+          head: { ...unchanged, 'src/shape.ts': shape('size'), 'src/typed.ts': typed('2') },
+        }),
+      ),
+    ).toEqual({
+      edges: [
+        'src/typed.ts#typed type-usage src/box.ts#Box',
+        'src/users.ts#area type-usage src/shape.ts#Shape',
+      ],
+      contextEdges: [],
+      symbols: ['src/box.ts#Box out 1 line 3', 'src/users.ts#area in 1 line 4 affected'],
+      frontier: [],
+    });
+  });
+});
+
+describe('buildChangeGraph: caller cap', () => {
+  it('shows the first callers by key and counts the rest on a frontier entry, the same on every run', async () => {
+    const callers = callersFile(named('caller', CALLER_CAP + 3));
+    const change = {
+      base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
+      head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
+    };
+    const first = await graphOf(change);
+    const second = await graphOf(change);
+    const described = describeGraph(first);
+
+    expect(JSON.stringify(second)).toBe(JSON.stringify(first));
+    expect(described.edges).toEqual(
+      named('caller', CALLER_CAP).map((name) => `src/callers.ts#${name} call src/target.ts#target`),
+    );
+    expect(described.symbols).toEqual(
+      named('caller', CALLER_CAP).map(
+        (name, index) => `src/callers.ts#${name} in 1 line ${String(3 + index * 4)}`,
+      ),
+    );
+    expect(described.frontier).toEqual(['src/target.ts#target caller-cap line 1 hidden 3']);
+  });
+
+  it('shows the edge of a caller past the cap that is loaded another way, and does not count it', async () => {
+    const names = named('caller', CALLER_CAP + 2);
+    const last = names[names.length - 1] ?? '';
+    const start = (value: number): string =>
+      `import { ${last} } from './callers';\n\nexport function start(): number {\n  return ${last}() + ${String(value)};\n}\n`;
+    const callers = callersFile(names);
+    const described = describeGraph(
+      await graphOf({
+        base: {
+          'src/target.ts': targetFile(1),
+          'src/callers.ts': callers,
+          'src/start.ts': start(1),
+        },
+        head: {
+          'src/target.ts': targetFile(2),
+          'src/callers.ts': callers,
+          'src/start.ts': start(2),
+        },
+      }),
+    );
+
+    expect(described.edges).toContain(`src/callers.ts#${last} call src/target.ts#target`);
+    expect(described.edges).not.toContain(
+      `src/callers.ts#${names[CALLER_CAP] ?? ''} call src/target.ts#target`,
+    );
+    expect(described.frontier).toEqual(['src/target.ts#target caller-cap line 1 hidden 1']);
+  });
+
+  it('gives a removed and an added change sharing a key one search unit and one frontier entry', async () => {
+    const callers = callersFile(named('caller', CALLER_CAP + 1));
+    const { projects } = inMemoryChange({
+      base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
+      head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
+    });
+    const deleted = inMemoryChange({ base: { 'src/target.ts': targetFile(1) }, head: {} }).files;
+    const added = inMemoryChange({ base: {}, head: { 'src/target.ts': targetFile(2) } }).files;
+    const files = [...deleted, ...added];
+    const { changes } = await mapHunksToSymbols({ projects, files });
+
+    expect(changes.map((change) => change.change)).toEqual([ChangeKind.removed, ChangeKind.added]);
+    expect(describeGraph(await buildChangeGraph({ projects, files, changes })).frontier).toEqual([
+      'src/target.ts#target caller-cap line 1 hidden 1',
+    ]);
+  });
+});
+
+describe('buildChangeGraph: total cap', () => {
+  it('admits all of the first hop past the cap, then cuts the second and skips searching', async () => {
+    const callees = named('callee', TOTAL_CAP + 1);
+    const root = (value: number): string =>
+      [
+        `import { ${callees.join(', ')} } from './callees';`,
+        '',
+        `export function root(): number {\n  return ${callees.map((name) => `${name}()`).join(' + ')} + ${String(value)};\n}`,
+        '',
+      ].join('\n');
+    const unchanged = {
+      'src/callees.ts': `import { deeper } from './deeper';\n\n${functions(callees, () => 'deeper()')}`,
+      'src/deeper.ts': 'export function deeper(): number {\n  return 1;\n}\n',
+      'src/user.ts':
+        "import { root } from './root';\n\nexport function user(): number {\n  return root();\n}\n",
+      'src/boot.ts': "import { root } from './root';\n\nroot();\n",
+    };
+    const described = describeGraph(
+      await graphOf({
+        base: { ...unchanged, 'src/root.ts': root(1) },
+        head: { ...unchanged, 'src/root.ts': root(2) },
+      }),
+    );
+
+    expect(described.symbols).toHaveLength(TOTAL_CAP + 3);
+    expect(described.symbols).toContain('src/boot.ts#<module> in 1 line 1');
+    expect(described.symbols).not.toContain('src/deeper.ts#deeper out 2 line 1');
+    expect(described.frontier).toEqual([
+      ...callees.map(
+        (name, index) => `src/callees.ts#${name} total-cap line ${String(3 + index * 4)}`,
+      ),
+      'src/user.ts#user total-cap line 3',
+    ]);
+  });
+
+  it('cuts the second hop in key order once the cap is reached', async () => {
+    const callees = named('callee', TOTAL_CAP - 2);
+    const deeper = named('deeper', TOTAL_CAP - 2);
+    const root = (value: number): string =>
+      [
+        `import { ${callees.join(', ')} } from './callees';`,
+        '',
+        `export function root(): number {\n  return ${callees.map((name) => `${name}()`).join(' + ')} + ${String(value)};\n}`,
+        '',
+      ].join('\n');
+    const unchanged = {
+      'src/callees.ts': `import { ${deeper.join(', ')} } from './deeper';\n\n${functions(callees, (name) => `deeper${name.slice('callee'.length)}()`)}`,
+      'src/deeper.ts': functions(deeper, () => '1'),
+    };
+    const described = describeGraph(
+      await graphOf({
+        base: { ...unchanged, 'src/root.ts': root(1) },
+        head: { ...unchanged, 'src/root.ts': root(2) },
+      }),
+    );
+
+    expect(described.symbols.filter((symbol) => symbol.startsWith('src/deeper.ts'))).toEqual([
+      'src/deeper.ts#deeper000 out 2 line 1',
+      'src/deeper.ts#deeper001 out 2 line 5',
+    ]);
+    expect(described.frontier).toEqual(
+      callees
+        .slice(2)
+        .map(
+          (name, index) => `src/callees.ts#${name} total-cap line ${String(3 + (index + 2) * 4)}`,
+        ),
+    );
+  });
+});
+
+describe('buildChangeGraph: abort during expansion', () => {
+  it('rejects promptly when aborted after the first reference search starts', async () => {
+    const callers = callersFile(named('caller', 2));
+    const { projects, files } = inMemoryChange({
+      base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
+      head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
+    });
+    const { changes } = await mapHunksToSymbols({ projects, files });
+    const controller = new AbortController();
+    const { project } = projects.head;
+    const original = project.getLanguageService.bind(project);
+
+    project.getLanguageService = () => {
+      controller.abort(new Error('stopped'));
+
+      return original();
+    };
+
+    await expect(
+      buildChangeGraph({ projects, files, changes, signal: controller.signal }),
+    ).rejects.toThrow('stopped');
+  });
+});
+
+describe('buildChangeGraph: affected by a signature change', () => {
+  it(
+    'flags the unchanged callers within two incoming hops of a signature change, and nothing reached another way',
+    async () => {
+      const { graph, result } = await graphFixture('signature-change');
+
+      expect(
+        result.changes.map((change) => `${change.symbol.qualifiedName} ${change.change}`),
+      ).toEqual([
+        'log modified',
+        'Money signature-changed',
+        'price signature-changed',
+        'quote modified',
+        'start modified',
+      ]);
+      expect(describeGraph(graph).symbols).toEqual([
+        'src/audit.ts#audit in 1 line 4 affected',
+        'src/checkout.ts#checkout out 1 in 1 line 4 affected',
+        'src/describe.ts#describe out 2 in 1 line 3 affected',
+        'src/format.ts#format out 2 line 1',
+        'src/print-all.ts#printAll out 1 line 3',
+        'src/round.ts#round out 1 line 1',
+        'src/submit.ts#submit in 2 line 3 affected',
+        'src/via-quote.ts#viaQuote in 1 line 3',
+      ]);
+    },
+    FIXTURE_TIMEOUT,
+  );
+});
+
+describe('buildChangeGraph: which members are searched', () => {
+  it('finds the callers of every property and getter that is called, whatever its initialiser', async () => {
+    const service = (value: number): string =>
+      [
+        'function wrap<T>(callback: T): T {',
+        '  return callback;',
+        '}',
+        '',
+        'export class Service {',
+        `  handle = (): number => ${String(value)};`,
+        `  onSave = wrap((): number => ${String(value)});`,
+        `  limit = ${String(value)};`,
+        '',
+        '  get size(): number {',
+        `    return ${String(value)};`,
+        '  }',
+        '',
+        '  get runner(): () => number {',
+        `    return () => ${String(value)};`,
+        '  }',
+        '}',
+        '',
+      ].join('\n');
+    const user = [
+      "import type { Service } from './service';",
+      '',
+      'export function use(service: Service): number {',
+      '  return service.handle() + service.onSave() + service.runner() + service.limit + service.size;',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/service.ts': service(1), 'src/use.ts': user },
+          head: { 'src/service.ts': service(2), 'src/use.ts': user },
+        }),
+      ),
+    ).toEqual({
+      edges: [
+        'src/service.ts#Service.onSave call src/service.ts#wrap',
+        'src/use.ts#use call src/service.ts#Service.handle',
+        'src/use.ts#use call src/service.ts#Service.onSave',
+        'src/use.ts#use call src/service.ts#Service.runner',
+      ],
+      contextEdges: [],
+      symbols: ['src/service.ts#wrap out 1 line 1', 'src/use.ts#use in 1 line 3'],
+      frontier: [],
+    });
+  });
+});
+
+describe('buildChangeGraph: language services', () => {
+  it('builds a language service only on the sides it searches', async () => {
+    const callers = callersFile(named('caller', 1));
+    const { projects, files } = inMemoryChange({
+      base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
+      head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
+    });
+    const { changes } = await mapHunksToSymbols({ projects, files });
+    const created: string[] = [];
+
+    for (const side of [Side.base, Side.head]) {
+      const { project } = projects[side];
+      const original = project.getLanguageService.bind(project);
+
+      project.getLanguageService = () => {
+        created.push(side);
+
+        return original();
+      };
+    }
+
+    await buildChangeGraph({ projects, files, changes });
+
+    expect([...new Set(created)]).toEqual([Side.head]);
+  });
+
+  it('builds no language service when no changed symbol needs a caller search', async () => {
+    const { projects, files } = inMemoryChange({
+      base: { 'src/boot.ts': 'void 1;\n' },
+      head: { 'src/boot.ts': 'void 2;\n' },
+    });
+    const { changes } = await mapHunksToSymbols({ projects, files });
+    const created: string[] = [];
+
+    for (const side of [Side.base, Side.head]) {
+      const { project } = projects[side];
+      const original = project.getLanguageService.bind(project);
+
+      project.getLanguageService = () => {
+        created.push(side);
+
+        return original();
+      };
+    }
+
+    await buildChangeGraph({ projects, files, changes });
+
+    expect(changes.map((change) => change.symbol.qualifiedName)).toEqual(['<module>']);
+    expect(created).toEqual([]);
+  });
+});
+
+describe('buildChangeGraph: two runs', () => {
+  it.each(['moved-caller', 'signature-change'])(
+    'gives byte-identical output on two runs of %s',
+    async (fixture) => {
+      const first = await graphFixture(fixture);
+      const second = await graphFixture(fixture);
+
+      expect(JSON.stringify(second.graph)).toBe(JSON.stringify(first.graph));
+    },
+    FIXTURE_TIMEOUT,
+  );
+});

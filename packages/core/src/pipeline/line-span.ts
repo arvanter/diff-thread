@@ -29,6 +29,24 @@ export function lineCount(file: ts.SourceFile): number {
   return gitLineStarts(file).length;
 }
 
+export function lineOf(file: ts.SourceFile, position: number): number {
+  const starts = gitLineStarts(file);
+  let low = 0;
+  let high = starts.length - 1;
+
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+
+    if ((starts[middle] ?? 0) <= position) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+
+  return low + 1;
+}
+
 export function lineRange(file: ts.SourceFile, line: number): Span | undefined {
   const starts = gitLineStarts(file);
   const start = starts[line - 1];

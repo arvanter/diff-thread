@@ -110,7 +110,10 @@ M1 implementation, not after:
    feels too slow to be usable on a real PR. Needs a benchmark against a
    real large repo before deciding whether e.g. incremental/scoped
    project loading is needed for M1 or can wait.
-4. **Signature-change blast radius.** A `signature-changed` symbol should
+4. **Signature-change blast radius.** _Resolved 2026-12-11 by DT-004b:
+   unchanged callers within two incoming hops are flagged
+   `affectedBySignatureChange` (see DECISIONS.md, "Affected by a
+   signature change")._ A `signature-changed` symbol should
    make its _unchanged_ callers show up as context — how many hops out,
    and how that interacts with "one hop out" for ordinary call edges, is
    not yet fully specified.

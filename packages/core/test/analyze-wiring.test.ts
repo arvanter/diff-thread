@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Pipeline from '../src/pipeline/index.js';
+import { EdgeKind, FrontierReason, UnresolvedReason } from '../src/types/index.js';
 import type {
   FileDiff,
   ResolvedRevisions,
@@ -40,7 +41,11 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       resourceOwners: [],
       warnings: [],
     })),
-    buildChangeGraph: vi.fn(async () => ({ edges: [], contextSymbols: [], typeInfo: [] })),
+    buildChangeGraph: vi.fn(async () => ({
+      edges: [],
+      context: { symbols: [], edges: [], frontier: [] },
+      typeInfo: [],
+    })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
     bucketMechanical: vi.fn(() => ({ mechanicalChanges: [], testChanges: [] })),
@@ -182,7 +187,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.6.0');
+    expect(walkthrough.schemaVersion).toBe('0.7.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -274,6 +279,40 @@ describe('analyze() wiring', () => {
         expect.objectContaining({ files: PARSED_FILES, changes: [] }),
       );
       expect(vi.mocked(pipeline.buildChangeGraph).mock.calls[0]?.[0]).not.toHaveProperty('signal');
+    });
+
+    it('passes the graph’s context through, and builds unresolvedEdges from the changed-symbol edges only', async () => {
+      const changed = { repoId: 'my-repo', filePath: 'src/a.ts', qualifiedName: 'a' };
+      const nearby = { repoId: 'my-repo', filePath: 'src/b.ts', qualifiedName: 'b' };
+      const gap = {
+        resolved: false as const,
+        from: changed,
+        toHint: 'this.handler(...)',
+        kind: EdgeKind.call,
+        reason: UnresolvedReason.callbackProperty,
+      };
+      const context = {
+        symbols: [
+          { symbol: nearby, incomingDistance: 1, line: 3, affectedBySignatureChange: true },
+        ],
+        edges: [{ resolved: true as const, from: nearby, to: nearby, kind: EdgeKind.call }],
+        frontier: [{ symbol: nearby, reasons: [FrontierReason.depthLimit], line: 3 }],
+      };
+
+      vi.mocked(pipeline.buildChangeGraph).mockResolvedValueOnce({
+        edges: [{ resolved: true, from: nearby, to: changed, kind: 'call' }, gap],
+        context,
+        typeInfo: [],
+      });
+
+      const walkthrough = await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+      });
+
+      expect(walkthrough.context).toEqual(context);
+      expect(walkthrough.unresolvedEdges).toEqual([gap]);
     });
 
     it('passes the signal to buildChangeGraph', async () => {
@@ -440,7 +479,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.6.0');
+      expect(walkthrough.schemaVersion).toBe('0.7.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

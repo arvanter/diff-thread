@@ -1,6 +1,7 @@
 import type { RepoRef } from './repo.js';
 import type { SymbolId } from './symbol.js';
 import type { SymbolChange } from './diff.js';
+import type { ContextGraph } from './context-graph.js';
 import type { Edge } from './edge.js';
 import type { Story } from './story.js';
 
@@ -40,7 +41,13 @@ export interface Walkthrough {
   stories: Story[];
   mechanicalChanges: MechanicalChange[];
   testChanges: TestChange[];
-  /** Every unresolved edge, whether or not its symbol is in a story. */
+  /** The unchanged code around the change, referenced elsewhere by `SymbolId`. */
+  context: ContextGraph;
+  /**
+   * Every unresolved edge that starts in a changed symbol, whether or not
+   * that symbol is in a story. Gaps inside unchanged context code are not
+   * listed.
+   */
   unresolvedEdges: Edge[];
   /** Changes that fit no story or bucket. Non-empty means a pipeline gap. */
   unclassifiedChanges: SymbolChange[];

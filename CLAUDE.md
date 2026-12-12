@@ -21,6 +21,8 @@ A call or reference that can't be resolved statically (dependency
 injection, callbacks, event emitters, dynamic property access) becomes an
 `Edge` with `resolved: false` and a `reason`. Never guessed, never
 silently dropped — it always surfaces in `Walkthrough.unresolvedEdges`.
+One scoped exception: gaps inside unchanged context code are not listed
+(DECISIONS.md, "Gaps in unchanged context are not reported").
 
 ### Human-first
 

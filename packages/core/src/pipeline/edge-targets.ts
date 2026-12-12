@@ -1,6 +1,6 @@
 import { isAbsolute, relative } from 'node:path';
 import { ts } from 'ts-morph';
-import { UnresolvedReason, type SymbolId } from '../types/index.js';
+import { UnresolvedReason, symbolIdToKey, type SymbolId } from '../types/index.js';
 import { compareCodePoints, slashed } from '../util/index.js';
 import { hasInjectionToken, injectedToken } from './injection-token.js';
 import type { LoadedSide } from './load-projects.js';
@@ -21,6 +21,7 @@ export class TargetSide {
   readonly program: ts.Program;
   readonly checker: ts.TypeChecker;
   private readonly indexes = new Map<ts.SourceFile, FileIndex>();
+  private readonly located = new Map<string, SymbolEntry>();
 
   constructor(
     readonly loaded: LoadedSide,
@@ -80,18 +81,24 @@ export class TargetSide {
   }
 
   locate(declaration: ts.Node, repoId: string): Target {
-    const file = declaration.getSourceFile();
+    const found = this.enclosing(declaration, repoId);
+
+    return found === undefined ? NO_EDGE : { to: found.symbol };
+  }
+
+  enclosing(node: ts.Node, repoId: string): Enclosing | undefined {
+    const file = node.getSourceFile();
     const path = this.repoPath(file);
 
     if (path === undefined) {
-      return NO_EDGE;
+      return undefined;
     }
 
-    const { names } = this.index(file);
+    const { names, entries } = this.index(file);
     let qualifiedName = MODULE_SYMBOL;
 
-    for (let node: ts.Node = declaration; !ts.isSourceFile(node); node = node.parent) {
-      const name = names.get(node);
+    for (let current: ts.Node = node; !ts.isSourceFile(current); current = current.parent) {
+      const name = names.get(current);
 
       if (name !== undefined) {
         qualifiedName = name;
@@ -99,8 +106,34 @@ export class TargetSide {
       }
     }
 
-    return { to: { repoId, filePath: this.headPathOf(path), qualifiedName } };
+    const symbol = { repoId, filePath: this.headPathOf(path), qualifiedName };
+    const entry = entries.find((candidate) => candidate.qualifiedName === qualifiedName);
+
+    if (entry !== undefined) {
+      this.located.set(symbolIdToKey(symbol), entry);
+    }
+
+    return { symbol, entry };
   }
+
+  entryOf(symbol: SymbolId): SymbolEntry | undefined {
+    const recorded = this.located.get(symbolIdToKey(symbol));
+
+    if (recorded !== undefined || this.headPathOf(symbol.filePath) !== symbol.filePath) {
+      return recorded;
+    }
+
+    const file = this.sourceFile(symbol.filePath);
+
+    return file === undefined
+      ? undefined
+      : this.index(file).entries.find((entry) => entry.qualifiedName === symbol.qualifiedName);
+  }
+}
+
+export interface Enclosing {
+  symbol: SymbolId;
+  entry: SymbolEntry | undefined;
 }
 
 function moduleSpecifierOf(declaration: ts.Node): ts.Expression | undefined {
@@ -506,9 +539,10 @@ function declarationTarget(
 function constructed(callee: ts.Expression, declaration: ts.Declaration): ts.Declaration {
   const { parent } = callee;
   const isNew = ts.isNewExpression(parent) && parent.expression === callee;
+  const isSuper = callee.kind === ts.SyntaxKind.SuperKeyword;
 
   return (
-    (isNew && ts.isClassLike(declaration)
+    ((isNew || isSuper) && ts.isClassLike(declaration)
       ? declaration.members.find(ts.isConstructorDeclaration)
       : undefined) ?? declaration
   );
