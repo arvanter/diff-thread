@@ -13,6 +13,8 @@ export const UnresolvedReason = {
   unresolvedImport: 'unresolved-import',
   /** The import resolves to a package whose own re-export of the name resolves to no file. */
   dependencyImportUnresolved: 'dependency-import-unresolved',
+  /** A component template binding names no member of a class that uses the template. */
+  templateMember: 'template-member',
 } as const;
 
 export type UnresolvedReason = (typeof UnresolvedReason)[keyof typeof UnresolvedReason];

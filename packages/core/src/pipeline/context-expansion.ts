@@ -14,7 +14,16 @@ import { nextTurn } from './next-turn.js';
 import { callersOf, firstDeclaration, isSearchable, type Caller } from './reference-search.js';
 import { type Side } from './side.js';
 import { MODULE_SYMBOL } from './symbol-index.js';
-import { compareEdges, edgeKey, walkSymbol, type LocatedSymbol } from './symbol-walk.js';
+import {
+  compareEdges,
+  edgeKey,
+  isTemplate,
+  uniqueSortedEdges,
+  walkSymbol,
+  type Located,
+  type LocatedSymbol,
+} from './symbol-walk.js';
+import type { TemplateLinks } from './template-edges.js';
 
 export const CALLER_CAP = 5;
 export const TOTAL_CAP = 200;
@@ -32,13 +41,14 @@ export type ExpansionSides = Readonly<Record<Side, TargetSide>>;
 
 export interface Seed {
   symbol: SymbolId;
-  located: LocatedSymbol[];
+  located: Located[];
   signatureChanged: boolean;
 }
 
 export interface ExpansionOptions {
   sides: ExpansionSides;
   seeds: ReadonlyMap<string, Seed>;
+  templates: TemplateLinks;
   signal?: AbortSignal;
 }
 
@@ -50,12 +60,12 @@ export interface Expanded {
 
 interface Unit {
   key: string;
-  located: LocatedSymbol[];
+  located: Located[];
 }
 
 interface ContextNode {
   symbol: SymbolId;
-  home: LocatedSymbol | undefined;
+  home: Located | undefined;
   distance: Partial<Record<Direction, number>>;
   expands: Partial<Record<Direction, boolean>>;
 }
@@ -71,11 +81,7 @@ function byKey<T extends { key: string }>(left: T, right: T): number {
   return compareCodePoints(left.key, right.key);
 }
 
-function isSearchableUnit(unit: Unit): boolean {
-  return unit.located.some((located) => isSearchable(located.entry));
-}
-
-function lineOfHome(home: LocatedSymbol | undefined): number {
+function lineOfSymbol(home: LocatedSymbol | undefined): number {
   const declaration = home === undefined ? undefined : firstDeclaration(home.entry);
 
   if (declaration === undefined || home?.symbol.qualifiedName === MODULE_SYMBOL) {
@@ -106,6 +112,12 @@ function mergeCallers(found: readonly Caller[]): Caller[] {
   return [...merged.values()].sort(byKey);
 }
 
+function lineOfHome(home: Located | undefined, templates: TemplateLinks): number {
+  return home !== undefined && isTemplate(home)
+    ? lineOfSymbol(templates.ownerOf(home))
+    : lineOfSymbol(home);
+}
+
 class Expansion {
   readonly nodes = new Map<string, ContextNode>();
   readonly walked = new Map<string, readonly Edge[]>();
@@ -116,6 +128,34 @@ class Expansion {
 
   isChanged(key: string): boolean {
     return this.options.seeds.has(key);
+  }
+
+  walk(located: Located): readonly Edge[] {
+    const { templates } = this.options;
+
+    return isTemplate(located)
+      ? templates.outgoing(located)
+      : uniqueSortedEdges([...walkSymbol(located), ...templates.outgoing(located)]);
+  }
+
+  isSearchableUnit(unit: Unit): boolean {
+    return unit.located.some((located) => this.isSearchableLocated(located));
+  }
+
+  private isSearchableLocated(located: Located): boolean {
+    return isTemplate(located)
+      ? this.options.templates.isSearchable(located)
+      : isSearchable(located.entry);
+  }
+
+  private async findCallers(located: Located): Promise<Caller[]> {
+    if (!this.isSearchableLocated(located)) {
+      return [];
+    }
+
+    const viaCode = isTemplate(located) ? [] : await callersOf(located, () => this.yieldTurn());
+
+    return [...viaCode, ...this.options.templates.callers(located)];
   }
 
   private async yieldTurn(): Promise<void> {
@@ -130,18 +170,21 @@ class Expansion {
     this.frontier.set(key, reasons);
   }
 
-  homeOf(proposal: Proposal): LocatedSymbol | undefined {
+  homeOf(proposal: Proposal): Located | undefined {
     const { head, base } = this.options.sides;
     const { symbol, foundOn } = proposal;
-    const headEntry = head.entryOf(symbol);
 
-    if (headEntry !== undefined) {
-      return { side: head, symbol, entry: headEntry };
-    }
+    return (
+      this.locateOn(head, symbol) ?? (foundOn.has(base) ? this.locateOn(base, symbol) : undefined)
+    );
+  }
 
-    const baseEntry = foundOn.has(base) ? base.entryOf(symbol) : undefined;
+  private locateOn(side: TargetSide, symbol: SymbolId): Located | undefined {
+    const entry = side.entryOf(symbol);
 
-    return baseEntry === undefined ? undefined : { side: base, symbol, entry: baseEntry };
+    return entry === undefined
+      ? this.options.templates.locate(symbol, side)
+      : { side, symbol, entry };
   }
 
   private propose(
@@ -185,9 +228,9 @@ class Expansion {
   private proposeTargets(
     proposals: Map<string, Proposal>,
     proposer: string,
-    located: LocatedSymbol,
+    located: Located,
   ): readonly Edge[] {
-    const edges = walkSymbol(located);
+    const edges = this.walk(located);
 
     for (const edge of edges) {
       if (edge.resolved) {
@@ -209,7 +252,7 @@ class Expansion {
     proposals: Map<string, Proposal>,
   ): Promise<void> {
     if (level > 1 && this.nodes.size >= TOTAL_CAP) {
-      for (const unit of units.filter(isSearchableUnit)) {
+      for (const unit of units.filter((candidate) => this.isSearchableUnit(candidate))) {
         this.markFrontier(unit.key, FrontierReason.totalCap);
       }
 
@@ -222,7 +265,7 @@ class Expansion {
       const found: Caller[] = [];
 
       for (const located of unit.located) {
-        found.push(...(await callersOf(located, () => this.yieldTurn())));
+        found.push(...(await this.findCallers(located)));
       }
 
       const callers = mergeCallers(found);
@@ -294,7 +337,7 @@ class Expansion {
     for (const unit of this.unitsAt(Direction.outgoing, OUTGOING_DEPTH)) {
       await this.yieldTurn();
 
-      const edges = unit.located.flatMap((located) => walkSymbol(located));
+      const edges = unit.located.flatMap((located) => this.walk(located));
 
       this.walked.set(unit.key, edges);
 
@@ -303,7 +346,9 @@ class Expansion {
       }
     }
 
-    for (const unit of this.unitsAt(Direction.incoming, INCOMING_DEPTH).filter(isSearchableUnit)) {
+    for (const unit of this.unitsAt(Direction.incoming, INCOMING_DEPTH).filter((candidate) =>
+      this.isSearchableUnit(candidate),
+    )) {
       this.markFrontier(unit.key, FrontierReason.depthLimit);
     }
   }
@@ -422,19 +467,23 @@ function affectedKeys(
   return affected;
 }
 
-function contextSymbols(expansion: Expansion, affected: ReadonlySet<string>): ContextSymbol[] {
+function contextSymbols(
+  expansion: Expansion,
+  affected: ReadonlySet<string>,
+  templates: TemplateLinks,
+): ContextSymbol[] {
   return [...expansion.nodes.entries()]
     .sort(([left], [right]) => compareCodePoints(left, right))
     .map(([key, node]) => ({
       symbol: node.symbol,
       ...(node.distance.outgoing !== undefined ? { outgoingDistance: node.distance.outgoing } : {}),
       ...(node.distance.incoming !== undefined ? { incomingDistance: node.distance.incoming } : {}),
-      line: lineOfHome(node.home),
+      line: lineOfHome(node.home, templates),
       affectedBySignatureChange: affected.has(key),
     }));
 }
 
-function seedHome(seed: Seed, sides: ExpansionSides): LocatedSymbol | undefined {
+function seedHome(seed: Seed, sides: ExpansionSides): Located | undefined {
   return seed.located.find((located) => located.side === sides.head) ?? seed.located[0];
 }
 
@@ -461,6 +510,7 @@ function frontierEntries(
           reasons: [...reasons].sort(compareCodePoints),
           line: lineOfHome(
             node?.home ?? (seed === undefined ? undefined : seedHome(seed, options.sides)),
+            options.templates,
           ),
           ...(hiddenCallers !== undefined ? { hiddenCallers } : {}),
         },
@@ -480,7 +530,11 @@ export async function expandContext(options: ExpansionOptions): Promise<Expanded
   const hidden = markHiddenCallers(expansion);
   const expanded = {
     edges,
-    symbols: contextSymbols(expansion, affectedKeys(expansion, options.seeds, incoming)),
+    symbols: contextSymbols(
+      expansion,
+      affectedKeys(expansion, options.seeds, incoming),
+      options.templates,
+    ),
     frontier: frontierEntries(expansion, options, hidden),
   };
 

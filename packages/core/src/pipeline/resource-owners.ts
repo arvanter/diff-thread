@@ -45,8 +45,29 @@ export interface ResourceSymbol {
 export interface ResourceOwner {
   symbol: ResourceSymbol;
   kind: ResourceRole;
+  /** Linked by more than one class, so named after the file rather than a class. */
+  shared: boolean;
   /** The linking classes, by head-side path then name, by code point. */
   usedBy: ResourceSymbol[];
+  /** The linking classes with their paths on the side read, by that path then name. */
+  users: ResourceSymbol[];
+}
+
+export interface LinkedResource {
+  /** Repo-relative path of the linked file on the side read. */
+  path: string;
+  kind: ResourceRole;
+  shared: boolean;
+  /** The template or styles symbol, named as in the mapper's changes (head-side paths). */
+  symbol: ResourceSymbol;
+  /** The linking classes with their paths on the side read, by that path then name. */
+  users: ResourceSymbol[];
+}
+
+/** Every linked file of each side, sorted by path, by code point. */
+export interface LinkedResources {
+  base: LinkedResource[];
+  head: LinkedResource[];
 }
 
 export interface SideOwners {
@@ -56,6 +77,11 @@ export interface SideOwners {
 }
 
 type HeadPathOf = (path: string) => string;
+
+/** `path#name`: one key per symbol or class, for lookups and warning text. */
+export function nameKey(symbol: ResourceSymbol): string {
+  return `${symbol.filePath}#${symbol.qualifiedName}`;
+}
 
 export function compareSymbols(left: ResourceSymbol, right: ResourceSymbol): number {
   return (
@@ -102,6 +128,7 @@ function ownerOf(
 ): ResourceOwner | { gap: string } {
   const roles = [...new Set(links.map((link) => link.role))].sort(compareCodePoints);
   const usedBy = usersOf(links, headPathOf);
+  const users = usersOf(links, (sidePath) => sidePath);
   const [role] = roles;
   const [user] = usedBy;
 
@@ -118,12 +145,12 @@ function ownerOf(
     };
   }
 
-  const symbol =
-    usedBy.length === 1
-      ? { filePath: user.filePath, qualifiedName: `${user.qualifiedName}.<${role}>` }
-      : { filePath: headPathOf(path), qualifiedName: `<${role}>` };
+  const shared = usedBy.length > 1;
+  const symbol = shared
+    ? { filePath: headPathOf(path), qualifiedName: `<${role}>` }
+    : { filePath: user.filePath, qualifiedName: `${user.qualifiedName}.<${role}>` };
 
-  return { symbol, kind: role, usedBy };
+  return { symbol, kind: role, shared, usedBy, users };
 }
 
 export function resourceOwners(links: readonly ResourceLink[], headPathOf: HeadPathOf): SideOwners {
@@ -141,4 +168,16 @@ export function resourceOwners(links: readonly ResourceLink[], headPathOf: HeadP
   }
 
   return { owners, gaps: gaps.sort(compareCodePoints) };
+}
+
+export function linkedResources(side: SideOwners): LinkedResource[] {
+  return [...side.owners.entries()]
+    .map(([path, owner]) => ({
+      path,
+      kind: owner.kind,
+      shared: owner.shared,
+      symbol: owner.symbol,
+      users: owner.users,
+    }))
+    .sort((left, right) => compareCodePoints(left.path, right.path));
 }

@@ -2,7 +2,13 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { Project, ts } from 'ts-morph';
 import type { ResolvedRevisions } from '../types/index.js';
-import { compareCodePoints, errorCode, findWithExactCase, slashed } from '../util/index.js';
+import {
+  compareCodePoints,
+  errorCode,
+  findWithExactCase,
+  slashed,
+  UNKNOWN_ERROR,
+} from '../util/index.js';
 import {
   createCheckoutResolution,
   isInsideRoots,
@@ -84,7 +90,7 @@ function findProject(root: string, project: string, side: Side): string | undefi
     return findWithExactCase(root, project, (dir) => readdirSync(dir));
   } catch (error) {
     throw new Error(
-      `${project} could not be read in ${side} (${errorCode(error) ?? 'unknown error'})`,
+      `${project} could not be read in ${side} (${errorCode(error) ?? UNKNOWN_ERROR})`,
     );
   }
 }

@@ -883,6 +883,12 @@ so a name stored decomposed (older macOS disks) still links.
 templates (DT-002); the decorator names the owner exactly, where a file
 name would be a guess. Keeping Angular's rules in one reader keeps the
 mapper generic.
+**Superseded in part:** links are now read on every run, not only when
+the diff changes a file that is not a script file, so script-only diffs
+also get no-longer-linkable warnings; the template text is now read and
+parsed; and Angular-specific code is two files, not one
+(`angular-template-bindings` beside `angular-resource-links`). See
+"Bundled Angular compiler" and "Angular template edges" (2026-12-12).
 **Date:** 2026-12-06 (DT-003c).
 
 ### Change graph edges: what is repo code, and how a target is classified
@@ -986,6 +992,10 @@ checker's "this import doesn't resolve" always matches the loader's.
 constructor when it declares one, else to the base class, as `new` is, so
 a changed constructor's subclass callers are found from both ends (DT-004b,
 2026-12-11).
+**Superseded in part:** a class's walk also gives `reference` edges to its
+own template and styles symbols and edges from its inline template's
+bindings, and a template or styles symbol is walked through its links and
+bindings; see "Angular template edges" (DT-004c, 2026-12-12).
 **Date:** 2026-12-10 (DT-004a).
 
 ### Step type info: annotations as written
@@ -1092,6 +1102,10 @@ together), then 2, then 3. Outgoing hops walk a symbol's declaration as
 run, whatever order the checker or the file system returns things in.
 Pure chains and expanding kinds keep the context about what the change
 calls and what calls it, not everything that shares a type with it.
+**Superseded in part:** the **Line** of a template or styles symbol linked
+by one class is that class's line in the class file, and of one shared by
+several classes line 1 of the shared file; see "Angular template edges"
+(DT-004c, 2026-12-12).
 **Date:** 2026-12-11 (DT-004b).
 
 ### Caller search: the reference search proposes, the walk decides
@@ -1152,6 +1166,11 @@ index signature maps to the class, whose walk skips index signatures, so
 it gives no incoming edge. `new Y()` for a subclass `Y` that declares no
 constructor links to `Y`, not to the base constructor, so a constructor
 search finds `super(...)` calls but not those sites.
+**Superseded in part:** a template or styles symbol linked by one class is
+searched, and its caller is that class; a class member's callers also come
+from its class's templates and inline template, and a class's from the
+shared files that list it; see "Angular template edges" (DT-004c,
+2026-12-12).
 **Date:** 2026-12-11 (DT-004b).
 
 ### The first caller search freezes the event loop once per side
@@ -1214,3 +1233,107 @@ PRs uncut. The whole stage took at most 1.6 s per PR, the slowest single
 search 0.47 s (the first on a side, which builds the language service),
 so walking every candidate costs little.
 **Date:** 2026-12-11 (DT-004b).
+
+### Bundled Angular compiler: 21.2.27, exact pin
+
+**Decision:** component templates are parsed with `@angular/compiler`
+21.2.27 (MIT), a dependency of `@diffthread/core` pinned exactly, imported
+statically; never the reviewed repository's installed copy, which would
+run package code from its `node_modules`. One fixed option set for every
+template: the parser's defaults, with block (`@if`, `@for`) and `@let`
+syntax on; no retry with other options. The exact pin makes the compiler
+release part of DiffThread's own version, unlike ts-morph's range, since
+a new parser release can read the same template differently. The
+supported Node range follows the compiler's own, `^20.19.0 || ^22.12.0
+|| >=24.0.0` (was `>=20`).
+**Why:** 21.2.27 is the newest release that runs on the Node versions in
+use (DiffThread's CI on Node 20, local Node 22.19, another project on
+Node 22); 22.x needs Node 22.22 or later. Re-run of the
+DT-002 template check with this release on an Angular 14.3 app: 125 of
+125 component templates parse with no error, and the 12 whose text holds
+`@`, `{` or `}` outside interpolations give no control-flow block or
+`@let`, so the older syntax is not misread with blocks on; their member
+reads (2,333) and template-local reads (509) are told apart by the
+compiler's own binder. The compiler has no peer dependency, so it
+installs without `@angular/core`.
+**Date:** 2026-12-12 (DT-004c).
+
+### Angular template edges
+
+**Decision:** `buildChangeGraph` turns component template bindings into
+edges. `angular-template-bindings` (Angular-specific) parses a template
+into facts: a member of the component named through the implicit or
+`this` receiver, and whether it is called, read or written. Template
+locals (`let` variables, `#refs`, control-flow aliases, `@let`) are told
+apart by the compiler's own binder; arrow-function parameters and
+Angular's built-ins (`$any`, `$event`) are never members. Expressions are
+read in interpolations, property, attribute and event bindings,
+structural directives, `@if`, `@for`, `@switch` and `@defer` conditions,
+`@let` values and ICU expressions. `template-edges` knows no framework:
+it turns facts into edges with the existing kinds.
+
+- **Kinds:** a call is `call`; a read, a write and a two-way binding
+  (`[(x)]`, one fact) are `reference`. Unlike a TypeScript read of a
+  property, which gives no edge, a template read does: reading members is
+  most of what a template does.
+- **Resolution:** each fact is looked up on the instance type of every
+  class that uses the template, on the side the template is walked (head;
+  base for a removed template, with base's classes under base paths; when
+  the owner differs between sides, head's users). An inherited member
+  resolves to the class that declares it. The rules of "Change graph
+  edges" apply: a member in a package or lib gives no edge, a read or
+  write of a parameter property gives none (it is not a symbol of its
+  own), and a call to a parameter property, an abstract member, an
+  interface member or a callback property is unresolved with the reason
+  the same call in code gets. A member no using class has is unresolved,
+  reason `template-member`, hint `Class: save(...)`, `Class: name` or
+  `Class: name = ...`; a shared template's hint names the class with its
+  file, `path#Class: save(...)`, so its gaps name each class even when
+  two classes share a name.
+- **Inline templates:** an inline `template:` string is parsed the same
+  way, with the class as `from` (it has no template symbol); a value that
+  is not a string literal is a warning. It is read on every walk of the
+  class, so a class's walk and the search for its members' callers agree.
+- **Resource-use links:** a class's walk gives a `reference` edge to each
+  template and styles symbol it alone links (the class owns them); a
+  shared template or styles symbol's walk gives one to each class using
+  it (the file is used by each class). Both follow who owns the symbol,
+  for DT-005's entry points.
+- **Callers:** a template or styles symbol linked by one class is
+  searched, and its caller is that class. A class member's callers also
+  come from its own class's linked templates and inline template, parsed
+  on the same side; no other template is read, so there is no scan of
+  every template. A class's callers include the shared files that list
+  it. As in "Caller search", a candidate is a caller only if its walk
+  gives an edge to the searched symbol.
+- **Location:** a template or styles symbol linked by one class is placed
+  at its class's line in the class file; a shared one at line 1 of the
+  shared file.
+- **Warnings:** only for templates that changed, and inline templates of
+  classes that changed: a template that could not be read or parsed (one
+  warning naming the file; no facts from it), and one warning listing the
+  pipes and custom elements (tags with a `-`, except `ng-container`) it
+  uses, which M1 doesn't link (user decision 2A, 2026-12-10). Each is
+  labelled with the side the template was walked on. An unchanged
+  template in the context gives no warning and no unresolved edge (see
+  "Gaps in unchanged context are not reported").
+
+**Known limits:** a template of a subclass that uses an inherited member
+is not found as that member's caller, since only the member's own
+class's templates are read. Host bindings (`host:` and
+`@HostListener`) are not read, so a member used only there has no
+caller. An unchanged template that the bundled compiler cannot parse
+yields no facts and no warning, so it is not found as a caller of a
+changed member: the repo's own build rejects a template with a real
+syntax error, which leaves only a template its older compiler reads
+differently (0 of 125 in the DT-002 re-run). Several style files
+linked by one class share its one `Class.<styles>` symbol; the first by
+path stands for them. Pipes and child component tags are not linked:
+that needs Angular module and import analysis. Line endings are
+normalised to `\n` before parsing, so a CRLF checkout gives the same
+facts.
+**Why:** a changed `save()` with no caller, and a changed template with
+no outgoing edges, hid what an Angular PR was about (DT-002). Reusing
+`call` and `reference` (user decision 7A) keeps the edge contract small;
+the template symbol as `from` already shows where an edge came from.
+**Date:** 2026-12-12 (DT-004c).

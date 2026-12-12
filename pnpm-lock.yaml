@@ -60,6 +60,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@angular/compiler':
+        specifier: 21.2.27
+        version: 21.2.27
       diff:
         specifier: ^7.0.0
         version: 7.0.0
@@ -98,6 +101,10 @@ importers:
   packages/web: {}
 
 packages:
+
+  '@angular/compiler@21.2.27':
+    resolution: {integrity: sha512-AfKAhErJLk/MF6e0bIehj2xu1r5rQ2K8oyF6/3utoRsb4Ho6yrLxRGhzYTHDle5rDZi8WjG82LMYrrYaXTy1rA==}
+    engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
 
   '@babel/runtime@7.29.14':
     resolution: {integrity: sha512-Y5tqevQaUAZhhj82BpYMNC1ssvLQTVAfwKdm8iy8qwmhvC2/CpcAu8OC+QEtjM7pMk7knx83u1Qj8gzkicyelw==}
@@ -1285,6 +1292,9 @@ packages:
   ts-morph@27.0.2:
     resolution: {integrity: sha512-fhUhgeljcrdZ+9DZND1De1029PrE+cMkIP7ooqkLRTrRLTqcki2AstsyJm0vRNbTbVCNJ0idGlbBrfqc7/nA8w==}
 
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
     engines: {node: '>= 0.8.0'}
@@ -1391,6 +1401,10 @@ packages:
     engines: {node: '>=10'}
 
 snapshots:
+
+  '@angular/compiler@21.2.27':
+    dependencies:
+      tslib: 2.9.1
 
   '@babel/runtime@7.29.14': {}
 
@@ -2563,6 +2577,8 @@ snapshots:
     dependencies:
       '@ts-morph/common': 0.28.1
       code-block-writer: 13.0.3
+
+  tslib@2.9.1: {}
 
   type-check@0.4.0:
     dependencies:

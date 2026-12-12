@@ -14,6 +14,7 @@ import type { LoadedProjects } from './load-projects.js';
 import {
   compareLinks,
   compareSymbols,
+  nameKey,
   resourceOwners,
   type ResourceLinkReader,
   type ResourceLinks,
@@ -123,10 +124,6 @@ export function mixedRenameWarnings(files: readonly FileDiff[], sides: ResourceS
     .filter((warning) => warning !== undefined);
 }
 
-function nameKey(symbol: ResourceSymbol): string {
-  return `${symbol.filePath}#${symbol.qualifiedName}`;
-}
-
 function mergeUsers(left: ResourceSymbol[], right: ResourceSymbol[]): ResourceSymbol[] {
   const users = new Map([...left, ...right].map((user) => [nameKey(user), user]));
 
@@ -142,7 +139,13 @@ function bySymbol(side: SideOwners): Map<string, ResourceOwner> {
 
     owners.set(
       key,
-      known === undefined ? owner : { ...known, usedBy: mergeUsers(known.usedBy, owner.usedBy) },
+      known === undefined
+        ? owner
+        : {
+            ...known,
+            usedBy: mergeUsers(known.usedBy, owner.usedBy),
+            users: mergeUsers(known.users, owner.users),
+          },
     );
   }
 

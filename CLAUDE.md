@@ -43,9 +43,10 @@ being built yet.
 
 | Concern                 | Technology                                                              |
 | ----------------------- | ----------------------------------------------------------------------- |
-| Language                | TypeScript (strict), Node 20+                                           |
+| Language                | TypeScript (strict), Node 20.19+, 22.12+ or 24+                         |
 | Workspace               | pnpm workspaces, plain `pnpm -r` (no Turborepo)                         |
 | Compiler/checker access | ts-morph                                                                |
+| Angular templates       | `@angular/compiler`, exact pin, bundled (never the reviewed repo's)     |
 | Diff parsing            | `diff` (jsdiff) — VCS-agnostic, see ARCHITECTURE.md#vcs-boundary        |
 | VCS                     | git, via `@diffthread/vcs-git` (the only package that knows git exists) |
 | CLI parsing             | commander                                                               |

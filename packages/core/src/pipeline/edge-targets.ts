@@ -25,7 +25,7 @@ export class TargetSide {
 
   constructor(
     readonly loaded: LoadedSide,
-    private readonly headPathOf: (path: string) => string,
+    readonly headPathOf: (path: string) => string,
   ) {
     this.program = loaded.project.getProgram().compilerObject;
     this.checker = this.program.getTypeChecker();
@@ -620,6 +620,33 @@ function valueSymbolAt(side: TargetSide, identifier: ts.Identifier): ts.Symbol |
   return ts.isShorthandPropertyAssignment(parent)
     ? side.checker.getShorthandAssignmentValueSymbol(parent)
     : side.checker.getSymbolAtLocation(identifier);
+}
+
+/** What a class member named from outside TypeScript, such as a template binding, targets. */
+export function memberTarget(
+  side: TargetSide,
+  member: ts.Symbol,
+  options: { repoId: string; isCall: boolean },
+): Target {
+  const declaration = declarationOf(side, member);
+
+  if (declaration === undefined) {
+    return { reason: UnresolvedReason.noSymbol };
+  }
+
+  if (side.isExternal(declaration.getSourceFile())) {
+    return NO_EDGE;
+  }
+
+  const reason = options.isCall ? memberReason(declaration) : undefined;
+
+  if (reason !== undefined) {
+    return { reason };
+  }
+
+  return parameterOf(declaration) === undefined
+    ? side.locate(declaration, options.repoId)
+    : NO_EDGE;
 }
 
 /** What an identifier used as a value targets: only functions, methods, classes and module-level variables. */

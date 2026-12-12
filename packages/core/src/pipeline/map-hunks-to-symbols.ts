@@ -24,7 +24,12 @@ import { fileTokens, ownTokens, type Token } from './own-tokens.js';
 import { signatureText } from './signature-text.js';
 import { readAngularResourceLinks } from './angular-resource-links.js';
 import { mixedRenameWarnings, readResourceSides, ResourceChanges } from './resource-changes.js';
-import { isResourceRole, type ResourceLinkReader } from './resource-owners.js';
+import {
+  isResourceRole,
+  linkedResources,
+  type LinkedResources,
+  type ResourceLinkReader,
+} from './resource-owners.js';
 import { reasonKey, symbolKey } from './owner-keys.js';
 import { UnattributedReason } from './unattributed-reason.js';
 import { indexSymbols, isScriptFile, projectSourceFile, type SymbolEntry } from './symbol-index.js';
@@ -36,6 +41,7 @@ export interface MapHunksToSymbolsOptions {
 }
 
 export { UnattributedReason } from './unattributed-reason.js';
+export type { LinkedResource, LinkedResources } from './resource-owners.js';
 
 export interface UnattributedHunk {
   /** A diff hunk, or the slice of one that no symbol owns. */
@@ -52,6 +58,8 @@ export interface MapHunksToSymbolsResult {
   unattributedHunks: UnattributedHunk[];
   /** Each template or styles symbol in `changes`, sorted as `changes`, with the classes that link it. */
   resourceOwners: { symbol: SymbolId; usedBy: SymbolId[] }[];
+  /** Every template and style file linked on each side, read on every run. */
+  linkedResources: LinkedResources;
   /** Template and style references that could not be linked, labelled with their sides. Sorted by code point. */
   warnings: string[];
 }
@@ -340,10 +348,6 @@ function isResourceFile(diff: FileDiff): boolean {
   return !isScriptFile(diff.oldPath) && !isScriptFile(diff.newPath);
 }
 
-function touchesNonScriptFile(diff: FileDiff): boolean {
-  return !isScriptFile(diff.oldPath) || !isScriptFile(diff.newPath);
-}
-
 function mapAnyFile(
   diff: FileDiff,
   projects: LoadedProjects,
@@ -385,7 +389,7 @@ export async function mapHunksToSymbols(
   signal?.throwIfAborted();
 
   const { sides, warnings } = await readResourceSides(projects, files, {
-    readers: files.some(touchesNonScriptFile) ? RESOURCE_LINK_READERS : [],
+    readers: RESOURCE_LINK_READERS,
     ...(signal !== undefined ? { signal } : {}),
   });
   const resources = new ResourceChanges(sides);
@@ -410,6 +414,7 @@ export async function mapHunksToSymbols(
       .sort(compareUnattributed)
       .map(({ hunk, reason }) => ({ hunk, reason })),
     resourceOwners: resourceOwnersOf(changes, resources),
+    linkedResources: { base: linkedResources(sides.base), head: linkedResources(sides.head) },
     warnings: [...warnings, ...mixedRenameWarnings(files, sides)].sort(compareCodePoints),
   };
 }

@@ -15,6 +15,7 @@ import {
   type Target,
   type TargetSide,
 } from './edge-targets.js';
+import type { LinkedResource } from './resource-owners.js';
 import type { Span, SymbolEntry } from './symbol-index.js';
 
 export interface LocatedSymbol {
@@ -23,10 +24,21 @@ export interface LocatedSymbol {
   entry: SymbolEntry;
 }
 
+export interface LocatedTemplate {
+  side: TargetSide;
+  symbol: SymbolId;
+  resource: LinkedResource;
+}
+
+export type Located = LocatedSymbol | LocatedTemplate;
+
+export function isTemplate(located: Located): located is LocatedTemplate {
+  return 'resource' in located;
+}
+
 interface Walk {
   side: TargetSide;
   from: SymbolId;
-  fromKey: string;
   names: ReadonlyMap<ts.Node, string>;
   found: Map<string, Edge>;
 }
@@ -47,6 +59,11 @@ export function edgeKey(edge: Edge): string {
     : [fromKey, 'unresolved', edge.toHint, edge.kind, edge.reason].join('\n');
 }
 
+/** One edge per `edgeKey`, sorted with `compareEdges`. */
+export function uniqueSortedEdges(edges: readonly Edge[]): Edge[] {
+  return [...new Map(edges.map((edge) => [edgeKey(edge), edge])).values()].sort(compareEdges);
+}
+
 export function compareEdges(left: Edge, right: Edge): number {
   return (
     compareCodePoints(symbolIdToKey(left.from), symbolIdToKey(right.from)) ||
@@ -64,19 +81,26 @@ function unresolvedEdge(
   return { resolved: false, from, toHint: hint, kind, reason };
 }
 
-function record(walk: Walk, kind: EdgeKind, found: { target: Target; hint: string }): void {
-  const { target } = found;
-  const { from } = walk;
-  let edge: Edge | undefined;
+/** The edge from `from` to a classified target; none for an external target or one to `from` itself. */
+export function targetEdge(
+  from: SymbolId,
+  found: { kind: EdgeKind; target: Target; hint: string },
+): Edge | undefined {
+  const { target, kind } = found;
 
   if ('to' in target) {
-    edge =
-      symbolIdToKey(target.to) === walk.fromKey
-        ? undefined
-        : { resolved: true, from, to: target.to, kind };
-  } else if ('reason' in target) {
-    edge = unresolvedEdge(from, { hint: found.hint, kind, reason: target.reason });
+    return symbolIdToKey(target.to) === symbolIdToKey(from)
+      ? undefined
+      : { resolved: true, from, to: target.to, kind };
   }
+
+  return 'reason' in target
+    ? unresolvedEdge(from, { hint: found.hint, kind, reason: target.reason })
+    : undefined;
+}
+
+function record(walk: Walk, kind: EdgeKind, found: { target: Target; hint: string }): void {
+  const edge = targetEdge(walk.from, { kind, ...found });
 
   if (edge !== undefined) {
     walk.found.set(edgeKey(edge), edge);
@@ -291,7 +315,6 @@ function walkUncached({ side, symbol, entry }: LocatedSymbol): Edge[] {
   const walk: Walk = {
     side,
     from: symbol,
-    fromKey: symbolIdToKey(symbol),
     names: side.index(file).names,
     found: new Map(),
   };

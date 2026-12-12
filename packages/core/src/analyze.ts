@@ -127,17 +127,19 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
   const projects = await load(revisions, options);
 
   throwIfAborted(signal);
-  const { changes, formattingOnly, unattributedHunks, warnings } = await mapHunksToSymbols({
-    projects,
-    files,
-    ...(signal !== undefined ? { signal } : {}),
-  });
+  const { changes, formattingOnly, unattributedHunks, linkedResources, warnings } =
+    await mapHunksToSymbols({
+      projects,
+      files,
+      ...(signal !== undefined ? { signal } : {}),
+    });
 
   throwIfAborted(signal);
   const graph = await buildChangeGraph({
     projects,
     files,
     changes,
+    linkedResources,
     ...(signal !== undefined ? { signal } : {}),
   });
 
@@ -167,7 +169,7 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
       baseCommit: revisions.baseCommit,
       headCommit: revisions.headCommit,
       project: projects.project,
-      warnings: [...projects.warnings, ...warnings].sort(compareCodePoints),
+      warnings: [...projects.warnings, ...warnings, ...graph.warnings].sort(compareCodePoints),
     },
   };
 }

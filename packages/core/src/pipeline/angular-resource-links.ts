@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { ts } from 'ts-morph';
-import { compareCodePoints, errorCode, findWithExactCase } from '../util/index.js';
+import { compareCodePoints, errorCode, findWithExactCase, UNKNOWN_ERROR } from '../util/index.js';
 import type { LoadedSide } from './load-projects.js';
 import { nextTurn } from './next-turn.js';
 import {
@@ -11,6 +11,7 @@ import {
   type ResourceLinks,
 } from './resource-owners.js';
 import { declarationName, isScriptFile, scriptSourceFile } from './symbol-index.js';
+import type { InlineTemplate } from './template-edges.js';
 
 interface ComponentImports {
   names: Set<string>;
@@ -30,6 +31,8 @@ const COMPONENT = 'Component';
 const DECORATOR = '@Component';
 
 const STYLE_URLS = 'styleUrls';
+
+const TEMPLATE = 'template';
 
 const GapReason = {
   optionsNotObject: 'the options are not an object literal',
@@ -55,8 +58,6 @@ const ROLES: ReadonlyMap<string, ResourceRole> = new Map([
 const CHUNK_SIZE = 50;
 
 const MAX_VALUE_LENGTH = 80;
-
-const UNKNOWN_ERROR = 'unknown error';
 
 function addBindings(bindings: ts.NamedImportBindings, imports: ComponentImports): void {
   if (ts.isNamespaceImport(bindings)) {
@@ -330,6 +331,41 @@ class SideReader {
       `${this.headPathOf(owner.filePath)}: ${owner.name} ${at.subject} ${value}: ${reason}`,
     );
   }
+}
+
+function inlineTemplateProperty(
+  declaration: ts.ClassDeclaration,
+): ts.ObjectLiteralElementLike | undefined {
+  const imports = componentImports(declaration.getSourceFile());
+  let found: ts.ObjectLiteralElementLike | undefined;
+
+  for (const decorator of ts.getDecorators(declaration) ?? []) {
+    const [options] = componentCall(decorator, imports)?.arguments ?? [];
+
+    if (options !== undefined && ts.isObjectLiteralExpression(options)) {
+      found = options.properties.filter((property) => keyOf(property) === TEMPLATE).at(-1) ?? found;
+    }
+  }
+
+  return found;
+}
+
+/**
+ * The inline `template:` of a class decorated with Angular's `@Component`,
+ * read as `templateUrl` is; a value that is not a string literal is a gap.
+ */
+export function readInlineTemplate(declaration: ts.ClassDeclaration): InlineTemplate | undefined {
+  const property = inlineTemplateProperty(declaration);
+
+  if (property === undefined) {
+    return undefined;
+  }
+
+  const value = unwrap(ts.isPropertyAssignment(property) ? property.initializer : property);
+
+  return ts.isStringLiteralLike(value)
+    ? { text: value.text }
+    : { gap: `${TEMPLATE} ${shown(value.getText())}: ${GapReason.notString}` };
 }
 
 export const readAngularResourceLinks: ResourceLinkReader = async (side, options = {}) => {

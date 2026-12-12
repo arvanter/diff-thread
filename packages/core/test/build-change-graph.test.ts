@@ -16,9 +16,9 @@ function describeEdge(edge: Edge): string {
 
 async function graphOf(change: InMemoryChange): Promise<ChangeGraph> {
   const { projects, files } = inMemoryChange(change);
-  const { changes } = await mapHunksToSymbols({ projects, files });
+  const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
 
-  return buildChangeGraph({ projects, files, changes });
+  return buildChangeGraph({ projects, files, changes, linkedResources });
 }
 
 async function edgesOf(change: InMemoryChange): Promise<string[]> {
@@ -672,9 +672,15 @@ describe('buildChangeGraph: walking changed declarations', () => {
       base: { 'src/a.ts': 'export const a = 1;\n' },
       head: { 'src/a.ts': 'export const a = 2;\n' },
     });
-    const { changes } = await mapHunksToSymbols({ projects, files });
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
     const controller = new AbortController();
-    const pending = buildChangeGraph({ projects, files, changes, signal: controller.signal });
+    const pending = buildChangeGraph({
+      projects,
+      files,
+      changes,
+      linkedResources,
+      signal: controller.signal,
+    });
 
     controller.abort(new Error('stop'));
 
