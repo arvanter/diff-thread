@@ -70,10 +70,10 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         v
   [core]   mapHunksToSymbols ----> { changes, formattingOnly: SymbolChange[],
         |                           unattributedHunks (each with a reason),
-        |                           resourceOwners, warnings }
+        |                           resourceOwners, linkedResources, warnings }
         |
         v
-  [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo }
+  [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings }
         |                         (context: ContextGraph { symbols, edges, frontier })
         |
         v
@@ -106,7 +106,8 @@ chunks, yielding and checking the abort signal between them) and
 `metadata.warnings`, or into the "dependencies are not installed" error).
 Shared with `map-hunks-to-symbols` (through `angular-resource-links` and
 `resource-changes`): `sideWarnings` from `unresolved-imports` (labels each
-warning with the sides it appears on), `side` (the `Side` constant, `base`
+warning with the sides it appears on; `build-change-graph` uses it too, for
+its template warnings), `side` (the `Side` constant, `base`
 or `head`) and, from `util/`, `findWithExactCase` (a repo-relative path as
 stored, each segment matching its case exactly, given a directory-listing
 function) and `errorCode`.
@@ -125,13 +126,15 @@ line, and slicing a hunk per owner), `signature-text` (a symbol's printed declar
 re-exports the constant through the stage) and `owner-keys` (the slice
 owner keys `hunk-slices` groups by).
 Three more attribute template and style files: `angular-resource-links`
-(the only Angular-specific file: the files each component links through
-`@Component`, and the references it can't link), `resource-owners` (one
-side's owner of each linked file) and `resource-changes` (slices and
-classifies the hunks of linked files). Besides the changes, the stage
-returns `resourceOwners` (the classes that use each changed template or
-style symbol, for DT-004) and `warnings`, which `analyze()` merges into
-`metadata.warnings`.
+(Angular-specific: the files each component links through `@Component`,
+the references it can't link, and a component's inline `template:`),
+`resource-owners` (one side's owner of each linked file) and
+`resource-changes` (slices and classifies the hunks of linked files). Links
+are read on every run. Besides the changes, the stage returns
+`resourceOwners` (the classes that use each changed template or style
+symbol), `linkedResources` (every linked file of each side with its symbol
+and its classes under that side's paths, for `buildChangeGraph`) and
+`warnings`, which `analyze()` merges into `metadata.warnings`.
 `next-turn` (yield to the event loop) is shared with `load-in-chunks`:
 the loader yields between chunks of files, the mapper between files and
 `angular-resource-links` between chunks of files, and each checks the
@@ -143,9 +146,16 @@ syntax", "Formatting-only is decided per symbol on its own tokens" and
 `build-change-graph` walks each changed symbol's declaration through the
 type checker and returns its outgoing edges, the unchanged context around
 the changes (callers and callees, with their frontier), and each change's
-parameter and return annotations. Seven internal files support it and are
-not exported from the pipeline barrel: `symbol-walk` (one symbol's outgoing
-edges, cached per side and symbol for the run), `reference-search` (a
+parameter and return annotations. Nine internal files support it and are
+not exported from the pipeline barrel: `template-edges` (template symbols
+as graph nodes: their bindings, links and callers, and the warnings of
+changed templates; it knows no framework, and `build-change-graph` hands
+it Angular's rules), `angular-template-bindings`
+(Angular-specific: parses a template with the bundled `@angular/compiler`
+into the members it calls, reads and writes, and the pipes and elements it
+uses), `symbol-walk` (one symbol's outgoing
+edges, cached per side and symbol for the run, and the located symbol and
+template types the walk, the search and the templates share), `reference-search` (a
 symbol's callers: the language service's reference search proposes
 candidates, and each candidate's own walk decides), `context-expansion`
 (the level-by-level expansion, its caps, frontier and the signature-change
@@ -153,10 +163,12 @@ flag), `edge-targets` (classifies what a call, type or reference targets,
 in a fixed order, names a target's symbol and remembers where each side
 found it),
 `edge-hints` (the `toHint` text of an unresolved edge), `injection-token`
-(the only framework-specific checks: a constructor parameter decorated with
+(the dependency-injection checks: a constructor parameter decorated with
 `@Inject(token)`, a property initialised with `inject(token)`) and
 `type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
-through the stage). It shares `symbol-index` (to name a target's symbol and find a change's declarations)
+through the stage). It shares `angular-resource-links` (a component's
+inline template) and `resource-owners` (the linked-file types) with
+`map-hunks-to-symbols`; it shares `symbol-index` (to name a target's symbol and find a change's declarations)
 and `signature-text` (its printer, for type annotations) with
 `map-hunks-to-symbols`, `line-span` (a context symbol's line) with the index
 and line ownership, `side` with the loader and mapper, and `next-turn`
@@ -165,7 +177,8 @@ yields between chunks of changes and between the searches and walks of the
 expansion, and checks the abort signal each time. See
 DECISIONS.md, "Change graph edges: what is repo code, and how a target is
 classified", "Step type info: annotations as written", "Context expansion:
-how the graph grows around a change" and "Affected by a signature change". It reads
+how the graph grows around a change", "Affected by a signature change",
+"Bundled Angular compiler" and "Angular template edges". It reads
 `LoadedSide.resolvedImport`, the loader's own record of the file each
 import resolved to, so an import the checker gives no symbol is told apart
 from one that resolved to no file. `util/` holds `slashed` (backslashes to

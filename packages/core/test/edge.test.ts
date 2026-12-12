@@ -23,6 +23,7 @@ describe('edge value sets', () => {
       'no-symbol',
       'unresolved-import',
       'dependency-import-unresolved',
+      'template-member',
     ]);
   });
 });

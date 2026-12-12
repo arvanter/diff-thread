@@ -10,7 +10,7 @@ well it otherwise works.
 
 ## Getting set up
 
-You need Node 20+, pnpm 9, and git on your `PATH`.
+You need Node 20.19+, 22.12+ or 24+, pnpm 9, and git on your `PATH`.
 
 ```bash
 pnpm install

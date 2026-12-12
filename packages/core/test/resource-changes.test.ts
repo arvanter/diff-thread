@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { ResourceChanges } from '../src/pipeline/resource-changes.js';
-import type { ResourceOwner, SideOwners } from '../src/pipeline/resource-owners.js';
+import {
+  ResourceRole,
+  type ResourceOwner,
+  type SideOwners,
+} from '../src/pipeline/resource-owners.js';
 
 const shared = { filePath: 'src/p.css', qualifiedName: '<styles>' };
 
 function owner(user: string): ResourceOwner {
   return {
     symbol: shared,
-    kind: 'styles',
+    kind: ResourceRole.styles,
+    shared: true,
     usedBy: [{ filePath: `src/${user}.ts`, qualifiedName: user.toUpperCase() }],
+    users: [{ filePath: `src/${user}.ts`, qualifiedName: user.toUpperCase() }],
   };
 }
 

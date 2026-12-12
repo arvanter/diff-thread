@@ -53,7 +53,7 @@ boundaries are drawn where they are.
 
 ## Development
 
-Requires Node 20+ and [pnpm](https://pnpm.io).
+Requires Node 20.19+, 22.12+ or 24+ and [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install

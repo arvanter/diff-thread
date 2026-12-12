@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Pipeline from '../src/pipeline/index.js';
+import { ResourceRole } from '../src/pipeline/resource-owners.js';
 import { EdgeKind, FrontierReason, UnresolvedReason } from '../src/types/index.js';
 import type {
   FileDiff,
@@ -39,12 +40,14 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       formattingOnly: [],
       unattributedHunks: [],
       resourceOwners: [],
+      linkedResources: { base: [], head: [] },
       warnings: [],
     })),
     buildChangeGraph: vi.fn(async () => ({
       edges: [],
       context: { symbols: [], edges: [], frontier: [] },
       typeInfo: [],
+      warnings: [],
     })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
@@ -187,7 +190,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.7.0');
+    expect(walkthrough.schemaVersion).toBe('0.8.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -281,6 +284,36 @@ describe('analyze() wiring', () => {
       expect(vi.mocked(pipeline.buildChangeGraph).mock.calls[0]?.[0]).not.toHaveProperty('signal');
     });
 
+    it('hands the linked templates and styles from mapHunksToSymbols to buildChangeGraph', async () => {
+      const linkedResources = {
+        base: [],
+        head: [
+          {
+            path: 'src/a.html',
+            kind: ResourceRole.template,
+            shared: false,
+            symbol: { filePath: 'src/a.ts', qualifiedName: 'A.<template>' },
+            users: [{ filePath: 'src/a.ts', qualifiedName: 'A' }],
+          },
+        ],
+      };
+
+      vi.mocked(pipeline.mapHunksToSymbols).mockResolvedValueOnce({
+        changes: [],
+        formattingOnly: [],
+        unattributedHunks: [],
+        resourceOwners: [],
+        linkedResources,
+        warnings: [],
+      });
+
+      await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+
+      expect(pipeline.buildChangeGraph).toHaveBeenCalledWith(
+        expect.objectContaining({ linkedResources }),
+      );
+    });
+
     it('passes the graph’s context through, and builds unresolvedEdges from the changed-symbol edges only', async () => {
       const changed = { repoId: 'my-repo', filePath: 'src/a.ts', qualifiedName: 'a' };
       const nearby = { repoId: 'my-repo', filePath: 'src/b.ts', qualifiedName: 'b' };
@@ -303,6 +336,7 @@ describe('analyze() wiring', () => {
         edges: [{ resolved: true, from: nearby, to: changed, kind: 'call' }, gap],
         context,
         typeInfo: [],
+        warnings: [],
       });
 
       const walkthrough = await analyze({
@@ -351,6 +385,7 @@ describe('analyze() wiring', () => {
         formattingOnly: [],
         unattributedHunks: [],
         resourceOwners: [],
+        linkedResources: { base: [], head: [] },
         warnings: [],
       };
 
@@ -386,7 +421,7 @@ describe('analyze() wiring', () => {
       ]);
     });
 
-    it('merges the loader and mapper warnings in code point order', async () => {
+    it('merges the loader, mapper and graph warnings in code point order', async () => {
       stageControl.loaded = {
         ...LOADED,
         warnings: ['package import `x` did not resolve from the checkout (head)'],
@@ -396,10 +431,17 @@ describe('analyze() wiring', () => {
         formattingOnly: [],
         unattributedHunks: [],
         resourceOwners: [],
+        linkedResources: { base: [], head: [] },
         warnings: [
           'src/z.ts: Z templateUrl `URL`: not a string literal (base)',
           'Src/a.ts: A templateUrl `URL`: not a string literal (head)',
         ],
+      });
+      vi.mocked(pipeline.buildChangeGraph).mockResolvedValueOnce({
+        edges: [],
+        context: { symbols: [], edges: [], frontier: [] },
+        typeInfo: [],
+        warnings: ['src/m.html (template of src/m.ts#M): not linked: pipes `date` (head)'],
       });
 
       const walkthrough = await analyze({
@@ -411,6 +453,7 @@ describe('analyze() wiring', () => {
       expect(walkthrough.metadata.warnings).toEqual([
         'Src/a.ts: A templateUrl `URL`: not a string literal (head)',
         'package import `x` did not resolve from the checkout (head)',
+        'src/m.html (template of src/m.ts#M): not linked: pipes `date` (head)',
         'src/z.ts: Z templateUrl `URL`: not a string literal (base)',
       ]);
     });
@@ -479,7 +522,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.7.0');
+      expect(walkthrough.schemaVersion).toBe('0.8.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

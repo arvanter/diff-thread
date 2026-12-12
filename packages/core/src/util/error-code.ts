@@ -3,3 +3,5 @@ export function errorCode(error: unknown): string | undefined {
     ? error.code
     : undefined;
 }
+
+export const UNKNOWN_ERROR = 'unknown error';

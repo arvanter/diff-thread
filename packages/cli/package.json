@@ -16,6 +16,9 @@
     "cli"
   ],
   "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+  },
   "homepage": "https://github.com/Stones-Projects/diffthread#readme",
   "bugs": {
     "url": "https://github.com/Stones-Projects/diffthread/issues"

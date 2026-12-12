@@ -1,17 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { changedLineNumbers } from '../src/pipeline/hunk-slices.js';
 import type { LoadedProjects, LoadedSide } from '../src/pipeline/index.js';
 import type { DiffHunk, SymbolChange, SymbolId } from '../src/types/index.js';
 import { compareCodePoints } from '../src/util/index.js';
-import {
-  fixturesRoot,
-  mapFixture,
-  type MapFixtureOptions,
-  type MappedFixture,
-} from './helpers/map-fixture.js';
+import { crlfCopies } from './helpers/crlf-copy.js';
+import { mapFixture, type MapFixtureOptions, type MappedFixture } from './helpers/map-fixture.js';
 
 const FULL_INSTALL = {
   installed: 'installed',
@@ -201,7 +194,7 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
       formattingOnly: ['src/greet.ts#greet function modified -1,3 +1,4'],
       unattributed: [
         'package-lock.json not-in-project -1,6 +1,6',
-        'tsconfig.json not-in-project -3,7 +3,8',
+        'tsconfig.json not-in-project -4,7 +4,8',
       ],
     });
   });
@@ -336,6 +329,7 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
     ['file-lifecycle', {}],
     ['module-wiring', {}],
     ['angular-component', { repo: ANGULAR_INSTALL }],
+    ['angular-templates', { repo: ANGULAR_INSTALL }],
   ])('%s: two runs are deep-equal and sorted by the stated comparators', async (name, options) => {
     const first = await mapFixture(name, options);
     const second = await mapFixture(name, options);
@@ -362,34 +356,10 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
 });
 
 describe('mapHunksToSymbols with CRLF line endings', { timeout: 300_000 }, () => {
-  const copies: string[] = [];
+  const copies = crlfCopies();
+  const crlfCopy = copies.copy;
 
-  async function convertToCrlf(dir: string): Promise<void> {
-    for (const entry of await readdir(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-
-      if (entry.isDirectory()) {
-        await convertToCrlf(path);
-      } else {
-        await writeFile(path, (await readFile(path, 'utf8')).replace(/\r?\n/g, '\r\n'));
-      }
-    }
-  }
-
-  async function crlfCopy(name: string): Promise<string> {
-    const parent = await mkdtemp(join(tmpdir(), 'diffthread-crlf-fixture-'));
-    const copy = join(parent, name);
-
-    copies.push(parent);
-    await cp(join(fixturesRoot, name), copy, { recursive: true });
-    await convertToCrlf(copy);
-
-    return copy;
-  }
-
-  afterAll(async () => {
-    await Promise.all(copies.map((dir) => rm(dir, { recursive: true, force: true })));
-  });
+  afterAll(copies.cleanup);
 
   it.each(['formatting-only', 'symbol-shapes'])(
     '%s: a repo built with core.autocrlf=true (LF worktrees) and one with CRLF commits classify exactly as the LF run',

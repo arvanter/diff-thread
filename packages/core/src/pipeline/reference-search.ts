@@ -3,11 +3,11 @@ import { SymbolKind, symbolIdToKey, type Edge } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { TargetSide } from './edge-targets.js';
 import type { SymbolEntry } from './symbol-index.js';
-import { walkSymbol, type LocatedSymbol } from './symbol-walk.js';
+import { walkSymbol, type Located, type LocatedSymbol } from './symbol-walk.js';
 
 export interface Caller {
   key: string;
-  caller: LocatedSymbol;
+  caller: Located;
   edges: Edge[];
 }
 

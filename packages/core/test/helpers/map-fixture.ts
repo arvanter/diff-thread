@@ -80,7 +80,12 @@ export function graphFixture(
 ): Promise<GraphedFixture> {
   return runFixture(name, options, async (projects, files) => {
     const result = await mapHunksToSymbols({ projects, files });
-    const graph = await buildChangeGraph({ projects, files, changes: result.changes });
+    const graph = await buildChangeGraph({
+      projects,
+      files,
+      changes: result.changes,
+      linkedResources: result.linkedResources,
+    });
 
     return { files, result, graph };
   });

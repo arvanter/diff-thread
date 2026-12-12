@@ -653,15 +653,75 @@ describe('mapHunksToSymbols for linked template and style files', () => {
     ]);
   });
 
-  it('reads no links, so reports no unlinkable reference, when only script files changed', async () => {
+  it('reads links on every run, so a script-only diff reports unlinkable references and returns the links', async () => {
     const broken = component('Broken', "styleUrls: ['./missing.css']");
+    const card = component('Card', "templateUrl: './card.html'");
     const result = await run({
-      base: { 'src/broken.ts': broken, 'src/a.ts': 'export const a = 1;\n' },
-      head: { 'src/broken.ts': broken, 'src/a.ts': 'export const a = 2;\n' },
+      base: {
+        'src/broken.ts': broken,
+        'src/card.ts': card,
+        'src/card.html': 'x\n',
+        'src/a.ts': 'export const a = 1;\n',
+      },
+      head: {
+        'src/broken.ts': broken,
+        'src/card.ts': card,
+        'src/card.html': 'x\n',
+        'src/a.ts': 'export const a = 2;\n',
+      },
     });
+    const linked = {
+      path: 'src/card.html',
+      kind: 'template',
+      shared: false,
+      symbol: { filePath: 'src/card.ts', qualifiedName: 'Card.<template>' },
+      users: [{ filePath: 'src/card.ts', qualifiedName: 'Card' }],
+    };
 
     expect(brief(result.changes)).toEqual(['src/a.ts#a variable modified']);
-    expect(result.warnings).toEqual([]);
+    expect(result.warnings).toEqual([
+      "src/broken.ts: Broken styleUrls `'./missing.css'`: not found (base and head)",
+    ]);
+    expect(result.linkedResources).toEqual({ base: [linked], head: [linked] });
+  });
+
+  it('lists the linked files of each side with the class paths of that side, sorted by path', async () => {
+    const result = await run({
+      base: {
+        'src/old.ts': `${component('A', "templateUrl: './shared.html', styleUrl: './a.css'")}\nexport const v = 1;\n`,
+        'src/b.ts': component('B', "templateUrl: './shared.html'"),
+        'src/shared.html': 'x\n',
+        'src/a.css': 'p {}\n',
+      },
+      head: {
+        'src/new.ts': `${component('A', "templateUrl: './shared.html', styleUrl: './a.css'")}\nexport const v = 2;\n`,
+        'src/b.ts': component('B', "templateUrl: './shared.html'"),
+        'src/shared.html': 'x\n',
+        'src/a.css': 'p {}\n',
+      },
+      renames: { 'src/old.ts': 'src/new.ts' },
+    });
+    const side = (classPath: string): unknown => [
+      {
+        path: 'src/a.css',
+        kind: 'styles',
+        shared: false,
+        symbol: { filePath: 'src/new.ts', qualifiedName: 'A.<styles>' },
+        users: [{ filePath: classPath, qualifiedName: 'A' }],
+      },
+      {
+        path: 'src/shared.html',
+        kind: 'template',
+        shared: true,
+        symbol: { filePath: 'src/shared.html', qualifiedName: '<template>' },
+        users: [
+          { filePath: 'src/b.ts', qualifiedName: 'B' },
+          { filePath: classPath, qualifiedName: 'A' },
+        ],
+      },
+    ];
+
+    expect(result.linkedResources).toEqual({ base: side('src/old.ts'), head: side('src/new.ts') });
   });
 
   it('keeps an edit whole under the head owner when a class links the file on both sides', async () => {

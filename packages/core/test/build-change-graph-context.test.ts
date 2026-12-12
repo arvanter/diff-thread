@@ -55,9 +55,9 @@ function describeGraph(graph: ChangeGraph): DescribedGraph {
 
 async function graphOf(change: InMemoryChange): Promise<ChangeGraph> {
   const { projects, files } = inMemoryChange(change);
-  const { changes } = await mapHunksToSymbols({ projects, files });
+  const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
 
-  return buildChangeGraph({ projects, files, changes });
+  return buildChangeGraph({ projects, files, changes, linkedResources });
 }
 
 describe('buildChangeGraph: callers', () => {
@@ -478,12 +478,12 @@ describe('buildChangeGraph: caller cap', () => {
     const deleted = inMemoryChange({ base: { 'src/target.ts': targetFile(1) }, head: {} }).files;
     const added = inMemoryChange({ base: {}, head: { 'src/target.ts': targetFile(2) } }).files;
     const files = [...deleted, ...added];
-    const { changes } = await mapHunksToSymbols({ projects, files });
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
 
     expect(changes.map((change) => change.change)).toEqual([ChangeKind.removed, ChangeKind.added]);
-    expect(describeGraph(await buildChangeGraph({ projects, files, changes })).frontier).toEqual([
-      'src/target.ts#target caller-cap line 1 hidden 1',
-    ]);
+    expect(
+      describeGraph(await buildChangeGraph({ projects, files, changes, linkedResources })).frontier,
+    ).toEqual(['src/target.ts#target caller-cap line 1 hidden 1']);
   });
 });
 
@@ -564,7 +564,7 @@ describe('buildChangeGraph: abort during expansion', () => {
       base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
       head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
     });
-    const { changes } = await mapHunksToSymbols({ projects, files });
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
     const controller = new AbortController();
     const { project } = projects.head;
     const original = project.getLanguageService.bind(project);
@@ -576,7 +576,7 @@ describe('buildChangeGraph: abort during expansion', () => {
     };
 
     await expect(
-      buildChangeGraph({ projects, files, changes, signal: controller.signal }),
+      buildChangeGraph({ projects, files, changes, linkedResources, signal: controller.signal }),
     ).rejects.toThrow('stopped');
   });
 });
@@ -671,7 +671,7 @@ describe('buildChangeGraph: language services', () => {
       base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
       head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
     });
-    const { changes } = await mapHunksToSymbols({ projects, files });
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
     const created: string[] = [];
 
     for (const side of [Side.base, Side.head]) {
@@ -685,7 +685,7 @@ describe('buildChangeGraph: language services', () => {
       };
     }
 
-    await buildChangeGraph({ projects, files, changes });
+    await buildChangeGraph({ projects, files, changes, linkedResources });
 
     expect([...new Set(created)]).toEqual([Side.head]);
   });
@@ -695,7 +695,7 @@ describe('buildChangeGraph: language services', () => {
       base: { 'src/boot.ts': 'void 1;\n' },
       head: { 'src/boot.ts': 'void 2;\n' },
     });
-    const { changes } = await mapHunksToSymbols({ projects, files });
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
     const created: string[] = [];
 
     for (const side of [Side.base, Side.head]) {
@@ -709,7 +709,7 @@ describe('buildChangeGraph: language services', () => {
       };
     }
 
-    await buildChangeGraph({ projects, files, changes });
+    await buildChangeGraph({ projects, files, changes, linkedResources });
 
     expect(changes.map((change) => change.symbol.qualifiedName)).toEqual(['<module>']);
     expect(created).toEqual([]);

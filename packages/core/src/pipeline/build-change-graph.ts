@@ -7,12 +7,17 @@ import {
   type FileDiff,
   type SymbolChange,
 } from '../types/index.js';
+import { readInlineTemplate } from './angular-resource-links.js';
+import { readTemplateBindings } from './angular-template-bindings.js';
 import { TargetSide } from './edge-targets.js';
 import type { LoadedProjects } from './load-projects.js';
+import type { LinkedResources } from './resource-owners.js';
 import { nextTurn } from './next-turn.js';
 import { Side } from './side.js';
 import { expandContext, type ExpansionSides, type Seed } from './context-expansion.js';
-import { walkSymbol, type LocatedSymbol } from './symbol-walk.js';
+import { isTemplate, walkSymbol, type Located } from './symbol-walk.js';
+import { TemplateLinks, type TemplateSupport } from './template-edges.js';
+import { sideWarnings } from './unresolved-imports.js';
 import { typeInfoOf, type ChangeTypeInfo } from './type-info.js';
 
 export type { ChangeTypeInfo } from './type-info.js';
@@ -22,6 +27,8 @@ export interface BuildChangeGraphOptions {
   /** The parsed diff, for the renames and deletions that decide a target's path. */
   files: FileDiff[];
   changes: SymbolChange[];
+  /** Every template and style file linked on each side, from `mapHunksToSymbols`. */
+  linkedResources: LinkedResources;
   signal?: AbortSignal;
 }
 
@@ -38,13 +45,20 @@ export interface ChangeGraph {
   context: ContextGraph;
   /** One entry per change, in the order of `changes`. */
   typeInfo: ChangeTypeInfo[];
+  /** Changed templates that could not be read, and the pipes and elements they use but don't link, labelled with their side. Sorted by code point. */
+  warnings: string[];
 }
 
 const CHUNK_SIZE = 25;
 
-function located(change: SymbolChange, sides: ExpansionSides): LocatedSymbol | undefined {
+const TEMPLATE_SUPPORT: TemplateSupport = {
+  readBindings: readTemplateBindings,
+  inlineTemplate: readInlineTemplate,
+};
+
+function located(change: SymbolChange, context: GraphContext): Located | undefined {
   const removed = change.change === ChangeKind.removed;
-  const side = sides[removed ? Side.base : Side.head];
+  const side = context.sides[removed ? Side.base : Side.head];
   const path = removed ? (change.oldFilePath ?? change.symbol.filePath) : change.symbol.filePath;
   const file = side.sourceFile(path);
   const entry =
@@ -54,17 +68,21 @@ function located(change: SymbolChange, sides: ExpansionSides): LocatedSymbol | u
           .index(file)
           .entries.find((candidate) => candidate.qualifiedName === change.symbol.qualifiedName);
 
-  return entry === undefined ? undefined : { side, symbol: change.symbol, entry };
+  return entry === undefined
+    ? context.templates.locate(change.symbol, side)
+    : { side, symbol: change.symbol, entry };
 }
 
 interface GraphContext {
   sides: ExpansionSides;
+  templates: TemplateLinks;
   seeds: Map<string, Seed>;
   changedKeys: ReadonlySet<string>;
+  warnings: Record<Side, string[]>;
 }
 
 function walkChange(change: SymbolChange, context: GraphContext): ChangeTypeInfo {
-  const walked = located(change, context.sides);
+  const walked = located(change, context);
   const { symbol, oldFilePath } = change;
   const key = symbolIdToKey(symbol);
   const seed = context.seeds.get(key) ?? { symbol, located: [], signatureChanged: false };
@@ -77,11 +95,17 @@ function walkChange(change: SymbolChange, context: GraphContext): ChangeTypeInfo
   seed.signatureChanged ||= change.change === ChangeKind.signatureChanged;
   context.seeds.set(key, seed);
 
-  if (walked === undefined) {
+  if (walked !== undefined) {
+    seed.located.push(walked);
+    context.warnings[walked.side === context.sides.base ? Side.base : Side.head].push(
+      ...context.templates.warningsOf(walked),
+    );
+  }
+
+  if (walked === undefined || isTemplate(walked)) {
     return { ...identity, inputTypes: [], outputTypes: [], hasChangedTypes: false };
   }
 
-  seed.located.push(walked);
   walkSymbol(walked);
 
   return {
@@ -114,7 +138,7 @@ function headPaths(files: readonly FileDiff[]): (path: string) => string {
  * walks; rejects with the signal's reason once `signal` is aborted.
  */
 export async function buildChangeGraph(options: BuildChangeGraphOptions): Promise<ChangeGraph> {
-  const { projects, files, changes, signal } = options;
+  const { projects, files, changes, linkedResources, signal } = options;
 
   signal?.throwIfAborted();
 
@@ -122,10 +146,13 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
     base: new TargetSide(projects.base, headPaths(files)),
     head: new TargetSide(projects.head, (path) => path),
   };
+  const templates = new TemplateLinks(sides, linkedResources, TEMPLATE_SUPPORT);
   const context: GraphContext = {
     sides,
+    templates,
     seeds: new Map(),
     changedKeys: new Set(changes.map((change) => symbolIdToKey(change.symbol))),
+    warnings: { base: [], head: [] },
   };
   const typeInfo: ChangeTypeInfo[] = [];
 
@@ -141,6 +168,7 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
   const expanded = await expandContext({
     sides,
     seeds: context.seeds,
+    templates,
     ...(signal !== undefined ? { signal } : {}),
   });
   const touchesChange = (edge: Edge): boolean =>
@@ -155,5 +183,6 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
       frontier: expanded.frontier,
     },
     typeInfo,
+    warnings: sideWarnings(context.warnings.base, context.warnings.head),
   };
 }
