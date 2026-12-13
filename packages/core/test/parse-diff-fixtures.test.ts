@@ -73,7 +73,7 @@ describe('parseDiff on real fixture repos', { timeout: 120_000 }, () => {
         ['modified', 'src/point.ts', 'src/point.ts', false, 1],
       ],
     ],
-    ['cycle', [['modified', 'src/even.ts', 'src/even.ts', false, 1]]],
+    ['cycle', [['modified', 'src/render.ts', 'src/render.ts', false, 1]]],
     [
       'dependency-injection',
       [['modified', 'src/order-service.ts', 'src/order-service.ts', false, 1]],
@@ -86,7 +86,14 @@ describe('parseDiff on real fixture repos', { timeout: 120_000 }, () => {
         ['modified', 'tsconfig.json', 'tsconfig.json', false, 1],
       ],
     ],
-    ['shared-helper', [['modified', 'src/calculate-total.ts', 'src/calculate-total.ts', false, 1]]],
+    [
+      'shared-helper',
+      [
+        ['modified', 'src/calculate-total.ts', 'src/calculate-total.ts', false, 1],
+        ['modified', 'src/handle-order.ts', 'src/handle-order.ts', false, 1],
+        ['modified', 'src/handle-refund.ts', 'src/handle-refund.ts', false, 1],
+      ],
+    ],
   ])('%s: the expected files and hunk counts', async (name, expected) => {
     expect(summarize(await parseFixture(name))).toEqual(expected);
   });

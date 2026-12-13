@@ -2,8 +2,8 @@
 <!--
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
-  2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003 and DT-004 are
-  IMPLEMENTED (schema 0.8.0); items badged with later tickets are still PROPOSED.
+  2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004 and DT-005 are
+  IMPLEMENTED (schema 0.9.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -392,9 +392,9 @@
         <p class="lede">
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
-          <b class="b new">DT-001</b>, DT-003 and DT-004 are implemented (schema 0.8.0); later
-          tickets are still proposals. Select an entity to highlight what it references and what
-          references it.
+          <b class="b new">DT-001</b>, DT-003, DT-004 and DT-005 are implemented (schema 0.9.0);
+          later tickets are still proposals. Select an entity to highlight what it references and
+          what references it.
         </p>
       </div>
 
@@ -444,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.8.0 · DT-004</b>
+                    ><b class="b chg">0.9.0 · DT-005</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -552,6 +552,12 @@
                   <span class="name">StoryStep</span><span class="file">story.ts · union</span>
                 </header>
                 <ul>
+                  <li class="new">
+                    <code>depth</code><span class="t">number</span><b class="b new">DT-005</b>
+                  </li>
+                  <li class="new" data-ref="SymbolId">
+                    <code>via?</code><span class="t">SymbolId[]</span><b class="b new">DT-005</b>
+                  </li>
                   <div class="variant">type: 'full'</div>
                   <li data-ref="Step"><code>step</code><span class="t">Step</span></li>
                   <div class="variant">type: 'shared-ref'</div>
@@ -1073,6 +1079,23 @@
                 <code>UnresolvedReason</code> gains <code>template-member</code>, for a binding that
                 names no member of a class using the template. <code>SCHEMA_VERSION</code>
                 goes to 0.8.0.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-005 · stories</h3>
+            <ul>
+              <li>
+                Both <code>StoryStep</code> variants gain <code>depth</code> (0 for a story's first
+                step, one more per level; the list order and the depths give the tree) and an
+                optional <code>via</code>: the unchanged symbols between the parent step and this
+                one, each in <code>context.symbols</code>, absent on a direct link. The
+                <code>type</code> values become the named set <code>StoryStepType</code>.
+              </li>
+              <li>
+                A story starts at an entry point or at a changed symbol shared by three or more
+                stories, which gets a story of its own, placed first.
+                <code>SCHEMA_VERSION</code> goes to 0.9.0.
               </li>
             </ul>
           </section>

@@ -9,11 +9,10 @@ import {
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { TargetSide } from './edge-targets.js';
-import { lineOf } from './line-span.js';
+import { homeOf, positionOfHome } from './graph-positions.js';
 import { nextTurn } from './next-turn.js';
-import { callersOf, firstDeclaration, isSearchable, type Caller } from './reference-search.js';
+import { callersOf, isSearchable, type Caller } from './reference-search.js';
 import { type Side } from './side.js';
-import { MODULE_SYMBOL } from './symbol-index.js';
 import {
   compareEdges,
   edgeKey,
@@ -21,7 +20,6 @@ import {
   uniqueSortedEdges,
   walkSymbol,
   type Located,
-  type LocatedSymbol,
 } from './symbol-walk.js';
 import type { TemplateLinks } from './template-edges.js';
 
@@ -81,18 +79,6 @@ function byKey<T extends { key: string }>(left: T, right: T): number {
   return compareCodePoints(left.key, right.key);
 }
 
-function lineOfSymbol(home: LocatedSymbol | undefined): number {
-  const declaration = home === undefined ? undefined : firstDeclaration(home.entry);
-
-  if (declaration === undefined || home?.symbol.qualifiedName === MODULE_SYMBOL) {
-    return 1;
-  }
-
-  const file = declaration.getSourceFile();
-
-  return lineOf(file, declaration.getStart(file));
-}
-
 function mergeCallers(found: readonly Caller[]): Caller[] {
   const merged = new Map<string, Caller>();
 
@@ -110,12 +96,6 @@ function mergeCallers(found: readonly Caller[]): Caller[] {
   }
 
   return [...merged.values()].sort(byKey);
-}
-
-function lineOfHome(home: Located | undefined, templates: TemplateLinks): number {
-  return home !== undefined && isTemplate(home)
-    ? lineOfSymbol(templates.ownerOf(home))
-    : lineOfSymbol(home);
 }
 
 class Expansion {
@@ -478,13 +458,9 @@ function contextSymbols(
       symbol: node.symbol,
       ...(node.distance.outgoing !== undefined ? { outgoingDistance: node.distance.outgoing } : {}),
       ...(node.distance.incoming !== undefined ? { incomingDistance: node.distance.incoming } : {}),
-      line: lineOfHome(node.home, templates),
+      line: positionOfHome(node.home, templates).line,
       affectedBySignatureChange: affected.has(key),
     }));
-}
-
-function seedHome(seed: Seed, sides: ExpansionSides): Located | undefined {
-  return seed.located.find((located) => located.side === sides.head) ?? seed.located[0];
 }
 
 function frontierEntries(
@@ -508,10 +484,10 @@ function frontierEntries(
         {
           symbol,
           reasons: [...reasons].sort(compareCodePoints),
-          line: lineOfHome(
-            node?.home ?? (seed === undefined ? undefined : seedHome(seed, options.sides)),
+          line: positionOfHome(
+            node?.home ?? (seed === undefined ? undefined : homeOf(seed, options.sides)),
             options.templates,
-          ),
+          ).line,
           ...(hiddenCallers !== undefined ? { hiddenCallers } : {}),
         },
       ];

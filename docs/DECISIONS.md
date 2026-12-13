@@ -1337,3 +1337,106 @@ no outgoing edges, hid what an Angular PR was about (DT-002). Reusing
 `call` and `reference` (user decision 7A) keeps the edge contract small;
 the template symbol as `from` already shows where an edge came from.
 **Date:** 2026-12-12 (DT-004c).
+
+### Story ordering: cycles
+
+**Decision:** resolves ROADMAP open question 1. Entry points are computed
+over the strongly connected components of the links between changed
+symbols (see "Story ordering: entry points, steps and via"). A component
+that no link from another component reaches gives exactly one entry point:
+its first member in symbol order, the same order used for every other
+entry point. A link from a symbol back to itself, directly or through
+unchanged code, is ignored, so a self-recursive symbol is still an entry
+point. Inside a story the walk never revisits a symbol already in that
+story: the edge back to it gets no step, and that edge is where the cycle
+is broken. So `renderNode` ↔ `renderChildren` (the `cycle` fixture) is one
+story starting at `renderNode`, declared first, with `renderChildren` one
+level below it.
+**Why:** a cycle that nothing outside reaches still needs a story, and
+only one, or its changes would be lost or shown twice. Choosing the member
+by declaration order, not by which one a walk meets first, keeps the
+choice independent of edge and traversal order, and puts the cycle's
+start where a reviewer reading the file top-down meets it first.
+**Date:** 2026-12-13 (DT-005).
+
+### Story ordering: entry points, steps and via
+
+**Decision:** resolves the ordering half of ROADMAP open question 2.
+
+- **Links.** Every resolved edge links, whatever its kind (`call`,
+  `reference`, `type-usage`; user decision 2B). A link from changed S to
+  changed T is a resolved edge path from S to T whose inner symbols are
+  all unchanged, found in `graph.edges` and `context.edges`; unresolved
+  edges link nothing. One helper, `story-links`, computes the links in
+  each stage that uses them, and both `findEntryPoints` and `orderStories` use it, so what
+  reaches what can never differ between them. Of several paths, the one
+  with the fewest unchanged symbols wins; then paths are compared hop by
+  hop, each hop as (call position, target key), the result of a
+  breadth-first search where the first arrival wins.
+- **Entry points** are the changed symbols no other changed symbol links
+  to, one per unreached cycle (see "Story ordering: cycles").
+- **Positions.** `buildChangeGraph` returns, for the run only and never in
+  the Walkthrough, each changed symbol's declaration position and each
+  resolved `(from, to)` pair's earliest position in TypeScript code (user
+  decision 1A). A position is the 1-based line counted as git counts lines
+  (`\n` only) and the 0-based column in UTF-16 code units from that line's
+  start, which are the same for an LF and a CRLF checkout; character
+  offsets are not. A call, `new` or tagged template is positioned at its
+  callee's name (the `.name` of a property access), so each call in a
+  chain keeps its own place; types, heritage entries and identifiers at
+  the node. The call position is looked up in the caller's head code,
+  then its base code (a changed caller's call to a removed symbol exists
+  only there).
+- **Symbol order** (entry points, own-story symbols, children without a
+  position): repo id, repo-relative path, declaration line, declaration
+  column, qualified name, strings by code point. The declaration is on
+  head, on base for a symbol only in base; a template or styles symbol
+  linked by one class takes its class's position, a shared one, a
+  `<module>` symbol and an unlocated change line 1, column 0.
+- **Children order** (reading order): a step's links are compared by their
+  hop positions, hop by hop: positions in head code first, then positions
+  only in base code, then no position (template bindings and class ↔
+  template links); a link whose hops are the start of another's comes
+  first, so a direct link sorts before a via link through the same call;
+  then the target in symbol order.
+- **Steps.** A depth-first walk from each story's start, in children
+  order. `depth` is 0 for the start and one more per level (user decision
+  4A); the list order and the depths give the tree. `via` lists the
+  unchanged symbols of the link's path, in order from the parent, and is
+  absent on a direct link and at the start. A full step's `incoming` is
+  every resolved edge of `graph.edges` into the symbol and its `outgoing`
+  every edge from it, unresolved ones included, in `graph.edges` order. A
+  symbol with two changes (a removed and an added change under one
+  `SymbolId`) is two consecutive full steps, in `changes` order.
+
+**Known limits:** template bindings and class ↔ template links have no
+position, so they follow positioned children in declaration order, not
+in template order.
+**Why:** the reviewer reads a story the way the code runs: callees in the
+order the caller calls them. Lines alone can't order two calls on one
+line, and a chain such as `http.get(url).pipe(...)` would put every call
+at the chain's start. Base positions sort after head ones because they
+come from code the change removed.
+**Date:** 2026-12-13 (DT-005).
+
+### Shared-symbol ownership
+
+**Decision:** resolves the ownership half of ROADMAP open question 2. A
+changed symbol reached by several stories is a full step in the first
+story, in story order, that reaches it, and a `shared-ref` in every later
+one, with `renderedInStoryIndex` pointing at that first story; the walk
+does not continue past a `shared-ref`. A changed symbol that is not an
+entry point and appears in three or more stories, in full or as a
+`shared-ref`, under that plain rule gets a story of its own (user
+decision 3A): these come first, in symbol order, then the entry-point
+stories. Every other story then holds a `shared-ref` to it, even one that
+comes earlier in the list, and the symbols it reaches are shown in full
+in its story. In each story, a symbol reached again gets no step; an
+own-story symbol of another story is a `shared-ref` to it; a symbol shown
+in full earlier is a `shared-ref`; anything else is a full step.
+**Why:** without it, a wrapper shared by many handlers is shown inside
+whichever handler sorts first (DT-002 spike), and the rest of its
+implementation with it. Counting stories, not callers, keeps a diamond
+inside one story from counting and leaves a helper that only the shared
+wrapper calls inside the wrapper's story.
+**Date:** 2026-12-13 (DT-005).

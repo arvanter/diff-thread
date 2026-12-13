@@ -88,13 +88,20 @@ visibility:
 Carried forward from scaffolding — these need resolving before or during
 M1 implementation, not after:
 
-1. **Story ordering with cycles.** `orderStories` must detect a repeated
+1. **Story ordering with cycles.** _Resolved 2026-12-13 by DT-005: one
+   entry point per cycle nothing outside reaches, the first in symbol order;
+   the walk breaks a cycle at the edge back into the story (see
+   DECISIONS.md, "Story ordering: cycles")._ `orderStories` must detect a repeated
    symbol mid-walk and stop recursing rather than loop. Where the cycle
    is "broken" (which occurrence becomes the back-reference) affects
    whether the resulting order reads naturally to a reviewer. Needs a
    concrete rule, validated against the `cycle` fixture and at least one
    real-world cyclic PR.
-2. **Shared-symbol ownership.** When a symbol is reachable from multiple
+2. **Shared-symbol ownership.** _Resolved 2026-12-13 by DT-005: entry
+   points sort by path and declaration position, the first story to reach a
+   symbol shows it, and a symbol in three or more stories gets its own story,
+   first (see DECISIONS.md, "Story ordering: entry points, steps and via" and
+   "Shared-symbol ownership")._ When a symbol is reachable from multiple
    entry points, it renders in full in exactly one `Story`. The current
    plan is "first entry point to reach it, in entry-point order" — but
    entry-point order itself needs a deterministic tie-break (file path?

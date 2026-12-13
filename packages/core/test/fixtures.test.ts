@@ -110,10 +110,10 @@ describe.todo('analyze() — fixture scenarios', () => {
     "changed-interface: Point's added field flags distance() and draw() as having changed types",
   );
   it.todo(
-    'shared-helper: calculateTotal renders once, referenced by both handleOrder and handleRefund stories',
+    'shared-helper: calculateTotal renders once, in full in the handleOrder story and as a shared-ref in the handleRefund story',
   );
   it.todo(
-    'cycle: isEven/isOdd mutual recursion terminates the walk and produces one story, not an infinite loop',
+    'cycle: renderNode/renderChildren mutual recursion terminates the walk and produces one story, renderNode first',
   );
   it.todo(
     'dependency-injection: OrderService.placeOrder -> this.logger.log is recorded as an unresolved edge, not guessed',

@@ -48,6 +48,8 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       context: { symbols: [], edges: [], frontier: [] },
       typeInfo: [],
       warnings: [],
+      declarations: [],
+      callSites: [],
     })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
@@ -190,7 +192,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.8.0');
+    expect(walkthrough.schemaVersion).toBe('0.9.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -337,6 +339,8 @@ describe('analyze() wiring', () => {
         context,
         typeInfo: [],
         warnings: [],
+        declarations: [],
+        callSites: [],
       });
 
       const walkthrough = await analyze({
@@ -442,6 +446,8 @@ describe('analyze() wiring', () => {
         context: { symbols: [], edges: [], frontier: [] },
         typeInfo: [],
         warnings: ['src/m.html (template of src/m.ts#M): not linked: pipes `date` (head)'],
+        declarations: [],
+        callSites: [],
       });
 
       const walkthrough = await analyze({
@@ -522,7 +528,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.8.0');
+      expect(walkthrough.schemaVersion).toBe('0.9.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

@@ -16,6 +16,7 @@ import {
   type TargetSide,
 } from './edge-targets.js';
 import type { LinkedResource } from './resource-owners.js';
+import { compareSourcePositions, sourcePositionOf, type SourcePosition } from './line-span.js';
 import type { Span, SymbolEntry } from './symbol-index.js';
 
 export interface LocatedSymbol {
@@ -41,11 +42,17 @@ interface Walk {
   from: SymbolId;
   names: ReadonlyMap<ts.Node, string>;
   found: Map<string, Edge>;
+  positions: Map<string, SourcePosition>;
+}
+
+interface WalkResult {
+  edges: readonly Edge[];
+  positions: ReadonlyMap<string, SourcePosition>;
 }
 
 type Visitor = (node: ts.Node, walk: Walk) => void;
 
-const walksBySide = new WeakMap<TargetSide, Map<string, readonly Edge[]>>();
+const walksBySide = new WeakMap<TargetSide, Map<string, WalkResult>>();
 
 function targetKey(edge: Edge): string {
   return edge.resolved ? symbolIdToKey(edge.to) : edge.toHint;
@@ -99,11 +106,25 @@ export function targetEdge(
     : undefined;
 }
 
-function record(walk: Walk, kind: EdgeKind, found: { target: Target; hint: string }): void {
-  const edge = targetEdge(walk.from, { kind, ...found });
+function record(
+  walk: Walk,
+  kind: EdgeKind,
+  found: { target: Target; hint: string; at: ts.Node },
+): void {
+  const edge = targetEdge(walk.from, { kind, target: found.target, hint: found.hint });
 
-  if (edge !== undefined) {
-    walk.found.set(edgeKey(edge), edge);
+  if (edge === undefined) {
+    return;
+  }
+
+  const key = edgeKey(edge);
+  const position = sourcePositionOf(found.at);
+  const earlier = walk.positions.get(key);
+
+  walk.found.set(key, edge);
+
+  if (earlier === undefined || compareSourcePositions(position, earlier) < 0) {
+    walk.positions.set(key, position);
   }
 }
 
@@ -124,8 +145,10 @@ function recordCall(walk: Walk, callee: ts.Expression, hint: string): void {
     return;
   }
 
+  const at = ts.isPropertyAccessExpression(callee) ? callee.name : callee;
+
   for (const target of calleeTargets(walk.side, callee, walk.from.repoId)) {
-    record(walk, EdgeKind.call, { target, hint });
+    record(walk, EdgeKind.call, { target, hint, at });
   }
 }
 
@@ -168,6 +191,7 @@ const visitTypeReference: Visitor = (node, walk) => {
   record(walk, EdgeKind.typeUsage, {
     target: typeTarget(walk.side, typeName, walk.from.repoId),
     hint: flatText(typeName),
+    at: reference,
   });
 };
 
@@ -188,6 +212,7 @@ const visitHeritageEntry: Visitor = (node, walk) => {
     record(walk, EdgeKind.typeUsage, {
       target: typeTarget(walk.side, expression, walk.from.repoId),
       hint: flatText(expression),
+      at: node,
     });
   }
 };
@@ -237,6 +262,7 @@ const visitIdentifier: Visitor = (node, walk) => {
     record(walk, EdgeKind.reference, {
       target: referenceTarget(walk.side, identifier, walk.from.repoId),
       hint: flatText(identifier),
+      at: identifier,
     });
   }
 };
@@ -305,11 +331,11 @@ function sharedLineRoots(entry: SymbolEntry): ts.Node[] {
   return file === undefined ? [] : nodesWithin(file, entry.sharedLines);
 }
 
-function walkUncached({ side, symbol, entry }: LocatedSymbol): Edge[] {
+function walkUncached({ side, symbol, entry }: LocatedSymbol): WalkResult {
   const file = entry.declarations[0]?.getSourceFile();
 
   if (file === undefined) {
-    return [];
+    return { edges: [], positions: new Map() };
   }
 
   const walk: Walk = {
@@ -317,6 +343,7 @@ function walkUncached({ side, symbol, entry }: LocatedSymbol): Edge[] {
     from: symbol,
     names: side.index(file).names,
     found: new Map(),
+    positions: new Map(),
   };
 
   for (const root of walkRoots(entry)) {
@@ -327,7 +354,7 @@ function walkUncached({ side, symbol, entry }: LocatedSymbol): Edge[] {
     visit(root, { ...walk, names: new Map() });
   }
 
-  return [...walk.found.values()].sort(compareEdges);
+  return { edges: [...walk.found.values()].sort(compareEdges), positions: walk.positions };
 }
 
 export function walkSymbol(located: LocatedSymbol): readonly Edge[] {
@@ -342,12 +369,16 @@ export function walkSymbol(located: LocatedSymbol): readonly Edge[] {
   const cached = walks.get(key);
 
   if (cached !== undefined) {
-    return cached;
+    return cached.edges;
   }
 
-  const edges = walkUncached(located);
+  const walked = walkUncached(located);
 
-  walks.set(key, edges);
+  walks.set(key, walked);
 
-  return edges;
+  return walked.edges;
+}
+
+export function edgePosition(side: TargetSide, edge: Edge): SourcePosition | undefined {
+  return walksBySide.get(side)?.get(symbolIdToKey(edge.from))?.positions.get(edgeKey(edge));
 }

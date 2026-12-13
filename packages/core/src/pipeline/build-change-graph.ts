@@ -15,12 +15,19 @@ import type { LinkedResources } from './resource-owners.js';
 import { nextTurn } from './next-turn.js';
 import { Side } from './side.js';
 import { expandContext, type ExpansionSides, type Seed } from './context-expansion.js';
+import {
+  callSites,
+  declarationPositions,
+  type CallSite,
+  type DeclarationPosition,
+} from './graph-positions.js';
 import { isTemplate, walkSymbol, type Located } from './symbol-walk.js';
 import { TemplateLinks, type TemplateSupport } from './template-edges.js';
 import { sideWarnings } from './unresolved-imports.js';
 import { typeInfoOf, type ChangeTypeInfo } from './type-info.js';
 
 export type { ChangeTypeInfo } from './type-info.js';
+export type { CallSite, DeclarationPosition } from './graph-positions.js';
 
 export interface BuildChangeGraphOptions {
   projects: LoadedProjects;
@@ -47,6 +54,23 @@ export interface ChangeGraph {
   typeInfo: ChangeTypeInfo[];
   /** Changed templates that could not be read, and the pipes and elements they use but don't link, labelled with their side. Sorted by code point. */
   warnings: string[];
+  /**
+   * Runtime only, never in the Walkthrough. Where each changed symbol is
+   * declared: 1-based line counting `\n` only, 0-based column in UTF-16
+   * code units; head side, base side for a symbol only in base. A template
+   * or styles symbol linked by one class takes its class's position; a
+   * shared one, a `<module>` symbol and an unlocated change take line 1,
+   * column 0. One entry per changed symbol, sorted by `symbolIdToKey`.
+   */
+  declarations: DeclarationPosition[];
+  /**
+   * Runtime only, never in the Walkthrough. One entry per resolved
+   * `(from, to)` pair in `edges` and `context.edges` found in TypeScript
+   * code: the earliest position of that pair over its kinds, in `from`'s
+   * code on head, or on base when head has none. Template edges have no
+   * entry. Sorted by `from`, then `to`, by `symbolIdToKey`.
+   */
+  callSites: CallSite[];
 }
 
 const CHUNK_SIZE = 25;
@@ -184,5 +208,7 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
     },
     typeInfo,
     warnings: sideWarnings(context.warnings.base, context.warnings.head),
+    declarations: declarationPositions([...context.seeds.values()], sides, templates),
+    callSites: callSites(expanded.edges, sides),
   };
 }
