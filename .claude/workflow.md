@@ -4,7 +4,7 @@ The dev-workflow commands read this file before doing anything else. Keep
 the section headings as they are: the commands refer to them by name. Delete
 the body of an optional section, or write "None", when it doesn't apply.
 
-**Config version:** 3
+**Config version:** 5
 
 Bump this only when you add the sections a newer plugin version expects
 (see **Config versions** in the plugin README). The commands warn when it is
@@ -138,9 +138,17 @@ Optional overrides to the default severities in `/review`.
 - A Determinism Auditor finding is never Low: even a "theoretical" one is at least Medium unless the user explicitly judges it unreachable.
 - A broken VCS boundary is at least High.
 
+## Triage
+
+Shadow-mode triage in `/review`: the agent proposes, you decide, and every decision is logged.
+
+- **Risk paths:** `packages/core/src/types/**`, `packages/vcs-git/**` — the types are the Walkthrough JSON contract, and vcs-git is the only code that runs git on the reviewed repo (the read-only rule); both are Non-negotiables, so any change there is your call
+- **Triage log:** (private link removed)
+- **Triage loggers:** `jjvanstone` — the only account with access to the triage log
+
 ## Manual testing
 
-What to suggest in `/review` Phase 4b, by kind of change.
+What to suggest in `/review` Phase 4b, by kind of change. The optional tool lines (base URL, log-in, auth) are also used by `/plan` and `/implement` when they check a manual step against the code, and by `/close` for its Postman reminder; this repo has no HTTP endpoints, so it has none.
 
 - **Pipeline stage changed** — run `diffthread analyze --base <ref> --json` against the relevant fixture (or a real repo if one is handy) and check the Walkthrough shows the behaviour the ticket targeted; run it twice and confirm the output is byte-identical.
 - **Pipeline stage changed, before the CLI reaches it** — run the pipeline up to that stage on a real commit range of this repo with a scratch vitest probe (own config under `.ai/scratch/`, not `*.test.ts`), twice, and check the output is identical and its gaps are real.

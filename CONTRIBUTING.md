@@ -10,16 +10,127 @@ well it otherwise works.
 
 ## Getting set up
 
-You need Node 20.19+, 22.12+ or 24+, pnpm 9, and git on your `PATH`.
+From a fresh machine to a passing set of checks, in order. None of it
+needs an AI tool: the Claude Code part at the end is optional.
+
+### 1. Install the requirements
+
+| Tool    | Version               | Check            |
+| ------- | --------------------- | ---------------- |
+| Node.js | 20.19+, 22.13+ or 24+ | `node --version` |
+| pnpm    | 9                     | `pnpm --version` |
+| git     | 2.33 or later         | `git --version`  |
+
+- **Node.js:** install a supported version from
+  [nodejs.org](https://nodejs.org/en/download), or with your Node version
+  manager. `package.json` allows 22.12, but a dev dependency needs 22.13 or
+  later, so pnpm warns on 22.12. CI runs on Node 20: if a check passes for
+  you but fails in CI, try Node 20.
+- **pnpm:** run `corepack enable`. Corepack ships with Node 20, 22 and 24,
+  and makes `pnpm` the exact version `package.json` pins
+  (`packageManager`). Node 25 and later don't ship Corepack: run
+  `npm install -g pnpm@9.0.0` instead. With Node's official installers, both
+  commands write into Node's install folder, so they may need `sudo`
+  (macOS, Linux) or an administrator terminal (Windows). The first `pnpm`
+  command may ask to download pnpm: answer yes.
+- **git:** from [git-scm.com](https://git-scm.com/downloads) (Git for
+  Windows on Windows). The tests don't need a git identity, but your
+  commits do: set `user.name` and `user.email` before you commit.
+- **Access:** the repo and its
+  [Project board](https://github.com/orgs/Stones-Projects/projects/1) are
+  private while DiffThread is being built. Ask the maintainers for access
+  to `Stones-Projects/diffthread`.
+- **git signed in to GitHub:** a private repo needs credentials to clone,
+  and GitHub doesn't accept your account password over HTTPS. Any one of
+  these works: Git Credential Manager (comes with Git for Windows), the
+  GitHub CLI (`gh auth login`, answering yes to authenticating git), an
+  SSH key, or a personal access token.
+
+Open a new terminal after installing anything, so it finds the new tools.
+
+### 2. Clone the repo
 
 ```bash
-pnpm install
-pnpm build        # packages resolve each other's types through dist/
+git clone https://github.com/Stones-Projects/diffthread.git
+cd diffthread
+```
+
+With an SSH key, clone `git@github.com:Stones-Projects/diffthread.git`
+instead.
+
+### 3. Install dependencies
+
+```bash
+pnpm install --frozen-lockfile
+```
+
+This installs exactly the versions `pnpm-lock.yaml` pins, as CI does, and
+stops with an error instead of changing the lockfile if it is out of date.
+No environment variables or secrets are needed.
+
+### 4. Build
+
+```bash
+pnpm build
+```
+
+The packages resolve each other's types through `dist/`, so typecheck,
+lint and test all need a build first. Build again after pulling changes.
+
+### 5. Run the checks
+
+```bash
 pnpm typecheck
 pnpm lint
 pnpm test
 pnpm format:check
 ```
+
+CI runs the first three, after a build, on ubuntu and windows; run
+`format:check` yourself, as CI doesn't. When all four pass, you're set up.
+
+On macOS, one test is known to fail: "getUnifiedDiff with a non-UTF-8
+path", in `packages/vcs-git`. The test commits a file whose name isn't
+valid UTF-8, and macOS can't store such a name, so DiffThread can't check
+that commit out there: a known limit (README, "Paths that can't exist on
+your OS"). Everything else passing means you're set up. It is tracked as
+[DT-019](https://github.com/Stones-Projects/diffthread/issues/52).
+
+### 6. Pick up work
+
+The [Project board](https://github.com/orgs/Stones-Projects/projects/1)
+shows what's open. [How work is tracked](#how-work-is-tracked),
+[Workflow](#workflow) and [Branching](#branching) below say how to pick up
+a ticket, which branch to create, how to write commits and what the review
+gate checks.
+
+### 7. Optional: Claude Code and the dev-workflow plugin
+
+Skip this if you don't use Claude Code: nothing above depends on it.
+[Using an AI assistant](#using-an-ai-assistant-optional) says what the
+plugin does.
+
+The shared steps (their own prerequisites, installing the `wf` plugin and
+the setup check) are in the dev-workflow README's
+[Getting started](https://github.com/Stones-Projects/dev-workflow#getting-started).
+Follow it, with these DiffThread specifics:
+
+- You've already cloned: install its prerequisites, run `claude` in the
+  `diffthread` folder, and carry on from its step 3 (installing the `wf`
+  plugin).
+- dev-workflow is a private repo too: you need access to
+  `Stones-Projects/dev-workflow` to install the plugin.
+- This repo's `.claude/settings.json` already adds the `dev-workflow`
+  marketplace and enables `wf@dev-workflow`.
+- This repo needs plugin 0.15.0 or later. Nothing warns when yours is
+  older: see the installed version under `/plugin` in Claude Code, and
+  update with `claude plugin update wf@dev-workflow`.
+- Planning lives on GitHub (the Tracker section of `.claude/workflow.md`),
+  so the setup check must end with
+  `GitHub tracker ready: Stones-Projects/diffthread, board Stones-Projects/1`.
+  The check needs read access to the repo and board; the `/wf:` commands
+  also need write access, to create issues and move them on the board.
+- Then run `/wf:next`.
 
 ## How work is tracked
 
@@ -36,7 +147,7 @@ Each issue body is a plain Markdown document with header fields
 | Plan     | `[DT-NNN] Plan: Title`   | `plan`                                    | its ticket, as a sub-issue |
 
 - **Templates** are the dev-workflow plugin's
-  [`templates/`](https://github.com/arvanter/dev-workflow/tree/main/templates)
+  [`templates/`](https://github.com/Stones-Projects/dev-workflow/tree/main/templates)
   (`design.md`, `epic.md`, `ticket.md`, `plan.md`). Copy one into a new
   issue and fill it in.
 - **Creating an issue by hand:** add the labels from the table above, add
@@ -128,17 +239,15 @@ You don't need any AI tooling to contribute. The workflow above is the
 process, and every artefact is a plain Markdown issue.
 
 If you use [Claude Code](https://claude.com/claude-code), the repo enables
-the optional [dev-workflow](https://github.com/arvanter/dev-workflow)
+the optional [dev-workflow](https://github.com/Stones-Projects/dev-workflow)
 plugin, whose commands automate each stage: `/wf:design`, `/wf:architect` (epic),
 `/wf:ticket`, `/wf:plan`, `/wf:implement`, `/wf:review` (which runs the
-four review perspectives as parallel reviewers) and `/wf:next`.
-`CLAUDE.md` and `.claude/workflow.md` hold the project guidelines those
-tools read. They produce the same
-artefacts and are held to the same review gate. Whatever tool wrote the
-code, the PR author is responsible for it. The commands need plugin
-version 0.10.0 or later (an older one looks for planning files in `.ai/`
-and finds none) and the [`gh` CLI](https://cli.github.com) logged in with
-the `project` scope (`gh auth refresh -s project`).
+four review perspectives as parallel reviewers), `/wf:close` and
+`/wf:next`. `CLAUDE.md` and `.claude/workflow.md` hold the project
+guidelines those tools read. They produce the same artefacts and are held
+to the same review gate. Whatever tool wrote the code, the PR author is
+responsible for it. To set it up, see
+[Getting set up, step 7](#7-optional-claude-code-and-the-dev-workflow-plugin).
 
 ## Coding conventions
 

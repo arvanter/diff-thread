@@ -29,7 +29,7 @@
     "dev-workflow": {
       "source": {
         "source": "github",
-        "repo": "jjvanstone/dev-workflow"
+        "repo": "Stones-Projects/dev-workflow"
       }
     }
   }
