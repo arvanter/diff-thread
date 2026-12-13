@@ -8,8 +8,8 @@ scenario the pipeline needs to get right.
 |---|---|
 | `simple-call-chain` | `a` calls `b` calls `c` — basic story ordering |
 | `changed-interface` | A type used in several places changes shape |
-| `shared-helper` | Two entry points call the same helper — "show once, reference elsewhere" |
-| `cycle` | Mutual recursion — story ordering must terminate, not loop |
+| `shared-helper` | Two changed entry points, `handleOrder` and `handleRefund`, call the changed helper `calculateTotal` — "show once, reference elsewhere" |
+| `cycle` | Mutual recursion: `renderNode` and `renderChildren` in one file (`src/render.ts`, `renderNode` declared first) call each other and both change — story ordering must terminate, not loop, and starts at the one declared first |
 | `dependency-injection` | A call that can't be resolved statically — must produce an unresolved edge, never a guess |
 | `mechanical-only` | Formatting + lockfile changes only: `src/greet.ts` is only re-indented and re-wrapped (whitespace and line breaks, no token changes) — no entry points, everything lands in the mechanical bucket |
 | `file-lifecycle` | An added file (at a path containing ` b/`), a deleted file, a pure rename and a rename with an edit — none may go missing from the diff |

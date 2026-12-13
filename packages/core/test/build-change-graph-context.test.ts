@@ -64,19 +64,13 @@ describe('buildChangeGraph: callers', () => {
   it(
     'finds the callers of a changed helper, with their lines',
     async () => {
-      const { graph } = await graphFixture('shared-helper');
+      const { graph } = await graphFixture('simple-call-chain');
 
       expect(describeGraph(graph)).toEqual({
-        edges: [
-          'src/handle-order.ts#handleOrder call src/calculate-total.ts#calculateTotal',
-          'src/handle-refund.ts#handleRefund call src/calculate-total.ts#calculateTotal',
-        ],
-        contextEdges: [],
-        symbols: [
-          'src/handle-order.ts#handleOrder in 1 line 3',
-          'src/handle-refund.ts#handleRefund in 1 line 3',
-        ],
-        frontier: [],
+        edges: ['src/b.ts#b call src/c.ts#c'],
+        contextEdges: ['src/a.ts#a call src/b.ts#b'],
+        symbols: ['src/a.ts#a in 2 line 3', 'src/b.ts#b in 1 line 3'],
+        frontier: ['src/a.ts#a depth-limit line 3'],
       });
     },
     FIXTURE_TIMEOUT,

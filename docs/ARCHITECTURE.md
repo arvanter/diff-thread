@@ -73,8 +73,10 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |                           resourceOwners, linkedResources, warnings }
         |
         v
-  [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings }
-        |                         (context: ContextGraph { symbols, edges, frontier })
+  [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings,
+        |                           declarations, callSites }
+        |                         (context: ContextGraph { symbols, edges, frontier };
+        |                          declarations, callSites: run-only positions)
         |
         v
   [core]   findEntryPoints ------> SymbolId[]
@@ -146,7 +148,9 @@ syntax", "Formatting-only is decided per symbol on its own tokens" and
 `build-change-graph` walks each changed symbol's declaration through the
 type checker and returns its outgoing edges, the unchanged context around
 the changes (callers and callees, with their frontier), and each change's
-parameter and return annotations. Nine internal files support it and are
+parameter and return annotations, and, for the run only, where each changed
+symbol is declared and where each resolved edge's call sits
+(`declarations`, `callSites`). Ten internal files support it and are
 not exported from the pipeline barrel: `template-edges` (template symbols
 as graph nodes: their bindings, links and callers, and the warnings of
 changed templates; it knows no framework, and `build-change-graph` hands
@@ -154,7 +158,7 @@ it Angular's rules), `angular-template-bindings`
 (Angular-specific: parses a template with the bundled `@angular/compiler`
 into the members it calls, reads and writes, and the pipes and elements it
 uses), `symbol-walk` (one symbol's outgoing
-edges, cached per side and symbol for the run, and the located symbol and
+edges and the earliest position of each, cached per side and symbol for the run, and the located symbol and
 template types the walk, the search and the templates share), `reference-search` (a
 symbol's callers: the language service's reference search proposes
 candidates, and each candidate's own walk decides), `context-expansion`
@@ -162,7 +166,9 @@ candidates, and each candidate's own walk decides), `context-expansion`
 flag), `edge-targets` (classifies what a call, type or reference targets,
 in a fixed order, names a target's symbol and remembers where each side
 found it),
-`edge-hints` (the `toHint` text of an unresolved edge), `injection-token`
+`edge-hints` (the `toHint` text of an unresolved edge), `graph-positions`
+(turns the walks' positions into `declarations` and `callSites`, and gives
+`context-expansion` a symbol's line), `injection-token`
 (the dependency-injection checks: a constructor parameter decorated with
 `@Inject(token)`, a property initialised with `inject(token)`) and
 `type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
@@ -170,8 +176,8 @@ through the stage). It shares `angular-resource-links` (a component's
 inline template) and `resource-owners` (the linked-file types) with
 `map-hunks-to-symbols`; it shares `symbol-index` (to name a target's symbol and find a change's declarations)
 and `signature-text` (its printer, for type annotations) with
-`map-hunks-to-symbols`, `line-span` (a context symbol's line) with the index
-and line ownership, `side` with the loader and mapper, and `next-turn`
+`map-hunks-to-symbols`, `line-span` (a symbol's line and column, counted as git counts lines) with
+the index and line ownership, `side` with the loader and mapper, and `next-turn`
 with the loader and mapper: it
 yields between chunks of changes and between the searches and walks of the
 expansion, and checks the abort signal each time. See
@@ -183,6 +189,20 @@ how the graph grows around a change", "Affected by a signature change",
 import resolved to, so an import the checker gives no symbol is told apart
 from one that resolved to no file. `util/` holds `slashed` (backslashes to
 forward slashes), which the loader and this stage both use.
+
+`find-entry-points` and `order-stories` share one internal file, not
+exported from the pipeline barrel: `story-links` (the links between changed
+symbols, directly or through unchanged code, with each link's `via`, the
+symbol order and the children order), built once per stage call from
+`changes` and the `ChangeGraph`, so both stages agree on what reaches what.
+`findEntryPoints` takes the strongly connected components of those links
+and gives one entry point per component no other component reaches.
+`orderStories` walks from each entry point, and first from each symbol
+shared by three or more stories, depth first in children order. Both use
+`line-span`'s position order, `side`, and `graph-positions`' key for a
+`(from, to)` pair, and `orderStories` sorts each step's edges with
+`symbol-walk`'s edge order, the one `ChangeGraph.edges` is sorted by. See DECISIONS.md, "Story ordering: cycles",
+"Story ordering: entry points, steps and via" and "Shared-symbol ownership".
 
 ### The VCS boundary {#vcs-boundary}
 
@@ -224,9 +244,10 @@ Key design points (see inline doc comments on each type for full detail):
   nullable-field convention that's easy to forget to check.
 - **A symbol shared across stories renders once** — `Story.steps` is
   `StoryStep[]`, a union of `{ type: 'full', step }` and
-  `{ type: 'shared-ref', symbol, renderedInStoryIndex }`. See open
-  question in `docs/ROADMAP.md` on exactly which story "wins" the full
-  render.
+  `{ type: 'shared-ref', symbol, renderedInStoryIndex }`, each with its
+  `depth` in the story and the unchanged symbols it is reached `via`. See
+  DECISIONS.md, "Shared-symbol ownership", for which story shows it in
+  full.
 
 ## Testing
 

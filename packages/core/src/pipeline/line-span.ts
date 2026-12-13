@@ -47,6 +47,28 @@ export function lineOf(file: ts.SourceFile, position: number): number {
   return low + 1;
 }
 
+export function columnOf(file: ts.SourceFile, position: number): number {
+  return position - (gitLineStarts(file)[lineOf(file, position) - 1] ?? 0);
+}
+
+export interface SourcePosition {
+  line: number;
+  column: number;
+}
+
+export function sourcePositionOf(node: ts.Node): SourcePosition {
+  const file = node.getSourceFile();
+  const start = node.getStart(file);
+
+  return { line: lineOf(file, start), column: columnOf(file, start) };
+}
+
+export const FILE_START: SourcePosition = { line: 1, column: 0 };
+
+export function compareSourcePositions(left: SourcePosition, right: SourcePosition): number {
+  return left.line - right.line || left.column - right.column;
+}
+
 export function lineRange(file: ts.SourceFile, line: number): Span | undefined {
   const starts = gitLineStarts(file);
   const start = starts[line - 1];

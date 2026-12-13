@@ -120,6 +120,7 @@ What the adversarial reviewer and the epic and plan critics should hunt for in t
 - Work that runs over the whole program on every run (an `Array.includes` inside a loop over files, repeated directory listings), even when the diff can't need it: fine on fixtures, seconds on a large repo.
 - A per-side owner that differs between base and head only because something around it changed, which splits one edit into a false `removed` + `added`.
 - A separate rule for which symbols can be linked or searched, kept apart from the walk that actually makes the edges: the two drift, and callers go missing with nothing in the output to show it.
+- A stage whose output keeps a promise (every change shown exactly once, every `via` symbol in `context.symbols`) only because its caller passes the right input, with no check: a future caller breaks it silently. Check the promise where it is made, and throw on a breach as a pipeline bug.
 
 ## Extra agents
 

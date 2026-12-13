@@ -876,3 +876,167 @@ describe('buildChangeGraph: shorthand properties and loose declarators', () => {
     ).toEqual(['src/loose.ts#<module> modified in=[] out=[] changed=false']);
   });
 });
+
+describe('buildChangeGraph: positions', () => {
+  function describePositioned(graph: ChangeGraph, from: string): string[] {
+    return graph.callSites
+      .filter((site) => site.from.qualifiedName === from)
+      .map(
+        (site) =>
+          `${site.from.qualifiedName} -> ${site.to.qualifiedName} ${site.side} ${String(site.line)}:${String(site.column)}`,
+      );
+  }
+
+  function describeDeclarations(graph: ChangeGraph): string[] {
+    return graph.declarations.map(
+      (declaration) =>
+        `${declaration.symbol.qualifiedName} ${String(declaration.line)}:${String(declaration.column)}`,
+    );
+  }
+
+  const lib =
+    'export function b(): number {\n  return 1;\n}\n\nexport function c(): number {\n  return 2;\n}\n';
+  const mainOf = (body: readonly string[]): string =>
+    [
+      "import { b, c } from './lib';",
+      '',
+      'export function main(): number {',
+      ...body,
+      '}',
+      '',
+    ].join('\n');
+  const callsTwice: InMemoryChange = {
+    base: { 'src/lib.ts': lib, 'src/main.ts': mainOf(['  return 0;']) },
+    head: {
+      'src/lib.ts': lib,
+      'src/main.ts': mainOf([
+        '  const first = b();',
+        '  const middle = c();',
+        '  return first + middle + b();',
+      ]),
+    },
+  };
+
+  it('gives a call target its first call position, and a changed symbol its declaration', async () => {
+    const graph = await graphOf(callsTwice);
+
+    expect(describePositioned(graph, 'main')).toEqual([
+      'main -> b head 4:16',
+      'main -> c head 5:17',
+    ]);
+    expect(describeDeclarations(graph)).toEqual(['main 3:0']);
+  });
+
+  it('gives a target used as a type and called one entry, at the earlier position', async () => {
+    const box = 'export class Box {}\n';
+    const make = (body: string): string =>
+      `import { Box } from './box';\n\nexport function make(): Box {\n  ${body}\n}\n`;
+    const graph = await graphOf({
+      base: { 'src/box.ts': box, 'src/make.ts': make('return {};') },
+      head: { 'src/box.ts': box, 'src/make.ts': make('return new Box();') },
+    });
+
+    expect(describePositioned(graph, 'make')).toEqual(['make -> Box head 3:24']);
+  });
+
+  it('gives the same positions for a CRLF checkout as for LF', async () => {
+    const crlf = (files: Readonly<Record<string, string>>): Record<string, string> =>
+      Object.fromEntries(
+        Object.entries(files).map(([path, text]) => [path, text.replace(/\n/g, '\r\n')]),
+      );
+    const lf = await graphOf(callsTwice);
+    const converted = await graphOf({ base: crlf(callsTwice.base), head: crlf(callsTwice.head) });
+
+    expect(converted.declarations).toEqual(lf.declarations);
+    expect(converted.callSites).toEqual(lf.callSites);
+  });
+
+  it('positions a modified caller’s call to a removed function on base', async () => {
+    const graph = await graphOf({
+      base: {
+        'src/gone.ts': 'export function gone(): void {}\nexport function keep(): void {}\n',
+        'src/caller.ts': [
+          "import { gone, keep } from './gone';",
+          '',
+          'export function caller(): void {',
+          '  gone();',
+          '  keep();',
+          '}',
+          '',
+        ].join('\n'),
+      },
+      head: {
+        'src/gone.ts': 'export function keep(): void {}\n',
+        'src/caller.ts': [
+          "import { keep } from './gone';",
+          '',
+          'export function caller(): void {',
+          '  keep();',
+          '}',
+          '',
+        ].join('\n'),
+      },
+    });
+
+    expect(describePositioned(graph, 'caller')).toEqual([
+      'caller -> gone base 4:2',
+      'caller -> keep head 4:2',
+    ]);
+  });
+
+  it('gives two declarations starting on one line different columns', async () => {
+    const source = (heritage: string, value: number): string =>
+      [
+        'export class Base {}',
+        `export class K${heritage} { m(): number {`,
+        `  return ${String(value)};`,
+        '} }',
+        '',
+      ].join('\n');
+    const graph = await graphOf({
+      base: { 'src/k.ts': source('', 1) },
+      head: { 'src/k.ts': source(' extends Base', 2) },
+    });
+
+    expect(describeDeclarations(graph)).toEqual(['K 2:0', 'K.m 2:30']);
+  });
+
+  it('positions each call in a chain at its own name', async () => {
+    const chain =
+      'export class Chain {\n  first(): Chain {\n    return this;\n  }\n\n  second(): number {\n    return 1;\n  }\n}\n';
+    const run = (body: string): string =>
+      `import { Chain } from './chain';\n\nexport function run(x: Chain): number {\n  ${body}\n}\n`;
+    const graph = await graphOf({
+      base: { 'src/chain.ts': chain, 'src/run.ts': run('return 0;') },
+      head: { 'src/chain.ts': chain, 'src/run.ts': run('return x.first().second();') },
+    });
+
+    expect(describePositioned(graph, 'run')).toEqual([
+      'run -> Chain head 3:23',
+      'run -> Chain.first head 4:11',
+      'run -> Chain.second head 4:19',
+    ]);
+  });
+
+  it(
+    'gives template edges no call site, and a template its class’s declaration',
+    async () => {
+      const orders = 'src/app/orders/orders.component.ts';
+      const { graph } = await graphFixture('angular-templates', {
+        repo: { installed: 'installed' },
+      });
+      const template = graph.declarations.find(
+        (declaration) =>
+          declaration.symbol.filePath === orders &&
+          declaration.symbol.qualifiedName === 'OrdersComponent.<template>',
+      );
+
+      expect(
+        graph.callSites.filter((site) => site.from.qualifiedName === 'OrdersComponent.<template>'),
+      ).toEqual([]);
+      expect(template).toBeDefined();
+      expect(template?.line).toBeGreaterThan(1);
+    },
+    FIXTURE_TIMEOUT * 2,
+  );
+});
