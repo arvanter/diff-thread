@@ -87,8 +87,9 @@ The workflow commands come from the `wf@dev-workflow` plugin (enabled in
 `.claude/settings.json`). Everything DiffThread-specific they need — checks,
 Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
 steps — lives in `.claude/workflow.md`; keep that file in step with this one.
-Its Tracker section puts every design, epic, ticket and plan on GitHub, so
-the commands need plugin 0.10.0 or later and `gh` with the `project` scope.
+Its Tracker section puts every design, epic, ticket and plan on GitHub, and
+it is at Config version 5 (its Triage section came in plugin 0.15.0), so the
+commands need plugin 0.15.0 or later and `gh` with the `project` scope.
 
 | Command         | When to use                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------- |
@@ -98,6 +99,7 @@ the commands need plugin 0.10.0 or later and `gh` with the `project` scope.
 | `/wf:plan`      | Create an implementation plan for a ticket — creates a `plan` sub-issue of the ticket       |
 | `/wf:implement` | Execute an existing plan issue, on the ticket's own branch                                  |
 | `/wf:review`    | Mandatory gate after `/wf:implement` — parallel reviewers, then issue-by-issue triage       |
+| `/wf:close`     | After the PR merges — marks the ticket done, closes a finished epic, clears scratch         |
 | `/wf:next`      | Flag stuck items, rank the backlog, pick the next ticket                                    |
 
 ### Workflow order
@@ -114,7 +116,7 @@ the commands need plugin 0.10.0 or later and `gh` with the `project` scope.
   criteria must pass and the review gate must pass on the local change,
   before anything is committed. While the PR is open the ticket is
   `In Review`. The PR description starts `Closes #{ticket} · Closes #{plan}`,
-  so merging closes both; `/wf:review {ID}` then runs the close-out, which
+  so merging closes both; `/wf:close {ID}` then runs the close-out, which
   commits nothing.
 - Ticket IDs use the `DT-` prefix (`DT-001`, `DT-002`, ...); epic IDs use
   `EP-` (`EP-001`); design IDs use `DS-` (`DS-001`). Issue titles start with the ID in brackets.
@@ -166,7 +168,7 @@ unstable sort order, `Map`/`Set` iteration-order leaks,
 heuristics) — then triages findings one-by-one with the user. It runs on
 the local, uncommitted change; only after it passes is the work committed
 and the PR opened, with the ticket `In Review`. After the PR merges,
-`/wf:review {ID}` runs the close-out on GitHub.
+`/wf:close {ID}` runs the close-out on GitHub.
 
 ---
 

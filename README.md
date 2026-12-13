@@ -53,15 +53,9 @@ boundaries are drawn where they are.
 
 ## Development
 
-Requires Node 20.19+, 22.12+ or 24+ and [pnpm](https://pnpm.io).
-
-```bash
-pnpm install
-pnpm build       # tsc -b across all packages, in dependency order
-pnpm lint
-pnpm typecheck
-pnpm test
-```
+To build and test DiffThread from a fresh clone (requirements, install,
+build and checks), follow
+[Getting set up](CONTRIBUTING.md#getting-set-up) in `CONTRIBUTING.md`.
 
 ## Running against a real repo (once M1 lands)
 
@@ -130,10 +124,12 @@ feedback.
 
 ## Contributing
 
-See `CONTRIBUTING.md` for setup and the ticket → plan → implement →
-review workflow used in this repo. No AI tooling is required; optional
-Claude Code commands that automate the workflow come from the
-dev-workflow plugin, configured in `.claude/workflow.md`.
+Start with [Getting set up](CONTRIBUTING.md#getting-set-up), which takes
+you from a fresh clone to passing checks, then the ticket → plan →
+implement → review workflow in `CONTRIBUTING.md`. No AI tooling is
+required. Optional Claude Code commands that automate the workflow come
+from the dev-workflow plugin; setting them up is the last, optional step
+of the same route.
 
 ## License
 
