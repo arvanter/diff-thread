@@ -89,13 +89,6 @@ pnpm format:check
 CI runs the first three, after a build, on ubuntu and windows; run
 `format:check` yourself, as CI doesn't. When all four pass, you're set up.
 
-On macOS, one test is known to fail: "getUnifiedDiff with a non-UTF-8
-path", in `packages/vcs-git`. The test commits a file whose name isn't
-valid UTF-8, and macOS can't store such a name, so DiffThread can't check
-that commit out there: a known limit (README, "Paths that can't exist on
-your OS"). Everything else passing means you're set up. It is tracked as
-[DT-019](https://github.com/Stones-Projects/diffthread/issues/52).
-
 ### 6. Pick up work
 
 The [Project board](https://github.com/orgs/Stones-Projects/projects/1)
