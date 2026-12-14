@@ -2,8 +2,8 @@
 <!--
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
-  2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004 and DT-005 are
-  IMPLEMENTED (schema 0.9.0); items badged with later tickets are still PROPOSED.
+  2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004, DT-005 and
+  DT-006 are IMPLEMENTED (schema 0.10.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -392,9 +392,9 @@
         <p class="lede">
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
-          <b class="b new">DT-001</b>, DT-003, DT-004 and DT-005 are implemented (schema 0.9.0);
-          later tickets are still proposals. Select an entity to highlight what it references and
-          what references it.
+          <b class="b new">DT-001</b>, DT-003, DT-004, DT-005 and DT-006 are implemented (schema
+          0.10.0); later tickets are still proposals. Select an entity to highlight what it
+          references and what references it.
         </p>
       </div>
 
@@ -444,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.9.0 · DT-005</b>
+                    ><b class="b chg">0.10.0 · DT-006</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -462,13 +462,8 @@
                     <code>unresolvedEdges</code><span class="t">Edge[] · from changed symbols</span
                     ><b class="b chg">DT-004</b>
                   </li>
-                  <li class="chg" data-ref="Unclassified">
-                    <code>unclassified</code><span class="t">Unclassified[]</span
-                    ><b class="b chg">DT-006</b>
-                  </li>
-                  <li class="del">
-                    <code>unclassifiedChanges</code><span class="t">SymbolChange[]</span
-                    ><b class="b del">DT-006</b>
+                  <li data-ref="SymbolChange">
+                    <code>unclassifiedChanges</code><span class="t">SymbolChange[] · empty</span>
                   </li>
                   <li data-ref="AnalysisMetadata">
                     <code>metadata</code><span class="t">AnalysisMetadata</span>
@@ -769,76 +764,57 @@
                 <header>
                   <span class="name">MechanicalChange</span
                   ><span class="hb"
-                    ><b class="b chg">DT-006</b><span class="file">union</span></span
+                    ><b class="b chg">DT-006</b><span class="file">mechanical-change.ts</span></span
                   >
                 </header>
                 <ul>
-                  <div class="variant">scope: 'file'</div>
-                  <li class="chg" data-ref="FileDiff">
-                    <code>file</code><span class="t">FileDiff</span
-                    ><b class="b chg">was filePath</b>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li><code>filePath</code><span class="t">string · head-side</span></li>
+                  <li class="chg">
+                    <code>reason</code><span class="t">MechanicalReason</span
+                    ><b class="b chg">DT-006</b>
                   </li>
-                  <li>
-                    <code>reason</code
-                    ><span class="t">lockfile | generated | rename-or-move | config</span>
+                  <li class="new">
+                    <code>oldFilePath?</code><span class="t">string · renamed files only</span
+                    ><b class="b new">DT-006</b>
                   </li>
-                  <div class="variant">scope: 'symbol'</div>
-                  <li class="new" data-ref="SymbolChange">
-                    <code>change</code><span class="t">SymbolChange</span><b class="b new">3c</b>
-                  </li>
-                  <li class="new"><code>reason</code><span class="t">'formatting-only'</span></li>
                 </ul>
+                <div class="note">
+                  <code>MechanicalReason</code>: lockfile, generated, rename-or-move, config,
+                  formatting-only, and the new not-in-project (any file outside the program: README,
+                  images, JSON data, code the tsconfig leaves out) and outside-declarations
+                  (imports, re-exports, stray comments). One entry per file and reason; a linked
+                  template or style file goes with the class that links it.
+                </div>
               </article>
 
               <article class="card" data-entity="TestChange" tabindex="0">
                 <header>
                   <span class="name">TestChange</span
                   ><span class="hb"
-                    ><b class="b chg">DT-006</b><span class="file">union</span></span
+                    ><b class="b chg">DT-006</b><span class="file">test-change.ts</span></span
                   >
                 </header>
                 <ul>
                   <div class="variant">attached: true</div>
-                  <li class="chg" data-ref="FileDiff">
-                    <code>file</code><span class="t">FileDiff</span
-                    ><b class="b chg">was filePath</b>
-                  </li>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li><code>filePath</code><span class="t">string · head-side</span></li>
                   <li data-ref="SymbolId">
-                    <code>exercisesSymbol</code><span class="t">SymbolId</span>
+                    <code>exercisesSymbol</code><span class="t">SymbolId · a story step</span>
                   </li>
                   <div class="variant">attached: false</div>
-                  <li class="chg" data-ref="FileDiff">
-                    <code>file</code><span class="t">FileDiff</span>
-                  </li>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li><code>filePath</code><span class="t">string</span></li>
                 </ul>
+                <div class="note">
+                  One entry per changed test and story change it imports, or one unattached entry.
+                  Test files are never graph nodes or story steps.
+                </div>
               </article>
             </div>
 
             <!-- Column 4: raw diff -->
             <div class="col">
-              <article class="card is-new" data-entity="Unclassified" tabindex="0">
-                <header>
-                  <span class="name">Unclassified</span
-                  ><span class="hb"
-                    ><b class="b new">DT-006</b><span class="file">union</span></span
-                  >
-                </header>
-                <ul>
-                  <div class="variant">type: 'symbol'</div>
-                  <li data-ref="SymbolChange">
-                    <code>change</code><span class="t">SymbolChange</span>
-                  </li>
-                  <div class="variant">type: 'file'</div>
-                  <li data-ref="FileDiff"><code>file</code><span class="t">FileDiff</span></li>
-                  <div class="variant">type: 'hunk'</div>
-                  <li data-ref="DiffHunk"><code>hunk</code><span class="t">DiffHunk</span></li>
-                </ul>
-                <div class="note">
-                  Should be empty. Anything here means the pipeline has a gap, but the change is
-                  still shown rather than dropped.
-                </div>
-              </article>
-
               <article class="card is-new" data-entity="FileDiff" tabindex="0">
                 <header>
                   <span class="name">FileDiff</span
@@ -889,11 +865,11 @@
                 </ul>
                 <div class="note">
                   <code>filePath</code> stays, because hunks also appear on their own in
-                  <code>SymbolChange</code> and <code>Unclassified</code>. <code>header</code> is
-                  removed: the numbers already say what it says, and its trailing text is git's
-                  guess at the enclosing function. <code>\ No newline at end of file</code> markers
-                  leave <code>lines</code> (only <code>' '</code>, <code>'+'</code>,
-                  <code>'-'</code> remain) and become the two flags.
+                  <code>SymbolChange</code>. <code>header</code> is removed: the numbers already say
+                  what it says, and its trailing text is git's guess at the enclosing function.
+                  <code>\ No newline at end of file</code> markers leave <code>lines</code> (only
+                  <code>' '</code>, <code>'+'</code>, <code>'-'</code> remain) and become the two
+                  flags.
                 </div>
               </article>
             </div>
@@ -1103,21 +1079,17 @@
             <h3>DT-006 · bucketing</h3>
             <ul>
               <li>
-                Buckets hold the <code>FileDiff</code> itself, not just its path, so a reader can
-                open any bucket and see the diff (3b).
+                <code>MechanicalChange</code> and <code>TestChange</code> move to their own files.
+                <code>reason</code> becomes the named set <code>MechanicalReason</code>, with
+                not-in-project and outside-declarations added, so a changed file that isn't
+                TypeScript is never dropped; every entry for a renamed file carries
+                <code>oldFilePath</code>.
               </li>
               <li>
-                <code>MechanicalChange</code> splits into file-level and symbol-level entries (3c).
-              </li>
-              <li><code>Unclassified</code> can hold a symbol, a file or a single hunk (3b).</li>
-            </ul>
-          </section>
-          <section class="open-q">
-            <h3>Still open</h3>
-            <ul>
-              <li>
-                Changed files that aren't TypeScript (README, CSS, JSON data): which bucket? None of
-                the current reasons fits, and <code>Unclassified</code> is meant for pipeline gaps.
+                Buckets keep paths, not the <code>FileDiff</code> (3b, 3c not taken), and there is
+                no <code>Unclassified</code> type: every hunk is placed by construction and the
+                stage checks it, so <code>unclassifiedChanges</code> stays empty.
+                <code>SCHEMA_VERSION</code> goes to 0.10.0.
               </li>
             </ul>
           </section>

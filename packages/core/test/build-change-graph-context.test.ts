@@ -8,6 +8,7 @@ import {
   type Edge,
   type FrontierEntry,
 } from '../src/types/index.js';
+import { compareCodePoints } from '../src/util/index.js';
 import { inMemoryChange, type InMemoryChange } from './helpers/in-memory-change.js';
 import { graphFixture } from './helpers/map-fixture.js';
 
@@ -718,6 +719,65 @@ describe('buildChangeGraph: two runs', () => {
       const second = await graphFixture(fixture);
 
       expect(JSON.stringify(second.graph)).toBe(JSON.stringify(first.graph));
+    },
+    FIXTURE_TIMEOUT,
+  );
+});
+
+function graphPaths(graph: ChangeGraph): string[] {
+  const symbols = [
+    ...graph.edges.flatMap((edge) => (edge.resolved ? [edge.from, edge.to] : [edge.from])),
+    ...graph.context.edges.flatMap((edge) => (edge.resolved ? [edge.from, edge.to] : [edge.from])),
+    ...graph.context.symbols.map((context) => context.symbol),
+    ...graph.context.frontier.map((entry) => entry.symbol),
+  ];
+
+  return [...new Set(symbols.map((symbol) => symbol.filePath))].sort(compareCodePoints);
+}
+
+describe('buildChangeGraph: test files are outside the graph', () => {
+  it('throws when given a change in a test file', async () => {
+    await expect(
+      graphOf({
+        base: { 'src/a.test.ts': 'export const a = 1;\n' },
+        head: { 'src/a.test.ts': 'export const a = 2;\n' },
+      }),
+    ).rejects.toThrow(/^buildChangeGraph: src\/a\.test\.ts#a is in a test file/);
+  });
+
+  it('treats a file renamed into a test name as a test on both sides, and one renamed out of it as code', async () => {
+    const target = (body: string): string =>
+      `export function target(): number {\n  return ${body};\n}\n`;
+    const caller =
+      "import { target, gone } from './target';\n\nexport function useOld(): number {\n  return target() + gone();\n}\n";
+    const formerTest =
+      "import { gone } from './target';\n\nexport function useWas(): number {\n  return gone();\n}\n";
+    const graph = await graphOf({
+      base: {
+        'src/target.ts': `${target('1')}\nexport function gone(): number {\n  return 0;\n}\n`,
+        'src/old.ts': caller,
+        'src/was.test.ts': formerTest,
+      },
+      head: {
+        'src/target.ts': target('2'),
+        'src/old.test.ts': caller,
+        'src/now.ts': formerTest,
+      },
+      renames: { 'src/old.ts': 'src/old.test.ts', 'src/was.test.ts': 'src/now.ts' },
+    });
+
+    expect(graphPaths(graph)).toEqual(['src/now.ts', 'src/target.ts']);
+  });
+
+  it(
+    'test-attachment: no edge, context symbol or frontier entry is in a test file; the production caller stays',
+    async () => {
+      const { graph } = await graphFixture('test-attachment');
+
+      expect(graphPaths(graph)).toEqual(['src/cart.ts', 'src/checkout.ts']);
+      expect(graph.context.symbols.map(describeSymbol)).toContain(
+        'src/checkout.ts#checkout in 1 line 3',
+      );
     },
     FIXTURE_TIMEOUT,
   );

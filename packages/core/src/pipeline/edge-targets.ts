@@ -2,6 +2,7 @@ import { isAbsolute, relative } from 'node:path';
 import { ts } from 'ts-morph';
 import { UnresolvedReason, symbolIdToKey, type SymbolId } from '../types/index.js';
 import { compareCodePoints, slashed } from '../util/index.js';
+import { isTestFile } from './file-rules.js';
 import { hasInjectionToken, injectedToken } from './injection-token.js';
 import type { LoadedSide } from './load-projects.js';
 import { indexSymbols, MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
@@ -71,7 +72,11 @@ export class TargetSide {
   isExternalPath(fileName: string): boolean {
     const path = this.repoPathOf(fileName);
 
-    return path === undefined || path.split('/').includes('node_modules');
+    return (
+      path === undefined ||
+      path.split('/').includes('node_modules') ||
+      isTestFile(this.headPathOf(path))
+    );
   }
 
   private repoPathOf(fileName: string): string | undefined {

@@ -32,7 +32,8 @@ import {
 } from './resource-owners.js';
 import { reasonKey, symbolKey } from './owner-keys.js';
 import { UnattributedReason } from './unattributed-reason.js';
-import { indexSymbols, isScriptFile, projectSourceFile, type SymbolEntry } from './symbol-index.js';
+import { isScriptFile } from './file-rules.js';
+import { indexSymbols, projectSourceFile, type SymbolEntry } from './symbol-index.js';
 
 export interface MapHunksToSymbolsOptions {
   projects: LoadedProjects;

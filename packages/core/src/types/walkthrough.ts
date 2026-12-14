@@ -1,19 +1,10 @@
 import type { RepoRef } from './repo.js';
-import type { SymbolId } from './symbol.js';
 import type { SymbolChange } from './diff.js';
 import type { ContextGraph } from './context-graph.js';
 import type { Edge } from './edge.js';
+import type { MechanicalChange } from './mechanical-change.js';
 import type { Story } from './story.js';
-
-export interface MechanicalChange {
-  repoId: string;
-  filePath: string;
-  reason: 'lockfile' | 'generated' | 'rename-or-move' | 'formatting-only' | 'config';
-}
-
-export type TestChange =
-  | { attached: true; repoId: string; filePath: string; exercisesSymbol: SymbolId }
-  | { attached: false; repoId: string; filePath: string };
+import type { TestChange } from './test-change.js';
 
 export interface AnalysisMetadata {
   /** As given. */

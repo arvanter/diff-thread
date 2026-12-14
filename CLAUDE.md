@@ -88,8 +88,8 @@ The workflow commands come from the `wf@dev-workflow` plugin (enabled in
 Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
 steps — lives in `.claude/workflow.md`; keep that file in step with this one.
 Its Tracker section puts every design, epic, ticket and plan on GitHub, and
-it is at Config version 5 (its Triage section came in plugin 0.15.0), so the
-commands need plugin 0.15.0 or later and `gh` with the `project` scope.
+it is at Config version 6 (its Tests section came in plugin 0.17.0), so the
+commands need plugin 0.17.0 or later and `gh` with the `project` scope.
 
 | Command         | When to use                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------- |

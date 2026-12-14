@@ -312,7 +312,7 @@ export class TemplateLinks {
   ): LocatedSymbol | undefined {
     const file = side.sourceFile(user.filePath);
     const entry =
-      file === undefined
+      file === undefined || side.isExternal(file)
         ? undefined
         : side
             .index(file)

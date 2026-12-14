@@ -1,0 +1,3 @@
+# Mechanical only
+
+A fixture.

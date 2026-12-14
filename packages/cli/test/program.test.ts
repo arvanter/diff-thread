@@ -4,7 +4,7 @@ import { AnalysisAbortedError, type AnalyzeOptions, type Walkthrough } from '@di
 import { describeError, run, type CliDeps, type HandledSignal } from '../src/program.js';
 
 const WALKTHROUGH: Walkthrough = {
-  schemaVersion: '0.9.0',
+  schemaVersion: '0.10.0',
   repos: [{ id: 'my-repo' }],
   stories: [],
   mechanicalChanges: [],

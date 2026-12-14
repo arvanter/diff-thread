@@ -122,7 +122,7 @@ Follow it, with these DiffThread specifics:
   `Stones-Projects/dev-workflow` to install the plugin.
 - This repo's `.claude/settings.json` already adds the `dev-workflow`
   marketplace and enables `wf@dev-workflow`.
-- This repo needs plugin 0.15.0 or later. Nothing warns when yours is
+- This repo needs plugin 0.17.0 or later. Nothing warns when yours is
   older: see the installed version under `/plugin` in Claude Code, and
   update with `claude plugin update wf@dev-workflow`.
 - Planning lives on GitHub (the Tracker section of `.claude/workflow.md`),

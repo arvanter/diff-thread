@@ -13,9 +13,10 @@ interface FixtureStories {
 }
 
 async function storiesOf(name: string): Promise<FixtureStories> {
-  const { result, graph } = await graphFixture(name);
-  const entryPoints = findEntryPoints({ changes: result.changes, graph });
-  const stories = orderStories({ entryPoints, changes: result.changes, graph });
+  const { buckets, graph } = await graphFixture(name);
+  const changes = buckets.storyChanges;
+  const entryPoints = findEntryPoints({ changes, graph });
+  const stories = orderStories({ entryPoints, changes, graph });
   const contextKeys = new Set(
     graph.context.symbols.map((context) => symbolIdToKey(context.symbol)),
   );

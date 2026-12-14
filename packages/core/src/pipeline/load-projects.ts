@@ -47,6 +47,8 @@ export interface LoadedSide {
   projectFiles: string[];
   /** The file the loader resolved `specifier`, imported from `containingFile` (a program file name), to, typed or not; `undefined` when it resolved to none. */
   resolvedImport: (containingFile: string, specifier: string) => string | undefined;
+  /** The file `specifier`, imported from `file` (any file of this checkout, in the program or not), resolves to by the loader's own resolution. Records no gap and leaves `resolvedImport` unchanged. */
+  resolveModule: (file: ts.SourceFile, specifier: string) => string | undefined;
 }
 
 export interface LoadedProjects {
@@ -315,6 +317,7 @@ async function loadSide(context: SideContext, signal?: AbortSignal): Promise<Sid
       root: context.root,
       projectFiles: projectFilesOf(project, context.root),
       resolvedImport: resolution.resolvedImport,
+      resolveModule: resolution.resolveFrom,
     },
     gaps: gaps.map(describeGap),
   };
