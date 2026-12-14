@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GitError, getUnifiedDiff, resolveRevisions } from '../src/index.js';
+import { GitError } from '../src/errors.js';
+import { unifiedDiff } from '../src/unified-diff.js';
 import { makeRepo, useGitConfig, type TestRepo } from './helpers/make-repo.js';
 
 function gitWithInput(dir: string, args: string[], input: Buffer): string {
@@ -41,15 +42,14 @@ describe('getUnifiedDiff with a non-UTF-8 path', { timeout: 120_000 }, () => {
   });
 
   it('rejects the diff instead of replacing the invalid bytes', async () => {
-    const revisions = await resolveRevisions({ repoRoot: repo.dir, baseRef: 'pr-base' });
+    const commits = {
+      baseCommit: await repo.git('rev-parse', 'pr-base'),
+      headCommit: await repo.git('rev-parse', 'HEAD'),
+    };
 
-    try {
-      const error: unknown = await getUnifiedDiff(revisions).catch((caught: unknown) => caught);
+    const error: unknown = await unifiedDiff(repo.dir, commits).catch((caught: unknown) => caught);
 
-      expect(error).toBeInstanceOf(GitError);
-      expect(String(error)).toMatch(/UTF-8/);
-    } finally {
-      await revisions.cleanup();
-    }
+    expect(error).toBeInstanceOf(GitError);
+    expect(String(error)).toMatch(/UTF-8/);
   });
 });

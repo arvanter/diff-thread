@@ -112,7 +112,8 @@ Known limits of the git adapter:
   Custom clean/smudge filters and LFS are not run: files are analysed as
   committed.
 - Paths that can't exist on your OS (case-only collisions or
-  NTFS-invalid names on Windows) can't be checked out there.
+  NTFS-invalid names on Windows, names that aren't valid UTF-8 on
+  macOS) can't be checked out there.
 - Output can differ between git versions; it is identical across machines
   running the same git version.
 
