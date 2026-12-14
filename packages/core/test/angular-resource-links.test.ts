@@ -201,6 +201,7 @@ describe('readAngularResourceLinks', () => {
         root,
         projectFiles: ['src/a.ts'],
         resolvedImport: () => undefined,
+        resolveModule: () => undefined,
       });
 
       expect(brief(result)).toEqual(['src/a.ts#A template src/user.html']);
@@ -237,6 +238,7 @@ describe('readAngularResourceLinks', () => {
       root: '/repo',
       projectFiles: ['src/a.ts'],
       resolvedImport: () => undefined,
+      resolveModule: () => undefined,
     });
 
     expect(result.gaps).toEqual([

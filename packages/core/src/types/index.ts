@@ -11,4 +11,6 @@ export * from './frontier.js';
 export * from './context-graph.js';
 export * from './step.js';
 export * from './story.js';
+export * from './mechanical-change.js';
+export * from './test-change.js';
 export * from './walkthrough.js';

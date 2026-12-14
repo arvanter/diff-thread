@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Pipeline from '../src/pipeline/index.js';
 import { ResourceRole } from '../src/pipeline/resource-owners.js';
-import { EdgeKind, FrontierReason, UnresolvedReason } from '../src/types/index.js';
+import {
+  EdgeKind,
+  FrontierReason,
+  MechanicalReason,
+  UnresolvedReason,
+} from '../src/types/index.js';
 import type {
   FileDiff,
+  SymbolChange,
   ResolvedRevisions,
   VcsAdapter,
   VcsResolveRevisionsOptions,
@@ -53,7 +59,12 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
     })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
-    bucketMechanical: vi.fn(() => ({ mechanicalChanges: [], testChanges: [] })),
+    bucketMechanical: vi.fn(() => ({
+      storyChanges: [],
+      mechanicalChanges: [],
+      testChanges: [],
+      warnings: [],
+    })),
   };
 });
 
@@ -132,12 +143,14 @@ const LOADED = {
     root: '/base',
     projectFiles: [],
     resolvedImport: () => undefined,
+    resolveModule: () => undefined,
   },
   head: {
     project: 'head-project',
     root: '/head',
     projectFiles: [],
     resolvedImport: () => undefined,
+    resolveModule: () => undefined,
   },
   warnings: [],
 };
@@ -192,7 +205,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.9.0');
+    expect(walkthrough.schemaVersion).toBe('0.10.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -400,9 +413,46 @@ describe('analyze() wiring', () => {
       const [options] = vi.mocked(pipeline.bucketMechanical).mock.calls[0] ?? [];
 
       expect(options?.files).toBe(PARSED_FILES);
+      expect(options?.projects).toBe(LOADED);
       expect(options?.changes).toBe(mapped.changes);
       expect(options?.formattingOnly).toBe(mapped.formattingOnly);
       expect(options?.unattributedHunks).toBe(mapped.unattributedHunks);
+    });
+
+    it('buckets right after mapping and gives only the story changes to the graph, entry points and stories', async () => {
+      const storyChanges: SymbolChange[] = [];
+      const mechanicalChanges = [
+        { repoId: 'my-repo', filePath: 'package.json', reason: MechanicalReason.config },
+      ];
+      const testChanges = [{ attached: false as const, repoId: 'my-repo', filePath: 'a.test.ts' }];
+
+      vi.mocked(pipeline.bucketMechanical).mockReturnValueOnce({
+        storyChanges,
+        mechanicalChanges,
+        testChanges,
+        warnings: [],
+      });
+
+      const walkthrough = await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+      });
+      const orderOf = (stage: { mock: { invocationCallOrder: number[] } }): number =>
+        stage.mock.invocationCallOrder[0] ?? -1;
+
+      expect(orderOf(vi.mocked(pipeline.mapHunksToSymbols))).toBeLessThan(
+        orderOf(vi.mocked(pipeline.bucketMechanical)),
+      );
+      expect(orderOf(vi.mocked(pipeline.bucketMechanical))).toBeLessThan(
+        orderOf(vi.mocked(pipeline.buildChangeGraph)),
+      );
+      expect(vi.mocked(pipeline.buildChangeGraph).mock.calls[0]?.[0].changes).toBe(storyChanges);
+      expect(vi.mocked(pipeline.findEntryPoints).mock.calls[0]?.[0].changes).toBe(storyChanges);
+      expect(vi.mocked(pipeline.orderStories).mock.calls[0]?.[0].changes).toBe(storyChanges);
+      expect(walkthrough.mechanicalChanges).toBe(mechanicalChanges);
+      expect(walkthrough.testChanges).toBe(testChanges);
+      expect(walkthrough.unclassifiedChanges).toEqual([]);
     });
 
     it('records the project and its warnings in metadata', async () => {
@@ -449,6 +499,14 @@ describe('analyze() wiring', () => {
         declarations: [],
         callSites: [],
       });
+      vi.mocked(pipeline.bucketMechanical).mockReturnValueOnce({
+        storyChanges: [],
+        mechanicalChanges: [],
+        testChanges: [],
+        warnings: [
+          'test `a.test.ts`: import `@app/a` did not resolve, so it may be linked to fewer changes',
+        ],
+      });
 
       const walkthrough = await analyze({
         vcs: fakeVcs(),
@@ -461,6 +519,7 @@ describe('analyze() wiring', () => {
         'package import `x` did not resolve from the checkout (head)',
         'src/m.html (template of src/m.ts#M): not linked: pipes `date` (head)',
         'src/z.ts: Z templateUrl `URL`: not a string literal (base)',
+        'test `a.test.ts`: import `@app/a` did not resolve, so it may be linked to fewer changes',
       ]);
     });
 
@@ -528,7 +587,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.9.0');
+      expect(walkthrough.schemaVersion).toBe('0.10.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 

@@ -1,6 +1,8 @@
+import { MechanicalReason } from '../types/index.js';
+
 export const UnattributedReason = {
-  notInProject: 'not-in-project',
-  outsideDeclarations: 'outside-declarations',
+  notInProject: MechanicalReason.notInProject,
+  outsideDeclarations: MechanicalReason.outsideDeclarations,
 } as const;
 
 export type UnattributedReason = (typeof UnattributedReason)[keyof typeof UnattributedReason];

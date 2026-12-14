@@ -1,6 +1,5 @@
 import {
   ChangeKind,
-  FileDiffStatus,
   symbolIdToKey,
   type ContextGraph,
   type Edge,
@@ -10,6 +9,8 @@ import {
 import { readInlineTemplate } from './angular-resource-links.js';
 import { readTemplateBindings } from './angular-template-bindings.js';
 import { TargetSide } from './edge-targets.js';
+import { isTestFile } from './file-rules.js';
+import { headPaths } from './head-paths.js';
 import type { LoadedProjects } from './load-projects.js';
 import type { LinkedResources } from './resource-owners.js';
 import { nextTurn } from './next-turn.js';
@@ -141,20 +142,22 @@ function walkChange(change: SymbolChange, context: GraphContext): ChangeTypeInfo
   };
 }
 
-function headPaths(files: readonly FileDiff[]): (path: string) => string {
-  const renamed = new Map(
-    files
-      .filter((file) => file.status === FileDiffStatus.renamed)
-      .map((file) => [file.oldPath, file.newPath]),
-  );
+function assertNoTestFiles(changes: readonly SymbolChange[]): void {
+  const inTest = changes.find((change) => isTestFile(change.symbol.filePath));
 
-  return (path) => renamed.get(path) ?? path;
+  if (inTest !== undefined) {
+    throw new Error(
+      `buildChangeGraph: ${inTest.symbol.filePath}#${inTest.symbol.qualifiedName} is in a test file; test files are bucketed before the graph (pipeline bug)`,
+    );
+  }
 }
 
 /**
  * Resolves the outgoing call, reference and type-usage edges of every
- * changed symbol. Targets in packages and lib files get no edge; targets
- * that can't be resolved statically get an unresolved edge with a reason.
+ * changed symbol. Targets in packages, lib files and test files get no
+ * edge, and no caller is found in a test file; targets that can't be
+ * resolved statically get an unresolved edge with a reason. Throws, as a
+ * pipeline bug, when a change is in a test file.
  * Also reads each change's parameter and return annotations, and loads the
  * unchanged context around the changes with its frontier. The first caller
  * search on a side builds that side's language service, which blocks for a
@@ -165,6 +168,7 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
   const { projects, files, changes, linkedResources, signal } = options;
 
   signal?.throwIfAborted();
+  assertNoTestFiles(changes);
 
   const sides: ExpansionSides = {
     base: new TargetSide(projects.base, headPaths(files)),

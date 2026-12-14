@@ -309,6 +309,7 @@ describe('projectSourceFile', () => {
       root: '/repo',
       projectFiles: ['data.json', 'src/a.ts'],
       resolvedImport: () => undefined,
+      resolveModule: () => undefined,
     };
   }
 

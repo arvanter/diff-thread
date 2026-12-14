@@ -135,31 +135,34 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
     });
 
   throwIfAborted(signal);
+  const buckets = bucketMechanical({
+    repoId,
+    files,
+    projects,
+    changes,
+    formattingOnly,
+    unattributedHunks,
+  });
+
+  throwIfAborted(signal);
   const graph = await buildChangeGraph({
     projects,
     files,
-    changes,
+    changes: buckets.storyChanges,
     linkedResources,
     ...(signal !== undefined ? { signal } : {}),
   });
 
   throwIfAborted(signal);
-  const entryPoints = findEntryPoints({ changes, graph });
-  const stories = orderStories({ entryPoints, changes, graph });
-  const { mechanicalChanges, testChanges } = bucketMechanical({
-    repoId,
-    files,
-    unattributedHunks,
-    changes,
-    formattingOnly,
-  });
+  const entryPoints = findEntryPoints({ changes: buckets.storyChanges, graph });
+  const stories = orderStories({ entryPoints, changes: buckets.storyChanges, graph });
 
   return {
     schemaVersion: SCHEMA_VERSION,
     repos: [resolved.repo],
     stories,
-    mechanicalChanges,
-    testChanges,
+    mechanicalChanges: buckets.mechanicalChanges,
+    testChanges: buckets.testChanges,
     context: graph.context,
     unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
     unclassifiedChanges: [],
@@ -169,7 +172,9 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
       baseCommit: revisions.baseCommit,
       headCommit: revisions.headCommit,
       project: projects.project,
-      warnings: [...projects.warnings, ...warnings, ...graph.warnings].sort(compareCodePoints),
+      warnings: [...projects.warnings, ...warnings, ...buckets.warnings, ...graph.warnings].sort(
+        compareCodePoints,
+      ),
     },
   };
 }

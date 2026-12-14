@@ -10,7 +10,8 @@ import {
   type ResourceLinkReader,
   type ResourceLinks,
 } from './resource-owners.js';
-import { declarationName, isScriptFile, scriptSourceFile } from './symbol-index.js';
+import { isScriptFile } from './file-rules.js';
+import { declarationName, scriptSourceFile } from './symbol-index.js';
 import type { InlineTemplate } from './template-edges.js';
 
 interface ComponentImports {

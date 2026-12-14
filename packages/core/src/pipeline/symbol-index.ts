@@ -2,6 +2,7 @@ import { ts } from 'ts-morph';
 import { SymbolKind } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import { isSharedLine, lineCount, lineRange } from './line-span.js';
+import { isScriptFile } from './file-rules.js';
 import type { LoadedSide } from './load-projects.js';
 
 export const MODULE_SYMBOL = '<module>';
@@ -31,8 +32,6 @@ interface Scope {
 }
 
 type StatementHandler = (node: ts.Statement, scope: Scope, index: IndexBuilder) => void;
-
-const SCRIPT_FILE = /\.(?:[mc]?tsx?|[mc]?jsx?)$/i;
 
 class IndexBuilder {
   private readonly entries = new Map<string, SymbolEntry>();
@@ -435,8 +434,4 @@ export function scriptSourceFile(side: LoadedSide, path: string): ts.SourceFile 
   }
 
   return side.project.getSourceFile(`${side.root}/${path}`)?.compilerNode;
-}
-
-export function isScriptFile(path: string): boolean {
-  return SCRIPT_FILE.test(path);
 }

@@ -2,7 +2,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getUnifiedDiff, resolveRevisions } from '@diffthread/vcs-git';
 import {
+  bucketMechanical,
   buildChangeGraph,
+  type BucketMechanicalResult,
   loadProjects,
   mapHunksToSymbols,
   parseDiff,
@@ -21,6 +23,7 @@ export interface MappedFixture {
 }
 
 export interface GraphedFixture extends MappedFixture {
+  buckets: BucketMechanicalResult;
   graph: ChangeGraph;
 }
 
@@ -73,20 +76,28 @@ export function mapFixture(name: string, options: MapFixtureOptions = {}): Promi
   }));
 }
 
-/** Runs a fixture through the real pipeline up to `buildChangeGraph`. */
+/** Runs a fixture through the real pipeline up to `buildChangeGraph`, which gets the bucket's `storyChanges`. */
 export function graphFixture(
   name: string,
   options: MapFixtureOptions = {},
 ): Promise<GraphedFixture> {
   return runFixture(name, options, async (projects, files) => {
     const result = await mapHunksToSymbols({ projects, files });
+    const buckets = bucketMechanical({
+      repoId: 'fixture',
+      files,
+      projects,
+      changes: result.changes,
+      formattingOnly: result.formattingOnly,
+      unattributedHunks: result.unattributedHunks,
+    });
     const graph = await buildChangeGraph({
       projects,
       files,
-      changes: result.changes,
+      changes: buckets.storyChanges,
       linkedResources: result.linkedResources,
     });
 
-    return { files, result, graph };
+    return { files, result, buckets, graph };
   });
 }

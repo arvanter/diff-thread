@@ -9,6 +9,7 @@ import {
   type SymbolId,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
+import { renamedPaths } from './head-paths.js';
 import { sliceHunk, type HunkOwners } from './hunk-slices.js';
 import type { LoadedProjects } from './load-projects.js';
 import {
@@ -23,7 +24,7 @@ import {
   type SideOwners,
 } from './resource-owners.js';
 import { Side } from './side.js';
-import { isScriptFile } from './symbol-index.js';
+import { isScriptFile } from './file-rules.js';
 import { reasonKey } from './owner-keys.js';
 import { UnattributedReason } from './unattributed-reason.js';
 import { sideWarnings } from './unresolved-imports.js';
@@ -54,14 +55,6 @@ interface Collected {
 
 const NOT_IN_PROJECT = reasonKey(UnattributedReason.notInProject);
 
-function renamesOf(files: readonly FileDiff[]): Map<string, string> {
-  return new Map(
-    files
-      .filter((diff) => diff.status === FileDiffStatus.renamed)
-      .map((diff) => [diff.oldPath, diff.newPath]),
-  );
-}
-
 async function readSide(
   side: LoadedProjects['base'],
   readers: readonly ResourceLinkReader[],
@@ -84,7 +77,7 @@ export async function readResourceSides(
   files: readonly FileDiff[],
   options: ReadResourceSidesOptions,
 ): Promise<{ sides: ResourceSides; warnings: string[] }> {
-  const renames = renamesOf(files);
+  const renames = renamedPaths(files);
   const headPathOf = (path: string): string => renames.get(path) ?? path;
   const signal = options.signal !== undefined ? { signal: options.signal } : {};
   const baseLinks = await readSide(projects.base, options.readers, { headPathOf, ...signal });

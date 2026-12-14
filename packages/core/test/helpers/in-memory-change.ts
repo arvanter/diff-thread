@@ -1,7 +1,7 @@
 import { structuredPatch } from 'diff';
 import { Project, ts } from 'ts-morph';
 import type { LoadedProjects, LoadedSide } from '../../src/pipeline/index.js';
-import { isScriptFile } from '../../src/pipeline/symbol-index.js';
+import { isScriptFile } from '../../src/pipeline/file-rules.js';
 import type { DiffHunk, FileDiff, FileDiffStatus } from '../../src/types/index.js';
 import { compareCodePoints } from '../../src/util/index.js';
 
@@ -39,6 +39,9 @@ function loadSide(root: string, files: Files, outside: readonly string[]): Loade
     projectFiles,
     resolvedImport: (containingFile, specifier) =>
       ts.resolveModuleName(specifier, containingFile, project.getCompilerOptions(), host)
+        .resolvedModule?.resolvedFileName,
+    resolveModule: (file, specifier) =>
+      ts.resolveModuleName(specifier, file.fileName, project.getCompilerOptions(), host)
         .resolvedModule?.resolvedFileName,
   };
 }

@@ -73,6 +73,10 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |                           resourceOwners, linkedResources, warnings }
         |
         v
+  [core]   bucketMechanical -----> { storyChanges: SymbolChange[],
+        |                           mechanicalChanges, testChanges }
+        |
+        v
   [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings,
         |                           declarations, callSites }
         |                         (context: ContextGraph { symbols, edges, frontier };
@@ -85,18 +89,16 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
   [core]   orderStories ---------> Story[]
         |
         v
-  [core]   bucketMechanical -----> MechanicalChange[], TestChange[]
-        |
-        v
   assembled into a single Walkthrough (analyze() in packages/core/src/analyze.ts)
 ```
 
 Each arrow is a pipeline stage in `packages/core/src/pipeline/`, one file
 per stage, matching the brief's six stages (`resolve-revisions` covers
-stage 1, `parse-diff` is the stage 1b split described below, through
-`bucket-mechanical` for stage 6). `analyze()` is the only function that
-calls all of them in order; nothing else in `core` or `cli` calls an
-individual stage directly.
+stage 1, `parse-diff` is the stage 1b split described below, and
+`bucket-mechanical` is stage 6, run before the graph so that the graph,
+`findEntryPoints` and `orderStories` all get its `storyChanges`).
+`analyze()` is the only function that calls all of them in order; nothing
+else in `core` or `cli` calls an individual stage directly.
 
 `load-projects` loads the base and head ts-morph Projects from the same
 tsconfig. Three internal files support it and are not exported from the
@@ -106,6 +108,11 @@ the checkout root), `load-in-chunks` (parses the program's files in
 chunks, yielding and checking the abort signal between them) and
 `unresolved-imports` (turns the imports that stayed unresolved into
 `metadata.warnings`, or into the "dependencies are not installed" error).
+`LoadedSide.resolveModule` resolves an import from any file of a
+checkout, in the program or not, with the same resolution, recording no
+gap and leaving `resolvedImport` unchanged; `bucket-mechanical` uses it
+for test files. It shares the loader's lookup caches on purpose, so they
+fill earlier when the change has test files; that changes no answer.
 Shared with `map-hunks-to-symbols` (through `angular-resource-links` and
 `resource-changes`): `sideWarnings` from `unresolved-imports` (labels each
 warning with the sides it appears on; `build-change-graph` uses it too, for
@@ -190,6 +197,19 @@ import resolved to, so an import the checker gives no symbol is told apart
 from one that resolved to no file. `util/` holds `slashed` (backslashes to
 forward slashes), which the loader and this stage both use.
 
+`bucket-mechanical` sorts the changes into the stories and the mechanical
+and test buckets; see DECISIONS.md, "Mechanical and test buckets". One
+internal file is private to it, not exported from the pipeline barrel:
+`test-imports` (the repo symbols a test file imports, through the
+loader's `resolveModule` and the checker). It shares `file-rules` (the
+lockfile, generated, config and test-file name rules, and `isScriptFile`,
+which the mapper's files also use) with `build-change-graph`, whose
+`edge-targets` treats a test file as external (DECISIONS.md, "Test files
+are outside the graph"), and `head-paths` (a renamed file's head path)
+with `build-change-graph` and `resource-changes`. It names a test's
+imports with `edge-targets`' `TargetSide`, and counts changed lines with
+`hunk-slices`.
+
 `find-entry-points` and `order-stories` share one internal file, not
 exported from the pipeline barrel: `story-links` (the links between changed
 symbols, directly or through unchanged code, with each link's `via`, the
@@ -229,7 +249,8 @@ runtime `ResolvedRevisions`, never in the Walkthrough JSON.
 
 Defined in `packages/core/src/types/`, one file per concept
 (`repo.ts`, `symbol.ts`, `diff.ts`, `edge.ts`, `context-symbol.ts`,
-`frontier.ts`, `context-graph.ts`, `step.ts`, `story.ts`, `walkthrough.ts`). Treated as a versioned public contract — see
+`frontier.ts`, `context-graph.ts`, `step.ts`, `story.ts`,
+`mechanical-change.ts`, `test-change.ts`, `walkthrough.ts`). Treated as a versioned public contract — see
 `SCHEMA_VERSION` in `schema-version.ts`; bump it on any breaking change to
 these types.
 

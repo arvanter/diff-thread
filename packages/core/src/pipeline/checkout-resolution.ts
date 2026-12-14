@@ -26,6 +26,7 @@ export interface CheckoutResolution {
   dependenciesOf: (file: ts.SourceFile) => string[];
   typeSeeds: () => string[];
   resolvedImport: (containingFile: string, specifier: string) => string | undefined;
+  resolveFrom: (file: ts.SourceFile, specifier: string) => string | undefined;
 }
 
 type SpecifierKind = 'relative' | 'alias' | 'subpath' | 'bare';
@@ -631,6 +632,21 @@ function resolveModuleNames(
   });
 }
 
+function resolveFrom(
+  resolver: Resolver,
+  file: ts.SourceFile,
+  specifier: string,
+): string | undefined {
+  const quiet: Resolver = { ...resolver, gaps: [], recorded: new Set() };
+  const options = resolver.getOptions();
+  const format = formatOf(quiet, file.fileName, options);
+  const modes = new Map(usageModes(file, format, options));
+  const mode = modes.has(specifier) ? modes.get(specifier) : format.fallback;
+
+  return resolveModule(quiet, { name: specifier, containingFile: file.fileName, mode }, options)
+    ?.resolvedFileName;
+}
+
 function typeFromCheckout(
   resolver: Resolver,
   request: Request,
@@ -757,5 +773,6 @@ export function createCheckoutResolution(context: SideContext): CheckoutResoluti
     typeSeeds: () => typeSeeds(active()),
     resolvedImport: (containingFile, specifier) =>
       active().resolvedImports.get(importKey(containingFile, specifier)),
+    resolveFrom: (file, specifier) => resolveFrom(active(), file, specifier),
   };
 }

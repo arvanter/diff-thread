@@ -90,6 +90,7 @@ const ALL_FIXTURES: [string, MapFixtureOptions][] = [
   ['union-order', {}],
   ['symbol-shapes', {}],
   ['angular-component', { repo: ANGULAR_INSTALL }],
+  ['test-attachment', {}],
 ];
 
 describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => {
@@ -188,12 +189,20 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
     ]);
   });
 
-  it('mechanical-only: the whitespace-only function is formatting-only, other files are not in the project', async () => {
+  it('mechanical-only: the whitespace-only function is formatting-only, an import edit is outside declarations, other files are not in the project', async () => {
     expect(outline(await mapFixture('mechanical-only'))).toEqual({
-      changes: [],
+      changes: ['src/api.generated.ts#api function modified -1,3 +1,3'],
       formattingOnly: ['src/greet.ts#greet function modified -1,3 +1,4'],
       unattributed: [
+        '.prettierrc not-in-project -1,3 +1,3',
+        'Models/Order.Designer.cs not-in-project -2,6 +2,6',
+        'README.md not-in-project -1,3 +1,3',
+        'index.html not-in-project -1,2 +1,2',
         'package-lock.json not-in-project -1,6 +1,6',
+        'package.json not-in-project -1,4 +1,4',
+        'scripts/tool.ts not-in-project -1,1 +1,1',
+        'src/assets/i18n/en.json not-in-project -1,3 +1,3',
+        'src/index.ts outside-declarations -1,3 +1,3',
         'tsconfig.json not-in-project -4,7 +4,8',
       ],
     });

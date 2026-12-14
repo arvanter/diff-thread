@@ -4,7 +4,7 @@ The dev-workflow commands read this file before doing anything else. Keep
 the section headings as they are: the commands refer to them by name. Delete
 the body of an optional section, or write "None", when it doesn't apply.
 
-**Config version:** 5
+**Config version:** 6
 
 Bump this only when you add the sections a newer plugin version expects
 (see **Config versions** in the plugin README). The commands warn when it is
@@ -70,6 +70,14 @@ Run in `/implement` (once on a new ticket branch as the baseline, after signific
 | test      | `pnpm test`      | Auto |
 
 Always run at the workspace root; no scoping by area (`pnpm -r` is cheap at this repo's size). For a single package while iterating: `pnpm --filter @diffthread/core test`.
+
+## Tests
+
+What `scripts/ac-coverage.sh` uses to check a ticket's **Test map**.
+
+- **Test files:** `packages/*/test/**/*.test.ts`
+- **Run one test:** `pnpm exec vitest run {file} -t "{name}"`
+- **Test name finders:** None
 
 ## Non-negotiables
 
