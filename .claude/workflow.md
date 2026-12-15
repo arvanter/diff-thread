@@ -129,6 +129,8 @@ What the adversarial reviewer and the epic and plan critics should hunt for in t
 - A per-side owner that differs between base and head only because something around it changed, which splits one edit into a false `removed` + `added`.
 - A separate rule for which symbols can be linked or searched, kept apart from the walk that actually makes the edges: the two drift, and callers go missing with nothing in the output to show it.
 - A stage whose output keeps a promise (every change shown exactly once, every `via` symbol in `context.symbols`) only because its caller passes the right input, with no check: a future caller breaks it silently. Check the promise where it is made, and throw on a breach as a pipeline bug.
+- A comparator with tie-break keys whose tests never need any key past the first: give each key a case where it alone decides the order.
+- Text the reviewed code controls (names, paths, hints) printed to a terminal without escaping control characters.
 
 ## Extra agents
 

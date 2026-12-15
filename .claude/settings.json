@@ -22,9 +22,7 @@
       "WebFetch(domain:github.com)"
     ]
   },
-  "enabledPlugins": {
-    "wf@dev-workflow": true
-  },
+  "enabledPlugins": {},
   "extraKnownMarketplaces": {
     "dev-workflow": {
       "source": {
