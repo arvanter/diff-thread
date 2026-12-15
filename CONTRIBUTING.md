@@ -114,7 +114,8 @@ Follow it, with these DiffThread specifics:
 - dev-workflow is a private repo too: you need access to
   `Stones-Projects/dev-workflow` to install the plugin.
 - This repo's `.claude/settings.json` already adds the `dev-workflow`
-  marketplace and enables `wf@dev-workflow`.
+  marketplace, but does not enable the plugin: install `wf@dev-workflow`
+  at user scope.
 - This repo needs plugin 0.17.0 or later. Nothing warns when yours is
   older: see the installed version under `/plugin` in Claude Code, and
   update with `claude plugin update wf@dev-workflow`.

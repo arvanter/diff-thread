@@ -83,8 +83,8 @@ why the boundaries are drawn where they are.
 
 ## Planning Workflow
 
-The workflow commands come from the `wf@dev-workflow` plugin (enabled in
-`.claude/settings.json`). Everything DiffThread-specific they need — checks,
+The workflow commands come from the `wf@dev-workflow` plugin (each person
+enables it in their own user settings). Everything DiffThread-specific they need — checks,
 Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
 steps — lives in `.claude/workflow.md`; keep that file in step with this one.
 Its Tracker section puts every design, epic, ticket and plan on GitHub, and
