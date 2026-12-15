@@ -1,0 +1,22 @@
+DiffThread walkthrough of repo
+Base: 49fbb11fb866748fddfd3adb37749a8f90cb527d (merge-base 49fbb11fb866748fddfd3adb37749a8f90cb527d)
+Head: c7c3d8d0d5d54e1e89924e0c4f968111e0a1531f (c7c3d8d0d5d54e1e89924e0c4f968111e0a1531f)
+Tsconfig: tsconfig.json
+
+Stories (2)
+
+Story 1: handleOrder
+  handleOrder (function, modified) src/handle-order.ts:5
+    calculateTotal (function, modified) src/calculate-total.ts:2
+
+Story 2: handleRefund
+  handleRefund (function, modified) src/handle-refund.ts:5
+    calculateTotal: shown in story 1
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

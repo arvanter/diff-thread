@@ -69,7 +69,7 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
 });
 
 const pipeline = await import('../src/pipeline/index.js');
-const { analyze, AnalysisAbortedError, UNCOMMITTED_CHANGES_DIAGNOSTIC } =
+const { analyze, AnalysisAbortedError, AnalysisStage, UNCOMMITTED_CHANGES_DIAGNOSTIC } =
   await import('../src/analyze.js');
 
 const BASE_SHA = 'a'.repeat(40);
@@ -760,5 +760,141 @@ describe('analyze() wiring', () => {
         analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', signal: controller.signal }),
       ).rejects.toBeInstanceOf(AnalysisAbortedError);
     });
+  });
+});
+
+describe('analyze() stage reports', () => {
+  const ALL_STAGES = [
+    'resolve-revisions',
+    'get-unified-diff',
+    'parse-diff',
+    'load-projects',
+    'map-hunks-to-symbols',
+    'bucket-mechanical',
+    'build-change-graph',
+    'find-entry-points',
+    'order-stories',
+    'cleanup',
+  ];
+
+  function recorder(): { stages: string[]; onStage: (stage: string) => void } {
+    const stages: string[] = [];
+
+    return { stages, onStage: (stage) => stages.push(stage) };
+  }
+
+  it('reports every stage once, in order, as it starts', async () => {
+    const { stages, onStage } = recorder();
+
+    await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main', onStage });
+
+    expect(stages).toEqual(ALL_STAGES);
+  });
+
+  it('names the stages with the AnalysisStage constants', () => {
+    expect(Object.values(AnalysisStage)).toEqual(ALL_STAGES);
+  });
+
+  it('reports cleanup after a stage that throws, and nothing past the failing stage', async () => {
+    const { stages, onStage } = recorder();
+
+    stageControl.parseDiffThrows = true;
+
+    await expect(
+      analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main', onStage }),
+    ).rejects.toThrow('parseDiff failed');
+    expect(stages).toEqual(['resolve-revisions', 'get-unified-diff', 'parse-diff', 'cleanup']);
+  });
+
+  it('reports only resolve-revisions when resolving fails, as there is nothing to clean up', async () => {
+    const { stages, onStage } = recorder();
+    const vcs = fakeVcs({}, { resolveError: new Error('bad ref') });
+
+    await expect(
+      analyze({ vcs, repoRoot: '/work/my-repo', baseRef: 'main', onStage }),
+    ).rejects.toThrow('bad ref');
+    expect(stages).toEqual(['resolve-revisions']);
+  });
+
+  it('reports no stage after an abort except cleanup', async () => {
+    const { stages, onStage } = recorder();
+    const controller = new AbortController();
+    const vcs: FakeVcs = fakeVcs();
+    const resolveRevisions = vcs.resolveRevisions.bind(vcs);
+
+    vcs.resolveRevisions = async (options) => {
+      const resolved = await resolveRevisions(options);
+
+      controller.abort();
+
+      return resolved;
+    };
+
+    await expect(
+      analyze({
+        vcs,
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        signal: controller.signal,
+        onStage,
+      }),
+    ).rejects.toBeInstanceOf(AnalysisAbortedError);
+    expect(stages).toEqual(['resolve-revisions', 'cleanup']);
+    expect(vcs.cleanupCount).toBe(1);
+  });
+
+  it('still removes the checkouts and keeps the result when onStage throws on cleanup', async () => {
+    const vcs = fakeVcs();
+    const diagnostics: string[] = [];
+    const walkthrough = await analyze({
+      vcs,
+      repoRoot: '/work/my-repo',
+      baseRef: 'main',
+      onDiagnostic: (message) => diagnostics.push(message),
+      onStage: (stage) => {
+        if (stage === AnalysisStage.cleanup) {
+          throw new Error('progress display failed');
+        }
+      },
+    });
+
+    expect(walkthrough.schemaVersion).toBe('0.11.0');
+    expect(vcs.cleanupCount).toBe(1);
+    expect(diagnostics).toEqual([
+      'the onStage callback failed on cleanup: progress display failed',
+    ]);
+  });
+
+  it('still removes the checkouts when onStage and then onDiagnostic throw on cleanup', async () => {
+    const vcs = fakeVcs();
+
+    await expect(
+      analyze({
+        vcs,
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        onDiagnostic: () => {
+          throw new Error('diagnostic sink failed');
+        },
+        onStage: (stage) => {
+          if (stage === AnalysisStage.cleanup) {
+            throw new Error('progress display failed');
+          }
+        },
+      }),
+    ).rejects.toThrow('diagnostic sink failed');
+    expect(vcs.cleanupCount).toBe(1);
+  });
+
+  it('gives the same Walkthrough with and without onStage, so no timing reaches it', async () => {
+    const plain = await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+    const reported = await analyze({
+      vcs: fakeVcs(),
+      repoRoot: '/work/my-repo',
+      baseRef: 'main',
+      onStage: () => undefined,
+    });
+
+    expect(JSON.stringify(reported)).toBe(JSON.stringify(plain));
   });
 });

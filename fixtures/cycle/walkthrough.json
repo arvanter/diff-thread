@@ -1,0 +1,227 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/render.ts",
+        "qualifiedName": "renderNode"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/render.ts",
+                "qualifiedName": "renderNode"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "oldStart": 4,
+                  "oldLines": 5,
+                  "newStart": 4,
+                  "newLines": 7,
+                  "lines": [
+                    " }",
+                    " ",
+                    " export function renderNode(node: TreeNode): string {",
+                    "-  return `<li>${node.label}${renderChildren(node.children)}</li>`;",
+                    "+  // Fixed: labels were inserted unescaped.",
+                    "+  const label = node.label.replace(/&/g, '&amp;').replace(/</g, '&lt;');",
+                    "+  return `<li>${label}${renderChildren(node.children)}</li>`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function renderNode(node: TreeNode): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderChildren"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderNode"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderNode"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "TreeNode"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderNode"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderChildren"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "TreeNode"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/render.ts",
+                "qualifiedName": "renderChildren"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "oldStart": 10,
+                  "oldLines": 4,
+                  "newStart": 12,
+                  "newLines": 5,
+                  "lines": [
+                    " export function renderChildren(children: TreeNode[]): string {",
+                    "   if (children.length === 0) return '';",
+                    "-  return `<ul>${children.map(renderNode).join('')}</ul>`;",
+                    "+  // Fixed: nested lists lost their class, so styling only applied to the top level.",
+                    "+  return `<ul class=\"tree\">${children.map(renderNode).join('')}</ul>`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function renderChildren(children: TreeNode[]): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderNode"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderChildren"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderChildren"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "TreeNode"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderChildren"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/render.ts",
+                  "qualifiedName": "renderNode"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [
+              "TreeNode[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/render.ts",
+          "qualifiedName": "TreeNode"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "ab543c3a0f7e122336ce0cff35e4225837b26565",
+    "headRef": "5610ecd7c4379b00b3f47fa62f3bb96f0a0cf920",
+    "baseCommit": "ab543c3a0f7e122336ce0cff35e4225837b26565",
+    "headCommit": "5610ecd7c4379b00b3f47fa62f3bb96f0a0cf920",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

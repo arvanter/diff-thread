@@ -1,0 +1,25 @@
+DiffThread walkthrough of repo
+Base: dd31c4ff096abf8992fd4045c3f2e45adab10f9b (merge-base dd31c4ff096abf8992fd4045c3f2e45adab10f9b)
+Head: c2632ca4c2f17bbd317e9ad11e0a75f08dcce43e (c2632ca4c2f17bbd317e9ad11e0a75f08dcce43e)
+Tsconfig: tsconfig.json
+
+Stories (3)
+
+Story 1: handler
+  handler (variable, modified) src/handler.ts:6
+
+Story 2: UserService.users$
+  UserService.users$ (property, modified) src/user-service.ts:7
+
+Story 3: UserService.activeCount
+  UserService.activeCount (method, modified) src/user-service.ts:11
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references (2)
+  UserService.activeCount (src/user-service.ts) calls this.store.users$.pipe(...): interface-member
+  UserService.users$ (src/user-service.ts) calls this.store.users$.pipe(...): interface-member
+
+Warnings: none

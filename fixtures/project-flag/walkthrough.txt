@@ -1,0 +1,19 @@
+DiffThread walkthrough of repo
+Base: 80497e655b1e5630f18efb22e3a482f79f938137 (merge-base 80497e655b1e5630f18efb22e3a482f79f938137)
+Head: 1fdeb507a7cd12a4c58c4ac3af60a898c803655b (1fdeb507a7cd12a4c58c4ac3af60a898c803655b)
+Tsconfig: apps/web/tsconfig.app.json
+
+Stories (1)
+
+Story 1: greet
+  greet (function, modified) apps/web/src/main.ts:2
+
+Mechanical changes (2)
+  apps/admin/src/index.ts line 1: not-in-project
+  apps/admin/tsconfig.json: config
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

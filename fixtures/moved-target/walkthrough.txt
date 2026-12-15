@@ -1,0 +1,20 @@
+DiffThread walkthrough of repo
+Base: fb9ac8e9536886c935347096d05fcff8e042c62a (merge-base fb9ac8e9536886c935347096d05fcff8e042c62a)
+Head: 60e3ede91e78bbea449a2c3f8ef6aea8753618fd (60e3ede91e78bbea449a2c3f8ef6aea8753618fd)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: legacy
+  legacy (function, removed) src/caller.ts:4 in the old code
+    gone (function, removed) src/gone.ts:1 in the old code
+
+Mechanical changes (2)
+  src/caller.ts old lines 1-3, 7: outside-declarations (the rest of this file is in story 1)
+  src/helper.ts: rename-or-move, from src/old-helper.ts
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

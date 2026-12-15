@@ -1,0 +1,191 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/extra b/added.ts",
+        "qualifiedName": "isEven"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/extra b/added.ts",
+                "qualifiedName": "isEven"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/extra b/added.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    "+export function isEven(value: number): boolean {",
+                    "+  return value % 2 === 0;",
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function isEven(value: number): boolean;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "boolean"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/formatting.ts",
+        "qualifiedName": "formatCount"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/formatting.ts",
+                "qualifiedName": "formatCount"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/formatting.ts",
+                  "oldStart": 7,
+                  "oldLines": 5,
+                  "newStart": 7,
+                  "newLines": 5,
+                  "lines": [
+                    " }",
+                    " ",
+                    " export function formatCount(count: number): string {",
+                    "-  return count === 1 ? '1 item' : `${count} items`;",
+                    "+  return count === 1 ? '1 item' : `${count} items in total`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "oldFilePath": "src/format.ts",
+              "change": "modified",
+              "signature": "export function formatCount(count: number): string;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "legacyGreeting"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/legacy.ts",
+                "qualifiedName": "legacyGreeting"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/legacy.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 0,
+                  "newLines": 0,
+                  "lines": [
+                    "-export function legacyGreeting(name: string): string {",
+                    "-  return 'Hello, ' + name + '!';",
+                    "-}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export function legacyGreeting(name: string): string;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/new-name.ts",
+      "reason": "rename-or-move",
+      "oldFilePath": "src/old-name.ts"
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "3b6a868932d1c5788b9c7b61ebd2fd9d0711ead0",
+    "headRef": "d1a1b08ba90ebe57669f9bae04110345c5323887",
+    "baseCommit": "3b6a868932d1c5788b9c7b61ebd2fd9d0711ead0",
+    "headCommit": "d1a1b08ba90ebe57669f9bae04110345c5323887",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

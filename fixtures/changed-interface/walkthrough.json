@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/distance.ts",
+        "qualifiedName": "distance"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/distance.ts",
+                "qualifiedName": "distance"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/distance.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " import type { Point } from './point';",
+                    " ",
+                    " export function distance(a: Point, b: Point): number {",
+                    "-  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);",
+                    "+  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function distance(a: Point, b: Point): number;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/distance.ts",
+                  "qualifiedName": "distance"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/point.ts",
+                  "qualifiedName": "Point"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "inputTypes": [
+              "Point",
+              "Point"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": true
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/point.ts",
+                "qualifiedName": "Point"
+              },
+              "kind": "interface",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/point.ts",
+                  "oldStart": 1,
+                  "oldLines": 4,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " export interface Point {",
+                    "   x: number;",
+                    "   y: number;",
+                    "+  z: number;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export interface Point {\n    x: number;\n    y: number;\n}",
+              "signatureAfter": "export interface Point {\n    x: number;\n    y: number;\n    z: number;\n}"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/distance.ts",
+                  "qualifiedName": "distance"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/point.ts",
+                  "qualifiedName": "Point"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/draw.ts",
+                  "qualifiedName": "draw"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/point.ts",
+                  "qualifiedName": "Point"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/draw.ts",
+        "qualifiedName": "draw"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/draw.ts",
+                "qualifiedName": "draw"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/draw.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " import type { Point } from './point';",
+                    " ",
+                    " export function draw(points: Point[]): string {",
+                    "-  return points.map((p) => `(${p.x}, ${p.y})`).join(' -> ');",
+                    "+  return points.map((p) => `(${p.x}, ${p.y}, ${p.z})`).join(' -> ');",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function draw(points: Point[]): string;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/draw.ts",
+                  "qualifiedName": "draw"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/point.ts",
+                  "qualifiedName": "Point"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "inputTypes": [
+              "Point[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": true
+          }
+        },
+        {
+          "depth": 1,
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/point.ts",
+            "qualifiedName": "Point"
+          },
+          "renderedInStoryIndex": 0
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "6a8a459d3eb7a72a57d877e74ad3199afd572528",
+    "headRef": "29cea59d958841f057d4fad76e4e1931c0276d5c",
+    "baseCommit": "6a8a459d3eb7a72a57d877e74ad3199afd572528",
+    "headCommit": "29cea59d958841f057d4fad76e4e1931c0276d5c",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

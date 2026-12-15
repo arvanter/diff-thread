@@ -33,6 +33,7 @@ export interface FixtureRepoOptions {
 }
 
 const EMPTY_GLOBAL_CONFIG = 'gitconfig';
+const FIXED_COMMIT_DATE = '1767225600 +0000';
 
 function isolatedGitEnvironment(repoRoot: string): NodeJS.ProcessEnv {
   const env = Object.fromEntries(
@@ -43,6 +44,8 @@ function isolatedGitEnvironment(repoRoot: string): NodeJS.ProcessEnv {
     ...env,
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_CONFIG_GLOBAL: join(dirname(repoRoot), EMPTY_GLOBAL_CONFIG),
+    GIT_AUTHOR_DATE: FIXED_COMMIT_DATE,
+    GIT_COMMITTER_DATE: FIXED_COMMIT_DATE,
   };
 }
 
@@ -120,6 +123,11 @@ async function installPackages(
   }
 }
 
+/**
+ * Builds a two-commit git repo from a fixture's `base/` and `head/` in a
+ * new temp directory. Commit identity and dates are fixed, so the same
+ * fixture and options give the same commit hashes on every run and OS.
+ */
 export async function buildFixtureRepo(
   fixtureDir: string,
   options: FixtureRepoOptions = {},
@@ -134,12 +142,13 @@ export async function buildFixtureRepo(
   try {
     await writeFile(join(tempDir, EMPTY_GLOBAL_CONFIG), '');
     await mkdir(repoRoot);
-    await git(repoRoot, ['init', '--initial-branch=main']);
+    await git(repoRoot, ['init', '--initial-branch=main', '--object-format=sha1']);
     await git(repoRoot, ['config', 'user.email', 'fixtures@diffthread.dev']);
     await git(repoRoot, ['config', 'user.name', 'DiffThread Fixtures']);
     const crlf = options.autocrlf ?? false;
 
     await git(repoRoot, ['config', 'core.autocrlf', String(crlf)]);
+    await git(repoRoot, ['config', 'core.fileMode', 'false']);
 
     const baseRef = await commitSnapshot(repoRoot, join(fixtureDir, 'base'), {
       message: 'base',

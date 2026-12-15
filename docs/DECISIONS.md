@@ -1601,3 +1601,85 @@ which lines are which, or the reader sees the same file twice with
 nothing to tell the parts apart; with every changed line in exactly one
 step or entry, the output alone can be checked line by line.
 **Date:** 2026-12-14 (DT-007a).
+
+### Text output
+
+**Decision:** `diffthread analyze` prints readable text by default and the
+Walkthrough JSON with `--json` (layout agreed in DT-007 planning, user
+decision 3). A header names the repos, both refs with their commits and
+the tsconfig. Then come Stories, Mechanical changes, Test changes,
+Unresolved references and Warnings, separated by blank lines, with
+Unclassified changes last and only when there are any (a pipeline bug).
+A non-empty section is `<Heading> (<count>)` and its lines. An empty one
+is the single line `<Heading>: none`, so a reader can tell "nothing" from
+"not shown".
+
+- **Steps** are indented two spaces per depth level, starting at two
+  spaces for depth 0:
+  `<name> (<kind>, <change>) <file>:<line>`. The location is the step's
+  first hunk: its first changed head line, or its first base line followed
+  by ` in the old code` for removed code or a hunk that only removes lines.
+  Lines are numbered with core's `changedLineNumbers`, the rule the
+  pipeline uses. A step reached through unchanged code adds
+  `, via <name> (<file>:<line>)`. A shared ref is
+  `<name>: shown in story <n>`.
+- **Mechanical entries** with `hunks` show their changed lines as ranges
+  (`line 2`, `lines 1-3, 7`, `old line 4`), and name every story with a
+  full step in the same file ("the rest of this file is in story 1").
+  The singular `line` for a single line was a readability tweak made
+  while reviewing the snapshots.
+- **Test entries** are grouped by repo and file, in first-appearance
+  order, one line each.
+- **Unresolved edges** read `<from> (<file>) calls <hint>: <reason>`,
+  with `uses` for a reference and `uses type` for a type usage.
+- The formatter sorts nothing but line numbers inside a range list and
+  story numbers: the Walkthrough's own order is the reading order.
+- ASCII decoration only, `\n` line ends and no escape codes, so the text
+  is the same on every OS and terminal, safe to redirect to a file, and
+  can be compared byte for byte in snapshots. Control characters that
+  come from the reviewed code (a name, a path, an unresolved hint) are
+  written as `\n`, `\r`, `\t` or `\xHH`, so a crafted file name cannot
+  move the cursor or recolour the terminal. A backslash is not escaped:
+  the text is for reading, not for parsing back; `--json` is exact.
+- **Known limit:** a linked `.html` template that was renamed and whose
+  first hunk only removes lines shows its new path with the old line
+  number (`new.html:4 in the old code`). A `DiffHunk` carries only its
+  head path, so the old path of a linked file is not in the Walkthrough.
+
+**Why:** the text is what a reviewer reads first, so it follows the
+reading order the stories already have and says where each change is in
+one glance, while the JSON stays the full contract.
+**Date:** 2026-12-14 (DT-007b).
+
+### Stage timings: core reports, the CLI times
+
+**Decision:** `analyze()` takes an optional `onStage(stage)` callback,
+called as each `AnalysisStage` starts (`cleanup` included, also after a
+failure); the CLI's `--timings` flag records the clock at each call
+(`CliDeps.now`, `performance.now()` in production) and prints one
+`diffthread: timing <stage> <ms> ms` line per stage on stderr after a
+successful run. A callback that throws on `cleanup` cannot stop the
+checkouts being removed or replace the run's outcome: its error goes to
+`onDiagnostic`.
+**Rejected:** `analyze()` timing itself: core must not read a clock at
+all. The core lint now bans `performance` and `process.hrtime` next to
+`Date`, and the CLI formatter files get the same determinism rules as
+core, since their output is snapshot-tested byte for byte.
+**Why:** timings are run-dependent and must never reach the Walkthrough
+(see "No run-dependent data in the Walkthrough"); keeping the clock in the
+CLI keeps core deterministic by construction.
+**Date:** 2026-12-14 (DT-007b).
+
+### Fixture commits have fixed hashes
+
+**Decision:** `buildFixtureRepo` sets `GIT_AUTHOR_DATE` and
+`GIT_COMMITTER_DATE` to one fixed value (git's raw `<epoch> +0000` form,
+no date parsing) beside the fixed identity, so a fixture's commits, and
+the refs and commits the Walkthrough records in `metadata`, are the same
+on every run and OS. Fixture files are all mode `100644` with no symlinks
+and `.gitattributes` keeps them LF, so the trees match across OSes too. A
+test pins the `simple-call-chain` hashes, so a cross-OS difference fails
+there with a clear message rather than in every snapshot.
+**Why:** the end-to-end snapshots compare the whole Walkthrough with
+nothing stripped (EP-001), which needs the hashes in it to be stable.
+**Date:** 2026-12-14 (DT-007b).

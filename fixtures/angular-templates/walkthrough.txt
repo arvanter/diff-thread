@@ -1,0 +1,33 @@
+DiffThread walkthrough of repo
+Base: 25be967654be4fea1e843c373ca27d23d84e08f0 (merge-base 25be967654be4fea1e843c373ca27d23d84e08f0)
+Head: 4dad44e6d44465811621c16df25dfa1c40b5be79 (4dad44e6d44465811621c16df25dfa1c40b5be79)
+Tsconfig: tsconfig.json
+
+Stories (5)
+
+Story 1: Badge
+  Badge (class, signature-changed) src/app/badge/badge.component.ts:3
+
+Story 2: Legacy
+  Legacy (class, signature-changed) src/app/legacy/legacy.component.ts:3
+    Legacy.<template> (template, removed) src/app/legacy/legacy.component.html:1 in the old code
+
+Story 3: OrdersComponent.<template>
+  OrdersComponent.<template> (template, modified) src/app/orders/orders.component.html:2
+
+Story 4: Profile.save
+  Profile.save (method, modified) src/app/profile/profile.component.ts:11
+
+Story 5: <template>
+  <template> (template, modified) src/app/shared/summary.html:2
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references (1)
+  <template> (src/app/shared/summary.html) calls src/app/shared/summary-b.component.ts#SummaryB: close(...): template-member
+
+Warnings (2)
+  src/app/badge/badge.component.ts (inline template of src/app/badge/badge.component.ts#Badge): not linked: pipes `uppercase` (head)
+  src/app/orders/orders.component.html (template of src/app/orders/orders.component.ts#OrdersComponent): not linked: pipes `currency`; elements `app-row` (head)

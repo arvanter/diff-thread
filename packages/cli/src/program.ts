@@ -2,10 +2,14 @@ import { inspect } from 'node:util';
 import { Command, CommanderError } from 'commander';
 import {
   AnalysisAbortedError,
+  type AnalysisStage,
   type analyze,
+  type AnalyzeOptions,
   type VcsAdapter,
   type Walkthrough,
 } from '@diffthread/core';
+import { formatAsJson } from './format-json.js';
+import { formatAsText } from './format-text.js';
 
 export const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 } as const;
 export type HandledSignal = keyof typeof SIGNAL_EXIT_CODES;
@@ -20,6 +24,8 @@ export interface CliDeps {
   analyze: typeof analyze;
   vcs: VcsAdapter;
   cwd: () => string;
+  /** A monotonic clock in milliseconds, read only for `--timings`. */
+  now: () => number;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
   signals: SignalHost;
@@ -32,10 +38,49 @@ interface AnalyzeFlags {
   repoId?: string;
   project?: string;
   json: boolean;
+  timings: boolean;
 }
 
-function formatAsText(_walkthrough: Walkthrough): string {
-  throw new Error('formatAsText: not implemented');
+interface StageTimer {
+  onStage: (stage: AnalysisStage) => void;
+  lines: () => string[];
+}
+
+function stageTimer(now: () => number): StageTimer {
+  const starts: { stage: AnalysisStage; at: number }[] = [];
+
+  return {
+    onStage: (stage) => {
+      starts.push({ stage, at: now() });
+    },
+    lines: () => {
+      const end = now();
+
+      return starts.map(({ stage, at }, index) => {
+        const next = starts[index + 1]?.at ?? end;
+
+        return `diffthread: timing ${stage} ${String(Math.round(next - at))} ms\n`;
+      });
+    },
+  };
+}
+
+function analyzeOptions(
+  opts: AnalyzeFlags,
+  deps: CliDeps,
+  extra: { signal: AbortSignal; timer: StageTimer | undefined },
+): AnalyzeOptions {
+  return {
+    vcs: deps.vcs,
+    repoRoot: deps.cwd(),
+    baseRef: opts.base,
+    ...(opts.head !== undefined ? { headRef: opts.head } : {}),
+    ...(opts.repoId !== undefined ? { repoId: opts.repoId } : {}),
+    ...(opts.project !== undefined ? { project: opts.project } : {}),
+    signal: extra.signal,
+    onDiagnostic: (message) => deps.stderr(`diffthread: ${message}\n`),
+    ...(extra.timer !== undefined ? { onStage: extra.timer.onStage } : {}),
+  };
 }
 
 function installSignalHandlers(
@@ -113,23 +158,18 @@ export function createProgram(deps: CliDeps): Command {
       'tsconfig to analyse, relative to the repository root (defaults to tsconfig.json)',
     )
     .option('--json', 'output as JSON instead of readable text', false)
+    .option('--timings', 'print how long each analysis stage took to stderr', false)
     .action(async (opts: AnalyzeFlags) => {
       const controller = new AbortController();
       const handlers = installSignalHandlers(controller, deps.signals, deps.stderr);
+      const timer = opts.timings ? stageTimer(deps.now) : undefined;
 
       let walkthrough: Walkthrough;
 
       try {
-        walkthrough = await deps.analyze({
-          vcs: deps.vcs,
-          repoRoot: deps.cwd(),
-          baseRef: opts.base,
-          ...(opts.head !== undefined ? { headRef: opts.head } : {}),
-          ...(opts.repoId !== undefined ? { repoId: opts.repoId } : {}),
-          ...(opts.project !== undefined ? { project: opts.project } : {}),
-          signal: controller.signal,
-          onDiagnostic: (message) => deps.stderr(`diffthread: ${message}\n`),
-        });
+        walkthrough = await deps.analyze(
+          analyzeOptions(opts, deps, { signal: controller.signal, timer }),
+        );
 
         if (controller.signal.aborted) {
           throw new AnalysisAbortedError();
@@ -148,9 +188,13 @@ export function createProgram(deps: CliDeps): Command {
         handlers.dispose();
       }
 
-      deps.stdout(
-        opts.json ? `${JSON.stringify(walkthrough, null, 2)}\n` : `${formatAsText(walkthrough)}\n`,
-      );
+      const output = opts.json ? formatAsJson(walkthrough) : formatAsText(walkthrough);
+
+      for (const line of timer?.lines() ?? []) {
+        deps.stderr(line);
+      }
+
+      deps.stdout(output);
     });
 
   return program;

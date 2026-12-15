@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "apps/web/src/main.ts",
+        "qualifiedName": "greet"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "apps/web/src/main.ts",
+                "qualifiedName": "greet"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "apps/web/src/main.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " export function greet(name: string): string {",
+                    "-  return `Hello, ${name}`;",
+                    "+  return `Hello, ${name}!`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function greet(name: string): string;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "apps/admin/src/index.ts",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "apps/admin/src/index.ts",
+          "oldStart": 0,
+          "oldLines": 0,
+          "newStart": 1,
+          "newLines": 1,
+          "lines": [
+            "+export const admin = true;"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "apps/admin/tsconfig.json",
+      "reason": "config"
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "80497e655b1e5630f18efb22e3a482f79f938137",
+    "headRef": "1fdeb507a7cd12a4c58c4ac3af60a898c803655b",
+    "baseCommit": "80497e655b1e5630f18efb22e3a482f79f938137",
+    "headCommit": "1fdeb507a7cd12a4c58c4ac3af60a898c803655b",
+    "project": "apps/web/tsconfig.app.json",
+    "warnings": []
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/order-service.ts",
+        "qualifiedName": "OrderService.placeOrder"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/order-service.ts",
+                "qualifiedName": "OrderService.placeOrder"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/order-service.ts",
+                  "oldStart": 4,
+                  "oldLines": 9,
+                  "newStart": 4,
+                  "newLines": 9,
+                  "lines": [
+                    "   constructor(private readonly logger: Logger) {}",
+                    " ",
+                    "   placeOrder(orderId: string): void {",
+                    "-    // `this.logger` is an interface member assigned at construction time —",
+                    "-    // which concrete Logger runs here can't be resolved from this file",
+                    "-    // alone. This is the fixture's intended unresolved edge.",
+                    "     this.logger.log(`Order placed: ${orderId}`);",
+                    "+    // Added: also log the order ID separately for log-scraping tools that",
+                    "+    // key off a single well-known field name.",
+                    "+    this.logger.log(`orderId=${orderId}`);",
+                    "   }",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "placeOrder(orderId: string): void;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/order-service.ts",
+                  "qualifiedName": "OrderService.placeOrder"
+                },
+                "toHint": "this.logger.log(...)",
+                "kind": "call",
+                "reason": "interface-member"
+              }
+            ],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "void"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/order-service.ts",
+        "qualifiedName": "OrderService.placeOrder"
+      },
+      "toHint": "this.logger.log(...)",
+      "kind": "call",
+      "reason": "interface-member"
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "8c74f6bb100935d894411d930f4b3b9f9cad04da",
+    "headRef": "c89007df8fd6ba8faac76f1ba46a1a0bc3483f13",
+    "baseCommit": "8c74f6bb100935d894411d930f4b3b9f9cad04da",
+    "headCommit": "c89007df8fd6ba8faac76f1ba46a1a0bc3483f13",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

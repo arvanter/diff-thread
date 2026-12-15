@@ -1,6 +1,7 @@
 import type { ts } from 'ts-morph';
 import {
   ChangeKind,
+  changedLineNumbers,
   FileDiffStatus,
   SymbolKind,
   type DiffHunk,
@@ -11,7 +12,6 @@ import {
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import {
-  changedLineNumbers,
   ownerOfLine,
   sliceHunk,
   symbolsTouchingLine,

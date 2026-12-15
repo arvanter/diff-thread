@@ -1,0 +1,17 @@
+DiffThread walkthrough of repo
+Base: 51a1ba3aeff6744102d555cec14106f2536edbfa (merge-base 51a1ba3aeff6744102d555cec14106f2536edbfa)
+Head: e43f4c02b3076741dcb9affe4eee093ad6a31c77 (e43f4c02b3076741dcb9affe4eee093ad6a31c77)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: pick
+  pick (function, modified) src/pick.ts:2
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

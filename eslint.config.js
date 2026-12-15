@@ -13,6 +13,20 @@ const determinismSyntax = [
     message: 'No wall-clock time in core: the Walkthrough must not depend on when it ran.',
   },
   {
+    selector: "CallExpression[callee.name='Date']",
+    message: 'No wall-clock time in core: the Walkthrough must not depend on when it ran.',
+  },
+  {
+    selector: "MemberExpression[object.name='performance']",
+    message:
+      'No clock in core: a caller that wants timings reads the clock itself (see AnalyzeOptions.onStage).',
+  },
+  {
+    selector: "MemberExpression[object.name='process'][property.name='hrtime']",
+    message:
+      'No clock in core: a caller that wants timings reads the clock itself (see AnalyzeOptions.onStage).',
+  },
+  {
     selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
     message: 'No randomness in core: same input, same output.',
   },
@@ -135,6 +149,17 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
 
+  {
+    files: [
+      'packages/cli/src/format-*.ts',
+      'packages/cli/src/line-ranges.ts',
+      'packages/cli/src/printable.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error', ...determinismSyntax],
+      '@typescript-eslint/require-array-sort-compare': ['error', { ignoreStringArrays: false }],
+    },
+  },
   {
     files: ['packages/core/src/**'],
     rules: {

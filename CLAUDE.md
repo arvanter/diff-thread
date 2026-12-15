@@ -65,7 +65,7 @@ packages/
   core/      # data model (types/), analysis pipeline (pipeline/), shared pure helpers (util/). No CLI or UI code.
   cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander + Walkthrough formatting
   web/       # M2 placeholder, not implemented
-fixtures/    # base/head TS source pairs, one per pipeline scenario
+fixtures/    # base/head TS source pairs, one per pipeline scenario, with walkthrough.json/.txt snapshots
 docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md
 .ai/         # gitignored; holds only scratch/
   scratch/   # local working files: check results, pulled issue bodies, review snapshots, manual test steps, notes
@@ -245,7 +245,9 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
   `packages/core/test/helpers/build-fixture-repo.ts`. Fake installed
   packages go in a fixture's `installed/` folder (never a committed
   `node_modules`), which the helper copies into the built repo's
-  `node_modules`.
+  `node_modules`. Every fixture also holds its `walkthrough.json` and
+  `walkthrough.txt` end-to-end snapshots; a new fixture needs both and an
+  entry in `packages/cli/test/fixture-walkthroughs.test.ts`.
 
 - **Working files go in `.ai/scratch/`**, never in a system temp
   directory. This covers check results, pulled issue bodies, review

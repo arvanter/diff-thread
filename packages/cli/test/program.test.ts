@@ -1,6 +1,13 @@
 import { EventEmitter } from 'node:events';
 import { describe, expect, it, vi } from 'vitest';
-import { AnalysisAbortedError, type AnalyzeOptions, type Walkthrough } from '@diffthread/core';
+import {
+  AnalysisAbortedError,
+  AnalysisStage,
+  type AnalyzeOptions,
+  type Walkthrough,
+} from '@diffthread/core';
+import { formatAsJson } from '../src/format-json.js';
+import { formatAsText } from '../src/format-text.js';
 import { describeError, run, type CliDeps, type HandledSignal } from '../src/program.js';
 
 const WALKTHROUGH: Walkthrough = {
@@ -22,7 +29,10 @@ const WALKTHROUGH: Walkthrough = {
   },
 };
 
-function harness(analyzeImpl: (options: AnalyzeOptions) => Promise<Walkthrough>) {
+function harness(
+  analyzeImpl: (options: AnalyzeOptions) => Promise<Walkthrough>,
+  times: number[] = [],
+) {
   const emitter = new EventEmitter();
   const out = {
     stdout: '',
@@ -38,6 +48,7 @@ function harness(analyzeImpl: (options: AnalyzeOptions) => Promise<Walkthrough>)
       getUnifiedDiff: async () => Promise.reject(new Error('unused')),
     },
     cwd: () => '/work/my-repo',
+    now: () => times.shift() ?? 0,
     stdout: (text) => {
       out.stdout += text;
     },
@@ -78,7 +89,7 @@ function waitForAbort(started: () => void) {
 
 describe('cli analyze', () => {
   it('passes --base, --head, --repo-id, --project and the cwd to analyze()', async () => {
-    const h = harness(async () => WALKTHROUGH);
+    const cli = harness(async () => WALKTHROUGH);
 
     await run(
       argv(
@@ -92,12 +103,12 @@ describe('cli analyze', () => {
         'apps/web/tsconfig.app.json',
         '--json',
       ),
-      h.deps,
+      cli.deps,
     );
 
-    expect(h.analyze).toHaveBeenCalledWith(
+    expect(cli.analyze).toHaveBeenCalledWith(
       expect.objectContaining({
-        vcs: h.deps.vcs,
+        vcs: cli.deps.vcs,
         repoRoot: '/work/my-repo',
         baseRef: 'main',
         headRef: 'feature',
@@ -105,16 +116,16 @@ describe('cli analyze', () => {
         project: 'apps/web/tsconfig.app.json',
       }),
     );
-    expect(JSON.parse(h.out.stdout)).toEqual(WALKTHROUGH);
-    expect(h.out.exitCode).toBeUndefined();
+    expect(JSON.parse(cli.out.stdout)).toEqual(WALKTHROUGH);
+    expect(cli.out.exitCode).toBeUndefined();
   });
 
   it('omits headRef, repoId and project when the flags are absent', async () => {
-    const h = harness(async () => WALKTHROUGH);
+    const cli = harness(async () => WALKTHROUGH);
 
-    await run(argv('--base', 'main', '--json'), h.deps);
+    await run(argv('--base', 'main', '--json'), cli.deps);
 
-    const options = h.analyze.mock.calls[0]?.[0];
+    const options = cli.analyze.mock.calls[0]?.[0];
 
     expect(options).not.toHaveProperty('headRef');
     expect(options).not.toHaveProperty('repoId');
@@ -122,39 +133,39 @@ describe('cli analyze', () => {
   });
 
   it('prints a project loading error and exits 1', async () => {
-    const h = harness(async () =>
+    const cli = harness(async () =>
       Promise.reject(new Error('apps/x/tsconfig.json not found in base')),
     );
 
-    await run(argv('--base', 'main', '--project', 'apps/x/tsconfig.json'), h.deps);
+    await run(argv('--base', 'main', '--project', 'apps/x/tsconfig.json'), cli.deps);
 
-    expect(h.out.stderr).toBe('diffthread: apps/x/tsconfig.json not found in base\n');
-    expect(h.out.stdout).toBe('');
-    expect(h.out.exitCode).toBe(1);
+    expect(cli.out.stderr).toBe('diffthread: apps/x/tsconfig.json not found in base\n');
+    expect(cli.out.stdout).toBe('');
+    expect(cli.out.exitCode).toBe(1);
   });
 
   it('writes diagnostics to stderr, not stdout', async () => {
-    const h = harness(async (options) => {
+    const cli = harness(async (options) => {
       options.onDiagnostic?.('uncommitted changes are not included');
 
       return WALKTHROUGH;
     });
 
-    await run(argv('--base', 'main', '--json'), h.deps);
+    await run(argv('--base', 'main', '--json'), cli.deps);
 
-    expect(h.out.stderr).toBe('diffthread: uncommitted changes are not included\n');
-    expect(h.out.stdout).not.toContain('uncommitted');
+    expect(cli.out.stderr).toBe('diffthread: uncommitted changes are not included\n');
+    expect(cli.out.stdout).not.toContain('uncommitted');
   });
 
   it('prints errors with their cause chain and exits 1', async () => {
-    const h = harness(async () =>
+    const cli = harness(async () =>
       Promise.reject(new Error('resolve failed', { cause: new Error('git not found') })),
     );
 
-    await run(argv('--base', 'main'), h.deps);
+    await run(argv('--base', 'main'), cli.deps);
 
-    expect(h.out.stderr).toBe('diffthread: resolve failed (caused by: git not found)\n');
-    expect(h.out.exitCode).toBe(1);
+    expect(cli.out.stderr).toBe('diffthread: resolve failed (caused by: git not found)\n');
+    expect(cli.out.exitCode).toBe(1);
   });
 
   it.each([
@@ -163,41 +174,41 @@ describe('cli analyze', () => {
   ] as const)('%s aborts analysis and exits %i', async (signal, code) => {
     let started!: () => void;
     const running = new Promise<void>((resolve) => (started = resolve));
-    const h = harness(waitForAbort(() => started()));
+    const cli = harness(waitForAbort(() => started()));
 
-    const done = run(argv('--base', 'main'), h.deps);
+    const done = run(argv('--base', 'main'), cli.deps);
 
     await running;
-    h.send(signal);
+    cli.send(signal);
     await done;
 
-    expect(h.out.exitCode).toBe(code);
-    expect(h.out.stdout).toBe('');
-    expect(h.out.exits).toEqual([]);
+    expect(cli.out.exitCode).toBe(code);
+    expect(cli.out.stdout).toBe('');
+    expect(cli.out.exits).toEqual([]);
   });
 
   it('a second signal exits immediately with its own code', async () => {
     let started!: () => void;
     const running = new Promise<void>((resolve) => (started = resolve));
-    const h = harness(async () => {
+    const cli = harness(async () => {
       started();
 
       return new Promise<Walkthrough>(() => undefined);
     });
 
-    void run(argv('--base', 'main'), h.deps);
+    void run(argv('--base', 'main'), cli.deps);
     await running;
-    h.send('SIGINT');
-    h.send('SIGTERM');
+    cli.send('SIGINT');
+    cli.send('SIGTERM');
 
-    expect(h.out.exits).toEqual([143]);
+    expect(cli.out.exits).toEqual([143]);
   });
 
   it('removes its signal handlers once analysis is done', async () => {
-    const h = harness(async () => WALKTHROUGH);
+    const cli = harness(async () => WALKTHROUGH);
 
-    await run(argv('--base', 'main', '--json'), h.deps);
-    expect(h.listeners()).toBe(0);
+    await run(argv('--base', 'main', '--json'), cli.deps);
+    expect(cli.listeners()).toBe(0);
   });
 });
 
@@ -210,5 +221,89 @@ describe('describeError', () => {
     const error = new Error('a', { cause: new Error('b', { cause: 'c' }) });
 
     expect(describeError(error)).toBe('a (caused by: b (caused by: c))');
+  });
+});
+
+const STAGE_TIMES = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55.4];
+
+async function reportingEveryStage(options: AnalyzeOptions): Promise<Walkthrough> {
+  for (const stage of Object.values(AnalysisStage)) {
+    options.onStage?.(stage);
+  }
+
+  return WALKTHROUGH;
+}
+
+describe('cli output and timings', () => {
+  it('prints the readable text by default and the JSON with --json', async () => {
+    const text = harness(async () => WALKTHROUGH);
+    const json = harness(async () => WALKTHROUGH);
+
+    await run(argv('--base', 'main'), text.deps);
+    await run(argv('--base', 'main', '--json'), json.deps);
+
+    expect(text.out.stdout).toBe(formatAsText(WALKTHROUGH));
+    expect(json.out.stdout).toBe(formatAsJson(WALKTHROUGH));
+    expect(text.out.exitCode).toBeUndefined();
+  });
+
+  it('prints how long each stage took to stderr with --timings', async () => {
+    const cli = harness(reportingEveryStage, [...STAGE_TIMES]);
+
+    await run(argv('--base', 'main', '--timings'), cli.deps);
+
+    expect(cli.out.stderr).toBe(
+      [
+        'resolve-revisions 1',
+        'get-unified-diff 2',
+        'parse-diff 3',
+        'load-projects 4',
+        'map-hunks-to-symbols 5',
+        'bucket-mechanical 6',
+        'build-change-graph 7',
+        'find-entry-points 8',
+        'order-stories 9',
+        'cleanup 10',
+      ]
+        .map((line) => `diffthread: timing ${line} ms\n`)
+        .join(''),
+    );
+  });
+
+  it('leaves stdout byte-identical with and without --timings, for text and JSON', async () => {
+    for (const format of [[], ['--json']]) {
+      const plain = harness(reportingEveryStage);
+      const timed = harness(reportingEveryStage, [...STAGE_TIMES]);
+
+      await run(argv('--base', 'main', ...format), plain.deps);
+      await run(argv('--base', 'main', '--timings', ...format), timed.deps);
+
+      expect(timed.out.stdout).toBe(plain.out.stdout);
+    }
+  });
+
+  it('passes no onStage and prints nothing to stderr without --timings', async () => {
+    const cli = harness(reportingEveryStage);
+
+    await run(argv('--base', 'main'), cli.deps);
+
+    expect(cli.analyze.mock.calls[0]?.[0]).not.toHaveProperty('onStage');
+    expect(cli.out.stderr).toBe('');
+  });
+
+  it('prints no timings when the analysis fails', async () => {
+    const cli = harness(
+      async (options) => {
+        options.onStage?.(AnalysisStage.resolveRevisions);
+
+        return Promise.reject(new Error('bad ref'));
+      },
+      [...STAGE_TIMES],
+    );
+
+    await run(argv('--base', 'main', '--timings'), cli.deps);
+
+    expect(cli.out.stderr).toBe('diffthread: bad ref\n');
+    expect(cli.out.exitCode).toBe(1);
   });
 });

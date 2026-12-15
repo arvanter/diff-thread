@@ -1,0 +1,329 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/handler.ts",
+        "qualifiedName": "handler"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/handler.ts",
+                "qualifiedName": "handler"
+              },
+              "kind": "variable",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/handler.ts",
+                  "oldStart": 3,
+                  "oldLines": 5,
+                  "newStart": 3,
+                  "newLines": 5,
+                  "lines": [
+                    " export const handler = wrap(async (event: { body: string }) => {",
+                    "   const parsed = JSON.parse(event.body) as { id: string };",
+                    " ",
+                    "-  return { status: 200, id: parsed.id };",
+                    "+  return { status: 201, id: parsed.id };",
+                    " });"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export const handler;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/handler.ts",
+                  "qualifiedName": "handler"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/wrap.ts",
+                  "qualifiedName": "wrap"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.users$"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/user-service.ts",
+                "qualifiedName": "UserService.users$"
+              },
+              "kind": "property",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "oldStart": 4,
+                  "oldLines": 4,
+                  "newStart": 4,
+                  "newLines": 4,
+                  "lines": [
+                    " export class UserService {",
+                    "   private readonly store = createStore();",
+                    " ",
+                    "-  users$ = this.store.users$.pipe(map((users) => users.map((user) => user.name)));",
+                    "+  users$ = this.store.users$.pipe(map((users) => users.map((user) => user.name.trim())));"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "users$;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.users$"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/rx.ts",
+                  "qualifiedName": "map"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.users$"
+                },
+                "toHint": "this.store.users$.pipe(...)",
+                "kind": "call",
+                "reason": "interface-member"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.activeCount"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/user-service.ts",
+                "qualifiedName": "UserService.activeCount"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "oldStart": 9,
+                  "oldLines": 6,
+                  "newStart": 9,
+                  "newLines": 6,
+                  "lines": [
+                    "   activeCount(): Observable<number> {",
+                    "     return this.store.users$.pipe(",
+                    "-      map((users) => users.filter((user) => user.active).length),",
+                    "+      map((users) => users.filter((user) => user.active && !user.banned).length),",
+                    "     );",
+                    "   }",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "activeCount(): Observable<number>;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.activeCount"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/rx.ts",
+                  "qualifiedName": "Observable"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.activeCount"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/rx.ts",
+                  "qualifiedName": "map"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.activeCount"
+                },
+                "toHint": "this.store.users$.pipe(...)",
+                "kind": "call",
+                "reason": "interface-member"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "Observable<number>"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "Observable"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "map"
+        },
+        "outgoingDistance": 1,
+        "line": 5,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/wrap.ts",
+          "qualifiedName": "wrap"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "map"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "Observable"
+        },
+        "kind": "type-usage"
+      }
+    ],
+    "frontier": []
+  },
+  "unresolvedEdges": [
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.activeCount"
+      },
+      "toHint": "this.store.users$.pipe(...)",
+      "kind": "call",
+      "reason": "interface-member"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.users$"
+      },
+      "toHint": "this.store.users$.pipe(...)",
+      "kind": "call",
+      "reason": "interface-member"
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "dd31c4ff096abf8992fd4045c3f2e45adab10f9b",
+    "headRef": "c2632ca4c2f17bbd317e9ad11e0a75f08dcce43e",
+    "baseCommit": "dd31c4ff096abf8992fd4045c3f2e45adab10f9b",
+    "headCommit": "c2632ca4c2f17bbd317e9ad11e0a75f08dcce43e",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

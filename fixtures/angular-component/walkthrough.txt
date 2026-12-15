@@ -1,0 +1,44 @@
+DiffThread walkthrough of repo
+Base: 6cc96bf47e1133aa509a19e3bf85e71191df33ab (merge-base 6cc96bf47e1133aa509a19e3bf85e71191df33ab)
+Head: 9dd6eb6319f631d6c548c2bb42b9bb82d89a0340 (9dd6eb6319f631d6c548c2bb42b9bb82d89a0340)
+Tsconfig: tsconfig.json
+
+Stories (5)
+
+Story 1: AddedComponent
+  AddedComponent (class, added) src/app/added/added.component.ts:3
+    AddedComponent.<template> (template, added) src/app/added/added.component.html:1
+
+Story 2: BrokenComponent
+  BrokenComponent (class, signature-changed) src/app/broken/broken.component.ts:6
+
+Story 3: InlineComponent
+  InlineComponent (class, signature-changed) src/app/inline/inline.component.ts:5
+
+Story 4: ProfileComponent
+  ProfileComponent (class, signature-changed) src/app/profile/profile.component.ts:5
+    ProfileComponent.<template> (template, modified) src/app/profile/profile-view.component.html:2
+
+Story 5: <styles>
+  <styles> (styles, modified) src/app/shared/table.css:3
+    UserCardComponent.<styles> (styles, modified) src/app/user-card/user-card.component.css:2, via UserCardComponent (src/app/user-card/user-card.component.ts:3)
+    UserCardComponent.<template> (template, modified) src/app/user-card/user-card.component.html:3, via UserCardComponent (src/app/user-card/user-card.component.ts:3)
+      UserCardComponent.save (method, added) src/app/user-card/user-card.component.ts:11
+
+Mechanical changes (7)
+  src/app/added/added.component.ts lines 1-2: outside-declarations (the rest of this file is in story 1)
+  src/app/legacy/legacy.component.html line 1; old line 1: not-in-project
+  src/app/moved/moved.component.ts: rename-or-move, from src/app/moved/old-moved.component.ts
+  src/app/user-card/user-card.component.ts line 10: formatting-only (the rest of this file is in story 5)
+  src/app/widget/widget.component.css line 2; old line 2: not-in-project
+  src/assets/i18n/en.json lines 2-3; old line 2: not-in-project
+  src/index.html line 3; old line 3: not-in-project
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings (3)
+  src/app/broken/broken.component.ts: BrokenComponent styleUrls `'./missing.css'`: not found (head)
+  src/app/legacy/legacy.component.ts: LegacyComponent templateUrl `BASE + 'legacy.component.html'`: not a string literal (base and head)
+  src/app/moved/moved.component.ts: MovedComponent templateUrl `TEMPLATE`: not a string literal (base and head)

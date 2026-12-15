@@ -1,0 +1,205 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": ".prettierrc",
+      "reason": "config"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "Models/Order.Designer.cs",
+      "reason": "generated"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "README.md",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "README.md",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            " # Mechanical only",
+            " ",
+            "-A fixture.",
+            "+A fixture with only mechanical changes."
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "index.html",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "index.html",
+          "oldStart": 1,
+          "oldLines": 2,
+          "newStart": 1,
+          "newLines": 2,
+          "lines": [
+            " <!doctype html>",
+            "-<title>Base</title>",
+            "+<title>Head</title>"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "logo.png",
+      "reason": "not-in-project",
+      "hunks": []
+    },
+    {
+      "repoId": "repo",
+      "filePath": "package-lock.json",
+      "reason": "lockfile"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "package.json",
+      "reason": "config"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "scripts/tool.ts",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "scripts/tool.ts",
+          "oldStart": 1,
+          "oldLines": 1,
+          "newStart": 1,
+          "newLines": 1,
+          "lines": [
+            "-export const tool = 1;",
+            "+export const tool = 2;"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/api.generated.ts",
+      "reason": "generated"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/assets/i18n/en.json",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/assets/i18n/en.json",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            " {",
+            "-  \"hello\": \"Hello\"",
+            "+  \"hello\": \"Hi\"",
+            " }"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/empty.ts",
+      "reason": "outside-declarations",
+      "hunks": []
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/greet.ts",
+      "reason": "formatting-only",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/greet.ts",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 4,
+          "lines": [
+            " export function greet(name: string): string {",
+            "-  return \"Hello, \" + name + \"!\";",
+            "+    return \"Hello, \" +",
+            "+        name + \"!\";",
+            " }"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/index.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/index.ts",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            "-import { greet } from './greet';",
+            "+import { greet } from './greet.js';",
+            " ",
+            " export const message = greet('world');"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "tsconfig.json",
+      "reason": "config"
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "a2ecdb673e41d92f187fc246ebc2bada7cc17ad3",
+    "headRef": "ad3b2c7129c887c651833859242f7584b7a007cf",
+    "baseCommit": "a2ecdb673e41d92f187fc246ebc2bada7cc17ad3",
+    "headCommit": "ad3b2c7129c887c651833859242f7584b7a007cf",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

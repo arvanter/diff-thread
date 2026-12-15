@@ -1,4 +1,5 @@
 import {
+  changedLineNumbers,
   FileDiffStatus,
   MechanicalReason,
   symbolIdToKey,
@@ -13,7 +14,6 @@ import { compareCodePoints } from '../util/index.js';
 import { TargetSide } from './edge-targets.js';
 import { FileRule, isScriptFile, wholeFileRule } from './file-rules.js';
 import { headPaths } from './head-paths.js';
-import { changedLineNumbers } from './hunk-slices.js';
 import type { LoadedProjects } from './load-projects.js';
 import type { UnattributedHunk } from './map-hunks-to-symbols.js';
 import { Side } from './side.js';

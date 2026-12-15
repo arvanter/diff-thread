@@ -1,0 +1,267 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/routes.ts",
+        "qualifiedName": "<module>"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/routes.ts",
+                "qualifiedName": "<module>"
+              },
+              "kind": "module",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/routes.ts",
+                  "oldStart": 4,
+                  "oldLines": 3,
+                  "newStart": 4,
+                  "newLines": 3,
+                  "lines": [
+                    " router.get('/users', (request, response) => {",
+                    "-  response.send(listUsers(request.query));",
+                    "+  response.send({ users: listUsers(request.query), total: countUsers() });",
+                    " });"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": ""
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/routes.ts",
+                  "qualifiedName": "<module>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/router.ts",
+                  "qualifiedName": "router"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/routes.ts",
+                  "qualifiedName": "<module>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/users.ts",
+                  "qualifiedName": "countUsers"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/routes.ts",
+                  "qualifiedName": "<module>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/users.ts",
+                  "qualifiedName": "listUsers"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/routes.ts",
+                  "qualifiedName": "<module>"
+                },
+                "toHint": "response.send(...)",
+                "kind": "call",
+                "reason": "interface-member"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/routes.ts",
+                  "qualifiedName": "<module>"
+                },
+                "toHint": "router.get(...)",
+                "kind": "call",
+                "reason": "interface-member"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/routes.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/routes.ts",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            " import { router } from './router';",
+            "-import { listUsers } from './users';",
+            "+import { countUsers, listUsers } from './users';",
+            " "
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/router.ts",
+          "qualifiedName": "Request"
+        },
+        "outgoingDistance": 2,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/router.ts",
+          "qualifiedName": "Response"
+        },
+        "outgoingDistance": 2,
+        "line": 5,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/router.ts",
+          "qualifiedName": "router"
+        },
+        "outgoingDistance": 1,
+        "line": 9,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/users.ts",
+          "qualifiedName": "countUsers"
+        },
+        "outgoingDistance": 1,
+        "line": 5,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/users.ts",
+          "qualifiedName": "listUsers"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/router.ts",
+          "qualifiedName": "router"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/router.ts",
+          "qualifiedName": "Request"
+        },
+        "kind": "type-usage"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/router.ts",
+          "qualifiedName": "router"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/router.ts",
+          "qualifiedName": "Response"
+        },
+        "kind": "type-usage"
+      }
+    ],
+    "frontier": []
+  },
+  "unresolvedEdges": [
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/routes.ts",
+        "qualifiedName": "<module>"
+      },
+      "toHint": "response.send(...)",
+      "kind": "call",
+      "reason": "interface-member"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/routes.ts",
+        "qualifiedName": "<module>"
+      },
+      "toHint": "router.get(...)",
+      "kind": "call",
+      "reason": "interface-member"
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "a7e03124bffdaae89e90625674299db3080276e9",
+    "headRef": "fa12019fd366b0b643872d6c80f8510c8435d717",
+    "baseCommit": "a7e03124bffdaae89e90625674299db3080276e9",
+    "headCommit": "fa12019fd366b0b643872d6c80f8510c8435d717",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

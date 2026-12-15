@@ -42,7 +42,33 @@ then replaces the whole tree with `head/` and commits that, returning both
 commit SHAs. The head commit mirrors `head/` exactly, so a file missing from
 `head/` is a deletion. This lets tests exercise the real `resolveRevisions`
 git-worktree logic instead of a mocked stand-in, while keeping the fixture
-sources themselves plain and diffable in DiffThread's own history.
+sources themselves plain and diffable in DiffThread's own history. Next
+to `base/` and `head/` a fixture may hold an `installed/` folder and
+always holds its `walkthrough.json` and `walkthrough.txt` snapshots (see
+below).
+
+## Walkthrough snapshots
+
+Every fixture also holds `walkthrough.json` and `walkthrough.txt`: the
+Walkthrough `diffthread analyze` gives for it, as `--json` and as the
+readable text. `packages/cli/test/fixture-walkthroughs.test.ts` analyses
+each fixture twice through the real git adapter and checks both runs match
+these files byte for byte, that no temp or absolute path appears, and that
+every changed line of the diff is in exactly one story step or entry. The
+commit hashes in them are stable because `buildFixtureRepo` fixes the
+commit identity and dates. `buildFixtureRepo` copies only `base/` and
+`head/`, so the snapshots never reach the fixture repo.
+
+To update them after a deliberate output change, build first (the test
+loads core from `dist`), then rewrite and read every changed file:
+
+```bash
+pnpm build
+pnpm exec vitest run packages/cli/test/fixture-walkthroughs.test.ts -u
+```
+
+A new fixture needs a row in the table above and an entry in that test,
+or the test fails. CI never writes snapshots, so a missing one fails there.
 
 ## Installed packages
 

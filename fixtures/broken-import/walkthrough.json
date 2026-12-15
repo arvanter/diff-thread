@@ -1,0 +1,177 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "report"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/report.ts",
+                "qualifiedName": "report"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/report.ts",
+                  "oldStart": 2,
+                  "oldLines": 6,
+                  "newStart": 2,
+                  "newLines": 8,
+                  "lines": [
+                    " import { fromGone, relayed, starred } from 'relay-pkg';",
+                    " import { plain } from 'untyped-pkg';",
+                    " ",
+                    "-export function report(items: string[]): string {",
+                    "-  return items.join(', ');",
+                    "+export function report(items: string[], shape: MissingShape): string {",
+                    "+  const parts = items.map((item) => item.trim());",
+                    "+",
+                    "+  return [describeMissing(parts, shape), fromGone(), relayed(), starred(), plain()].join(', ');",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export function report(items: string[]): string;",
+              "signatureAfter": "export function report(items: string[], shape: MissingShape): string;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/report.ts",
+                  "qualifiedName": "report"
+                },
+                "toHint": "MissingShape",
+                "kind": "type-usage",
+                "reason": "unresolved-import"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/report.ts",
+                  "qualifiedName": "report"
+                },
+                "toHint": "describeMissing(...)",
+                "kind": "call",
+                "reason": "unresolved-import"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/report.ts",
+                  "qualifiedName": "report"
+                },
+                "toHint": "fromGone(...)",
+                "kind": "call",
+                "reason": "dependency-import-unresolved"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/report.ts",
+                  "qualifiedName": "report"
+                },
+                "toHint": "starred(...)",
+                "kind": "call",
+                "reason": "no-symbol"
+              }
+            ],
+            "inputTypes": [
+              "string[]",
+              "MissingShape"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "report"
+      },
+      "toHint": "MissingShape",
+      "kind": "type-usage",
+      "reason": "unresolved-import"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "report"
+      },
+      "toHint": "describeMissing(...)",
+      "kind": "call",
+      "reason": "unresolved-import"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "report"
+      },
+      "toHint": "fromGone(...)",
+      "kind": "call",
+      "reason": "dependency-import-unresolved"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "report"
+      },
+      "toHint": "starred(...)",
+      "kind": "call",
+      "reason": "no-symbol"
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "6883d72fff23963c5ebdf505110d29ec3d29fb1a",
+    "headRef": "834cb733a9dedf26407be37145864cc508e4144a",
+    "baseCommit": "6883d72fff23963c5ebdf505110d29ec3d29fb1a",
+    "headCommit": "834cb733a9dedf26407be37145864cc508e4144a",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

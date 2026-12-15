@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { changedLineNumbers } from '../src/pipeline/hunk-slices.js';
+import { changedLineNumbers } from '../src/types/index.js';
 import type { LoadedProjects, LoadedSide } from '../src/pipeline/index.js';
 import type { DiffHunk, SymbolChange, SymbolId } from '../src/types/index.js';
 import { compareCodePoints } from '../src/util/index.js';

@@ -1,0 +1,24 @@
+DiffThread walkthrough of repo
+Base: 3b6a868932d1c5788b9c7b61ebd2fd9d0711ead0 (merge-base 3b6a868932d1c5788b9c7b61ebd2fd9d0711ead0)
+Head: d1a1b08ba90ebe57669f9bae04110345c5323887 (d1a1b08ba90ebe57669f9bae04110345c5323887)
+Tsconfig: tsconfig.json
+
+Stories (3)
+
+Story 1: isEven
+  isEven (function, added) src/extra b/added.ts:1
+
+Story 2: formatCount
+  formatCount (function, modified) src/formatting.ts:10
+
+Story 3: legacyGreeting
+  legacyGreeting (function, removed) src/legacy.ts:1 in the old code
+
+Mechanical changes (1)
+  src/new-name.ts: rename-or-move, from src/old-name.ts
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

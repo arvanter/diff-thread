@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ts } from 'ts-morph';
 import {
-  changedLineNumbers,
   ownerOfLine,
   sliceHunk,
   symbolsTouchingLine,
   type HunkOwners,
 } from '../src/pipeline/hunk-slices.js';
 import { indexSymbols } from '../src/pipeline/symbol-index.js';
-import type { DiffHunk } from '../src/types/index.js';
+import { changedLineNumbers, type DiffHunk } from '../src/types/index.js';
 
 interface HunkShape {
   oldStart: number;
@@ -304,26 +303,53 @@ describe('ownerOfLine', () => {
   });
 });
 
-describe('changedLineNumbers', () => {
-  it('numbers removed lines on the base side and added lines on the head side', () => {
-    expect(
-      changedLineNumbers(
-        hunk({
-          oldStart: 10,
-          oldLines: 5,
-          newStart: 20,
-          newLines: 6,
-          lines: [' a', '-b', '+B', ' c', '-d', '+D1', '+D2', ' e'],
-        }),
-      ),
-    ).toEqual({ base: [11, 13], head: [21, 23, 24] });
-  });
+describe('sliceHunk and changedLineNumbers agree on line numbers', () => {
+  const byParity: HunkOwners = {
+    changed: (_side, line) => (line % 2 === 0 ? 'even' : 'odd'),
+    context: () => undefined,
+  };
 
-  it('numbers a pure-add hunk from the line after its zero-line old start', () => {
-    expect(
-      changedLineNumbers(
-        hunk({ oldStart: 3, oldLines: 0, newStart: 4, newLines: 2, lines: ['+x', '+y'] }),
-      ),
-    ).toEqual({ base: [], head: [4, 5] });
+  const sliced = (whole: DiffHunk): { base: number[]; head: number[] } => {
+    const numbers = sliceHunk(whole, byParity).map((slice) => changedLineNumbers(slice.hunk));
+    const ascending = (left: number, right: number): number => left - right;
+
+    return {
+      base: numbers.flatMap((side) => side.base).sort(ascending),
+      head: numbers.flatMap((side) => side.head).sort(ascending),
+    };
+  };
+
+  it.each([
+    [
+      'a mixed hunk',
+      {
+        oldStart: 10,
+        oldLines: 5,
+        newStart: 20,
+        newLines: 6,
+        lines: [' a', '-b', '+B', ' c', '-d', '+D1', '+D2', ' e'],
+      },
+    ],
+    [
+      'a pure add after a zero-line old start',
+      { oldStart: 3, oldLines: 0, newStart: 4, newLines: 3, lines: ['+x', '+y', '+z'] },
+    ],
+    [
+      'a pure delete with no head lines',
+      { oldStart: 7, oldLines: 3, newStart: 6, newLines: 0, lines: ['-x', '-y', '-z'] },
+    ],
+    [
+      'a whole deleted file starting at head line 0',
+      { oldStart: 1, oldLines: 4, newStart: 0, newLines: 0, lines: ['-a', '-b', '-c', '-d'] },
+    ],
+    [
+      'a whole added file starting at base line 0',
+      { oldStart: 0, oldLines: 0, newStart: 1, newLines: 4, lines: ['+a', '+b', '+c', '+d'] },
+    ],
+  ])('numbers the slices of %s exactly as the whole hunk', (_name, shape) => {
+    const whole = hunk(shape);
+
+    expect(sliceHunk(whole, byParity).length).toBeGreaterThan(1);
+    expect(sliced(whole)).toEqual(changedLineNumbers(whole));
   });
 });

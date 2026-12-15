@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/pick.ts",
+        "qualifiedName": "pick"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/pick.ts",
+                "qualifiedName": "pick"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/pick.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 7,
+                  "lines": [
+                    " export function pick(flag: boolean) {",
+                    "-  return flag ? { a: 1 } : { b: 2 };",
+                    "+  if (!flag) {",
+                    "+    return { b: 2 };",
+                    "+  }",
+                    "+",
+                    "+  return { a: 1 };",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function pick(flag: boolean);"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "boolean"
+            ],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "51a1ba3aeff6744102d555cec14106f2536edbfa",
+    "headRef": "e43f4c02b3076741dcb9affe4eee093ad6a31c77",
+    "baseCommit": "51a1ba3aeff6744102d555cec14106f2536edbfa",
+    "headCommit": "e43f4c02b3076741dcb9affe4eee093ad6a31c77",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}
