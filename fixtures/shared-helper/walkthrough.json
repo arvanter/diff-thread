@@ -1,0 +1,250 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/handle-order.ts",
+        "qualifiedName": "handleOrder"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/handle-order.ts",
+                "qualifiedName": "handleOrder"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/handle-order.ts",
+                  "oldStart": 2,
+                  "oldLines": 5,
+                  "newStart": 2,
+                  "newLines": 6,
+                  "lines": [
+                    " ",
+                    " export function handleOrder(itemPrices: number[]): string {",
+                    "   const total = calculateTotal(itemPrices);",
+                    "-  return `Order total: ${total}`;",
+                    "+  // Fixed: show the total with two decimals, as the receipt does.",
+                    "+  return `Order total: ${total.toFixed(2)}`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function handleOrder(itemPrices: number[]): string;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/handle-order.ts",
+                  "qualifiedName": "handleOrder"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/calculate-total.ts",
+                  "qualifiedName": "calculateTotal"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/calculate-total.ts",
+                "qualifiedName": "calculateTotal"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/calculate-total.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 4,
+                  "lines": [
+                    " export function calculateTotal(amounts: number[]): number {",
+                    "-  return amounts.reduce((sum, n) => sum + n, 0);",
+                    "+  // Fixed: round to 2 decimal places to avoid floating-point drift in totals.",
+                    "+  return Math.round(amounts.reduce((sum, n) => sum + n, 0) * 100) / 100;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function calculateTotal(amounts: number[]): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/handle-order.ts",
+                  "qualifiedName": "handleOrder"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/calculate-total.ts",
+                  "qualifiedName": "calculateTotal"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/handle-refund.ts",
+                  "qualifiedName": "handleRefund"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/calculate-total.ts",
+                  "qualifiedName": "calculateTotal"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "number[]"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/handle-refund.ts",
+        "qualifiedName": "handleRefund"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/handle-refund.ts",
+                "qualifiedName": "handleRefund"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/handle-refund.ts",
+                  "oldStart": 2,
+                  "oldLines": 5,
+                  "newStart": 2,
+                  "newLines": 6,
+                  "lines": [
+                    " ",
+                    " export function handleRefund(refundAmounts: number[]): string {",
+                    "   const total = calculateTotal(refundAmounts);",
+                    "-  return `Refund total: ${total}`;",
+                    "+  // Fixed: refunds are shown as negative amounts.",
+                    "+  return `Refund total: -${total.toFixed(2)}`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function handleRefund(refundAmounts: number[]): string;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/handle-refund.ts",
+                  "qualifiedName": "handleRefund"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/calculate-total.ts",
+                  "qualifiedName": "calculateTotal"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/calculate-total.ts",
+            "qualifiedName": "calculateTotal"
+          },
+          "renderedInStoryIndex": 0
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "49fbb11fb866748fddfd3adb37749a8f90cb527d",
+    "headRef": "c7c3d8d0d5d54e1e89924e0c4f968111e0a1531f",
+    "baseCommit": "49fbb11fb866748fddfd3adb37749a8f90cb527d",
+    "headCommit": "c7c3d8d0d5d54e1e89924e0c4f968111e0a1531f",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

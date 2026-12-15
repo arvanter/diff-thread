@@ -1,0 +1,980 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/app/added/added.component.ts",
+        "qualifiedName": "AddedComponent"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/added/added.component.ts",
+                "qualifiedName": "AddedComponent"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/added/added.component.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 3,
+                  "newLines": 5,
+                  "lines": [
+                    "+@Component({",
+                    "+  selector: 'app-added',",
+                    "+  templateUrl: './added.component.html',",
+                    "+})",
+                    "+export class AddedComponent {}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "@Component({\n    selector: \"app-added\",\n    templateUrl: \"./added.component.html\"\n})\nexport class AddedComponent {\n}"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/added/added.component.ts",
+                  "qualifiedName": "AddedComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/added/added.component.ts",
+                  "qualifiedName": "AddedComponent.<template>"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/added/added.component.ts",
+                "qualifiedName": "AddedComponent.<template>"
+              },
+              "kind": "template",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/added/added.component.html",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 1,
+                  "newLines": 1,
+                  "lines": [
+                    "+<p>Added view</p>"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": ""
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/added/added.component.ts",
+                  "qualifiedName": "AddedComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/added/added.component.ts",
+                  "qualifiedName": "AddedComponent.<template>"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/app/broken/broken.component.ts",
+        "qualifiedName": "BrokenComponent"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/broken/broken.component.ts",
+                "qualifiedName": "BrokenComponent"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/broken/broken.component.ts",
+                  "oldStart": 3,
+                  "oldLines": 5,
+                  "newStart": 3,
+                  "newLines": 6,
+                  "lines": [
+                    " @Component({",
+                    "   selector: 'app-broken',",
+                    "   templateUrl: './broken.component.html',",
+                    "+  styleUrls: ['./missing.css'],",
+                    " })",
+                    " export class BrokenComponent {}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "@Component({\n    selector: \"app-broken\",\n    templateUrl: \"./broken.component.html\"\n})\nexport class BrokenComponent {\n}",
+              "signatureAfter": "@Component({\n    selector: \"app-broken\",\n    templateUrl: \"./broken.component.html\",\n    styleUrls: [\n        \"./missing.css\"\n    ]\n})\nexport class BrokenComponent {\n}"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/broken/broken.component.ts",
+                  "qualifiedName": "BrokenComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/broken/broken.component.ts",
+                  "qualifiedName": "BrokenComponent.<template>"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/app/inline/inline.component.ts",
+        "qualifiedName": "InlineComponent"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/inline/inline.component.ts",
+                "qualifiedName": "InlineComponent"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/inline/inline.component.ts",
+                  "oldStart": 2,
+                  "oldLines": 6,
+                  "newStart": 2,
+                  "newLines": 6,
+                  "lines": [
+                    " ",
+                    " @Component({",
+                    "   selector: 'app-inline',",
+                    "-  template: '<p>Hello</p>',",
+                    "+  template: '<p>Hello, world</p>',",
+                    " })",
+                    " export class InlineComponent {}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "@Component({\n    selector: \"app-inline\",\n    template: \"<p>Hello</p>\"\n})\nexport class InlineComponent {\n}",
+              "signatureAfter": "@Component({\n    selector: \"app-inline\",\n    template: \"<p>Hello, world</p>\"\n})\nexport class InlineComponent {\n}"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "ProfileComponent"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/profile/profile.component.ts",
+                "qualifiedName": "ProfileComponent"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "oldStart": 2,
+                  "oldLines": 7,
+                  "newStart": 2,
+                  "newLines": 7,
+                  "lines": [
+                    " ",
+                    " @NgComponent({",
+                    "   selector: 'app-profile',",
+                    "-  templateUrl: './profile.component.html',",
+                    "+  templateUrl: './profile-view.component.html',",
+                    "   styleUrl: './profile.component.css',",
+                    " })",
+                    " export class ProfileComponent {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "@NgComponent({\n    selector: \"app-profile\",\n    templateUrl: \"./profile.component.html\",\n    styleUrl: \"./profile.component.css\"\n})\nexport class ProfileComponent {\n}",
+              "signatureAfter": "@NgComponent({\n    selector: \"app-profile\",\n    templateUrl: \"./profile-view.component.html\",\n    styleUrl: \"./profile.component.css\"\n})\nexport class ProfileComponent {\n}"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent.<styles>"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent.<template>"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/profile/profile.component.ts",
+                "qualifiedName": "ProfileComponent.<template>"
+              },
+              "kind": "template",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile-view.component.html",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " <section class=\"profile\">",
+                    "-  <h2>Profile</h2>",
+                    "+  <h2>Your profile</h2>",
+                    "   <dl>",
+                    "     <dt>Email</dt>",
+                    "     <dd>{{ email }}</dd>"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": ""
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent.<template>"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent.<template>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent.email"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent.<template>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "ProfileComponent.phone"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/table.css",
+        "qualifiedName": "<styles>"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/shared/table.css",
+                "qualifiedName": "<styles>"
+              },
+              "kind": "styles",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/shared/table.css",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 4,
+                  "lines": [
+                    " table {",
+                    "   border-collapse: collapse;",
+                    "+  width: 100%;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": ""
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/shared/table.css",
+                  "qualifiedName": "<styles>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/orders/orders.component.ts",
+                  "qualifiedName": "OrdersComponent"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/shared/table.css",
+                  "qualifiedName": "<styles>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "via": [
+            {
+              "repoId": "repo",
+              "filePath": "src/app/user-card/user-card.component.ts",
+              "qualifiedName": "UserCardComponent"
+            }
+          ],
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/user-card/user-card.component.ts",
+                "qualifiedName": "UserCardComponent.<styles>"
+              },
+              "kind": "styles",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.css",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " .card {",
+                    "-  padding: 8px;",
+                    "+  padding: 12px;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": ""
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.<styles>"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "via": [
+            {
+              "repoId": "repo",
+              "filePath": "src/app/user-card/user-card.component.ts",
+              "qualifiedName": "UserCardComponent"
+            }
+          ],
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/user-card/user-card.component.ts",
+                "qualifiedName": "UserCardComponent.<template>"
+              },
+              "kind": "template",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.html",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 4,
+                  "lines": [
+                    " <div class=\"card\">",
+                    "   <h2>{{ name }}</h2>",
+                    "+  <button (click)=\"save()\">Save</button>",
+                    " </div>"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": ""
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.<template>"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.<template>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.name"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.<template>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.save"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 2,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/app/user-card/user-card.component.ts",
+                "qualifiedName": "UserCardComponent.save"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "oldStart": 10,
+                  "oldLines": 1,
+                  "newStart": 11,
+                  "newLines": 4,
+                  "lines": [
+                    "+  save(): void {",
+                    "+    this.name = this.name.trim();",
+                    "+  }",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "save(): void;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.<template>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.save"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "void"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/app/added/added.component.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/app/added/added.component.ts",
+          "oldStart": 0,
+          "oldLines": 0,
+          "newStart": 1,
+          "newLines": 2,
+          "lines": [
+            "+import { Component } from '@angular/core';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/app/legacy/legacy.component.html",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/app/legacy/legacy.component.html",
+          "oldStart": 1,
+          "oldLines": 1,
+          "newStart": 1,
+          "newLines": 1,
+          "lines": [
+            "-<p>Legacy view</p>",
+            "+<p>Legacy view, updated</p>"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/app/moved/moved.component.ts",
+      "reason": "rename-or-move",
+      "oldFilePath": "src/app/moved/old-moved.component.ts"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/app/user-card/user-card.component.ts",
+      "reason": "formatting-only",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "oldStart": 7,
+          "oldLines": 3,
+          "newStart": 7,
+          "newLines": 4,
+          "lines": [
+            " })",
+            " export class UserCardComponent {",
+            "   name = '';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/app/widget/widget.component.css",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/app/widget/widget.component.css",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            " :host {",
+            "-  display: block;",
+            "+  display: inline-block;",
+            " }"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/assets/i18n/en.json",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/assets/i18n/en.json",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 4,
+          "lines": [
+            " {",
+            "-  \"greeting\": \"Hello\"",
+            "+  \"greeting\": \"Hello\",",
+            "+  \"farewell\": \"Goodbye\"",
+            " }"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/index.html",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/index.html",
+          "oldStart": 1,
+          "oldLines": 5,
+          "newStart": 1,
+          "newLines": 5,
+          "lines": [
+            " <!doctype html>",
+            " <html>",
+            "-  <head><title>App</title></head>",
+            "+  <head><title>Angular app</title></head>",
+            "   <body><app-user-card></app-user-card></body>",
+            " </html>"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/broken/broken.component.ts",
+          "qualifiedName": "BrokenComponent.<template>"
+        },
+        "outgoingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent"
+        },
+        "outgoingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.<template>"
+        },
+        "outgoingDistance": 2,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.orders"
+        },
+        "outgoingDistance": 3,
+        "line": 9,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.<styles>"
+        },
+        "outgoingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.email"
+        },
+        "outgoingDistance": 1,
+        "line": 9,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.phone"
+        },
+        "outgoingDistance": 1,
+        "line": 10,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent"
+        },
+        "outgoingDistance": 1,
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.name"
+        },
+        "outgoingDistance": 1,
+        "line": 9,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.<template>"
+        },
+        "kind": "reference"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.<template>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.orders"
+        },
+        "kind": "reference"
+      }
+    ],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "6cc96bf47e1133aa509a19e3bf85e71191df33ab",
+    "headRef": "9dd6eb6319f631d6c548c2bb42b9bb82d89a0340",
+    "baseCommit": "6cc96bf47e1133aa509a19e3bf85e71191df33ab",
+    "headCommit": "9dd6eb6319f631d6c548c2bb42b9bb82d89a0340",
+    "project": "tsconfig.json",
+    "warnings": [
+      "src/app/broken/broken.component.ts: BrokenComponent styleUrls `'./missing.css'`: not found (head)",
+      "src/app/legacy/legacy.component.ts: LegacyComponent templateUrl `BASE + 'legacy.component.html'`: not a string literal (base and head)",
+      "src/app/moved/moved.component.ts: MovedComponent templateUrl `TEMPLATE`: not a string literal (base and head)"
+    ]
+  }
+}

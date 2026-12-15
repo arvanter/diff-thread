@@ -1,0 +1,18 @@
+DiffThread walkthrough of repo
+Base: b5c5996bb4ebfb0dfacf9810670d0123b4e2eb67 (merge-base b5c5996bb4ebfb0dfacf9810670d0123b4e2eb67)
+Head: 422da406bc6e054ff32ec9702c4f26e2a7677145 (422da406bc6e054ff32ec9702c4f26e2a7677145)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: average
+  average (function, modified) src/math.ts:9
+
+Mechanical changes (1)
+  src/math.ts lines 2-5; old line 2: formatting-only (the rest of this file is in story 1)
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

@@ -1,0 +1,21 @@
+DiffThread walkthrough of repo
+Base: 3dd26a83b4c332c1e3d3702be72dec67fc69e3f8 (merge-base 3dd26a83b4c332c1e3d3702be72dec67fc69e3f8)
+Head: cd1e8a0e2b33bce73d76accdbd449def28ba50e5 (cd1e8a0e2b33bce73d76accdbd449def28ba50e5)
+Tsconfig: tsconfig.json
+
+Stories (2)
+
+Story 1: dispatch
+  dispatch (function, modified) src/dispatch.ts:6
+
+Story 2: saveNow
+  saveNow (function, modified) src/dispatch.ts:12
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references (1)
+  dispatch (src/dispatch.ts) calls handlers[name](...): dynamic-property-access
+
+Warnings: none

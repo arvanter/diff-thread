@@ -23,6 +23,27 @@ describe('buildFixtureRepo', () => {
   });
 });
 
+describe('buildFixtureRepo commit hashes', () => {
+  it('gives the same fixture the same base and head hashes on every build', async () => {
+    const first = await buildFixtureRepo(`${fixturesRoot}/simple-call-chain`);
+    const second = await buildFixtureRepo(`${fixturesRoot}/simple-call-chain`);
+
+    try {
+      expect({ base: second.baseRef, head: second.headRef }).toEqual({
+        base: first.baseRef,
+        head: first.headRef,
+      });
+      expect({ base: first.baseRef, head: first.headRef }).toEqual({
+        base: '57b275b512b87add1b602d780902528f37d74a86',
+        head: '5a72e00b007716395334a1d5ba13b14736fb2705',
+      });
+    } finally {
+      await first.cleanup();
+      await second.cleanup();
+    }
+  });
+});
+
 describe('buildFixtureRepo installed-packages overlay', { timeout: 120_000 }, () => {
   let fixtureDir: string;
 
@@ -102,26 +123,4 @@ describe('buildFixtureRepo installed-packages overlay', { timeout: 120_000 }, ()
       await repo.cleanup();
     }
   });
-});
-
-describe.todo('analyze() — fixture scenarios', () => {
-  it.todo('simple-call-chain: produces one story ordered a -> b -> c');
-  it.todo(
-    "changed-interface: Point's added field flags distance() and draw() as having changed types",
-  );
-  it.todo(
-    'shared-helper: calculateTotal renders once, in full in the handleOrder story and as a shared-ref in the handleRefund story',
-  );
-  it.todo(
-    'cycle: renderNode/renderChildren mutual recursion terminates the walk and produces one story, renderNode first',
-  );
-  it.todo(
-    'dependency-injection: OrderService.placeOrder -> this.logger.log is recorded as an unresolved edge, not guessed',
-  );
-  it.todo(
-    'mechanical-only: formatting + lockfile changes land entirely in mechanicalChanges, with zero stories',
-  );
-  it.todo(
-    'file-lifecycle: the added, deleted and renamed files all appear, the pure rename with no hunks',
-  );
 });

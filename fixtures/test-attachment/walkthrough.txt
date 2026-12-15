@@ -1,0 +1,31 @@
+DiffThread walkthrough of repo
+Base: f2b9a05830088090ded8c7b99e95dd4a59c21350 (merge-base f2b9a05830088090ded8c7b99e95dd4a59c21350)
+Head: 2c005e8def6bb8ae3e55afd3bc7c4f9bccdcb945 (2c005e8def6bb8ae3e55afd3bc7c4f9bccdcb945)
+Tsconfig: tsconfig.json
+
+Stories (3)
+
+Story 1: total
+  total (function, modified) src/cart.ts:2
+
+Story 2: Cart.add
+  Cart.add (method, modified) src/cart.ts:9
+
+Story 3: legacy
+  legacy (function, removed) src/legacy.ts:1 in the old code
+
+Mechanical changes (1)
+  src/renamed.test.ts: rename-or-move, from src/moved.test.ts
+
+Test changes (7)
+  src/cart.test.ts tests Cart.add (src/cart.ts), total (src/cart.ts)
+  src/format.test.ts tests no changed code
+  src/legacy.test.ts tests legacy (src/legacy.ts)
+  test/alias.spec.ts tests total (src/cart.ts)
+  test/barrel.spec.ts tests total (src/cart.ts)
+  test/dynamic.spec.ts tests no changed code
+  test/namespace.spec.ts tests Cart.add (src/cart.ts), total (src/cart.ts)
+
+Unresolved references: none
+
+Warnings: none

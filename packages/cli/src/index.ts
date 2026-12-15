@@ -29,6 +29,7 @@ void run(process.argv, {
   analyze,
   vcs,
   cwd: () => process.cwd(),
+  now: () => performance.now(),
   stdout: (text) => process.stdout.write(text),
   stderr: (text) => process.stderr.write(text),
   signals: {

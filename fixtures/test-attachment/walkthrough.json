@@ -1,0 +1,297 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "total"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/cart.ts",
+                "qualifiedName": "total"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/cart.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " export function total(items: number[]): number {",
+                    "-  return items.reduce((sum, item) => sum + item, 0);",
+                    "+  return items.reduce((sum, item) => sum + Math.max(item, 0), 0);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function total(items: number[]): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/checkout.ts",
+                  "qualifiedName": "checkout"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/cart.ts",
+                  "qualifiedName": "total"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "number[]"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "Cart.add"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/cart.ts",
+                "qualifiedName": "Cart.add"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/cart.ts",
+                  "oldStart": 8,
+                  "oldLines": 4,
+                  "newStart": 8,
+                  "newLines": 6,
+                  "lines": [
+                    "   add(item: number): void {",
+                    "-    this.items.push(item);",
+                    "+    if (item > 0) {",
+                    "+      this.items.push(item);",
+                    "+    }",
+                    "   }",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "add(item: number): void;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "void"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "legacy"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/legacy.ts",
+                "qualifiedName": "legacy"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/legacy.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 0,
+                  "newLines": 0,
+                  "lines": [
+                    "-export function legacy(): string {",
+                    "-  return 'old';",
+                    "-}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export function legacy(): string;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/renamed.test.ts",
+      "reason": "rename-or-move",
+      "oldFilePath": "src/moved.test.ts"
+    }
+  ],
+  "testChanges": [
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "src/cart.test.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "Cart.add"
+      }
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "src/cart.test.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "total"
+      }
+    },
+    {
+      "attached": false,
+      "repoId": "repo",
+      "filePath": "src/format.test.ts"
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "src/legacy.test.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "legacy"
+      }
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "test/alias.spec.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "total"
+      }
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "test/barrel.spec.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "total"
+      }
+    },
+    {
+      "attached": false,
+      "repoId": "repo",
+      "filePath": "test/dynamic.spec.ts"
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "test/namespace.spec.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "Cart.add"
+      }
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "test/namespace.spec.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "total"
+      }
+    }
+  ],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/checkout.ts",
+          "qualifiedName": "checkout"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "f2b9a05830088090ded8c7b99e95dd4a59c21350",
+    "headRef": "2c005e8def6bb8ae3e55afd3bc7c4f9bccdcb945",
+    "baseCommit": "f2b9a05830088090ded8c7b99e95dd4a59c21350",
+    "headCommit": "2c005e8def6bb8ae3e55afd3bc7c4f9bccdcb945",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

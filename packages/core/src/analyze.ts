@@ -1,6 +1,7 @@
 import {
   SCHEMA_VERSION,
   type ResolvedRevisions,
+  type Story,
   type VcsAdapter,
   type Walkthrough,
 } from './types/index.js';
@@ -15,8 +16,25 @@ import {
   bucketMechanical,
   loadProjects,
   type LoadedProjects,
+  type BucketMechanicalResult,
+  type ChangeGraph,
 } from './pipeline/index.js';
 import { compareCodePoints } from './util/index.js';
+
+export const AnalysisStage = {
+  resolveRevisions: 'resolve-revisions',
+  getUnifiedDiff: 'get-unified-diff',
+  parseDiff: 'parse-diff',
+  loadProjects: 'load-projects',
+  mapHunksToSymbols: 'map-hunks-to-symbols',
+  bucketMechanical: 'bucket-mechanical',
+  buildChangeGraph: 'build-change-graph',
+  findEntryPoints: 'find-entry-points',
+  orderStories: 'order-stories',
+  cleanup: 'cleanup',
+} as const;
+
+export type AnalysisStage = (typeof AnalysisStage)[keyof typeof AnalysisStage];
 
 export interface AnalyzeOptions {
   vcs: VcsAdapter;
@@ -32,6 +50,17 @@ export interface AnalyzeOptions {
   signal?: AbortSignal;
   /** Run-dependent messages (e.g. a dirty checkout) that must not go into the Walkthrough. */
   onDiagnostic?: (message: string) => void;
+  /**
+   * Called synchronously as each stage starts, in `AnalysisStage` order,
+   * and never for a stage an abort stops before it starts. `cleanup` is
+   * reported whenever revisions were resolved, also after a failure; if
+   * the callback throws there, the checkouts are still removed, the run's
+   * outcome is kept and the error goes to `onDiagnostic`. A throw on any
+   * other stage fails the run, after the checkouts are removed. For
+   * progress or timing outside the Walkthrough: it carries no timing data
+   * itself.
+   */
+  onStage?: (stage: AnalysisStage) => void;
 }
 
 /** Rejected when `signal` aborts; a failure caused by the abort is kept as `cause`. */
@@ -59,6 +88,11 @@ function asAbortIfAborted(error: unknown, signal: AbortSignal | undefined): unkn
   return error;
 }
 
+function enter(stage: AnalysisStage, options: AnalyzeOptions): void {
+  throwIfAborted(options.signal);
+  options.onStage?.(stage);
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -79,7 +113,7 @@ export async function analyze(options: AnalyzeOptions): Promise<Walkthrough> {
   } catch (error) {
     throw asAbortIfAborted(error, options.signal);
   } finally {
-    await cleanUp(resolved.revisions, options.onDiagnostic);
+    await cleanUp(resolved.revisions, options);
   }
 }
 
@@ -96,6 +130,8 @@ function assertRefsNotEmpty(options: AnalyzeOptions): void {
 async function resolve(options: AnalyzeOptions): Promise<ResolvedRepo> {
   const { signal } = options;
 
+  options.onStage?.(AnalysisStage.resolveRevisions);
+
   try {
     return await resolveRevisions({
       vcs: options.vcs,
@@ -110,6 +146,14 @@ async function resolve(options: AnalyzeOptions): Promise<ResolvedRepo> {
   }
 }
 
+interface StageResults {
+  projects: LoadedProjects;
+  warnings: string[];
+  buckets: BucketMechanicalResult;
+  graph: ChangeGraph;
+  stories: Story[];
+}
+
 async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promise<Walkthrough> {
   const { signal } = options;
   const { revisions } = resolved;
@@ -119,14 +163,14 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
     options.onDiagnostic?.(UNCOMMITTED_CHANGES_DIAGNOSTIC);
   }
 
-  throwIfAborted(signal);
+  enter(AnalysisStage.getUnifiedDiff, options);
   const rawDiff = await options.vcs.getUnifiedDiff(revisions, signal);
 
-  throwIfAborted(signal);
+  enter(AnalysisStage.parseDiff, options);
   const files = parseDiff({ repoId, rawDiff });
   const projects = await load(revisions, options);
 
-  throwIfAborted(signal);
+  enter(AnalysisStage.mapHunksToSymbols, options);
   const { changes, formattingOnly, unattributedHunks, linkedResources, warnings } =
     await mapHunksToSymbols({
       projects,
@@ -134,7 +178,7 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
       ...(signal !== undefined ? { signal } : {}),
     });
 
-  throwIfAborted(signal);
+  enter(AnalysisStage.bucketMechanical, options);
   const buckets = bucketMechanical({
     repoId,
     files,
@@ -144,7 +188,7 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
     unattributedHunks,
   });
 
-  throwIfAborted(signal);
+  enter(AnalysisStage.buildChangeGraph, options);
   const graph = await buildChangeGraph({
     projects,
     files,
@@ -153,9 +197,21 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
     ...(signal !== undefined ? { signal } : {}),
   });
 
-  throwIfAborted(signal);
+  enter(AnalysisStage.findEntryPoints, options);
   const entryPoints = findEntryPoints({ changes: buckets.storyChanges, graph });
+
+  enter(AnalysisStage.orderStories, options);
   const stories = orderStories({ entryPoints, changes: buckets.storyChanges, graph });
+
+  return assemble(resolved, options, { projects, warnings, buckets, graph, stories });
+}
+
+function assemble(
+  resolved: ResolvedRepo,
+  options: AnalyzeOptions,
+  { projects, warnings, buckets, graph, stories }: StageResults,
+): Walkthrough {
+  const { revisions } = resolved;
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -185,7 +241,7 @@ async function load(
 ): Promise<LoadedProjects> {
   const { signal, project } = options;
 
-  throwIfAborted(signal);
+  enter(AnalysisStage.loadProjects, options);
 
   return loadProjects({
     revisions,
@@ -194,10 +250,28 @@ async function load(
   });
 }
 
-async function cleanUp(
+async function cleanUp(revisions: ResolvedRevisions, options: AnalyzeOptions): Promise<void> {
+  try {
+    reportCleanup(options);
+  } finally {
+    await removeCheckouts(revisions, options);
+  }
+}
+
+function reportCleanup(options: AnalyzeOptions): void {
+  try {
+    options.onStage?.(AnalysisStage.cleanup);
+  } catch (error) {
+    options.onDiagnostic?.(`the onStage callback failed on cleanup: ${errorMessage(error)}`);
+  }
+}
+
+async function removeCheckouts(
   revisions: ResolvedRevisions,
-  onDiagnostic: AnalyzeOptions['onDiagnostic'],
+  options: AnalyzeOptions,
 ): Promise<void> {
+  const { onDiagnostic } = options;
+
   try {
     await revisions.cleanup();
   } catch (error) {

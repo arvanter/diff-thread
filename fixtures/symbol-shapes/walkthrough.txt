@@ -1,0 +1,56 @@
+DiffThread walkthrough of repo
+Base: 0bbe426f10ca6b40eab521c5e5b6c165c3257cf1 (merge-base 0bbe426f10ca6b40eab521c5e5b6c165c3257cf1)
+Head: bac1dc05c2e2b0569681a17d62321e6373ff227d (bac1dc05c2e2b0569681a17d62321e6373ff227d)
+Tsconfig: tsconfig.json
+
+Stories (13)
+
+Story 1: <module>
+  <module> (module, modified) src/constants.ts:1
+
+Story 2: RETRIES
+  RETRIES (variable, modified) src/constants.ts:3
+
+Story 3: <module>
+  <module> (module, modified) src/default-export.ts:1
+
+Story 4: default
+  default (variable, modified) src/default-export.ts:8
+    helper (function, modified) src/default-export.ts:4
+
+Story 5: parse
+  parse (function, signature-changed) src/overloads.ts:3
+
+Story 6: Square
+  Square (class, signature-changed) src/shapes.ts:8
+
+Story 7: legacyArea
+  legacyArea (function, removed) src/shapes.ts:9 in the old code
+    Shape (interface, signature-changed) src/shapes.ts:3
+
+Story 8: describe
+  describe (function, added) src/shapes.ts:10
+    Shape: shown in story 7
+
+Story 9: first
+  first (function, modified) src/slicing.ts:2
+
+Story 10: second
+  second (function, modified) src/slicing.ts:5
+
+Story 11: Thermometer.label
+  Thermometer.label (property, added) src/temperature.ts:3
+
+Story 12: Thermometer.constructor
+  Thermometer.constructor (method, signature-changed) src/temperature.ts:5
+
+Story 13: Thermometer.fahrenheit
+  Thermometer.fahrenheit (method, modified) src/temperature.ts:12
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

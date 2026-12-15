@@ -1,0 +1,582 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/log.ts",
+        "qualifiedName": "log"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/log.ts",
+                "qualifiedName": "log"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/log.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " export function log(message: string): void {",
+                    "-  console.log(message);",
+                    "+  console.log('[log] ' + message);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function log(message: string): void;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/audit.ts",
+                  "qualifiedName": "audit"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/log.ts",
+                  "qualifiedName": "log"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "void"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/quote.ts",
+        "qualifiedName": "quote"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/quote.ts",
+                "qualifiedName": "quote"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/quote.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " import { price } from './price';",
+                    " ",
+                    " export function quote(): number {",
+                    "-  return price(2);",
+                    "+  return price(3);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function quote(): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/via-quote.ts",
+                  "qualifiedName": "viaQuote"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/quote.ts",
+                  "qualifiedName": "quote"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/quote.ts",
+                  "qualifiedName": "quote"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "price"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/price.ts",
+                "qualifiedName": "price"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "oldStart": 5,
+                  "oldLines": 3,
+                  "newStart": 5,
+                  "newLines": 3,
+                  "lines": [
+                    "-export function price(amount: number): number {",
+                    "-  return round(amount);",
+                    "+export function price(amount: number, rate = 1): number {",
+                    "+  return round(amount * rate);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export function price(amount: number): number;",
+              "signatureAfter": "export function price(amount: number, rate = 1): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/checkout.ts",
+                  "qualifiedName": "checkout"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "price"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/quote.ts",
+                  "qualifiedName": "quote"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "price"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "price"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/round.ts",
+                  "qualifiedName": "round"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/start.ts",
+        "qualifiedName": "start"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/start.ts",
+                "qualifiedName": "start"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/start.ts",
+                  "oldStart": 2,
+                  "oldLines": 5,
+                  "newStart": 2,
+                  "newLines": 5,
+                  "lines": [
+                    " import { printAll } from './print-all';",
+                    " ",
+                    " export function start(): string {",
+                    "-  return checkout() + printAll();",
+                    "+  return checkout() + printAll() + '!';",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function start(): string;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/start.ts",
+                  "qualifiedName": "start"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/checkout.ts",
+                  "qualifiedName": "checkout"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/start.ts",
+                  "qualifiedName": "start"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/print-all.ts",
+                  "qualifiedName": "printAll"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "via": [
+            {
+              "repoId": "repo",
+              "filePath": "src/checkout.ts",
+              "qualifiedName": "checkout"
+            }
+          ],
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/price.ts",
+            "qualifiedName": "price"
+          },
+          "renderedInStoryIndex": 1
+        },
+        {
+          "depth": 1,
+          "via": [
+            {
+              "repoId": "repo",
+              "filePath": "src/print-all.ts",
+              "qualifiedName": "printAll"
+            },
+            {
+              "repoId": "repo",
+              "filePath": "src/describe.ts",
+              "qualifiedName": "describe"
+            }
+          ],
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/price.ts",
+                "qualifiedName": "Money"
+              },
+              "kind": "type-alias",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " import { round } from './round';",
+                    " ",
+                    "-export type Money = number;",
+                    "+export type Money = number | bigint;"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export type Money = number;",
+              "signatureAfter": "export type Money = number | bigint;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/describe.ts",
+                  "qualifiedName": "describe"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "Money"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/audit.ts",
+          "qualifiedName": "audit"
+        },
+        "incomingDistance": 1,
+        "line": 4,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/checkout.ts",
+          "qualifiedName": "checkout"
+        },
+        "outgoingDistance": 1,
+        "incomingDistance": 1,
+        "line": 4,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/describe.ts",
+          "qualifiedName": "describe"
+        },
+        "outgoingDistance": 2,
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/format.ts",
+          "qualifiedName": "format"
+        },
+        "outgoingDistance": 2,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/print-all.ts",
+          "qualifiedName": "printAll"
+        },
+        "outgoingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/round.ts",
+          "qualifiedName": "round"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/submit.ts",
+          "qualifiedName": "submit"
+        },
+        "incomingDistance": 2,
+        "line": 3,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/via-quote.ts",
+          "qualifiedName": "viaQuote"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/audit.ts",
+          "qualifiedName": "audit"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/checkout.ts",
+          "qualifiedName": "checkout"
+        },
+        "kind": "call"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/checkout.ts",
+          "qualifiedName": "checkout"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/format.ts",
+          "qualifiedName": "format"
+        },
+        "kind": "call"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/print-all.ts",
+          "qualifiedName": "printAll"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/describe.ts",
+          "qualifiedName": "describe"
+        },
+        "kind": "call"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/submit.ts",
+          "qualifiedName": "submit"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/checkout.ts",
+          "qualifiedName": "checkout"
+        },
+        "kind": "call"
+      }
+    ],
+    "frontier": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/submit.ts",
+          "qualifiedName": "submit"
+        },
+        "reasons": [
+          "depth-limit"
+        ],
+        "line": 3
+      }
+    ]
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "10726cb147ece2211a48928a431ef8a7569e587d",
+    "headRef": "3d0cc40e0abcd39a7394572b67002d4310770261",
+    "baseCommit": "10726cb147ece2211a48928a431ef8a7569e587d",
+    "headCommit": "3d0cc40e0abcd39a7394572b67002d4310770261",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

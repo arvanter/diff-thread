@@ -1,0 +1,28 @@
+DiffThread walkthrough of repo
+Base: a2ecdb673e41d92f187fc246ebc2bada7cc17ad3 (merge-base a2ecdb673e41d92f187fc246ebc2bada7cc17ad3)
+Head: ad3b2c7129c887c651833859242f7584b7a007cf (ad3b2c7129c887c651833859242f7584b7a007cf)
+Tsconfig: tsconfig.json
+
+Stories: none
+
+Mechanical changes (14)
+  .prettierrc: config
+  Models/Order.Designer.cs: generated
+  README.md line 3; old line 3: not-in-project
+  index.html line 2; old line 2: not-in-project
+  logo.png: not-in-project
+  package-lock.json: lockfile
+  package.json: config
+  scripts/tool.ts line 1; old line 1: not-in-project
+  src/api.generated.ts: generated
+  src/assets/i18n/en.json line 2; old line 2: not-in-project
+  src/empty.ts: outside-declarations
+  src/greet.ts lines 2-3; old line 2: formatting-only
+  src/index.ts line 1; old line 1: outside-declarations
+  tsconfig.json: config
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

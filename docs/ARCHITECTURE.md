@@ -50,6 +50,13 @@ potentially slow type-check) because that's inherently a presentation
 concern, not an analysis one. It never touches ts-morph, git, or the diff
 parser directly.
 
+Formatting lives in its own files: `format-json.ts`, `format-text.ts`
+(header and sections), `format-steps.ts` (stories and their steps) and
+`line-ranges.ts`. `--timings` is timed in the CLI: `analyze()` only
+reports each stage as it starts through `onStage`, and the CLI reads the
+clock (`CliDeps.now`), because core never reads wall-clock time (see
+DECISIONS.md, "Stage timings: core reports, the CLI times").
+
 ## Data flow
 
 ```
@@ -208,7 +215,9 @@ which the mapper's files also use) with `build-change-graph`, whose
 are outside the graph"), and `head-paths` (a renamed file's head path)
 with `build-change-graph` and `resource-changes`. It names a test's
 imports with `edge-targets`' `TargetSide`, and counts changed lines with
-`hunk-slices`.
+`changedLineNumbers`, which sits beside `DiffHunk` in `types/diff.ts` and
+is exported from core so the CLI and its end-to-end test number lines the
+same way.
 
 `find-entry-points` and `order-stories` share one internal file, not
 exported from the pipeline barrel: `story-links` (the links between changed
@@ -277,7 +286,19 @@ plain `base/`/`head/` source pairs with no committed git history.
 `packages/core/test/helpers/build-fixture-repo.ts` builds a throwaway git
 repo from one at test time (`git init`, commit `base/`, commit `head/`),
 so pipeline tests exercise the real `resolveRevisions` worktree logic
-rather than a mock.
+rather than a mock. Its commit identity and dates are fixed, so a fixture
+always gets the same commit hashes.
+
+`packages/cli/test/fixture-walkthroughs.test.ts` is the end-to-end test:
+for every fixture it runs the real `analyze()` with the real git adapter
+twice, formats both results as JSON and text exactly as the CLI does, and
+compares them with `fixtures/<name>/walkthrough.json` and
+`walkthrough.txt`. It also checks that every changed line of the diff is
+in exactly one story step or entry, read from the output alone. The
+CLI test imports core's `build-fixture-repo.ts` by relative path, so
+`packages/cli/tsconfig.test.json` sets `rootDir` to the repo root; it
+runs against the built core package, so build before updating the
+snapshots (`pnpm build`, then `pnpm test -- -u`).
 
 ## Conventional choices made without a dedicated discussion
 

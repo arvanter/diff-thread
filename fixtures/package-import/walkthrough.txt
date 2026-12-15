@@ -1,0 +1,19 @@
+DiffThread walkthrough of repo
+Base: d316b4644396fcbb72e39f5e6699bca5a4ccaff0 (merge-base d316b4644396fcbb72e39f5e6699bca5a4ccaff0)
+Head: 0922e78ce2c9b718ccc19adb308520e1c008e04f (0922e78ce2c9b718ccc19adb308520e1c008e04f)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: helper
+  helper (function, modified) src/util/helper.ts:2
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings (2)
+  package import `@acme/shared` resolves to source outside node_modules; not analysed (base and head)
+  path alias `@app/missing` did not resolve inside the repository (base and head)

@@ -1,0 +1,18 @@
+DiffThread walkthrough of repo
+Base: e6dd4d4988162254fd525cf0616e4049395fef05 (merge-base e6dd4d4988162254fd525cf0616e4049395fef05)
+Head: acd97917d9719e9c43eea7c676448d9c67fdf64c (acd97917d9719e9c43eea7c676448d9c67fdf64c)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: a
+  a (function, modified) src/a.ts:4
+    c (function, modified) src/c.ts:2, via b (src/b.ts:3)
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

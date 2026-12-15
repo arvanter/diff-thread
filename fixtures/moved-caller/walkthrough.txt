@@ -1,0 +1,22 @@
+DiffThread walkthrough of repo
+Base: 6fd5da6ec8b584107dfbe5ba76e19d820c5daa3d (merge-base 6fd5da6ec8b584107dfbe5ba76e19d820c5daa3d)
+Head: 007bb35c066454ab5694120434dfb30e4a57f41e (007bb35c066454ab5694120434dfb30e4a57f41e)
+Tsconfig: tsconfig.json
+
+Stories (2)
+
+Story 1: legacy
+  legacy (function, removed) src/legacy.ts:1 in the old code
+
+Story 2: legacy
+  legacy (function, added) src/modern.ts:1
+
+Mechanical changes (2)
+  src/caller.ts lines 1-3; old line 1: outside-declarations, from src/old-caller.ts
+  src/legacy.ts old line 4: outside-declarations (the rest of this file is in story 1)
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

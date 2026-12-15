@@ -1,0 +1,26 @@
+DiffThread walkthrough of repo
+Base: 10726cb147ece2211a48928a431ef8a7569e587d (merge-base 10726cb147ece2211a48928a431ef8a7569e587d)
+Head: 3d0cc40e0abcd39a7394572b67002d4310770261 (3d0cc40e0abcd39a7394572b67002d4310770261)
+Tsconfig: tsconfig.json
+
+Stories (3)
+
+Story 1: log
+  log (function, modified) src/log.ts:2
+
+Story 2: quote
+  quote (function, modified) src/quote.ts:4
+    price (function, signature-changed) src/price.ts:5
+
+Story 3: start
+  start (function, modified) src/start.ts:5
+    price: shown in story 2, via checkout (src/checkout.ts:4)
+    Money (type-alias, signature-changed) src/price.ts:3, via printAll (src/print-all.ts:3), describe (src/describe.ts:3)
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/dispatch.ts",
+        "qualifiedName": "dispatch"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/dispatch.ts",
+                "qualifiedName": "dispatch"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "oldStart": 3,
+                  "oldLines": 5,
+                  "newStart": 3,
+                  "newLines": 7,
+                  "lines": [
+                    " export type HandlerName = keyof typeof handlers;",
+                    " ",
+                    " export function dispatch(name: HandlerName): string {",
+                    "-  return handlers[name]();",
+                    "+  const result = handlers[name]();",
+                    "+",
+                    "+  return result.trim();",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function dispatch(name: HandlerName): string;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "qualifiedName": "dispatch"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "qualifiedName": "HandlerName"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "qualifiedName": "dispatch"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/handlers.ts",
+                  "qualifiedName": "handlers"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "qualifiedName": "dispatch"
+                },
+                "toHint": "handlers[name](...)",
+                "kind": "call",
+                "reason": "dynamic-property-access"
+              }
+            ],
+            "inputTypes": [
+              "HandlerName"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/dispatch.ts",
+        "qualifiedName": "saveNow"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/dispatch.ts",
+                "qualifiedName": "saveNow"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "oldStart": 9,
+                  "oldLines": 3,
+                  "newStart": 11,
+                  "newLines": 3,
+                  "lines": [
+                    " export function saveNow(): string {",
+                    "-  return handlers['save']();",
+                    "+  return `${handlers['save']()}!`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function saveNow(): string;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "qualifiedName": "saveNow"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/handlers.ts",
+                  "qualifiedName": "handlers"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/dispatch.ts",
+                  "qualifiedName": "saveNow"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/handlers.ts",
+                  "qualifiedName": "handlers"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/dispatch.ts",
+          "qualifiedName": "HandlerName"
+        },
+        "outgoingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/handlers.ts",
+          "qualifiedName": "handlers"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/dispatch.ts",
+        "qualifiedName": "dispatch"
+      },
+      "toHint": "handlers[name](...)",
+      "kind": "call",
+      "reason": "dynamic-property-access"
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "3dd26a83b4c332c1e3d3702be72dec67fc69e3f8",
+    "headRef": "cd1e8a0e2b33bce73d76accdbd449def28ba50e5",
+    "baseCommit": "3dd26a83b4c332c1e3d3702be72dec67fc69e3f8",
+    "headCommit": "cd1e8a0e2b33bce73d76accdbd449def28ba50e5",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

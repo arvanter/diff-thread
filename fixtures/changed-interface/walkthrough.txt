@@ -1,0 +1,22 @@
+DiffThread walkthrough of repo
+Base: 6a8a459d3eb7a72a57d877e74ad3199afd572528 (merge-base 6a8a459d3eb7a72a57d877e74ad3199afd572528)
+Head: 29cea59d958841f057d4fad76e4e1931c0276d5c (29cea59d958841f057d4fad76e4e1931c0276d5c)
+Tsconfig: tsconfig.json
+
+Stories (2)
+
+Story 1: distance
+  distance (function, modified) src/distance.ts:4
+    Point (interface, signature-changed) src/point.ts:4
+
+Story 2: draw
+  draw (function, modified) src/draw.ts:4
+    Point: shown in story 1
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

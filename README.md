@@ -100,7 +100,40 @@ own compiler reads it.
   `--project apps/web/tsconfig.app.json`). A config made only of project
   references is not supported: point at one of the configs it references.
 - `--json`: output the full `Walkthrough` as JSON instead of readable
-  terminal text.
+  text, for example to save it to a file
+  (`diffthread analyze --base main --json > walkthrough.json`).
+- `--timings`: also print how long each analysis stage took, one
+  `diffthread: timing <stage> <ms> ms` line per stage on stderr. Stdout is
+  unchanged. Nothing is printed when the run fails or is interrupted.
+
+By default the output is readable text: a header naming the compared
+commits, then the stories, mechanical changes, test changes, unresolved
+references and warnings. An empty section is the single line
+`<Heading>: none`. An excerpt (the header and the empty sections are left
+out):
+
+```text
+Story 1: handleOrder
+  handleOrder (function, modified) src/handle-order.ts:5
+    calculateTotal (function, modified) src/calculate-total.ts:2
+
+Story 2: handleRefund
+  handleRefund (function, modified) src/handle-refund.ts:5
+    calculateTotal: shown in story 1
+
+Mechanical changes (1)
+  src/routes.ts line 2; old line 2: outside-declarations (the rest of this file is in story 1)
+```
+
+Each step shows its kind, how it changed and where (the first changed
+line, or the old line `in the old code` for removed code), indented
+under the step that reaches it. A symbol reached through unchanged code
+adds `via` and the unchanged symbols in between; a symbol already shown
+in full in another story says `shown in story N`. A mechanical change
+that covers only part of a file lists its lines and the stories holding
+the rest of the file. Control characters from the reviewed code (in a
+name or a path) are written as `\n`, `\r`, `\t` or `\xHH`, so they never
+reach your terminal.
 
 Known limits of the git adapter:
 

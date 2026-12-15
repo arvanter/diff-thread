@@ -237,16 +237,3 @@ export function symbolsTouchingLine(
     ),
   );
 }
-
-export function changedLineNumbers(hunk: DiffHunk): { base: number[]; head: number[] } {
-  const lines = positionLines(hunk);
-
-  return {
-    base: lines.flatMap((line) =>
-      line.text.startsWith('-') && line.oldLine !== undefined ? [line.oldLine] : [],
-    ),
-    head: lines.flatMap((line) =>
-      line.text.startsWith('+') && line.newLine !== undefined ? [line.newLine] : [],
-    ),
-  };
-}

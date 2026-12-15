@@ -1,0 +1,169 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/a.ts",
+        "qualifiedName": "a"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/a.ts",
+                "qualifiedName": "a"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/a.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " import { b } from './b';",
+                    " ",
+                    " export function a(): number {",
+                    "-  return b() + 1;",
+                    "+  return b() + 2;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function a(): number;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/a.ts",
+                  "qualifiedName": "a"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/b.ts",
+                  "qualifiedName": "b"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "via": [
+            {
+              "repoId": "repo",
+              "filePath": "src/b.ts",
+              "qualifiedName": "b"
+            }
+          ],
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/c.ts",
+                "qualifiedName": "c"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/c.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " export function c(): number {",
+                    "-  return 1;",
+                    "+  return 2;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function c(): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/b.ts",
+                  "qualifiedName": "b"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/c.ts",
+                  "qualifiedName": "c"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/b.ts",
+          "qualifiedName": "b"
+        },
+        "outgoingDistance": 1,
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "e6dd4d4988162254fd525cf0616e4049395fef05",
+    "headRef": "acd97917d9719e9c43eea7c676448d9c67fdf64c",
+    "baseCommit": "e6dd4d4988162254fd525cf0616e4049395fef05",
+    "headCommit": "acd97917d9719e9c43eea7c676448d9c67fdf64c",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

@@ -1,0 +1,21 @@
+DiffThread walkthrough of repo
+Base: 6883d72fff23963c5ebdf505110d29ec3d29fb1a (merge-base 6883d72fff23963c5ebdf505110d29ec3d29fb1a)
+Head: 834cb733a9dedf26407be37145864cc508e4144a (834cb733a9dedf26407be37145864cc508e4144a)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: report
+  report (function, signature-changed) src/report.ts:5
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references (4)
+  report (src/report.ts) uses type MissingShape: unresolved-import
+  report (src/report.ts) calls describeMissing(...): unresolved-import
+  report (src/report.ts) calls fromGone(...): dependency-import-unresolved
+  report (src/report.ts) calls starred(...): no-symbol
+
+Warnings: none

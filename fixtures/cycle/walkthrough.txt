@@ -1,0 +1,18 @@
+DiffThread walkthrough of repo
+Base: ab543c3a0f7e122336ce0cff35e4225837b26565 (merge-base ab543c3a0f7e122336ce0cff35e4225837b26565)
+Head: 5610ecd7c4379b00b3f47fa62f3bb96f0a0cf920 (5610ecd7c4379b00b3f47fa62f3bb96f0a0cf920)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: renderNode
+  renderNode (function, modified) src/render.ts:7
+    renderChildren (function, modified) src/render.ts:14
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

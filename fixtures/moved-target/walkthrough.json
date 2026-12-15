@@ -1,0 +1,216 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/caller.ts",
+        "qualifiedName": "legacy"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/caller.ts",
+                "qualifiedName": "legacy"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/caller.ts",
+                  "oldStart": 4,
+                  "oldLines": 3,
+                  "newStart": 0,
+                  "newLines": 0,
+                  "lines": [
+                    "-export function legacy(): number {",
+                    "-  return helper() + gone();",
+                    "-}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export function legacy(): number;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/caller.ts",
+                  "qualifiedName": "legacy"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/gone.ts",
+                  "qualifiedName": "gone"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/caller.ts",
+                  "qualifiedName": "legacy"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/helper.ts",
+                  "qualifiedName": "helper"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/gone.ts",
+                "qualifiedName": "gone"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/gone.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 0,
+                  "newLines": 0,
+                  "lines": [
+                    "-export function gone(): number {",
+                    "-  return 2;",
+                    "-}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export function gone(): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/caller.ts",
+                  "qualifiedName": "legacy"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/gone.ts",
+                  "qualifiedName": "gone"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/caller.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/caller.ts",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 0,
+          "newLines": 0,
+          "lines": [
+            "-import { gone } from './gone';",
+            "-import { helper } from './old-helper';",
+            "-"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/caller.ts",
+          "oldStart": 7,
+          "oldLines": 4,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            "-",
+            " export function current(): number {",
+            "   return 3;",
+            " }"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/helper.ts",
+      "reason": "rename-or-move",
+      "oldFilePath": "src/old-helper.ts"
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/helper.ts",
+          "qualifiedName": "helper"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "fb9ac8e9536886c935347096d05fcff8e042c62a",
+    "headRef": "60e3ede91e78bbea449a2c3f8ef6aea8753618fd",
+    "baseCommit": "fb9ac8e9536886c935347096d05fcff8e042c62a",
+    "headCommit": "60e3ede91e78bbea449a2c3f8ef6aea8753618fd",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

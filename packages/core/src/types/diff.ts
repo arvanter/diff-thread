@@ -54,3 +54,29 @@ interface SymbolChangeBase {
  * `symbol.filePath`. A pure rename produces no `SymbolChange`.
  */
 export type SymbolChange = SymbolChangeBase & SymbolChangeVariant;
+
+/**
+ * The line numbers of a hunk's changed lines: removed lines on the base
+ * side, added lines on the head side. A side with zero lines starts after
+ * its start line, as `DiffHunk` describes.
+ */
+export function changedLineNumbers(hunk: DiffHunk): { base: number[]; head: number[] } {
+  const numbers: { base: number[]; head: number[] } = { base: [], head: [] };
+  let oldLine = hunk.oldLines === 0 ? hunk.oldStart + 1 : hunk.oldStart;
+  let newLine = hunk.newLines === 0 ? hunk.newStart + 1 : hunk.newStart;
+
+  for (const text of hunk.lines) {
+    if (text.startsWith('-')) {
+      numbers.base.push(oldLine);
+      oldLine += 1;
+    } else if (text.startsWith('+')) {
+      numbers.head.push(newLine);
+      newLine += 1;
+    } else {
+      oldLine += 1;
+      newLine += 1;
+    }
+  }
+
+  return numbers;
+}

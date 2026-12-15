@@ -1,0 +1,20 @@
+DiffThread walkthrough of repo
+Base: a7e03124bffdaae89e90625674299db3080276e9 (merge-base a7e03124bffdaae89e90625674299db3080276e9)
+Head: fa12019fd366b0b643872d6c80f8510c8435d717 (fa12019fd366b0b643872d6c80f8510c8435d717)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: <module>
+  <module> (module, modified) src/routes.ts:5
+
+Mechanical changes (1)
+  src/routes.ts line 2; old line 2: outside-declarations (the rest of this file is in story 1)
+
+Test changes: none
+
+Unresolved references (2)
+  <module> (src/routes.ts) calls response.send(...): interface-member
+  <module> (src/routes.ts) calls router.get(...): interface-member
+
+Warnings: none

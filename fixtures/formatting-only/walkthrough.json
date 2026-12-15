@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/math.ts",
+        "qualifiedName": "average"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/math.ts",
+                "qualifiedName": "average"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/math.ts",
+                  "oldStart": 5,
+                  "oldLines": 3,
+                  "newStart": 8,
+                  "newLines": 3,
+                  "lines": [
+                    " export function average(values: number[]): number {",
+                    "-  return sum(values) / values.length;",
+                    "+  return values.length === 0 ? 0 : sum(values) / values.length;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function average(values: number[]): number;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/math.ts",
+                  "qualifiedName": "average"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/math.ts",
+                  "qualifiedName": "sum"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number[]"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/math.ts",
+      "reason": "formatting-only",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/math.ts",
+          "oldStart": 1,
+          "oldLines": 3,
+          "newStart": 1,
+          "newLines": 6,
+          "lines": [
+            " export function sum(values: number[]): number {",
+            "-  return values.reduce((total, value) => total + value, 0);",
+            "+    return values.reduce(",
+            "+        (total, value) => total + value,",
+            "+        0",
+            "+    );",
+            " }"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/math.ts",
+          "qualifiedName": "sum"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "b5c5996bb4ebfb0dfacf9810670d0123b4e2eb67",
+    "headRef": "422da406bc6e054ff32ec9702c4f26e2a7677145",
+    "baseCommit": "b5c5996bb4ebfb0dfacf9810670d0123b4e2eb67",
+    "headCommit": "422da406bc6e054ff32ec9702c4f26e2a7677145",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

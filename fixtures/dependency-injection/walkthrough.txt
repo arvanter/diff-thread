@@ -1,0 +1,18 @@
+DiffThread walkthrough of repo
+Base: 8c74f6bb100935d894411d930f4b3b9f9cad04da (merge-base 8c74f6bb100935d894411d930f4b3b9f9cad04da)
+Head: c89007df8fd6ba8faac76f1ba46a1a0bc3483f13 (c89007df8fd6ba8faac76f1ba46a1a0bc3483f13)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: OrderService.placeOrder
+  OrderService.placeOrder (method, modified) src/order-service.ts:8
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references (1)
+  OrderService.placeOrder (src/order-service.ts) calls this.logger.log(...): interface-member
+
+Warnings: none

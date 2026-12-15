@@ -39,7 +39,7 @@ Where designs, epics, tickets and plans live: GitHub issues on a Project board. 
 - `packages/core/` — data model (`src/types/`, one file per concept) and analysis pipeline (`src/pipeline/`, one file per stage, plus stage-private helper files that the pipeline barrel does not export). No CLI or UI code.
 - `packages/cli/` — npm package `diffthread`: composition root (injects vcs-git into core), commander parsing and Walkthrough formatting only
 - `packages/web/` — M2 placeholder, not implemented
-- `fixtures/` — plain `base/`/`head/` TS source pairs, one per pipeline scenario (see `fixtures/README.md`)
+- `fixtures/` — plain `base/`/`head/` TS source pairs, one per pipeline scenario, each with its `walkthrough.json`/`.txt` end-to-end snapshots (see `fixtures/README.md`)
 - `packages/core/test/helpers/build-fixture-repo.ts` — builds real git history from a fixture at test time
 - `docs/` — `ARCHITECTURE.md`, `DECISIONS.md`, `ROADMAP.md`, `data-model.html`
 
@@ -102,7 +102,7 @@ The checklist used by the `/plan` and `/implement` convention pre-checks, the ep
 - **Named constants:** if the change adds or touches code that compares or produces values from a fixed set (reasons, kinds, roles, lookup-key prefixes) → the set is one `as const` object with a type derived from it, and the code uses the constant, never a retyped string; no TypeScript `enum`. Touched code that still uses raw strings for such a set is converted in the same change.
 - **Optional fields:** if the change adds an optional property → under `exactOptionalPropertyTypes`, spread the key in only when defined, never assign `undefined` (pattern: `resolveRevisions` in `packages/core/src/pipeline/resolve-revisions.ts`).
 - **CLI thinness:** if the change touches `packages/cli/` → argument parsing and Walkthrough formatting only; any analysis logic belongs in `core`.
-- **Fixtures:** if the change adds a fixture → plain `base/`/`head/` folder pair with no committed `.git` (fake installed packages in an `installed/` overlay, never a committed `node_modules`), documented in `fixtures/README.md`, not duplicating an existing scenario.
+- **Fixtures:** if the change adds a fixture → plain `base/`/`head/` folder pair with no committed `.git` (fake installed packages in an `installed/` overlay, never a committed `node_modules`), documented in `fixtures/README.md`, not duplicating an existing scenario, with its `walkthrough.json`/`.txt` snapshots and an entry in `packages/cli/test/fixture-walkthroughs.test.ts`.
 - **Discriminated unions:** if the change handles `Edge` or `StoryStep` → narrow on the discriminant exhaustively; no unsafe casts.
 - **TypeScript:** strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, no `any`; ESM + `NodeNext` with explicit `.js` extensions on relative imports; explicit return types.
 - **Lint limits:** functions ≤ 60 lines, complexity ≤ 10, nesting ≤ 3, ≤ 3 parameters (tests exempt); a rule wrong for one line is disabled on that line with a reason, never loosened in `eslint.config.js`.

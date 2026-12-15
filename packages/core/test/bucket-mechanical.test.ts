@@ -6,12 +6,12 @@ import {
   type BucketMechanicalResult,
 } from '../src/pipeline/index.js';
 import {
+  changedLineNumbers,
   FileDiffStatus,
   type DiffHunk,
   type FileDiff,
   type MechanicalChange,
 } from '../src/types/index.js';
-import { changedLineNumbers } from '../src/pipeline/hunk-slices.js';
 import { describeMechanical, describeTest } from './helpers/describe-buckets.js';
 import { inMemoryChange, type InMemoryChange } from './helpers/in-memory-change.js';
 
