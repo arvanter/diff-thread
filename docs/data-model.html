@@ -2,8 +2,8 @@
 <!--
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
-  2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004, DT-005 and
-  DT-006 are IMPLEMENTED (schema 0.10.0); items badged with later tickets are still PROPOSED.
+  2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004, DT-005,
+  DT-006 and DT-007a are IMPLEMENTED (schema 0.11.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -392,8 +392,8 @@
         <p class="lede">
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
-          <b class="b new">DT-001</b>, DT-003, DT-004, DT-005 and DT-006 are implemented (schema
-          0.10.0); later tickets are still proposals. Select an entity to highlight what it
+          <b class="b new">DT-001</b>, DT-003, DT-004, DT-005, DT-006 and DT-007a are implemented
+          (schema 0.11.0); later tickets are still proposals. Select an entity to highlight what it
           references and what references it.
         </p>
       </div>
@@ -444,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.10.0 · DT-006</b>
+                    ><b class="b chg">0.11.0 · DT-007a</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -778,13 +778,20 @@
                     <code>oldFilePath?</code><span class="t">string · renamed files only</span
                     ><b class="b new">DT-006</b>
                   </li>
+                  <li class="new" data-ref="DiffHunk">
+                    <code>hunks?</code><span class="t">DiffHunk[] · line-by-line reasons only</span
+                    ><b class="b new">DT-007a</b>
+                  </li>
                 </ul>
                 <div class="note">
                   <code>MechanicalReason</code>: lockfile, generated, rename-or-move, config,
                   formatting-only, and the new not-in-project (any file outside the program: README,
                   images, JSON data, code the tsconfig leaves out) and outside-declarations
                   (imports, re-exports, stray comments). One entry per file and reason; a linked
-                  template or style file goes with the class that links it.
+                  template or style file goes with the class that links it. formatting-only,
+                  not-in-project and outside-declarations can cover part of a file, so they carry
+                  <code>hunks</code>: the lines they cover, in line order, empty for a file with no
+                  hunks. The other reasons cover the whole file and have no <code>hunks</code>.
                 </div>
               </article>
 
@@ -1090,6 +1097,18 @@
                 no <code>Unclassified</code> type: every hunk is placed by construction and the
                 stage checks it, so <code>unclassifiedChanges</code> stays empty.
                 <code>SCHEMA_VERSION</code> goes to 0.10.0.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-007a · mechanical lines</h3>
+            <ul>
+              <li>
+                <code>MechanicalChange</code> gains <code>hunks?</code> on formatting-only,
+                not-in-project and outside-declarations entries: the slices of the file the entry
+                covers, so a file that is partly in a story says which lines are where. Empty for a
+                file with no hunks; absent on whole-file reasons. <code>SCHEMA_VERSION</code> goes
+                to 0.11.0.
               </li>
             </ul>
           </section>
