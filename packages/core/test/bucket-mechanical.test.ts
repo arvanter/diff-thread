@@ -7,28 +7,18 @@ import {
 } from '../src/pipeline/index.js';
 import {
   FileDiffStatus,
+  type DiffHunk,
   type FileDiff,
   type MechanicalChange,
-  type TestChange,
 } from '../src/types/index.js';
+import { changedLineNumbers } from '../src/pipeline/hunk-slices.js';
+import { describeMechanical, describeTest } from './helpers/describe-buckets.js';
 import { inMemoryChange, type InMemoryChange } from './helpers/in-memory-change.js';
 
 interface Summary {
   stories: string[];
   mechanical: string[];
   tests: string[];
-}
-
-function describeMechanical(entry: MechanicalChange): string {
-  const from = entry.oldFilePath === undefined ? '' : ` from ${entry.oldFilePath}`;
-
-  return `${entry.filePath} ${entry.reason}${from}`;
-}
-
-function describeTest(entry: TestChange): string {
-  return entry.attached
-    ? `${entry.filePath} -> ${entry.exercisesSymbol.filePath}#${entry.exercisesSymbol.qualifiedName}`
-    : `${entry.filePath} unattached`;
 }
 
 function summarize(result: BucketMechanicalResult): Summary {
@@ -149,7 +139,7 @@ describe('bucketMechanical', () => {
       await bucket({ base: { 'src/math.ts': MATH_BASE }, head: { 'src/math.ts': MATH_HEAD } }),
     ).toEqual({
       stories: ['src/math.ts#average'],
-      mechanical: ['src/math.ts formatting-only'],
+      mechanical: ['src/math.ts formatting-only [-1,3 +1,6]'],
       tests: [],
     });
   });
@@ -255,11 +245,11 @@ describe('bucketMechanical', () => {
     ).toEqual({
       stories: [],
       mechanical: [
-        'README.md not-in-project',
-        'index.html not-in-project',
-        'logo.png not-in-project',
-        'scripts/tool.ts not-in-project',
-        'src/assets/i18n/en.json not-in-project',
+        'README.md not-in-project [-1,1 +1,1]',
+        'index.html not-in-project [-1,1 +1,1]',
+        'logo.png not-in-project []',
+        'scripts/tool.ts not-in-project [-1,1 +1,1]',
+        'src/assets/i18n/en.json not-in-project [-1,1 +1,1]',
       ],
       tests: [],
     });
@@ -274,7 +264,11 @@ describe('bucketMechanical', () => {
         base: { 'src/wiring.ts': wiring('1') },
         head: { 'src/wiring.ts': wiring('2') },
       }),
-    ).toEqual({ stories: [], mechanical: ['src/wiring.ts outside-declarations'], tests: [] });
+    ).toEqual({
+      stories: [],
+      mechanical: ['src/wiring.ts outside-declarations [-1,9 +1,9]'],
+      tests: [],
+    });
   });
 
   it('lists an empty added project file as outside-declarations', async () => {
@@ -293,7 +287,7 @@ describe('bucketMechanical', () => {
       ]),
     ).toEqual({
       stories: [],
-      mechanical: ['docs/empty.md not-in-project', 'src/empty.ts outside-declarations'],
+      mechanical: ['docs/empty.md not-in-project []', 'src/empty.ts outside-declarations []'],
       tests: [],
     });
   });
@@ -304,7 +298,7 @@ describe('bucketMechanical', () => {
 
     expect(
       (await bucket({ base: {}, head: {} }, [added('docs/a\tb'), added('docs/a')])).mechanical,
-    ).toEqual(['docs/a not-in-project', 'docs/a\tb not-in-project']);
+    ).toEqual(['docs/a not-in-project []', 'docs/a\tb not-in-project []']);
   });
 
   it('lists an empty added non-script file the program includes as not-in-project', async () => {
@@ -320,7 +314,7 @@ describe('bucketMechanical', () => {
 
     expect(summarize(bucketMechanical(options))).toEqual({
       stories: [],
-      mechanical: ['src/data.json not-in-project'],
+      mechanical: ['src/data.json not-in-project []'],
       tests: [],
     });
   });
@@ -369,7 +363,7 @@ describe('bucketMechanical', () => {
     ).toEqual({
       stories: [],
       mechanical: [
-        'img/b.png not-in-project from img/a.png',
+        'img/b.png not-in-project from img/a.png []',
         'src/__tests__/api.generated.ts generated',
         'src/renamed.test.ts rename-or-move from src/moved.test.ts',
       ],
@@ -392,7 +386,7 @@ describe('bucketMechanical', () => {
       }),
     ).toEqual({
       stories: [],
-      mechanical: ['src/util.ts outside-declarations from src/legacy/util.ts'],
+      mechanical: ['src/util.ts outside-declarations from src/legacy/util.ts [-1,3 +1,3]'],
       tests: [],
     });
   });
@@ -431,5 +425,216 @@ describe('bucketMechanical', () => {
       'src/cart.test.ts -> src/cart.ts#Cart.add',
       'src/cart.test.ts -> src/cart.ts#total',
     ]);
+  });
+});
+
+function changedLines(hunks: readonly DiffHunk[]): string[] {
+  return hunks.flatMap((hunk) => {
+    const { base, head } = changedLineNumbers(hunk);
+
+    return [
+      ...base.map((line) => `${hunk.filePath} base ${String(line)}`),
+      ...head.map((line) => `${hunk.filePath} head ${String(line)}`),
+    ];
+  });
+}
+
+function entryFor(result: BucketMechanicalResult, path: string): MechanicalChange | undefined {
+  return result.mechanicalChanges.find((entry) => entry.filePath === path);
+}
+
+const spread = (name: string, body: string): string =>
+  `export function ${name}(values: number[]): number {\n${body}\n}\n`;
+
+const SHAPES_BASE = `${spread('zeta', '  return values.length;')}${'\n'.repeat(12)}${spread('alpha', '  return values.length + 1;')}`;
+
+const SHAPES_HEAD = `${spread('zeta', '    return values.length;')}${'\n'.repeat(12)}${spread('alpha', '    return values.length + 1;')}`;
+
+const GONE_BASE = `import { a } from './a';\n\nexport function gone(): number {\n  return a;\n}\n\nexport { a } from './a';\n`;
+
+const WIRING_BASE = `import { a } from './a';\n${'\nexport const keep = 1;\n'.repeat(6)}\nexport { a } from './a';\n`;
+
+const WIRING_HEAD = `import { a, b } from './a';\n${'\nexport const keep = 1;\n'.repeat(6)}\nexport { a, b } from './a';\n`;
+
+describe('bucketMechanical: the lines of entries that cover a file line by line', () => {
+  it('gives an outside-declarations entry exactly its import lines, and the story the rest of the file', async () => {
+    const result = bucketMechanical(
+      await optionsFor({
+        base: {
+          'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+          'src/use.ts':
+            "import { a } from './a';\n\nexport function use(): number {\n  return a;\n}\n",
+        },
+        head: {
+          'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+          'src/use.ts':
+            "import { a, b } from './a';\n\nexport function use(): number {\n  return a + b;\n}\n",
+        },
+      }),
+    );
+
+    expect(changedLines(entryFor(result, 'src/use.ts')?.hunks ?? [])).toEqual([
+      'src/use.ts base 1',
+      'src/use.ts head 1',
+    ]);
+    expect(changedLines(result.storyChanges.flatMap((change) => change.hunks))).toEqual([
+      'src/use.ts base 4',
+      'src/use.ts head 4',
+    ]);
+  });
+
+  it('gives a formatting-only entry the slices of its formatting-only symbol', async () => {
+    const options = await optionsFor({
+      base: { 'src/math.ts': MATH_BASE },
+      head: { 'src/math.ts': MATH_HEAD },
+    });
+    const result = bucketMechanical(options);
+
+    expect(entryFor(result, 'src/math.ts')?.hunks).toEqual(
+      options.formattingOnly.flatMap((change) => change.hunks),
+    );
+  });
+
+  it('gives an empty list to a line-by-line entry with no hunks, and no list to a whole-file entry', async () => {
+    const result = bucketMechanical(
+      await optionsFor(
+        {
+          base: {
+            'package-lock.json': '{ "lockfileVersion": 2 }\n',
+            'package.json': '{ "name": "a" }\n',
+            'src/api.generated.ts': 'export const api = 1;\n',
+            'src/old.ts': 'export const kept = 1;\n',
+            'README.md': '# A\n',
+          },
+          head: {
+            'package-lock.json': '{ "lockfileVersion": 3 }\n',
+            'package.json': '{ "name": "b" }\n',
+            'src/api.generated.ts': 'export const api = 2;\n',
+            'src/new.ts': 'export const kept = 1;\n',
+            'README.md': '# B\n',
+            'src/empty.ts': '',
+          },
+          renames: { 'src/old.ts': 'src/new.ts' },
+        },
+        [
+          hunkless({
+            oldPath: 'src/empty.ts',
+            newPath: 'src/empty.ts',
+            status: FileDiffStatus.added,
+          }),
+          hunkless({
+            oldPath: 'logo.png',
+            newPath: 'logo.png',
+            status: FileDiffStatus.modified,
+            binary: true,
+          }),
+        ],
+      ),
+    );
+
+    expect(
+      result.mechanicalChanges.map((entry) => [entry.filePath, entry.reason, entry.hunks?.length]),
+    ).toEqual([
+      ['README.md', 'not-in-project', 1],
+      ['logo.png', 'not-in-project', 0],
+      ['package-lock.json', 'lockfile', undefined],
+      ['package.json', 'config', undefined],
+      ['src/api.generated.ts', 'generated', undefined],
+      ['src/empty.ts', 'outside-declarations', 0],
+      ['src/new.ts', 'rename-or-move', undefined],
+    ]);
+    expect(
+      result.mechanicalChanges
+        .filter((entry) => entry.hunks === undefined)
+        .map((entry) => 'hunks' in entry),
+    ).toEqual([false, false, false, false]);
+  });
+
+  it('keeps the slices of a formatting-only symbol out of a whole-file entry its file rule claims', async () => {
+    const result = bucketMechanical(
+      await optionsFor({
+        base: { 'src/math.generated.ts': MATH_BASE },
+        head: { 'src/math.generated.ts': MATH_HEAD },
+      }),
+    );
+
+    expect(result.mechanicalChanges).toEqual([
+      { repoId: 'repo', filePath: 'src/math.generated.ts', reason: 'generated' },
+    ]);
+  });
+
+  it('puts the lines of a file only head’s program holds in a story on head and in not-in-project on base', async () => {
+    const change = {
+      base: { 'src/value.ts': 'export const value = 1;\n' },
+      head: { 'src/value.ts': 'export const value = 2;\n' },
+    };
+    const { projects, files } = inMemoryChange(change);
+
+    projects.base.projectFiles.splice(projects.base.projectFiles.indexOf('src/value.ts'), 1);
+
+    const mapped = await mapHunksToSymbols({ projects, files });
+    const result = bucketMechanical({
+      repoId: 'repo',
+      files,
+      projects,
+      changes: mapped.changes,
+      formattingOnly: mapped.formattingOnly,
+      unattributedHunks: mapped.unattributedHunks,
+    });
+
+    expect(changedLines(entryFor(result, 'src/value.ts')?.hunks ?? [])).toEqual([
+      'src/value.ts base 1',
+    ]);
+    expect(entryFor(result, 'src/value.ts')?.reason).toBe('not-in-project');
+    expect(changedLines(result.storyChanges.flatMap((entry) => entry.hunks))).toEqual([
+      'src/value.ts head 1',
+    ]);
+  });
+
+  it('gives a formatting-only symbol in a test file a test entry and no mechanical entry', async () => {
+    expect(
+      await bucket({
+        base: { 'src/math.test.ts': MATH_BASE },
+        head: { 'src/math.test.ts': MATH_HEAD },
+      }),
+    ).toEqual({ stories: [], mechanical: [], tests: ['src/math.test.ts unattached'] });
+  });
+
+  it('orders an entry’s hunks by line, not by symbol name or input order', async () => {
+    const options = await optionsFor({
+      base: {
+        'src/gone.ts': GONE_BASE,
+        'src/shapes.ts': SHAPES_BASE,
+        'src/wiring.ts': WIRING_BASE,
+        'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+      },
+      head: {
+        'src/shapes.ts': SHAPES_HEAD,
+        'src/wiring.ts': WIRING_HEAD,
+        'src/a.ts': 'export const a = 1;\nexport const b = 2;\n',
+      },
+    });
+    const reversed = {
+      ...options,
+      formattingOnly: [...options.formattingOnly].reverse(),
+      unattributedHunks: [...options.unattributedHunks].reverse(),
+    };
+    const starts = (result: BucketMechanicalResult): string[][] =>
+      result.mechanicalChanges.map((entry) =>
+        (entry.hunks ?? []).map((hunk) => `${String(hunk.oldStart)} ${String(hunk.newStart)}`),
+      );
+
+    expect(options.formattingOnly.map((change) => change.symbol.qualifiedName)).toEqual([
+      'alpha',
+      'zeta',
+    ]);
+    expect(starts(bucketMechanical(options))).toEqual([
+      ['1 1', '6 1'],
+      ['1 1', '14 14'],
+      ['1 1', '12 12'],
+    ]);
+    expect(JSON.stringify(bucketMechanical(reversed).mechanicalChanges)).toBe(
+      JSON.stringify(bucketMechanical(options).mechanicalChanges),
+    );
   });
 });

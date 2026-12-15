@@ -77,11 +77,24 @@ function claimOf(placement: Placement, path: string): Claim | undefined {
   return rule === FileRule.test ? { test: true } : { reason: rule };
 }
 
-function addEntry(placement: Placement, path: string, claim: Claim): void {
+const LINE_BY_LINE_REASONS: ReadonlySet<MechanicalReason> = new Set([
+  MechanicalReason.formattingOnly,
+  MechanicalReason.outsideDeclarations,
+  MechanicalReason.notInProject,
+]);
+
+function addEntry(placement: Placement, path: string, claim: Claim): MechanicalChange | undefined {
   if ('test' in claim) {
     placement.tests.set(path, placement.deletedOnly.has(path) ? Side.base : Side.head);
 
-    return;
+    return undefined;
+  }
+
+  const key = `${path}\n${claim.reason}`;
+  const existing = placement.mechanical.get(key);
+
+  if (existing !== undefined) {
+    return existing;
   }
 
   const oldFilePath = placement.renames.get(path);
@@ -90,9 +103,12 @@ function addEntry(placement: Placement, path: string, claim: Claim): void {
     filePath: path,
     reason: claim.reason,
     ...(oldFilePath !== undefined ? { oldFilePath } : {}),
+    ...(LINE_BY_LINE_REASONS.has(claim.reason) ? { hunks: [] } : {}),
   };
 
-  placement.mechanical.set(`${path}\n${claim.reason}`, entry);
+  placement.mechanical.set(key, entry);
+
+  return entry;
 }
 
 function place(
@@ -100,8 +116,25 @@ function place(
   path: string,
   routed: { hunks: readonly DiffHunk[]; reason: MechanicalReason },
 ): void {
-  addEntry(placement, path, claimOf(placement, path) ?? { reason: routed.reason });
+  const entry = addEntry(placement, path, claimOf(placement, path) ?? { reason: routed.reason });
+
+  entry?.hunks?.push(...routed.hunks);
   placement.placedHunks.push(...routed.hunks);
+}
+
+function compareHunks(left: DiffHunk, right: DiffHunk): number {
+  return (
+    left.newStart - right.newStart ||
+    left.oldStart - right.oldStart ||
+    left.newLines - right.newLines ||
+    left.oldLines - right.oldLines
+  );
+}
+
+function sortEntryHunks(entries: Iterable<MechanicalChange>): void {
+  for (const entry of entries) {
+    entry.hunks?.sort(compareHunks);
+  }
 }
 
 function routeChanges(placement: Placement, changes: readonly SymbolChange[]): SymbolChange[] {
@@ -336,6 +369,7 @@ export function bucketMechanical(options: BucketMechanicalOptions): BucketMechan
   }
 
   checkConservation(placement, storyChanges);
+  sortEntryHunks(placement.mechanical.values());
 
   const { testChanges, warnings } =
     placement.tests.size === 0

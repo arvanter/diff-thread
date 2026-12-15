@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isTestFile } from '../src/pipeline/file-rules.js';
 import { findEntryPoints, orderStories } from '../src/pipeline/index.js';
-import {
-  StoryStepType,
-  type MechanicalChange,
-  type SymbolId,
-  type TestChange,
-} from '../src/types/index.js';
+import { StoryStepType, type SymbolId } from '../src/types/index.js';
+import { describeMechanical, describeTest } from './helpers/describe-buckets.js';
 import { describeStories } from './helpers/story-graph.js';
 import { graphFixture, type MapFixtureOptions } from './helpers/map-fixture.js';
 
@@ -20,18 +16,6 @@ interface FixtureBuckets {
   sameChanges: boolean;
   json: string;
   warnings: string[];
-}
-
-function describeMechanical(entry: MechanicalChange): string {
-  const from = entry.oldFilePath === undefined ? '' : ` from ${entry.oldFilePath}`;
-
-  return `${entry.filePath} ${entry.reason}${from}`;
-}
-
-function describeTest(entry: TestChange): string {
-  return entry.attached
-    ? `${entry.filePath} -> ${entry.exercisesSymbol.filePath}#${entry.exercisesSymbol.qualifiedName}`
-    : `${entry.filePath} unattached`;
 }
 
 async function bucketsOf(name: string): Promise<FixtureBuckets> {
@@ -81,17 +65,17 @@ describe('bucketMechanical on fixtures, through orderStories', { timeout: FIXTUR
       mechanical: [
         '.prettierrc config',
         'Models/Order.Designer.cs generated',
-        'README.md not-in-project',
-        'index.html not-in-project',
-        'logo.png not-in-project',
+        'README.md not-in-project [-1,3 +1,3]',
+        'index.html not-in-project [-1,2 +1,2]',
+        'logo.png not-in-project []',
         'package-lock.json lockfile',
         'package.json config',
-        'scripts/tool.ts not-in-project',
+        'scripts/tool.ts not-in-project [-1,1 +1,1]',
         'src/api.generated.ts generated',
-        'src/assets/i18n/en.json not-in-project',
-        'src/empty.ts outside-declarations',
-        'src/greet.ts formatting-only',
-        'src/index.ts outside-declarations',
+        'src/assets/i18n/en.json not-in-project [-1,3 +1,3]',
+        'src/empty.ts outside-declarations []',
+        'src/greet.ts formatting-only [-1,3 +1,4]',
+        'src/index.ts outside-declarations [-1,3 +1,3]',
         'tsconfig.json config',
       ],
       tests: [],
@@ -127,7 +111,17 @@ describe('bucketMechanical on every fixture', { timeout: 300_000 }, () => {
 
     expect({ stories, mechanical, tests }).toEqual({
       stories: [['src/math.ts#average']],
-      mechanical: ['src/math.ts formatting-only'],
+      mechanical: ['src/math.ts formatting-only [-1,3 +1,6]'],
+      tests: [],
+    });
+  });
+
+  it('module-wiring: the import line is outside-declarations and the route change is a story step, in one file', async () => {
+    const { stories, mechanical, tests } = await twice('module-wiring');
+
+    expect({ stories, mechanical, tests }).toEqual({
+      stories: [['src/routes.ts#<module>']],
+      mechanical: ['src/routes.ts outside-declarations [-1,3 +1,3]'],
       tests: [],
     });
   });
