@@ -19,7 +19,10 @@ export interface InMemoryChange {
 const NO_NEWLINE = '\\ No newline at end of file';
 
 function loadSide(root: string, files: Files, outside: readonly string[]): LoadedSide {
-  const project = new Project({ useInMemoryFileSystem: true });
+  const project = new Project({
+    useInMemoryFileSystem: true,
+    compilerOptions: { strict: true },
+  });
 
   for (const [path, text] of Object.entries(files)) {
     project.createSourceFile(`${root}/${path}`, text);

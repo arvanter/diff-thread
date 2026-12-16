@@ -229,11 +229,25 @@ function importTarget(side: TargetSide, names: readonly ts.Node[]): Target | und
   return undefined;
 }
 
+function isWrapper(node: ts.Node): node is ts.ParenthesizedExpression | ts.NonNullExpression {
+  return ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node);
+}
+
 function unwrap(expression: ts.Expression): ts.Expression {
   let current = expression;
 
-  while (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current)) {
+  while (isWrapper(current)) {
     current = current.expression;
+  }
+
+  return current;
+}
+
+export function outermostWrapper(node: ts.Node): ts.Node {
+  let current = node;
+
+  while (isWrapper(current.parent)) {
+    current = current.parent;
   }
 
   return current;
@@ -267,7 +281,7 @@ function nameOf(expression: ts.Expression): ts.Node {
   return ts.isQualifiedName(callee) ? callee.right : callee;
 }
 
-function isLiteralKey(key: ts.Expression): boolean {
+export function isLiteralKey(key: ts.Expression): key is ts.StringLiteralLike | ts.NumericLiteral {
   return ts.isStringLiteralLike(key) || ts.isNumericLiteral(key);
 }
 
@@ -308,21 +322,20 @@ function declarationOf(side: TargetSide, symbol: ts.Symbol): ts.Declaration | un
   return symbol.valueDeclaration ?? repoDeclarations(side, symbol)[0] ?? symbol.declarations?.[0];
 }
 
-function hasUnionReceiver(side: TargetSide, expression: ts.Expression): boolean {
+function calleeReceiverType(side: TargetSide, expression: ts.Expression): ts.Type | undefined {
   const callee = unwrap(expression);
 
-  return (
-    (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) &&
-    side.checker.getTypeAtLocation(callee.expression).isUnion()
-  );
+  return ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)
+    ? side.checker.getTypeAtLocation(callee.expression)
+    : undefined;
 }
 
-function calleeDeclarations(
+function declarationsOn(
   side: TargetSide,
-  expression: ts.Expression,
   symbol: ts.Symbol,
+  receiver: ts.Type | undefined,
 ): ts.Declaration[] {
-  if (symbol.valueDeclaration === undefined && hasUnionReceiver(side, expression)) {
+  if (receiver?.isUnion() === true) {
     const inRepo = repoDeclarations(side, symbol);
 
     if (inRepo.length > 0) {
@@ -340,12 +353,9 @@ function isAny(type: ts.Type): boolean {
 }
 
 function hasAnyReceiver(side: TargetSide, expression: ts.Expression): boolean {
-  const callee = unwrap(expression);
+  const receiver = calleeReceiverType(side, expression);
 
-  return (
-    (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) &&
-    isAny(side.checker.getTypeAtLocation(callee.expression))
-  );
+  return receiver !== undefined && isAny(receiver);
 }
 
 function startsOutsideRepo(side: TargetSide, callee: ts.Expression): boolean {
@@ -369,7 +379,9 @@ function calleeDeclaration(
     };
   }
 
-  const declarations = calleeDeclarations(side, expression, symbol);
+  const receiver =
+    symbol.valueDeclaration === undefined ? calleeReceiverType(side, expression) : undefined;
+  const declarations = declarationsOn(side, symbol, receiver);
 
   if (declarations.length === 0) {
     return { reason: UnresolvedReason.noSymbol };
@@ -610,21 +622,82 @@ function isModuleLevelVariable(declaration: ts.Declaration): boolean {
   );
 }
 
-function isReferenceable(declaration: ts.Declaration): boolean {
+function isIndexedMemberOrEnum(side: TargetSide, declaration: ts.Declaration): boolean {
+  return (
+    (ts.isPropertyDeclaration(declaration) ||
+      ts.isAccessor(declaration) ||
+      ts.isEnumDeclaration(declaration)) &&
+    side.index(declaration.getSourceFile()).names.has(declaration)
+  );
+}
+
+function isReferenceable(side: TargetSide, declaration: ts.Declaration): boolean {
   return (
     ts.isFunctionDeclaration(declaration) ||
     ts.isMethodDeclaration(declaration) ||
     ts.isClassDeclaration(declaration) ||
-    isModuleLevelVariable(declaration)
+    isModuleLevelVariable(declaration) ||
+    isIndexedMemberOrEnum(side, declaration)
   );
 }
 
-function valueSymbolAt(side: TargetSide, identifier: ts.Identifier): ts.Symbol | undefined {
-  const { parent } = identifier;
+export type ValueName =
+  ts.Identifier | ts.PrivateIdentifier | ts.StringLiteralLike | ts.NumericLiteral;
 
-  return ts.isShorthandPropertyAssignment(parent)
-    ? side.checker.getShorthandAssignmentValueSymbol(parent)
-    : side.checker.getSymbolAtLocation(identifier);
+export function isShorthandBinding(name: ts.Node): boolean {
+  const { parent } = name;
+
+  return (
+    ts.isBindingElement(parent) &&
+    parent.name === name &&
+    parent.propertyName === undefined &&
+    parent.dotDotDotToken === undefined &&
+    ts.isObjectBindingPattern(parent.parent)
+  );
+}
+
+function keyOwner(name: ValueName): ts.Node {
+  return ts.isComputedPropertyName(name.parent) ? name.parent.parent : name.parent;
+}
+
+function isMemberKey(name: ValueName): boolean {
+  const owner = keyOwner(name);
+
+  return isLiteralKey(name) && (ts.isElementAccessExpression(owner) || ts.isBindingElement(owner));
+}
+
+function valueReceiver(name: ValueName): ts.Node | undefined {
+  const parent = keyOwner(name);
+
+  if (ts.isBindingElement(parent)) {
+    return parent.parent;
+  }
+
+  return ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)
+    ? parent.expression
+    : undefined;
+}
+
+function valueReceiverType(side: TargetSide, name: ValueName): ts.Type | undefined {
+  const receiver = valueReceiver(name);
+
+  if (receiver === undefined) {
+    return undefined;
+  }
+
+  const apparent = side.checker.getApparentType(side.checker.getTypeAtLocation(receiver));
+
+  return side.checker.getNonNullableType(apparent);
+}
+
+function valueSymbolAt(side: TargetSide, name: ValueName): ts.Symbol | undefined {
+  if (isShorthandBinding(name) || isMemberKey(name)) {
+    return valueReceiverType(side, name)?.getProperty(name.text);
+  }
+
+  return ts.isShorthandPropertyAssignment(name.parent)
+    ? side.checker.getShorthandAssignmentValueSymbol(name.parent)
+    : side.checker.getSymbolAtLocation(name);
 }
 
 /** What a class member named from outside TypeScript, such as a template binding, targets. */
@@ -654,30 +727,67 @@ export function memberTarget(
     : NO_EDGE;
 }
 
-/** What an identifier used as a value targets: only functions, methods, classes and module-level variables. */
-export function referenceTarget(
+function referenceableDeclaration(
   side: TargetSide,
-  identifier: ts.Identifier,
-  repoId: string,
-): Target {
-  const raw = valueSymbolAt(side, identifier);
+  symbol: ts.Symbol,
+  declaration: ts.Declaration,
+): ts.Declaration | undefined {
+  return !side.isExternal(declaration.getSourceFile()) && isReferenceable(side, declaration)
+    ? declaration
+    : repoDeclarations(side, symbol).find((candidate) => isReferenceable(side, candidate));
+}
+
+export function referenceTargets(side: TargetSide, name: ValueName, repoId: string): Target[] {
+  const raw = valueSymbolAt(side, name);
   const alias = raw !== undefined && isAlias(raw);
   const fromImport = alias ? importGap(side, raw) : undefined;
 
   if (fromImport !== undefined) {
-    return fromImport;
+    return [fromImport];
   }
 
   const symbol = alias ? side.checker.getAliasedSymbol(raw) : raw;
-  const declaration = symbol === undefined ? undefined : declarationOf(side, symbol);
 
-  if (
-    declaration === undefined ||
-    side.isExternal(declaration.getSourceFile()) ||
-    !isReferenceable(declaration)
-  ) {
-    return NO_EDGE;
+  if (symbol === undefined) {
+    return [];
   }
 
-  return side.locate(declaration, repoId);
+  return declarationsOn(side, symbol, valueReceiverType(side, name))
+    .flatMap((declaration) => referenceableDeclaration(side, symbol, declaration) ?? [])
+    .map((declaration) => side.locate(declaration, repoId));
+}
+
+function classOf(type: ts.Type): ts.Type {
+  const isReference =
+    (type.flags & ts.TypeFlags.Object) !== 0 &&
+    ((type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference) !== 0;
+
+  return isReference ? (type as ts.TypeReference).target : type;
+}
+
+function isRepoInstance(side: TargetSide, type: ts.Type): boolean {
+  const apparent = side.checker.getApparentType(type);
+
+  if (side.checker.getIndexInfosOfType(apparent).length > 0) {
+    return false;
+  }
+
+  if (apparent.isUnionOrIntersection()) {
+    return apparent.types.some((part) => isRepoInstance(side, part));
+  }
+
+  const instanceOf = classOf(apparent);
+
+  return (
+    instanceOf.isClass() &&
+    (instanceOf.symbol.declarations ?? []).some(
+      (declaration) => ts.isClassLike(declaration) && !side.isExternal(declaration.getSourceFile()),
+    )
+  );
+}
+
+export function dynamicKeyTarget(side: TargetSide, receiver: ts.Node): Target {
+  return isRepoInstance(side, side.checker.getTypeAtLocation(receiver))
+    ? { reason: UnresolvedReason.dynamicPropertyAccess }
+    : NO_EDGE;
 }

@@ -680,7 +680,22 @@
                 "kind": "call"
               }
             ],
-            "outgoing": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.save"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/user-card/user-card.component.ts",
+                  "qualifiedName": "UserCardComponent.name"
+                },
+                "kind": "reference"
+              }
+            ],
             "inputTypes": [],
             "outputTypes": [
               "void"

@@ -418,7 +418,22 @@
                 "kind": "call"
               }
             ],
-            "outgoing": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "Profile.save"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/app/profile/profile.component.ts",
+                  "qualifiedName": "Profile.name"
+                },
+                "kind": "reference"
+              }
+            ],
             "inputTypes": [],
             "outputTypes": [
               "void"
@@ -684,6 +699,16 @@
       {
         "symbol": {
           "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "Profile.name"
+        },
+        "outgoingDistance": 1,
+        "line": 8,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
           "filePath": "src/app/shared/summary-a.component.ts",
           "qualifiedName": "SummaryA"
         },
@@ -746,6 +771,20 @@
           "qualifiedName": "Order"
         },
         "kind": "type-usage"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.select"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.open"
+        },
+        "kind": "reference"
       },
       {
         "resolved": true,

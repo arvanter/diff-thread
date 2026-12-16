@@ -998,6 +998,12 @@ bindings, and a template or styles symbol is walked through its links and
 bindings; see "Angular template edges" (DT-004c, 2026-12-12).
 **Superseded in part:** a test file is external too: no edge goes into
 one; see "Test files are outside the graph" (DT-006, 2026-12-13).
+**Superseded in part:** a `reference` also goes to an enum and to a class
+property or accessor that is a symbol of its own, read or written, through
+every class of a union receiver; a run-time key on an instance of a repo
+class is a `dynamic-property-access` reference; and a callee inside
+parentheses or before `!` gives only its call edge. See "Uses of
+properties, accessors and enums" (DT-015, 2026-12-15).
 **Date:** 2026-12-10 (DT-004a).
 
 ### Step type info: annotations as written
@@ -1108,6 +1114,9 @@ calls and what calls it, not everything that shares a type with it.
 by one class is that class's line in the class file, and of one shared by
 several classes line 1 of the shared file; see "Angular template edges"
 (DT-004c, 2026-12-12).
+**Superseded in part:** a setter-only accessor is searched like any other
+member, since writes link to it, so it can get `depth-limit`; see "Uses of
+properties, accessors and enums" (DT-015, 2026-12-15).
 **Date:** 2026-12-11 (DT-004b).
 
 ### Caller search: the reference search proposes, the walk decides
@@ -1176,6 +1185,11 @@ shared files that list it; see "Angular template edges" (DT-004c,
 **Superseded in part:** a reference in a test file is never a candidate,
 since test files are external; see "Test files are outside the graph"
 (DT-006, 2026-12-13).
+**Superseded in part:** reading or writing a class property or an accessor,
+or using an enum, gives an edge, so the first known limit no longer holds;
+setter-only accessors are searched, and a plain data property's search
+finds its readers. See "Uses of properties, accessors and enums" (DT-015,
+2026-12-15).
 **Date:** 2026-12-11 (DT-004b).
 
 ### The first caller search freezes the event loop once per side
@@ -1207,6 +1221,11 @@ edges never count, and callers hidden by a cap are counted in
 **Why:** the reviewer of a signature change needs to see which untouched
 code calls it, directly or one call removed; a caller that only uses S's
 type in an annotation is affected, but its own callers are not.
+**Superseded in part:** readers and writers of a changed property, accessor
+or enum are callers too, so they are flagged. A constructor that assigns a
+changed property is its caller, so the `new` sites are two hops away and
+are flagged as well; see "Uses of properties, accessors and enums"
+(DT-015, 2026-12-15).
 **Date:** 2026-12-11 (DT-004b).
 
 ### Gaps in unchanged context are not reported
@@ -1237,6 +1256,9 @@ total cap is the smallest multiple of 25 that leaves at least 90% of the
 PRs uncut. The whole stage took at most 1.6 s per PR, the slowest single
 search 0.47 s (the first on a side, which builds the language service),
 so walking every candidate costs little.
+**Superseded in part:** the values stay, but the total cap no longer rests
+on leaving 90% of PRs uncut; see "Context caps: re-measured with property
+and enum uses" (DT-015, 2026-12-15).
 **Date:** 2026-12-11 (DT-004b).
 
 ### Bundled Angular compiler: 21.2.27, exact pin
@@ -1341,6 +1363,9 @@ facts.
 no outgoing edges, hid what an Angular PR was about (DT-002). Reusing
 `call` and `reference` (user decision 7A) keeps the edge contract small;
 the template symbol as `from` already shows where an edge came from.
+**Superseded in part:** a TypeScript read of a property gives an edge too,
+so templates are no longer different in that; see "Uses of properties,
+accessors and enums" (DT-015, 2026-12-15).
 **Date:** 2026-12-12 (DT-004c).
 
 ### Story ordering: cycles
@@ -1422,6 +1447,8 @@ order the caller calls them. Lines alone can't order two calls on one
 line, and a chain such as `http.get(url).pipe(...)` would put every call
 at the chain's start. Base positions sort after head ones because they
 come from code the change removed.
+**Superseded in part:** a member used by literal key is positioned at the
+key; see "Uses of properties, accessors and enums" (DT-015, 2026-12-15).
 **Date:** 2026-12-13 (DT-005).
 
 ### Shared-symbol ownership
@@ -1716,3 +1743,104 @@ user found no story that read wrongly under the current ones. The problems
 found were missing links and display, not order; they are in the findings
 of DT-008 (#65).
 **Date:** 2026-12-15 (DT-008).
+
+### Uses of properties, accessors and enums
+
+**Decision:** code that reads or writes a class property, an accessor or an
+enum gets a `reference` edge to it. The caller search finds the same uses
+from the other end, since the walk still decides.
+
+- **Kind:** `reference`, as for module-level variables and template reads.
+  A new `read` kind was rejected: it breaks the JSON contract and splits
+  property reads from variable reads.
+- **Writes:** a write links exactly as a read does, and the output does not
+  tell them apart. Writing to a setter runs its code (user decision 2A,
+  2026-12-15).
+- **Targets:** a property or accessor only when it is a symbol of its own
+  (in its file's symbol index), so members of class expressions and local
+  classes are not targets. An enum is a target, its members are not:
+  `Color.Red`, `Color['Red']`, `Color[name]` and `Object.values(Color)` all
+  name `Color`.
+- **Forms:** property access, optional chaining, `#private` names, literal
+  keys (`service['limit']`), and object patterns in variables, parameters
+  and `for…of`, nested and renamed ones included. A shorthand binding
+  (`const { limit } = service`) is looked up on the pattern's type.
+- **Unions:** each class member of a union receiver gets an edge, also
+  through a type parameter bounded by a union; interface fields among them
+  are dropped. When a symbol's own value declaration is not a target (a
+  class merged with an interface that declares the field first), its first
+  repo declaration that is one is used.
+- **Gaps:** a run-time key is an unresolved `reference`, reason
+  `dynamic-property-access`, when the receiver, or a part of its union or
+  intersection, is an instance of a class declared in repo code, `this`,
+  generic instances and type parameters bounded by one included. The hint
+  is the access (`service[key]`); a computed key in a pattern uses the
+  value the pattern takes apart, or only `[key]` when that is not written
+  beside it (a parameter, a nested pattern, a `for…of`); a default value is
+  not named.
+- **Positions:** a use is positioned at the member's name, its key
+  (`'limit'` in `service['limit']`), or its name in a pattern.
+- **Not listed, a scoped exception to "Honest about gaps"** (user decision
+  1A, 2026-12-15): uses of interface and type-literal fields, array, map and
+  record lookups (a class with an index signature, own or inherited, is
+  one), run-time keys on mapped types, and `any` values.
+- **No call-only reasons:** an abstract property, or one of a
+  token-injected class, resolves to its declaration.
+- **A callee counts once:** a member that is called, also through
+  parentheses or `!`, gives only its `call` edge. Behind an `as` cast it is
+  still a value use.
+
+**Known limits:** no edge for a constructor parameter property,
+destructuring into existing variables (`({ limit } = service)`; only a
+run-time key directly in such a pattern is listed, not one in a nested
+pattern or a `for…of`), a constant key (`service[KEY]`, listed as a
+run-time key), rest and spread, or a property named only in a type
+(`Service['limit']`). A use through a base class links to the base member,
+so it is not found for an override, and a use through an interface is not
+linked. On an intersection of classes that declare the same member
+(`Service & Inner`), only the first declaration, by path and position, is
+linked. A call through an unset function property stays unresolved and is
+not also a read. Two forms link when the code that uses them is walked, but
+the reference search does not propose them, so a changed `limit` does not
+find that reader: a literal key behind `?.` on a receiver that may be
+undefined (`service?.['limit']`), and a quoted key in a pattern
+(`{ 'limit': max }`, `{ ['limit']: max }`).
+**Why:** a changed property or enum that is only read had no readers, the
+signature-change flag could not reach them, and nothing said so: in DT-008,
+82 stories in 27 of 130 runs were a single enum with no links. Listing
+plain-field reads as gaps would add about 180 to 250 entries to the 2 to 9
+listed today on three of this repo's PRs, burying the real ones.
+**Date:** 2026-12-15 (DT-015).
+
+### Context caps: re-measured with property and enum uses
+
+**Decision:** `CALLER_CAP` stays 5 and `TOTAL_CAP` stays 200 (user decision,
+2026-12-15). A symbol that three or more stories use still gets its own
+story, placed first, properties and enums included (user decision,
+2026-12-15).
+**Why:** the stages up to `orderStories` ran without and with the links of
+"Uses of properties, accessors and enums" on 116 merged PRs from an Angular
+app, a Node backend with a web front end, and DiffThread's core.
+
+- **Caller cap:** the 95th percentile of unchanged callers per search is 2
+  both without and with the links (10,905 and 11,811 searches), which rounds
+  up to 5.
+- **Total cap:** the old rule, the smallest multiple of 25 that leaves 90%
+  of PRs uncut, gives 875 with the links. The sample causes most of that: it
+  gives 800 without them, because this sample has far larger PRs than the
+  first. On the 83 PRs of at most 67 changed symbols, the first sample's
+  range, it gives 325 without and 375 with the links. The same number of PRs
+  hit the cap of 200 either way (42), and a context several times larger is
+  more than a reviewer reads, so the cap stays.
+- **Stories:** 2,979 became 2,337, and single-step stories fell from 1,481 to
+  841 (property 610 to 132, enum 82 to 53, other 789 to 656). Own stories
+  for properties went from 0 to 44 and for enums from 5 to 50, all but 2 of
+  the new ones in PRs of more than 67 changed symbols.
+- **Affected and gaps:** symbols flagged as affected by a signature change
+  rose from 1,441 to 2,263. Unresolved references stayed at 657.
+- **Time:** the stage's median was 0.9 s both ways and its largest 9.3 s
+  without and 8.7 s with the links. Four PRs, of 388 to 1,402 changed
+  symbols, took over 5 s with the links, three of them also without. The
+  slowest single search took 0.9 s.
+
+**Date:** 2026-12-15 (DT-015).

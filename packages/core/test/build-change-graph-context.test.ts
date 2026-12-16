@@ -607,7 +607,7 @@ describe('buildChangeGraph: affected by a signature change', () => {
 });
 
 describe('buildChangeGraph: which members are searched', () => {
-  it('finds the callers of every property and getter that is called, whatever its initialiser', async () => {
+  it('finds the callers and readers of every property and getter, whatever its initialiser', async () => {
     const service = (value: number): string =>
       [
         'function wrap<T>(callback: T): T {',
@@ -649,13 +649,262 @@ describe('buildChangeGraph: which members are searched', () => {
       edges: [
         'src/service.ts#Service.onSave call src/service.ts#wrap',
         'src/use.ts#use call src/service.ts#Service.handle',
+        'src/use.ts#use reference src/service.ts#Service.limit',
         'src/use.ts#use call src/service.ts#Service.onSave',
         'src/use.ts#use call src/service.ts#Service.runner',
+        'src/use.ts#use reference src/service.ts#Service.size',
       ],
       contextEdges: [],
       symbols: ['src/service.ts#wrap out 1 line 1', 'src/use.ts#use in 1 line 3'],
       frontier: [],
     });
+  });
+});
+
+describe('buildChangeGraph: finding readers', () => {
+  const service = (value: number): string =>
+    [
+      'export class Service {',
+      `  limit = ${String(value)};`,
+      `  'max-size' = ${String(value)};`,
+      `  #secret = ${String(value)};`,
+      '',
+      '  set level(next: number) {',
+      `    void (next + ${String(value)});`,
+      '  }',
+      '',
+      '  open(): number {',
+      '    return this.#secret;',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+
+  async function edgesInto(
+    body: string,
+    target: string,
+    parameters = 'service: Service',
+  ): Promise<string[]> {
+    const use = `import type { Service } from './service';\n\nexport function use(${parameters}): void {\n  ${body}\n}\n`;
+    const graph = await graphOf({
+      base: { 'src/service.ts': service(1), 'src/use.ts': use },
+      head: { 'src/service.ts': service(2), 'src/use.ts': use },
+    });
+
+    return describeGraph(graph).edges.filter((edge) => edge.endsWith(`#${target}`));
+  }
+
+  it.each([
+    ['access', 'void service.limit;', 'Service.limit'],
+    ['optional chaining', 'void service?.limit;', 'Service.limit'],
+    ['a literal key', "void service['limit'];", 'Service.limit'],
+    ['a quoted name', "void service['max-size'];", "Service.'max-size'"],
+    ['shorthand destructuring', 'const { limit } = service;', 'Service.limit'],
+    ['renamed destructuring', 'const { limit: most } = service;', 'Service.limit'],
+    ['for…of', 'for (const { limit } of [service]) void limit;', 'Service.limit'],
+    ['a callback parameter', '[service].map(({ limit }) => limit);', 'Service.limit'],
+    ['an assignment', 'service.limit = 3;', 'Service.limit'],
+    ['a write to a setter with no getter', 'service.level = 3;', 'Service.level'],
+  ])('finds a use by %s from the member’s side', async (_form, body, target) => {
+    expect(await edgesInto(body, target)).toEqual([
+      `src/use.ts#use reference src/service.ts#${target}`,
+    ]);
+  });
+
+  it('finds a use in a nested pattern and through a mapped type', async () => {
+    const parameters = 'outer: { service: Service }, partial: Partial<Service>';
+
+    expect(
+      await edgesInto('const { service: { limit } } = outer;', 'Service.limit', parameters),
+    ).toHaveLength(1);
+    expect(await edgesInto('void partial.limit;', 'Service.limit', parameters)).toHaveLength(1);
+  });
+
+  it.each([
+    ['access', 'void shape.limit;', 'Service | Other'],
+    ['shorthand destructuring', 'const { limit } = shape;', 'Service | Other'],
+    ['access on a mapped type in it', 'void shape.limit;', 'Readonly<Service> | Other'],
+  ])('finds a use on a union receiver by %s from the member’s side', async (_form, body, type) => {
+    const use = `import type { Service } from './service';\n\nexport class Other {\n  limit = 0;\n}\n\nexport function use(shape: ${type}): void {\n  ${body}\n}\n`;
+    const graph = await graphOf({
+      base: { 'src/service.ts': service(1), 'src/use.ts': use },
+      head: { 'src/service.ts': service(2), 'src/use.ts': use },
+    });
+
+    expect(describeGraph(graph).edges).toContain(
+      'src/use.ts#use reference src/service.ts#Service.limit',
+    );
+  });
+
+  it('finds the reader of a class property that a merged interface declares first', async () => {
+    const merged = (value: number): string =>
+      `export interface Merged {\n  limit: number;\n}\n\nexport class Merged {\n  limit = ${String(value)};\n}\n`;
+    const use =
+      "import type { Merged } from './merged';\n\nexport function use(merged: Merged): number {\n  return merged.limit;\n}\n";
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/merged.ts': merged(1), 'src/use.ts': use },
+          head: { 'src/merged.ts': merged(2), 'src/use.ts': use },
+        }),
+      ).edges,
+    ).toEqual(['src/use.ts#use reference src/merged.ts#Merged.limit']);
+  });
+
+  it('finds the reader of a private name', async () => {
+    expect(await edgesInto('', 'Service.#secret')).toEqual([
+      'src/service.ts#Service.open reference src/service.ts#Service.#secret',
+    ]);
+  });
+
+  it('finds a destructured use of a re-exported function from the function’s side', async () => {
+    const helper = (value: number): string =>
+      `export function helper(): number {\n  return ${String(value)};\n}\n`;
+    const unchanged = {
+      'src/barrel.ts': "export { helper } from './helper';\n",
+      'src/use.ts':
+        "export async function use(): Promise<unknown> {\n  const { helper } = await import('./barrel');\n\n  return helper;\n}\n",
+    };
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { ...unchanged, 'src/helper.ts': helper(1) },
+          head: { ...unchanged, 'src/helper.ts': helper(2) },
+        }),
+      ).edges,
+    ).toEqual(['src/use.ts#use reference src/helper.ts#helper']);
+  });
+
+  it('does not list a reader of the base class’s property for an override', async () => {
+    const classes = (value: number): string =>
+      `export class Base {\n  limit = 1;\n}\n\nexport class Derived extends Base {\n  override limit = ${String(value)};\n}\n`;
+    const use =
+      "import type { Base } from './classes';\n\nexport function use(base: Base): number {\n  return base.limit;\n}\n";
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/classes.ts': classes(2), 'src/use.ts': use },
+          head: { 'src/classes.ts': classes(3), 'src/use.ts': use },
+        }),
+      ),
+    ).toEqual({ edges: [], contextEdges: [], symbols: [], frontier: [] });
+  });
+
+  it('finds a removed property’s reader in base', async () => {
+    const use =
+      "import type { Box } from './box';\n\nexport function use(box: Box): number {\n  return box.gone;\n}\n";
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/box.ts': 'export class Box {\n  gone = 1;\n}\n', 'src/use.ts': use },
+          head: { 'src/box.ts': 'export class Box {}\n', 'src/use.ts': use },
+        }),
+      ).edges,
+    ).toContain('src/use.ts#use reference src/box.ts#Box.gone');
+  });
+
+  it('flags the reader of a property whose signature changed, and the reader’s caller', async () => {
+    const box = (type: string): string => `export class Box {\n  limit?: ${type};\n}\n`;
+    const use = [
+      "import type { Box } from './box';",
+      '',
+      'export function read(box: Box): unknown {',
+      '  return box.limit;',
+      '}',
+      '',
+      'export function outer(box: Box): unknown {',
+      '  return read(box);',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/box.ts': box('number'), 'src/use.ts': use },
+          head: { 'src/box.ts': box('string'), 'src/use.ts': use },
+        }),
+      ).symbols,
+    ).toEqual(['src/use.ts#outer in 2 line 7 affected', 'src/use.ts#read in 1 line 3 affected']);
+  });
+
+  it('flags the readers of a changed enum', async () => {
+    const color = (last: string): string => `export enum Color {\n  Red,\n  ${last},\n}\n`;
+    const use =
+      "import { Color } from './color';\n\nexport function pick(): number {\n  return Color.Red;\n}\n";
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/color.ts': color('Blue'), 'src/use.ts': use },
+          head: { 'src/color.ts': color('Green'), 'src/use.ts': use },
+        }),
+      ),
+    ).toEqual({
+      edges: ['src/use.ts#pick reference src/color.ts#Color'],
+      contextEdges: [],
+      symbols: ['src/use.ts#pick in 1 line 3 affected'],
+      frontier: [],
+    });
+  });
+
+  it('flags the constructor that assigns a property whose signature changed, and its `new` sites', async () => {
+    const box = (type: string): string =>
+      `export class Box {\n  limit: ${type};\n\n  constructor() {\n    this.limit = 1;\n  }\n}\n`;
+    const use =
+      "import { Box } from './box';\n\nexport function make(): unknown {\n  return new Box();\n}\n";
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/box.ts': box('number'), 'src/use.ts': use },
+          head: { 'src/box.ts': box('number | string'), 'src/use.ts': use },
+        }),
+      ).symbols,
+    ).toEqual([
+      'src/box.ts#Box.constructor in 1 line 4 affected',
+      'src/use.ts#make in 2 line 3 affected',
+    ]);
+  });
+
+  it('caps the readers of a property and counts the rest, the same on every run', async () => {
+    const box = (value: number): string => `export class Box {\n  limit = ${String(value)};\n}\n`;
+    const readers = `import type { Box } from './box';\n\n${named('reader', CALLER_CAP + 3)
+      .map((name) => `export function ${name}(box: Box): number {\n  return box.limit;\n}\n`)
+      .join('\n')}`;
+    const change = {
+      base: { 'src/box.ts': box(1), 'src/readers.ts': readers },
+      head: { 'src/box.ts': box(2), 'src/readers.ts': readers },
+    };
+    const first = await graphOf(change);
+    const second = await graphOf(change);
+    const described = describeGraph(first);
+
+    expect(JSON.stringify(second)).toBe(JSON.stringify(first));
+    expect(described.edges).toEqual(
+      named('reader', CALLER_CAP).map(
+        (name) => `src/readers.ts#${name} reference src/box.ts#Box.limit`,
+      ),
+    );
+    expect(described.frontier).toEqual(['src/box.ts#Box.limit caller-cap line 2 hidden 3']);
+  });
+
+  it('ends on a property and a method that use each other', async () => {
+    const loop = (value: number): string =>
+      `export class Loop {\n  limit = this.read() + ${String(value)};\n\n  read(): number {\n    return this.limit * ${String(value)};\n  }\n}\n`;
+
+    expect(
+      describeGraph(
+        await graphOf({ base: { 'src/loop.ts': loop(1) }, head: { 'src/loop.ts': loop(2) } }),
+      ).edges,
+    ).toEqual([
+      'src/loop.ts#Loop.limit call src/loop.ts#Loop.read',
+      'src/loop.ts#Loop.read reference src/loop.ts#Loop.limit',
+    ]);
   });
 });
 
