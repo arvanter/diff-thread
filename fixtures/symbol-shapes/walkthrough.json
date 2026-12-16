@@ -833,7 +833,22 @@
               "signature": "get fahrenheit(): number;\nset fahrenheit(value: number);"
             },
             "incoming": [],
-            "outgoing": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/temperature.ts",
+                  "qualifiedName": "Thermometer.fahrenheit"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/temperature.ts",
+                  "qualifiedName": "Thermometer.celsius"
+                },
+                "kind": "reference"
+              }
+            ],
             "inputTypes": [
               "number"
             ],
@@ -858,6 +873,16 @@
         },
         "outgoingDistance": 1,
         "line": 6,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/temperature.ts",
+          "qualifiedName": "Thermometer.celsius"
+        },
+        "outgoingDistance": 1,
+        "line": 2,
         "affectedBySignatureChange": false
       }
     ],

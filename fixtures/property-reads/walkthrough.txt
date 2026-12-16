@@ -1,0 +1,28 @@
+DiffThread walkthrough of repo
+Base: b57e89219bcb248f12ba7801eafd6e1f4494700d (merge-base b57e89219bcb248f12ba7801eafd6e1f4494700d)
+Head: 3bdab54667097b842330982ca425b125a02724bc (3bdab54667097b842330982ca425b125a02724bc)
+Tsconfig: tsconfig.json
+
+Stories (4)
+
+Story 1: lookup
+  lookup (function, modified) src/lookup.ts:4
+
+Story 2: paint
+  paint (function, modified) src/paint.ts:4
+    Color (enum, signature-changed) src/color.ts:3
+
+Story 3: Service.limit
+  Service.limit (property, signature-changed) src/service.ts:2
+
+Story 4: Service.size
+  Service.size (method, modified) src/service.ts:5
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references (1)
+  lookup (src/lookup.ts) uses service[key]: dynamic-property-access
+
+Warnings: none

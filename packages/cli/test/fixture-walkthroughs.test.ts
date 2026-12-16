@@ -51,6 +51,7 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
     { repo: { installed: 'installed', links: { '@acme/shared': 'packages/shared' } } },
   ],
   ['project-flag', { project: 'apps/web/tsconfig.app.json' }],
+  ['property-reads', {}],
   ['shared-helper', {}],
   ['signature-change', {}],
   ['simple-call-chain', {}],

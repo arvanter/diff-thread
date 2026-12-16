@@ -37,11 +37,7 @@ export function firstDeclaration(entry: SymbolEntry): ts.Node | undefined {
 }
 
 export function isSearchable(entry: SymbolEntry): boolean {
-  return (
-    entry.kind !== SymbolKind.module &&
-    firstDeclaration(entry) !== undefined &&
-    !entry.declarations.every(ts.isSetAccessorDeclaration)
-  );
+  return entry.kind !== SymbolKind.module && firstDeclaration(entry) !== undefined;
 }
 
 function keywordStart(node: ts.Node, kind: ts.SyntaxKind, file: ts.SourceFile): number {

@@ -7,13 +7,18 @@ import {
   type UnresolvedReason,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
-import { calleeHint, flatText } from './edge-hints.js';
+import { calleeHint, flatText, patternKeyHint } from './edge-hints.js';
 import {
   calleeTargets,
-  referenceTarget,
+  dynamicKeyTarget,
+  isLiteralKey,
+  isShorthandBinding,
+  outermostWrapper,
+  referenceTargets,
   typeTarget,
   type Target,
   type TargetSide,
+  type ValueName,
 } from './edge-targets.js';
 import type { LinkedResource } from './resource-owners.js';
 import { compareSourcePositions, sourcePositionOf, type SourcePosition } from './line-span.js';
@@ -218,11 +223,12 @@ const visitHeritageEntry: Visitor = (node, walk) => {
 };
 
 function isCallee(node: ts.Node): boolean {
-  const { parent } = node;
+  const callee = outermostWrapper(node);
+  const { parent } = callee;
 
   return (
-    ((ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === node) ||
-    (ts.isTaggedTemplateExpression(parent) && parent.tag === node)
+    ((ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === callee) ||
+    (ts.isTaggedTemplateExpression(parent) && parent.tag === callee)
   );
 }
 
@@ -237,7 +243,7 @@ function isNonValueParent(parent: ts.Node): boolean {
   );
 }
 
-function isReferencePosition(identifier: ts.Identifier): boolean {
+function isReferencePosition(identifier: ts.Identifier | ts.PrivateIdentifier): boolean {
   const { parent } = identifier;
 
   if (isCallee(identifier) || isNonValueParent(parent)) {
@@ -248,23 +254,95 @@ function isReferencePosition(identifier: ts.Identifier): boolean {
     return !isCallee(parent);
   }
 
-  if (ts.isShorthandPropertyAssignment(parent)) {
+  if (ts.isShorthandPropertyAssignment(parent) || isShorthandBinding(identifier)) {
     return true;
   }
 
   return !('name' in parent && parent.name === identifier);
 }
 
-const visitIdentifier: Visitor = (node, walk) => {
-  const identifier = node as ts.Identifier;
+function recordUse(walk: Walk, name: ValueName): void {
+  for (const target of referenceTargets(walk.side, name, walk.from.repoId)) {
+    record(walk, EdgeKind.reference, { target, hint: flatText(name), at: name });
+  }
+}
 
-  if (isReferencePosition(identifier)) {
+const visitName: Visitor = (node, walk) => {
+  const name = node as ts.Identifier | ts.PrivateIdentifier;
+
+  if (isReferencePosition(name)) {
+    recordUse(walk, name);
+  }
+};
+
+const visitElementAccess: Visitor = (node, walk) => {
+  const access = node as ts.ElementAccessExpression;
+  const { argumentExpression: key, expression: receiver } = access;
+
+  if (isCallee(access)) {
+    return;
+  }
+
+  if (isLiteralKey(key)) {
+    recordUse(walk, key);
+
+    return;
+  }
+
+  record(walk, EdgeKind.reference, {
+    target: dynamicKeyTarget(walk.side, receiver),
+    hint: calleeHint(access),
+    at: key,
+  });
+};
+
+function declaredSource(pattern: ts.BindingPattern): ts.Expression | undefined {
+  return ts.isVariableDeclaration(pattern.parent) ? pattern.parent.initializer : undefined;
+}
+
+const visitBindingElement: Visitor = (node, walk) => {
+  const { propertyName, parent } = node as ts.BindingElement;
+
+  if (propertyName === undefined || ts.isIdentifier(propertyName)) {
+    return;
+  }
+
+  const key = ts.isComputedPropertyName(propertyName) ? propertyName.expression : propertyName;
+
+  if (isLiteralKey(key)) {
+    recordUse(walk, key);
+  } else if (ts.isComputedPropertyName(propertyName)) {
     record(walk, EdgeKind.reference, {
-      target: referenceTarget(walk.side, identifier, walk.from.repoId),
-      hint: flatText(identifier),
-      at: identifier,
+      target: dynamicKeyTarget(walk.side, parent),
+      hint: patternKeyHint(declaredSource(parent), propertyName),
+      at: propertyName,
     });
   }
+};
+
+function assignedSource(pattern: ts.ObjectLiteralExpression): ts.Expression | undefined {
+  const { parent } = pattern;
+
+  return ts.isBinaryExpression(parent) &&
+    parent.left === pattern &&
+    parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+    ? parent.right
+    : undefined;
+}
+
+const visitPropertyAssignment: Visitor = (node, walk) => {
+  const { name, parent } = node as ts.PropertyAssignment;
+  const source = assignedSource(parent);
+
+  if (source === undefined || !ts.isComputedPropertyName(name) || isLiteralKey(name.expression)) {
+    return;
+  }
+
+  record(walk, EdgeKind.reference, {
+    target: dynamicKeyTarget(walk.side, source),
+    hint: patternKeyHint(source, name),
+    at: name,
+  });
 };
 
 const VISITORS: ReadonlyMap<ts.SyntaxKind, Visitor> = new Map([
@@ -273,7 +351,11 @@ const VISITORS: ReadonlyMap<ts.SyntaxKind, Visitor> = new Map([
   [ts.SyntaxKind.TaggedTemplateExpression, visitTaggedTemplate],
   [ts.SyntaxKind.TypeReference, visitTypeReference],
   [ts.SyntaxKind.ExpressionWithTypeArguments, visitHeritageEntry],
-  [ts.SyntaxKind.Identifier, visitIdentifier],
+  [ts.SyntaxKind.Identifier, visitName],
+  [ts.SyntaxKind.PrivateIdentifier, visitName],
+  [ts.SyntaxKind.ElementAccessExpression, visitElementAccess],
+  [ts.SyntaxKind.BindingElement, visitBindingElement],
+  [ts.SyntaxKind.PropertyAssignment, visitPropertyAssignment],
 ]);
 
 function visit(node: ts.Node, walk: Walk): void {

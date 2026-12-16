@@ -31,3 +31,12 @@ export function calleeHint(expression: ts.Expression): string {
 
   return flatText(expression);
 }
+
+export function patternKeyHint(
+  source: ts.Expression | undefined,
+  key: ts.ComputedPropertyName,
+): string {
+  const receiver = source === undefined ? '' : calleeHint(source);
+
+  return `${receiver}[${flatText(key.expression)}]`;
+}

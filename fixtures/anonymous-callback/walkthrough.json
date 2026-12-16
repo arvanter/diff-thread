@@ -128,6 +128,20 @@
                 "kind": "call"
               },
               {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.users$"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.store"
+                },
+                "kind": "reference"
+              },
+              {
                 "resolved": false,
                 "from": {
                   "repoId": "repo",
@@ -219,6 +233,20 @@
                 "kind": "call"
               },
               {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.activeCount"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/user-service.ts",
+                  "qualifiedName": "UserService.store"
+                },
+                "kind": "reference"
+              },
+              {
                 "resolved": false,
                 "from": {
                   "repoId": "repo",
@@ -267,6 +295,36 @@
       {
         "symbol": {
           "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "User"
+        },
+        "outgoingDistance": 3,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "createStore"
+        },
+        "outgoingDistance": 2,
+        "line": 9,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.store"
+        },
+        "outgoingDistance": 1,
+        "line": 5,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
           "filePath": "src/wrap.ts",
           "qualifiedName": "wrap"
         },
@@ -289,6 +347,48 @@
           "qualifiedName": "Observable"
         },
         "kind": "type-usage"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "createStore"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "Observable"
+        },
+        "kind": "type-usage"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "createStore"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "User"
+        },
+        "kind": "type-usage"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.store"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "createStore"
+        },
+        "kind": "call"
       }
     ],
     "frontier": []

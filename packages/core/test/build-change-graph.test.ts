@@ -292,6 +292,8 @@ describe('buildChangeGraph: injected fields and callback properties', () => {
         head: { 'src/tokens.ts': tokens, 'src/panel.ts': panel(calls) },
       }),
     ).toEqual([
+      'src/panel.ts#Panel.run reference src/panel.ts#Panel.audit',
+      'src/panel.ts#Panel.run reference src/panel.ts#Panel.store',
       'src/panel.ts#Panel.run call src/tokens.ts#Store.save',
       'src/panel.ts#Panel.run call ? this.audit.save(...) (injection-token)',
       'src/panel.ts#Panel.run call ? this.legacy.save(...) (injection-token)',
@@ -617,7 +619,9 @@ describe('buildChangeGraph: walking changed declarations', () => {
     async () => {
       const edges = await fixtureEdges('symbol-shapes');
 
-      expect(edges.filter((edge) => edge.startsWith('src/temperature.ts#'))).toEqual([]);
+      expect(edges.filter((edge) => edge.startsWith('src/temperature.ts#'))).toEqual([
+        'src/temperature.ts#Thermometer.fahrenheit reference src/temperature.ts#Thermometer.celsius',
+      ]);
       expect(edges.filter((edge) => edge.startsWith('src/shapes.ts#'))).toEqual([
         'src/shapes.ts#Square type-usage src/shapes.ts#Base',
         'src/shapes.ts#describe type-usage src/shapes.ts#Shape',
@@ -634,8 +638,10 @@ describe('buildChangeGraph: walking changed declarations', () => {
         'src/handler.ts#handler call src/wrap.ts#wrap',
         'src/user-service.ts#UserService.activeCount type-usage src/rx.ts#Observable',
         'src/user-service.ts#UserService.activeCount call src/rx.ts#map',
+        'src/user-service.ts#UserService.activeCount reference src/user-service.ts#UserService.store',
         'src/user-service.ts#UserService.activeCount call ? this.store.users$.pipe(...) (interface-member)',
         'src/user-service.ts#UserService.users$ call src/rx.ts#map',
+        'src/user-service.ts#UserService.users$ reference src/user-service.ts#UserService.store',
         'src/user-service.ts#UserService.users$ call ? this.store.users$.pipe(...) (interface-member)',
       ]);
     },
@@ -1039,4 +1045,500 @@ describe('buildChangeGraph: positions', () => {
     },
     FIXTURE_TIMEOUT * 2,
   );
+});
+
+const MEMBERS = [
+  'export interface Settings {',
+  '  depth: number;',
+  '}',
+  '',
+  'export enum Color {',
+  '  Red,',
+  '  Blue,',
+  '}',
+  '',
+  'export class Service {',
+  "  static label = 'static';",
+  '  limit = 1;',
+  "  label = 'instance';",
+  "  'max-size' = 2;",
+  '  nested = new Inner();',
+  '  onChange!: () => void;',
+  '',
+  '  constructor(readonly port: number) {}',
+  '',
+  '  get size(): number {',
+  '    return 3;',
+  '  }',
+  '',
+  '  set level(value: number) {}',
+  '',
+  '  run(): void {}',
+  '}',
+  '',
+  'export class Inner {',
+  '  limit = 4;',
+  '}',
+  '',
+  'export class Box<T> {',
+  '  value!: T;',
+  '}',
+  '',
+  'export class Dict {',
+  '  [name: string]: number;',
+  '}',
+  '',
+  'export class List extends Array<string> {}',
+  '',
+].join('\n');
+
+const crlfOf = (text: string): string => text.replace(/\n/g, '\r\n');
+
+async function usesIn(
+  parameters: string,
+  body: string,
+  convert: (text: string) => string = (text) => text,
+): Promise<string[]> {
+  const members = convert(MEMBERS);
+  const use = convert(
+    [
+      "import { Box, Color, Dict, Inner, List, Service, Settings } from './members';",
+      "import { shout, Remote } from 'remote';",
+      '',
+      `export async function use(${parameters}): Promise<void> {`,
+      `  ${body}`,
+      '}',
+      '',
+    ].join('\n'),
+  );
+  const unchanged = {
+    'node_modules/remote/package.json': '{ "name": "remote", "types": "index.d.ts" }',
+    'node_modules/remote/index.d.ts':
+      'export declare const shout: string;\nexport declare class Remote {\n  volume: number;\n}\n',
+    'src/members.ts': members,
+  };
+  const edges = await edgesOf({
+    base: unchanged,
+    head: { ...unchanged, 'src/use.ts': use },
+    outsideProject: ['node_modules/remote/index.d.ts', 'node_modules/remote/package.json'],
+  });
+
+  return edges
+    .filter((edge) => !edge.includes(' type-usage '))
+    .map((edge) => edge.replace('src/use.ts#use ', '').replace('src/members.ts#', ''));
+}
+
+describe('buildChangeGraph: uses of properties, accessors and enums', () => {
+  it.each([
+    ['a property', 'void service.limit;', 'Service.limit'],
+    ['a getter', 'void service.size;', 'Service.size'],
+    ['a static property', 'void Service.label;', 'Service.static.label'],
+    ['an instance property named like a static one', 'void service.label;', 'Service.label'],
+    ['a property through optional chaining', 'void service?.limit;', 'Service.limit'],
+    ['an assignment', 'service.limit = 2;', 'Service.limit'],
+    ['an increment', 'service.limit++;', 'Service.limit'],
+    ['a setter write', 'service.level = 2;', 'Service.level'],
+    ['an enum member', 'void Color.Red;', 'Color'],
+    ['an enum member by literal key', "void Color['Red'];", 'Color'],
+    ['an enum member by run-time key', 'void Color[key];', 'Color'],
+    ['a whole enum', 'void Object.keys(Color);', 'Color'],
+  ])('links %s', async (_form, body, target) => {
+    const edges = await usesIn('service: Service, key: string', body);
+
+    expect(edges.filter((edge) => edge !== 'reference Service')).toEqual([`reference ${target}`]);
+  });
+
+  it.each([
+    ['an interface field', 'void settings.depth;'],
+    ['a constructor parameter property', 'void service.port;'],
+    ['a package property', 'void remote.volume;'],
+    ['a lib property', 'void key.length;'],
+    ['a member of an any value', 'void loose.limit;'],
+  ])('gives no edge for %s', async (_form, body) => {
+    const parameters =
+      'service: Service, settings: Settings, remote: Remote, key: string, loose: any';
+
+    expect(await usesIn(parameters, body)).toEqual([]);
+  });
+
+  it.each([
+    ['access', 'shape: Service | Inner', 'void shape.limit;'],
+    ['a literal key', 'shape: Service | Inner', "void shape['limit'];"],
+    ['shorthand destructuring', 'shape: Service | Inner', 'const { limit } = shape;'],
+    ['renamed destructuring', 'shape: Service | Inner', 'const { limit: most } = shape;'],
+    ['access on a mapped type in it', 'shape: Readonly<Service> | Inner', 'void shape.limit;'],
+    [
+      'shorthand on a mapped type in it',
+      'shape: Readonly<Service> | Inner',
+      'const { limit } = shape;',
+    ],
+    [
+      'access on an intersection in it',
+      'shape: (Service & { limit: number }) | Inner',
+      'void shape.limit;',
+    ],
+  ])('links a union receiver to every class by %s', async (_form, parameters, body) => {
+    expect(await usesIn(parameters, body)).toEqual([
+      'reference Inner.limit',
+      'reference Service.limit',
+    ]);
+  });
+
+  it.each([
+    ['a class', 'shape?: Service', ['Service.limit']],
+    ['a union', 'shape?: Service | Inner', ['Inner.limit', 'Service.limit']],
+  ])(
+    'links a literal key behind ?. on %s that may be undefined',
+    async (_form, parameters, targets) => {
+      expect(await usesIn(parameters, "void shape?.['limit'];")).toEqual(
+        targets.map((target) => `reference ${target}`),
+      );
+    },
+  );
+
+  it.each(['void shape.limit;', "void shape['limit'];", 'const { limit } = shape;'])(
+    'links a type parameter bounded by a union to every class: %s',
+    async (body) => {
+      const source = [
+        "import { Inner, Service } from './members';",
+        '',
+        'export function use<T extends Service | Inner>(shape: T): void {',
+        `  ${body}`,
+        '}',
+        '',
+      ].join('\n');
+      const edges = await edgesOf({
+        base: { 'src/members.ts': MEMBERS },
+        head: { 'src/members.ts': MEMBERS, 'src/use.ts': source },
+      });
+
+      expect(edges.filter((edge) => edge.includes(' reference '))).toEqual([
+        'src/use.ts#use reference src/members.ts#Inner.limit',
+        'src/use.ts#use reference src/members.ts#Service.limit',
+      ]);
+    },
+  );
+
+  it('links only the class of a union of a class and an interface', async () => {
+    expect(
+      await usesIn(
+        'shape: Service | { limit: number }',
+        'void shape.limit;\n  const { limit } = shape;',
+      ),
+    ).toEqual(['reference Service.limit']);
+  });
+
+  it('links a method used as a value to every class of a union', async () => {
+    const shapes =
+      'export class Circle {\n  draw(): void {}\n}\n\nexport class Square {\n  draw(): void {}\n}\n';
+    const use =
+      "import type { Circle, Square } from './shapes';\n\nexport function use(shape: Circle | Square): unknown {\n  return shape.draw;\n}\n";
+    const edges = await edgesOf({
+      base: { 'src/shapes.ts': shapes },
+      head: { 'src/shapes.ts': shapes, 'src/use.ts': use },
+    });
+
+    expect(edges.filter((edge) => edge.includes(' reference '))).toEqual([
+      'src/use.ts#use reference src/shapes.ts#Circle.draw',
+      'src/use.ts#use reference src/shapes.ts#Square.draw',
+    ]);
+  });
+
+  it('links the class member when an interface merged with the class declares it first', async () => {
+    const merged =
+      'export interface Merged {\n  limit: number;\n}\n\nexport class Merged {\n  limit = 1;\n}\n';
+    const use =
+      "import { Merged } from './merged';\n\nexport function use(merged: Merged): unknown {\n  return merged.limit;\n}\n";
+    const edges = await edgesOf({
+      base: { 'src/merged.ts': merged },
+      head: { 'src/merged.ts': merged, 'src/use.ts': use },
+    });
+
+    expect(edges).toContain('src/use.ts#use reference src/merged.ts#Merged.limit');
+  });
+
+  it.each(['src/a.test.ts', 'src/z.test.ts'])(
+    'links the class member when a global interface in %s declares it too',
+    async (testFile) => {
+      const widgetClass = { 'src/m.ts': 'class Widget {\n  limit = 1;\n}\n' };
+      const widgetInterface = { [testFile]: 'interface Widget {\n  limit: number;\n}\n' };
+      const declarations =
+        testFile < 'src/m.ts'
+          ? { ...widgetInterface, ...widgetClass }
+          : { ...widgetClass, ...widgetInterface };
+      const use = 'function use(widget: Widget): number {\n  return widget.limit;\n}\n';
+
+      expect(
+        await edgesOf({ base: declarations, head: { ...declarations, 'src/use.ts': use } }),
+      ).toContain('src/use.ts#use reference src/m.ts#Widget.limit');
+    },
+  );
+
+  it('gives no edge for a member of a local class or a class expression', async () => {
+    const use = [
+      'export const Made = class {',
+      '  limit = 1;',
+      '};',
+      '',
+      'export function use(made: InstanceType<typeof Made>): number {',
+      '  class Local {',
+      '    limit = 2;',
+      '  }',
+      '',
+      '  return new Local().limit + made.limit;',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(await edgesOf({ base: {}, head: { 'src/use.ts': use } })).toEqual([
+      'src/use.ts#use reference src/use.ts#Made',
+    ]);
+  });
+});
+
+describe('buildChangeGraph: forms of member use', () => {
+  it.each([
+    ['a literal key', "void service['limit'];", ['Service.limit']],
+    ['a quoted property name', "void service['max-size'];", ['Service.max-size']],
+    ['shorthand destructuring', 'const { limit } = service;', ['Service.limit']],
+    ['a default in a pattern', 'const { limit = 5 } = service;', ['Service.limit']],
+    ['renamed destructuring', 'const { limit: most } = service;', ['Service.limit']],
+    [
+      'a nested pattern',
+      'const { nested: { limit } } = service;',
+      ['Inner.limit', 'Service.nested'],
+    ],
+    ['a pattern in for…of', 'for (const { limit } of [service]) void limit;', ['Service.limit']],
+    ['a pattern in a callback', '[service].map(({ limit }) => limit);', ['Service.limit']],
+    ['a generic class', 'void box.value;', ['Box.value']],
+    ['a mapped type', 'void partial.limit;', ['Service.limit']],
+    ['a rest element', 'const { ...rest } = service;', []],
+    ['a quoted key in a pattern', "const { 'limit': most } = service;", ['Service.limit']],
+    [
+      'a literal key in brackets in a pattern',
+      "const { ['limit']: most } = service;",
+      ['Service.limit'],
+    ],
+  ])('handles %s', async (_form, body, targets) => {
+    const name = (target: string): string =>
+      target === 'Service.max-size' ? "reference Service.'max-size'" : `reference ${target}`;
+
+    expect(
+      await usesIn('service: Service, box: Box<number>, partial: Partial<Service>', body),
+    ).toEqual(targets.map(name));
+  });
+
+  it('links a destructured parameter, and a private name under the same rules', async () => {
+    const source = [
+      'export class Vault {',
+      '  #secret = 1;',
+      '',
+      '  open(): number {',
+      '    return this.#secret;',
+      '  }',
+      '',
+      '  holds(other: object): boolean {',
+      '    return #secret in other;',
+      '  }',
+      '',
+      '  #turn(): void {}',
+      '',
+      '  shut(): void {',
+      '    this.#turn();',
+      '  }',
+      '}',
+      '',
+      'export class Plain {',
+      '  limit = 1;',
+      '}',
+      '',
+      'export function use({ limit }: Plain): number {',
+      '  return limit;',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(await edgesOf({ base: {}, head: { 'src/vault.ts': source } })).toEqual([
+      'src/vault.ts#Vault.holds reference src/vault.ts#Vault.#secret',
+      'src/vault.ts#Vault.open reference src/vault.ts#Vault.#secret',
+      'src/vault.ts#Vault.shut call src/vault.ts#Vault.#turn',
+      'src/vault.ts#use type-usage src/vault.ts#Plain',
+      'src/vault.ts#use reference src/vault.ts#Plain.limit',
+    ]);
+  });
+
+  it('links a function destructured from a dynamic import through its re-export', async () => {
+    const unchanged = {
+      'src/helper.ts': 'export function helper(): void {}\n',
+      'src/barrel.ts': "export { helper } from './helper';\n",
+    };
+    const use =
+      "export async function use(): Promise<unknown> {\n  const { helper } = await import('./barrel');\n\n  return helper;\n}\n";
+
+    expect(await edgesOf({ base: unchanged, head: { ...unchanged, 'src/use.ts': use } })).toEqual([
+      'src/use.ts#use reference src/helper.ts#helper',
+    ]);
+  });
+
+  it.each([
+    ['onChange!()', 'service.onChange!();', 'call ? service.onChange!(...) (callback-property)'],
+    ['a parenthesised property', '(service.limit as never as () => void)();', undefined],
+    ['a parenthesised method', '(service.run)();', 'call Service.run'],
+    ['a parenthesised property call', '(service.limit)();', 'call Service.limit'],
+    [
+      'a run-time key with !',
+      'service[key]!();',
+      'call ? service[key]!(...) (dynamic-property-access)',
+    ],
+  ])('counts a wrapped callee once: %s', async (_form, body, expected) => {
+    const edges = await usesIn('service: Service, key: string', body);
+
+    if (expected === undefined) {
+      expect(edges).toContain('reference Service.limit');
+    } else {
+      expect(edges).toEqual([expected]);
+    }
+  });
+
+  it.each([
+    ['a class instance', 'void service[key];', 'service[key]'],
+    ['a generic class instance', 'void box[key];', 'box[key]'],
+    ['a union with a class in it', 'void either[key];', 'either[key]'],
+    ['an intersection', 'void both[key];', 'both[key]'],
+    ['a write', 'service[key] = 1;', 'service[key]'],
+    ['a constant key', "const NAME = 'limit';\n  void service[NAME];", 'service[NAME]'],
+    ['a computed key in a pattern', 'const { [key]: found } = service;', 'service[key]'],
+    [
+      'a computed key in an assignment pattern',
+      'let found: unknown;\n  ({ [key]: found } = service);',
+      'service[key]',
+    ],
+    [
+      'a computed key with no initializer',
+      'for (const { [key]: found } of services) void found;',
+      '[key]',
+    ],
+  ])('lists a run-time key on %s', async (_form, body, hint) => {
+    const parameters =
+      'key: string, service: Service, box: Box<number>, either: Service | Settings, both: Service & Settings, services: Service[]';
+
+    expect(await usesIn(parameters, body)).toEqual([
+      `reference ? ${hint} (dynamic-property-access)`,
+    ]);
+  });
+
+  it.each([
+    ['a parameter', '{ [key]: found }: Service = SPARE', 'return found;'],
+    [
+      'a nested pattern',
+      'outer: { service?: Service }',
+      'const { service: { [key]: found } = SPARE } = outer;\n\n  return found;',
+    ],
+  ])('does not name the default value as the receiver in %s', async (_form, parameter, body) => {
+    const source = `import { Service } from './members';\n\ndeclare const key: keyof Service;\ndeclare const SPARE: Service;\n\nexport function use(${parameter}): unknown {\n  ${body}\n}\n`;
+    const edges = await edgesOf({
+      base: { 'src/members.ts': MEMBERS },
+      head: { 'src/members.ts': MEMBERS, 'src/use.ts': source },
+    });
+
+    expect(edges.filter((edge) => edge.includes(' ? '))).toEqual([
+      'src/use.ts#use reference ? [key] (dynamic-property-access)',
+    ]);
+  });
+
+  it('lists a run-time key on `this` and on a bounded type parameter', async () => {
+    const source = [
+      'export class Service {',
+      '  read(key: string): unknown {',
+      '    return this[key];',
+      '  }',
+      '}',
+      '',
+      'export function use<T extends Service>(service: T, key: string): unknown {',
+      '  return service[key];',
+      '}',
+      '',
+    ].join('\n');
+    const edges = await edgesOf({ base: {}, head: { 'src/service.ts': source } });
+
+    expect(edges.filter((edge) => !edge.includes(' type-usage '))).toEqual([
+      'src/service.ts#Service.read reference ? this[key] (dynamic-property-access)',
+      'src/service.ts#use reference ? service[key] (dynamic-property-access)',
+    ]);
+  });
+
+  it.each([
+    ['a class with an index signature', 'dict: Dict', 'void dict[key];'],
+    ['a class that inherits one', 'list: List', 'void list[index];'],
+    ['a mapped type', 'partial: Partial<Service>', 'void partial[key];'],
+    ['an interface', 'settings: Settings', 'void settings[key];'],
+    ['an array', 'items: Service[]', 'void items[index];'],
+    ['a record', 'table: Record<string, Service>', 'void table[key];'],
+    [
+      'a class intersected with a record',
+      'both: Service & Record<string, unknown>',
+      'void both[key];',
+    ],
+    ['an any value', 'loose: any', 'void loose[key];'],
+    ['a package class', 'remote: Remote', 'void remote[key];'],
+    [
+      'a record in an assignment pattern',
+      'table: Record<string, Service>',
+      'let found: unknown;\n  ({ [key]: found } = table);',
+    ],
+    ['an object literal', 'service: Service', 'void { [key]: service };'],
+  ])('does not list a run-time key on %s', async (_form, parameter, body) => {
+    expect(await usesIn(`key: string, index: number, ${parameter}`, body)).toEqual([]);
+  });
+
+  it('links the class, and lists nothing, for a run-time key on the class itself', async () => {
+    expect(await usesIn('key: string', 'void Service[key];')).toEqual(['reference Service']);
+  });
+
+  it('gives the same edges and hints for a CRLF checkout as for LF', async () => {
+    const body = [
+      "void service['limit'];",
+      '  void service[',
+      '    key',
+      '  ];',
+      '  const {',
+      '    size,',
+      '    [key',
+      "      + '']: found,",
+      '  } = service;',
+    ].join('\n');
+    const parameters = 'service: Service, key: string';
+    const lf = await usesIn(parameters, body);
+
+    expect(lf).toEqual([
+      'reference Service.limit',
+      'reference Service.size',
+      "reference ? service[key + ''] (dynamic-property-access)",
+      'reference ? service[key] (dynamic-property-access)',
+    ]);
+    expect(await usesIn(parameters, body, crlfOf)).toEqual(lf);
+  });
+
+  it('positions a member use at its name, key or binding', async () => {
+    const use = [
+      "import { Service } from './members';",
+      '',
+      'export function use(service: Service): void {',
+      '  void service.limit;',
+      "  void service['max-size'];",
+      '  const { size } = service;',
+      '}',
+      '',
+    ].join('\n');
+    const graph = await graphOf({
+      base: { 'src/members.ts': MEMBERS },
+      head: { 'src/members.ts': MEMBERS, 'src/use.ts': use },
+    });
+
+    expect(
+      graph.callSites
+        .filter((site) => site.to.qualifiedName !== 'Service')
+        .map((site) => `${site.to.qualifiedName} ${String(site.line)}:${String(site.column)}`),
+    ).toEqual(["Service.'max-size' 5:15", 'Service.limit 4:15', 'Service.size 6:10']);
+  });
 });

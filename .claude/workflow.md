@@ -86,7 +86,7 @@ Rules that stop the workflow. If a design, epic, ticket or plan would break one,
 - **Deterministic.** No LLM anywhere in the analysis pipeline, and no other source of non-determinism: same input, same output, byte for byte. No `Date`, `Date.now()`, `Math.random()` or `localeCompare` in `packages/core/src/pipeline/`; no output order that depends on `Map`/`Set` iteration, AST traversal or filesystem read order without an explicit, documented sort and tie-break.
 - **No run-dependent data in the Walkthrough.** No wall-clock or per-run fields anywhere in it, `metadata` included; timings and warnings such as a dirty checkout go to stderr via `onDiagnostic`.
 - **VCS boundary.** Nothing under `packages/core/src/pipeline/` past `parse-diff.ts` imports from `@diffthread/vcs-git` or references git-specific concepts. Only `packages/vcs-git/` knows git exists.
-- **Honest about gaps.** A call or reference that can't be resolved statically becomes an `Edge` with `resolved: false` and a `reason` — never guessed, never silently dropped; it always surfaces in `Walkthrough.unresolvedEdges`. Scoped exception: gaps inside unchanged context code are not listed (DECISIONS.md, "Gaps in unchanged context are not reported").
+- **Honest about gaps.** A call or reference that can't be resolved statically becomes an `Edge` with `resolved: false` and a `reason` — never guessed, never silently dropped; it always surfaces in `Walkthrough.unresolvedEdges`. Two scoped exceptions: gaps inside unchanged context code are not listed (DECISIONS.md, "Gaps in unchanged context are not reported"), nor are uses of plain data fields, lookups and `any` values (DECISIONS.md, "Uses of properties, accessors and enums").
 - **Read-only tool.** DiffThread never modifies the repository or change it reviews; it writes only to temp directories.
 - **Walkthrough JSON is a versioned contract.** A breaking change to any type under `packages/core/src/types/` reachable from `Walkthrough` bumps `SCHEMA_VERSION` (`packages/core/src/types/schema-version.ts`) in the same change.
 
@@ -131,6 +131,7 @@ What the adversarial reviewer and the epic and plan critics should hunt for in t
 - A stage whose output keeps a promise (every change shown exactly once, every `via` symbol in `context.symbols`) only because its caller passes the right input, with no check: a future caller breaks it silently. Check the promise where it is made, and throw on a breach as a pipeline bug.
 - A comparator with tie-break keys whose tests never need any key past the first: give each key a case where it alone decides the order.
 - Text the reviewed code controls (names, paths, hints) printed to a terminal without escaping control characters.
+- A type lookup tested only on a plain class: try it in strict mode on a receiver that may be undefined, a mapped type (`Readonly<T>`), an intersection, and a union of these.
 
 ## Extra agents
 
