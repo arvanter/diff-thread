@@ -116,7 +116,7 @@ Follow it, with these DiffThread specifics:
 - This repo's `.claude/settings.json` already adds the `dev-workflow`
   marketplace, but does not enable the plugin: install `wf@dev-workflow`
   at user scope.
-- This repo needs plugin 0.17.0 or later. Nothing warns when yours is
+- This repo needs plugin 0.19.0 or later. Nothing warns when yours is
   older: see the installed version under `/plugin` in Claude Code, and
   update with `claude plugin update wf@dev-workflow`.
 - Planning lives on GitHub (the Tracker section of `.claude/workflow.md`),

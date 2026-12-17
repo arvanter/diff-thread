@@ -4,7 +4,7 @@ The dev-workflow commands read this file before doing anything else. Keep
 the section headings as they are: the commands refer to them by name. Delete
 the body of an optional section, or write "None", when it doesn't apply.
 
-**Config version:** 6
+**Config version:** 8
 
 Bump this only when you add the sections a newer plugin version expects
 (see **Config versions** in the plugin README). The commands warn when it is
@@ -22,7 +22,7 @@ behind.
 - **Repositories:** This folder
 - **Commits:** Conventional Commits, `type(scope): description` — scope is the ticket ID in lower case (e.g. `dt-012`), otherwise a short area name (e.g. `ci`, `deps`); imperative mood, lower case, no trailing period — always a single line, with no body and no `Co-Authored-By` or other tool attribution
 - **Extra ticket types:** None
-- **Scratch folder:** `.ai/scratch/` (the only thing left in `.ai/`, which is gitignored; excluded from lint) — check baselines and results, pulled issue bodies, review snapshots, manual test steps, notes, throwaway probes; name files after the ticket (e.g. `DT-001a-manual-test.md`)
+- **Scratch folder:** `.ai/scratch/` (the only thing left in `.ai/`, which is gitignored; excluded from lint) — check baselines and results, the approved copies of tests, pulled issue bodies, review snapshots, manual test steps, notes, throwaway probes; name files after the ticket (e.g. `DT-001a-manual-test.md`)
 
 ## Tracker
 
@@ -58,6 +58,16 @@ Which docs each command loads. `CLAUDE.md` is always in context, so don't list i
 | The pipeline stage file(s) the work touches | plan, implement                                    | Always — each stage file's doc comment states its contract                                                                                                                                       |
 | `fixtures/README.md`                        | plan, implement, review                            | When the work adds or changes a fixture                                                                                                                                                          |
 
+## Design and architecture
+
+Optional settings for `/design` and `/architect`. A line set to "None" means the command's default. Names and paths only: never put a password, key, token or secret here.
+
+- **Design system:** None
+- **Docs folder:** `docs/designs/`
+- **UI designs folder:** None
+- **UI design tool:** None
+- **Extra instructions:** None
+
 ## Checks
 
 Run in `/implement` (once on a new ticket branch as the baseline, after significant changes, and at the end) and in `/review` (once before reviewers, unless `/implement`'s final run still matches the code, and once after triage fixes). Build runs before lint because the type-aware lint rules need the built packages.
@@ -73,11 +83,12 @@ Always run at the workspace root; no scoping by area (`pnpm -r` is cheap at this
 
 ## Tests
 
-What `scripts/ac-coverage.sh` uses to check a ticket's **Test map**.
+What `scripts/ac-coverage.sh` and `scripts/test-contract.sh` use to check a ticket's **Test map** and its approved tests.
 
 - **Test files:** `packages/*/test/**/*.test.ts`
 - **Run one test:** `pnpm exec vitest run {file} -t "{name}"`
 - **Test name finders:** None
+- **Assertion calls:** None
 
 ## Non-negotiables
 

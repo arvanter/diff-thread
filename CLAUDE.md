@@ -68,7 +68,7 @@ packages/
   cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander + Walkthrough formatting
   web/       # M2 placeholder, not implemented
 fixtures/    # base/head TS source pairs, one per pipeline scenario, with walkthrough.json/.txt snapshots
-docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md
+docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, designs/ (signed-off designs)
 .ai/         # gitignored; holds only scratch/
   scratch/   # local working files: check results, pulled issue bodies, review snapshots, manual test steps, notes
 .claude/     # workflow.md (dev-workflow config), agents/ (project reviewers), settings
@@ -90,8 +90,8 @@ enables it in their own user settings). Everything DiffThread-specific they need
 Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
 steps — lives in `.claude/workflow.md`; keep that file in step with this one.
 Its Tracker section puts every design, epic, ticket and plan on GitHub, and
-it is at Config version 6 (its Tests section came in plugin 0.17.0), so the
-commands need plugin 0.17.0 or later and `gh` with the `project` scope.
+it is at Config version 8 (its Assertion calls line came in plugin 0.19.0),
+so the commands need plugin 0.19.0 or later and `gh` with the `project` scope.
 
 | Command         | When to use                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------- |
