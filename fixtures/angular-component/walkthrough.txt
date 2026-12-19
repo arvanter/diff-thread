@@ -25,11 +25,10 @@ Story 5: <styles>
     UserCardComponent.<template> (template, modified) src/app/user-card/user-card.component.html:3, via UserCardComponent (src/app/user-card/user-card.component.ts:3)
       UserCardComponent.save (method, added) src/app/user-card/user-card.component.ts:11
 
-Mechanical changes (7)
+Mechanical changes (6)
   src/app/added/added.component.ts lines 1-2: outside-declarations (the rest of this file is in story 1)
   src/app/legacy/legacy.component.html line 1; old line 1: not-in-project
   src/app/moved/moved.component.ts: rename-or-move, from src/app/moved/old-moved.component.ts
-  src/app/user-card/user-card.component.ts line 10: formatting-only (the rest of this file is in story 5)
   src/app/widget/widget.component.css line 2; old line 2: not-in-project
   src/assets/i18n/en.json lines 2-3; old line 2: not-in-project
   src/index.html line 3; old line 3: not-in-project

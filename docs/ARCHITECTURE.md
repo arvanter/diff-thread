@@ -136,7 +136,8 @@ support it and are not exported from the pipeline barrel: `symbol-index`
 `line-span` (a line's text extent and which symbol spans hold it, shared
 by the index and line ownership, and a position's line counted as git
 counts it, used by `build-change-graph`'s `context-expansion` helper), `hunk-slices` (the owner of each changed
-line, and slicing a hunk per owner), `signature-text` (a symbol's printed declaration without its body),
+line, and slicing a hunk per owner, with changed blank lines kept with the
+code they touch), `signature-text` (a symbol's printed declaration without its body),
 `own-tokens` (a symbol's own tokens, for formatting-only detection),
 `unattributed-reason` (the reasons a line has no symbol; the barrel
 re-exports the constant through the stage) and `owner-keys` (the slice

@@ -647,11 +647,15 @@
                 {
                   "repoId": "repo",
                   "filePath": "src/app/user-card/user-card.component.ts",
-                  "oldStart": 10,
-                  "oldLines": 1,
-                  "newStart": 11,
-                  "newLines": 4,
+                  "oldStart": 7,
+                  "oldLines": 4,
+                  "newStart": 7,
+                  "newLines": 8,
                   "lines": [
+                    " })",
+                    " export class UserCardComponent {",
+                    "   name = '';",
+                    "+",
                     "+  save(): void {",
                     "+    this.name = this.name.trim();",
                     "+  }",
@@ -754,29 +758,6 @@
       "filePath": "src/app/moved/moved.component.ts",
       "reason": "rename-or-move",
       "oldFilePath": "src/app/moved/old-moved.component.ts"
-    },
-    {
-      "repoId": "repo",
-      "filePath": "src/app/user-card/user-card.component.ts",
-      "reason": "formatting-only",
-      "hunks": [
-        {
-          "repoId": "repo",
-          "filePath": "src/app/user-card/user-card.component.ts",
-          "oldStart": 7,
-          "oldLines": 3,
-          "newStart": 7,
-          "newLines": 4,
-          "lines": [
-            " })",
-            " export class UserCardComponent {",
-            "   name = '';",
-            "+"
-          ],
-          "oldNoNewlineAtEnd": false,
-          "newNoNewlineAtEnd": false
-        }
-      ]
     },
     {
       "repoId": "repo",
