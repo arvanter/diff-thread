@@ -1,9 +1,12 @@
 import {
   ChangeKind,
+  DiffLineMarker,
   StoryStepType,
   changedLineNumbers,
+  isBlankDiffLine,
   symbolIdToKey,
   type ContextSymbol,
+  type DiffHunk,
   type Story,
   type StoryStep,
   type SymbolChange,
@@ -16,7 +19,13 @@ export function contextLines(symbols: readonly ContextSymbol[]): ContextLines {
   return new Map(symbols.map((entry) => [symbolIdToKey(entry.symbol), entry.line]));
 }
 
-function location(change: SymbolChange): string {
+function oldPathOf(change: SymbolChange, hunk: DiffHunk): string {
+  return hunk.filePath === change.symbol.filePath
+    ? (change.oldFilePath ?? hunk.filePath)
+    : hunk.filePath;
+}
+
+function firstChangedLocation(change: SymbolChange): string {
   const [first] = change.hunks;
 
   if (first === undefined) {
@@ -30,13 +39,52 @@ function location(change: SymbolChange): string {
     return `${first.filePath}:${String(headLine)}`;
   }
 
-  const file =
-    first.filePath === change.symbol.filePath
-      ? (change.oldFilePath ?? first.filePath)
-      : first.filePath;
   const [baseLine] = base;
+  const file = oldPathOf(change, first);
 
   return baseLine === undefined ? file : `${file}:${String(baseLine)} in the old code`;
+}
+
+function firstCodeLine(
+  hunk: DiffHunk,
+  marker: DiffLineMarker,
+  numbers: readonly number[],
+): number | undefined {
+  const index = hunk.lines
+    .filter((line) => line.startsWith(marker))
+    .findIndex((line) => !isBlankDiffLine(line));
+
+  return index === -1 ? undefined : numbers[index];
+}
+
+function codeLocation(change: SymbolChange, hunk: DiffHunk): string | undefined {
+  const { base, head } = changedLineNumbers(hunk);
+  const headLine =
+    change.change === ChangeKind.removed
+      ? undefined
+      : firstCodeLine(hunk, DiffLineMarker.added, head);
+
+  if (headLine !== undefined) {
+    return `${hunk.filePath}:${String(headLine)}`;
+  }
+
+  const baseLine = firstCodeLine(hunk, DiffLineMarker.removed, base);
+
+  return baseLine === undefined
+    ? undefined
+    : `${oldPathOf(change, hunk)}:${String(baseLine)} in the old code`;
+}
+
+function location(change: SymbolChange): string {
+  for (const hunk of change.hunks) {
+    const found = codeLocation(change, hunk);
+
+    if (found !== undefined) {
+      return found;
+    }
+  }
+
+  return firstChangedLocation(change);
 }
 
 export function changeLine(change: SymbolChange): string {

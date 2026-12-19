@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedLineNumbers, type DiffHunk } from '../src/types/index.js';
+import { changedLineNumbers, isBlankDiffLine, type DiffHunk } from '../src/types/index.js';
 
 type HunkShape = Pick<DiffHunk, 'oldStart' | 'oldLines' | 'newStart' | 'newLines' | 'lines'>;
 
@@ -64,5 +64,18 @@ describe('changedLineNumbers', () => {
         }),
       ),
     ).toEqual({ base: [15], head: [16, 17] });
+  });
+});
+
+describe('isBlankDiffLine', () => {
+  it.each([
+    ['+', true],
+    ['-  \t', true],
+    [' \r', true],
+    ['+x', false],
+    ['-  }', false],
+    [' -', false],
+  ])('%j is blank: %s', (text, blank) => {
+    expect(isBlankDiffLine(text)).toBe(blank);
   });
 });

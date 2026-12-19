@@ -407,3 +407,68 @@ describe('formatAsText with control characters from the reviewed code', () => {
     expect(text).not.toMatch(/[\u007f-\u009f]/u);
   });
 });
+
+describe('formatAsText step locations with changed blank lines', () => {
+  const stepLine = (change: SymbolChange): string | undefined =>
+    formatAsText(
+      walkthrough({ stories: [{ entryPoint: change.symbol, steps: [full(0, change)] }] }),
+    )
+      .split('\n')
+      .find((line) => line.startsWith(`  ${change.symbol.qualifiedName} (`));
+
+  it('locates an added change at its first line of code when its hunk starts with a blank line', () => {
+    const middle: SymbolChange = {
+      symbol: id('src/a.ts', 'middle'),
+      kind: SymbolKind.function,
+      hunks: [
+        hunk('src/a.ts', { old: 3, new: 4 }, [' }', '+', '+export function middle() {', '+}']),
+      ],
+      change: ChangeKind.added,
+      signatureAfter: 'middle()',
+    };
+
+    expect(stepLine(middle)).toBe('  middle (function, added) src/a.ts:6');
+  });
+
+  it('locates a removed change at its first line of code in the old file', () => {
+    const dropOne: SymbolChange = {
+      symbol: id('src/new.ts', 'C.dropOne'),
+      kind: SymbolKind.method,
+      hunks: [hunk('src/new.ts', { old: 4, new: 4 }, [' }', '-', '-  dropOne() {', '-  }'])],
+      oldFilePath: 'src/old.ts',
+      change: ChangeKind.removed,
+      signatureBefore: 'dropOne()',
+    };
+
+    expect(stepLine(dropOne)).toBe('  C.dropOne (method, removed) src/old.ts:6 in the old code');
+  });
+
+  it('skips a first hunk of blank lines for the next hunk with code, in its own file', () => {
+    const change = modified(
+      id('src/a.ts', 'A.<template>'),
+      [
+        hunk('src/a.ts', { old: 3, new: 3 }, [' x', '+']),
+        hunk('src/b.html', { old: 10, new: 11 }, ['-<p>a</p>', '+<p>b</p>']),
+      ],
+      SymbolKind.template,
+    );
+
+    expect(stepLine(change)).toBe('  A.<template> (template, modified) src/b.html:11');
+  });
+
+  it('points code replaced by a blank line at the old code', () => {
+    const change = modified(id('src/a.ts', 'f'), [
+      hunk('src/a.ts', { old: 10, new: 20 }, [' a', '-  return 1;', '+']),
+    ]);
+
+    expect(stepLine(change)).toBe('  f (function, modified) src/a.ts:11 in the old code');
+  });
+
+  it('keeps the first changed line of a change with only blank lines', () => {
+    const change = modified(id('src/a.ts', 'f'), [
+      hunk('src/a.ts', { old: 5, new: 5 }, [' a', '+']),
+    ]);
+
+    expect(stepLine(change)).toBe('  f (function, modified) src/a.ts:6');
+  });
+});

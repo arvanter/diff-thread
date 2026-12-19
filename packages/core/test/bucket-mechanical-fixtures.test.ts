@@ -152,6 +152,7 @@ describe('bucketMechanical on every fixture', { timeout: 300_000 }, () => {
     ['project-flag', { project: 'apps/web/tsconfig.app.json' }],
     ['union-order', {}],
     ['angular-component', { repo: { installed: 'installed' } }],
+    ['blank-lines', {}],
   ])('%s: places every changed line once, without throwing', async (name, options) => {
     const { buckets, graph } = await graphFixture(name, options);
 

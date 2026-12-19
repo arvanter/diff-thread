@@ -34,6 +34,7 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['angular-component', { repo: INSTALLED }],
   ['angular-templates', { repo: INSTALLED }],
   ['anonymous-callback', {}],
+  ['blank-lines', {}],
   ['broken-import', { repo: INSTALLED }],
   ['chain-through-unchanged', {}],
   ['changed-interface', {}],
@@ -185,6 +186,38 @@ function linesNotPlacedOnce(run: Run): string[] {
   return [...wrong, ...extra].sort(byCodePoint);
 }
 
+function hasCode(line: string): boolean {
+  return /\S/u.test(line.slice(1));
+}
+
+function piecesWithoutCode(walkthrough: Walkthrough): string[] {
+  const steps = walkthrough.stories.flatMap((story) =>
+    story.steps.flatMap((step) =>
+      step.type === StoryStepType.full
+        ? [
+            {
+              name: step.step.symbolChange.symbol.qualifiedName,
+              hunks: step.step.symbolChange.hunks,
+            },
+          ]
+        : [],
+    ),
+  );
+  const entries = walkthrough.mechanicalChanges.map((entry) => ({
+    name: entry.reason,
+    hunks: entry.hunks ?? [],
+  }));
+
+  return [...steps, ...entries].flatMap(({ name, hunks }) =>
+    hunks
+      .filter((hunk) => !hunk.lines.some(hasCode))
+      .map(
+        (hunk) =>
+          `${name} ${hunk.filePath} old ${String(hunk.oldStart)} new ${String(hunk.newStart)}`,
+      ),
+  );
+}
+
 function pathOf(file: FileDiff): string {
   return file.status === FileDiffStatus.deleted ? file.oldPath : file.newPath;
 }
@@ -235,7 +268,7 @@ describe('fixture walkthroughs', () => {
 
   describe.each(FIXTURES)('%s', (name, fixture) => {
     it(
-      'gives the same JSON and text on two runs, matching the committed snapshots, with every changed line in one place',
+      'gives the same JSON and text on two runs, matching the committed snapshots, with every changed line in one place and shown with code',
       async () => {
         const [first, second, roots] = await analyzeTwice(name, fixture);
         const json = formatAsJson(first.walkthrough);
@@ -243,6 +276,7 @@ describe('fixture walkthroughs', () => {
 
         expect(formatAsJson(second.walkthrough)).toBe(json);
         expect(formatAsText(second.walkthrough)).toBe(text);
+        expect(piecesWithoutCode(first.walkthrough)).toEqual([]);
 
         await expect(json).toMatchFileSnapshot(`${FIXTURES_ROOT}${name}/walkthrough.json`);
         await expect(text).toMatchFileSnapshot(`${FIXTURES_ROOT}${name}/walkthrough.txt`);

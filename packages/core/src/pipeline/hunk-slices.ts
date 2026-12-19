@@ -1,5 +1,5 @@
 import type { ts } from 'ts-morph';
-import type { DiffHunk } from '../types/index.js';
+import { DiffLineMarker, isBlankDiffLine, type DiffHunk } from '../types/index.js';
 import { lineRange, overlapsAny, smallestContaining } from './line-span.js';
 import { Side } from './side.js';
 import { MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
@@ -61,8 +61,8 @@ function positionLines(hunk: DiffHunk): PositionedLine[] {
 
   return hunk.lines.map((text) => {
     const marker = text[0];
-    const oldLine = marker === '+' ? undefined : oldCursor;
-    const newLine = marker === '-' ? undefined : newCursor;
+    const oldLine = marker === DiffLineMarker.added ? undefined : oldCursor;
+    const newLine = marker === DiffLineMarker.removed ? undefined : newCursor;
     const positioned = {
       text,
       oldLine,
@@ -79,17 +79,153 @@ function positionLines(hunk: DiffHunk): PositionedLine[] {
 }
 
 function changedOwner(line: PositionedLine, owners: HunkOwners): string | undefined {
-  if (line.text.startsWith('-') && line.oldLine !== undefined) {
+  if (line.text.startsWith(DiffLineMarker.removed) && line.oldLine !== undefined) {
     return owners.changed(Side.base, line.oldLine);
   }
 
-  return line.text.startsWith('+') && line.newLine !== undefined
+  return line.text.startsWith(DiffLineMarker.added) && line.newLine !== undefined
     ? owners.changed(Side.head, line.newLine)
     : undefined;
 }
 
 function numberLines(hunk: DiffHunk, owners: HunkOwners): NumberedLine[] {
   return positionLines(hunk).map((line) => ({ ...line, owner: changedOwner(line, owners) }));
+}
+
+function hasCode(line: NumberedLine): boolean {
+  return !isBlankDiffLine(line.text);
+}
+
+interface LineGroup {
+  marker: string;
+  owner: string | undefined;
+  lines: NumberedLine[];
+}
+
+function groupByMarkerAndOwner(lines: readonly NumberedLine[]): LineGroup[] {
+  const groups: LineGroup[] = [];
+
+  for (const line of lines) {
+    const current = groups[groups.length - 1];
+    const marker = line.text.slice(0, 1);
+
+    if (current?.marker === marker && current.owner === line.owner) {
+      current.lines.push(line);
+    } else {
+      groups.push({ marker, owner: line.owner, lines: [line] });
+    }
+  }
+
+  return groups;
+}
+
+function isBlankChange(group: LineGroup): boolean {
+  return group.owner !== undefined && !group.lines.some(hasCode);
+}
+
+function nearestCode(outward: readonly NumberedLine[]): NumberedLine[] {
+  const passed: NumberedLine[] = [];
+
+  for (const line of outward) {
+    if (!line.text.startsWith(DiffLineMarker.unchanged)) {
+      return [];
+    }
+
+    passed.push(line);
+
+    if (hasCode(line)) {
+      return passed;
+    }
+  }
+
+  return [];
+}
+
+interface Surroundings {
+  above: NumberedLine[];
+  below: NumberedLine[];
+}
+
+function surroundings(part: readonly NumberedLine[], lines: readonly NumberedLine[]): Surroundings {
+  const [first] = part;
+  const last = part[part.length - 1];
+
+  if (first === undefined || last === undefined) {
+    return { above: [], below: [] };
+  }
+
+  return {
+    above: lines.slice(0, lines.indexOf(first)).reverse(),
+    below: lines.slice(lines.indexOf(last) + 1),
+  };
+}
+
+function codeInReach(part: readonly NumberedLine[], lines: readonly NumberedLine[]): boolean {
+  const { above, below } = surroundings(part, lines);
+
+  return nearestCode(above).length > 0 || nearestCode(below).length > 0;
+}
+
+function sameKindBeside(groups: readonly LineGroup[], index: number): LineGroup | undefined {
+  const marker = groups[index]?.marker;
+
+  return [groups[index - 1], groups[index + 1]].find(
+    (other) => other !== undefined && other.marker === marker && other.lines.some(hasCode),
+  );
+}
+
+function changeNextTo(
+  groups: readonly LineGroup[],
+  index: number,
+  step: -1 | 1,
+): LineGroup | undefined {
+  const next = groups[index + step];
+
+  return next?.marker === DiffLineMarker.unchanged ? groups[index + 2 * step] : next;
+}
+
+function changeBeside(
+  groups: readonly LineGroup[],
+  index: number,
+  lines: readonly NumberedLine[],
+): LineGroup | undefined {
+  return [changeNextTo(groups, index, -1), changeNextTo(groups, index, 1)].find(
+    (other) =>
+      other !== undefined && (other.lines.some(hasCode) || codeInReach(other.lines, lines)),
+  );
+}
+
+function joinGroups(
+  lines: NumberedLine[],
+  pickTarget: (groups: readonly LineGroup[], index: number) => LineGroup | undefined,
+): void {
+  const groups = groupByMarkerAndOwner(lines);
+
+  groups.forEach((group, index) => {
+    const target = isBlankChange(group) ? pickTarget(groups, index) : undefined;
+
+    if (target !== undefined) {
+      group.lines.forEach((line) => (line.owner = target.owner));
+    }
+  });
+}
+
+function joinBlankLines(lines: NumberedLine[]): void {
+  joinGroups(lines, sameKindBeside);
+  joinGroups(lines, (groups, index) =>
+    codeInReach(groups[index]?.lines ?? [], lines) ? undefined : changeBeside(groups, index, lines),
+  );
+}
+
+function withNearestCode(slice: NumberedLine[], lines: readonly NumberedLine[]): NumberedLine[] {
+  if (slice.some(hasCode)) {
+    return slice;
+  }
+
+  const { above, below } = surroundings(slice, lines);
+  const codeAbove = nearestCode(above).reverse();
+
+  return codeAbove.length > 0 ? [...codeAbove, ...slice] : [...slice, ...nearestCode(below)];
 }
 
 function contextOwner(line: NumberedLine, owners: HunkOwners): string | undefined {
@@ -201,6 +337,9 @@ function sliceOf(group: NumberedLine[], hunk: DiffHunk, ends: SideEnds): DiffHun
 
 export function sliceHunk(hunk: DiffHunk, owners: HunkOwners): HunkSlice[] {
   const lines = numberLines(hunk, owners);
+
+  joinBlankLines(lines);
+
   const changedOwners = lines.flatMap((line) => (line.owner === undefined ? [] : [line.owner]));
   const [single] = changedOwners;
 
@@ -214,7 +353,7 @@ export function sliceHunk(hunk: DiffHunk, owners: HunkOwners): HunkSlice[] {
 
   return groupByOwner(lines).map((group) => ({
     owner: group.owner,
-    hunk: sliceOf(group.lines, hunk, ends),
+    hunk: sliceOf(withNearestCode(group.lines, lines), hunk, ends),
   }));
 }
 

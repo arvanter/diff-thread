@@ -91,6 +91,7 @@ const ALL_FIXTURES: [string, MapFixtureOptions][] = [
   ['symbol-shapes', {}],
   ['angular-component', { repo: ANGULAR_INSTALL }],
   ['test-attachment', {}],
+  ['blank-lines', {}],
 ];
 
 describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => {
@@ -252,11 +253,9 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
         'src/app/shared/table.css#<styles> styles modified -1,3 +1,4',
         'src/app/user-card/user-card.component.ts#UserCardComponent.<styles> styles modified -1,3 +1,3',
         'src/app/user-card/user-card.component.ts#UserCardComponent.<template> template modified -1,3 +1,4',
-        'src/app/user-card/user-card.component.ts#UserCardComponent.save method added -10,1 +11,4',
+        'src/app/user-card/user-card.component.ts#UserCardComponent.save method added -7,4 +7,8',
       ],
-      formattingOnly: [
-        'src/app/user-card/user-card.component.ts#UserCardComponent class modified -7,3 +7,4',
-      ],
+      formattingOnly: [],
       unattributed: [
         'src/app/added/added.component.ts outside-declarations -0,0 +1,2',
         'src/app/legacy/legacy.component.html not-in-project -1,1 +1,1',
@@ -370,7 +369,7 @@ describe('mapHunksToSymbols with CRLF line endings', { timeout: 300_000 }, () =>
 
   afterAll(copies.cleanup);
 
-  it.each(['formatting-only', 'symbol-shapes'])(
+  it.each(['formatting-only', 'symbol-shapes', 'blank-lines'])(
     '%s: a repo built with core.autocrlf=true (LF worktrees) and one with CRLF commits classify exactly as the LF run',
     async (name) => {
       const lineEndings: boolean[] = [];
@@ -400,7 +399,7 @@ describe('mapHunksToSymbols with CRLF line endings', { timeout: 300_000 }, () =>
     },
   );
 
-  it.each(['formatting-only', 'symbol-shapes'])(
+  it.each(['formatting-only', 'symbol-shapes', 'blank-lines'])(
     '%s: CRLF commits keep the same signatures',
     async (name) => {
       const lf = await mapFixture(name);

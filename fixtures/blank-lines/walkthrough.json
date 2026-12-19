@@ -1,0 +1,899 @@
+{
+  "schemaVersion": "0.11.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/added.ts",
+                "qualifiedName": "Added"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/added.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 1,
+                  "newLines": 1,
+                  "lines": [
+                    "+export class Added {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                },
+                {
+                  "repoId": "repo",
+                  "filePath": "src/added.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 13,
+                  "newLines": 1,
+                  "lines": [
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export class Added {\n}"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added.one"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/added.ts",
+                "qualifiedName": "Added.one"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/added.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 2,
+                  "newLines": 4,
+                  "lines": [
+                    "+  one(): number {",
+                    "+    return 1;",
+                    "+  }",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "one(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added.two"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/added.ts",
+                "qualifiedName": "Added.two"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/added.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 6,
+                  "newLines": 4,
+                  "lines": [
+                    "+  two(): number {",
+                    "+    return 2;",
+                    "+  }",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "two(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added.three"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/added.ts",
+                "qualifiedName": "Added.three"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/added.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 10,
+                  "newLines": 3,
+                  "lines": [
+                    "+  three(): number {",
+                    "+    return 3;",
+                    "+  }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "three(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/fields.ts",
+        "qualifiedName": "Settings.alpha"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/fields.ts",
+                "qualifiedName": "Settings.alpha"
+              },
+              "kind": "property",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/fields.ts",
+                  "oldStart": 1,
+                  "oldLines": 2,
+                  "newStart": 1,
+                  "newLines": 2,
+                  "lines": [
+                    " export class Settings {",
+                    "-  alpha = 1;",
+                    "+  alpha = 2;"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "alpha;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/fields.ts",
+        "qualifiedName": "Settings.omega"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/fields.ts",
+                "qualifiedName": "Settings.omega"
+              },
+              "kind": "property",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/fields.ts",
+                  "oldStart": 5,
+                  "oldLines": 2,
+                  "newStart": 6,
+                  "newLines": 2,
+                  "lines": [
+                    "-  omega = 1;",
+                    "+  omega = 2;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "omega;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/functions.ts",
+        "qualifiedName": "middle"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/functions.ts",
+                "qualifiedName": "middle"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/functions.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 8,
+                  "lines": [
+                    " export function start(): number {",
+                    "   return 1;",
+                    " }",
+                    "+",
+                    "+export function middle(): number {",
+                    "+  return 2;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function middle(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/functions.ts",
+        "qualifiedName": "end"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/functions.ts",
+                "qualifiedName": "end"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/functions.ts",
+                  "oldStart": 3,
+                  "oldLines": 0,
+                  "newStart": 9,
+                  "newLines": 3,
+                  "lines": [
+                    "+export function end(): number {",
+                    "+  return 3;",
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function end(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/middle.ts",
+        "qualifiedName": "Middle.second"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/middle.ts",
+                "qualifiedName": "Middle.second"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/middle.ts",
+                  "oldStart": 3,
+                  "oldLines": 3,
+                  "newStart": 3,
+                  "newLines": 7,
+                  "lines": [
+                    "     return 1;",
+                    "   }",
+                    " ",
+                    "+  second(): number {",
+                    "+    return 2;",
+                    "+  }",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "second(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/middle.ts",
+        "qualifiedName": "Middle.third"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/middle.ts",
+                "qualifiedName": "Middle.third"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/middle.ts",
+                  "oldStart": 6,
+                  "oldLines": 3,
+                  "newStart": 10,
+                  "newLines": 7,
+                  "lines": [
+                    "+  third(): number {",
+                    "+    return 3;",
+                    "+  }",
+                    "+",
+                    "   last(): number {",
+                    "     return 4;",
+                    "   }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "third(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/removed.ts",
+        "qualifiedName": "Gone"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/removed.ts",
+                "qualifiedName": "Gone"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/removed.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 1,
+                  "lines": [
+                    " export const kept = 1;",
+                    "-",
+                    "-export class Gone {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                },
+                {
+                  "repoId": "repo",
+                  "filePath": "src/removed.ts",
+                  "oldStart": 11,
+                  "oldLines": 1,
+                  "newStart": 1,
+                  "newLines": 0,
+                  "lines": [
+                    "-}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export class Gone {\n}"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/removed.ts",
+        "qualifiedName": "Gone.one"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/removed.ts",
+                "qualifiedName": "Gone.one"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/removed.ts",
+                  "oldStart": 4,
+                  "oldLines": 4,
+                  "newStart": 1,
+                  "newLines": 0,
+                  "lines": [
+                    "-  one(): number {",
+                    "-    return 1;",
+                    "-  }",
+                    "-"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "one(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/removed.ts",
+        "qualifiedName": "Gone.two"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/removed.ts",
+                "qualifiedName": "Gone.two"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/removed.ts",
+                  "oldStart": 8,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 0,
+                  "lines": [
+                    "-  two(): number {",
+                    "-    return 2;",
+                    "-  }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "two(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/replaced.ts",
+        "qualifiedName": "goes"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/replaced.ts",
+                "qualifiedName": "goes"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/replaced.ts",
+                  "oldStart": 1,
+                  "oldLines": 6,
+                  "newStart": 1,
+                  "newLines": 4,
+                  "lines": [
+                    " export function stays(): number {",
+                    "   return 1;",
+                    " }",
+                    "-export function goes(): number {",
+                    "-  return 2;",
+                    "-}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export function goes(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/shrinking.ts",
+        "qualifiedName": "Shrinking.dropOne"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/shrinking.ts",
+                "qualifiedName": "Shrinking.dropOne"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/shrinking.ts",
+                  "oldStart": 2,
+                  "oldLines": 8,
+                  "newStart": 2,
+                  "newLines": 3,
+                  "lines": [
+                    "   keep(): number {",
+                    "     return 1;",
+                    "   }",
+                    "-",
+                    "-  dropOne(): number {",
+                    "-    return 2;",
+                    "-  }",
+                    "-"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "dropOne(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/shrinking.ts",
+        "qualifiedName": "Shrinking.dropTwo"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/shrinking.ts",
+                "qualifiedName": "Shrinking.dropTwo"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/shrinking.ts",
+                  "oldStart": 10,
+                  "oldLines": 4,
+                  "newStart": 5,
+                  "newLines": 1,
+                  "lines": [
+                    "-  dropTwo(): number {",
+                    "-    return 3;",
+                    "-  }",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "dropTwo(): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/fields.ts",
+      "reason": "formatting-only",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/fields.ts",
+          "oldStart": 3,
+          "oldLines": 1,
+          "newStart": 3,
+          "newLines": 2,
+          "lines": [
+            "   beta = 1;",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/only-blank.ts",
+      "reason": "formatting-only",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/only-blank.ts",
+          "oldStart": 1,
+          "oldLines": 4,
+          "newStart": 1,
+          "newLines": 5,
+          "lines": [
+            " export function lonely(): number {",
+            "   const value = 1;",
+            "+",
+            "   return value;",
+            " }"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "27fe3b5cf30f5f1706ef1339c3a23b08a5e3b5e0",
+    "headRef": "2449098984eb1672616913da55a5c5970af073c9",
+    "baseCommit": "27fe3b5cf30f5f1706ef1339c3a23b08a5e3b5e0",
+    "headCommit": "2449098984eb1672616913da55a5c5970af073c9",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

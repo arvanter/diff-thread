@@ -234,6 +234,460 @@ describe('sliceHunk', () => {
   });
 });
 
+describe('sliceHunk with changed blank lines', () => {
+  const linesOf = (slices: { owner: string; hunk: DiffHunk }[]): [string, string[]][] =>
+    slices.map((slice) => [slice.owner, slice.hunk.lines]);
+
+  it('gives a blank line between two owners to the code above it', () => {
+    const original = hunk({
+      oldStart: 0,
+      oldLines: 0,
+      newStart: 1,
+      newLines: 3,
+      lines: ['+a1', '+', '+b1'],
+    });
+
+    expect(
+      linesOf(sliceHunk(original, owners({ 'head:1': 'A', 'head:2': 'K', 'head:3': 'B' }))),
+    ).toEqual([
+      ['A', ['+a1', '+']],
+      ['B', ['+b1']],
+    ]);
+  });
+
+  it('gives a blank line that starts its run to the code below it', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 6,
+      lines: [' x', '+', '+b1', '+', '+c1', ' y'],
+    });
+    const changed = { 'head:2': 'K', 'head:3': 'B', 'head:4': 'K', 'head:5': 'C' };
+
+    expect(linesOf(sliceHunk(original, owners(changed)))).toEqual([
+      ['B', [' x', '+', '+b1', '+']],
+      ['C', ['+c1', ' y']],
+    ]);
+  });
+
+  it('joins a blank line at the end of its run to the changed code, with unchanged code after it', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 3,
+      newStart: 1,
+      newLines: 4,
+      lines: [' x', '+b1', '+', ' y', '-z'],
+    });
+    const changed = { 'head:2': 'B', 'head:3': 'K', 'base:3': 'Z' };
+
+    expect(linesOf(sliceHunk(original, owners(changed)))).toEqual([
+      ['B', [' x', '+b1', '+']],
+      ['Z', ['-z']],
+    ]);
+  });
+
+  it('joins removed blank lines the same way, above first', () => {
+    const between = hunk({
+      oldStart: 1,
+      oldLines: 3,
+      newStart: 0,
+      newLines: 0,
+      lines: ['-a1', '-', '-b1'],
+    });
+    const leading = hunk({
+      oldStart: 1,
+      oldLines: 5,
+      newStart: 1,
+      newLines: 1,
+      lines: [' x', '-', '-b1', '-', '-c1'],
+    });
+
+    expect(
+      linesOf(sliceHunk(between, owners({ 'base:1': 'A', 'base:2': 'K', 'base:3': 'B' }))),
+    ).toEqual([
+      ['A', ['-a1', '-']],
+      ['B', ['-b1']],
+    ]);
+    expect(
+      linesOf(
+        sliceHunk(leading, owners({ 'base:2': 'K', 'base:3': 'B', 'base:4': 'K', 'base:5': 'C' })),
+      ),
+    ).toEqual([
+      ['B', [' x', '-', '-b1', '-']],
+      ['C', ['-c1']],
+    ]);
+  });
+
+  it('moves several blank lines in a row together', () => {
+    const original = hunk({
+      oldStart: 0,
+      oldLines: 0,
+      newStart: 1,
+      newLines: 4,
+      lines: ['+a1', '+', '+', '+b1'],
+    });
+    const changed = { 'head:1': 'A', 'head:2': 'K', 'head:3': 'K', 'head:4': 'B' };
+
+    expect(linesOf(sliceHunk(original, owners(changed)))).toEqual([
+      ['A', ['+a1', '+', '+']],
+      ['B', ['+b1']],
+    ]);
+  });
+
+  it('counts a line of spaces, tabs or a carriage return as blank', () => {
+    const original = hunk({
+      oldStart: 0,
+      oldLines: 0,
+      newStart: 1,
+      newLines: 5,
+      lines: ['+a1\r', '+  ', '+\t', '+\r', '+b1\r'],
+    });
+    const changed = { 'head:1': 'A', 'head:2': 'K', 'head:3': 'K', 'head:4': 'K', 'head:5': 'B' };
+
+    expect(linesOf(sliceHunk(original, owners(changed)))).toEqual([
+      ['A', ['+a1\r', '+  ', '+\t', '+\r']],
+      ['B', ['+b1\r']],
+    ]);
+  });
+
+  it.each([
+    ['an import', "+import { x } from './x';"],
+    ['a comment', '+// note'],
+  ])('leaves a blank line with %s of its own owner where it is', (_name, code) => {
+    const original = hunk({
+      oldStart: 0,
+      oldLines: 0,
+      newStart: 1,
+      newLines: 4,
+      lines: ['+a1', '+', code, '+b1'],
+    });
+    const changed = { 'head:1': 'A', 'head:2': 'O', 'head:3': 'O', 'head:4': 'B' };
+
+    expect(linesOf(sliceHunk(original, owners(changed)))).toEqual([
+      ['A', ['+a1']],
+      ['O', ['+', code]],
+      ['B', ['+b1']],
+    ]);
+  });
+
+  it('never joins a blank line to code changed the other way when unchanged code is in reach', () => {
+    const addedBlank = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 2,
+      lines: ['-a1', '+', ' y'],
+    });
+    const removedBlank = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 2,
+      lines: ['+a1', '-', ' y'],
+    });
+
+    expect(linesOf(sliceHunk(addedBlank, owners({ 'base:1': 'A', 'head:1': 'K' })))).toEqual([
+      ['A', ['-a1']],
+      ['K', ['+', ' y']],
+    ]);
+    expect(linesOf(sliceHunk(removedBlank, owners({ 'head:1': 'A', 'base:1': 'K' })))).toEqual([
+      ['A', ['+a1']],
+      ['K', ['-', ' y']],
+    ]);
+  });
+
+  it('returns a hunk left with one owner exactly as given, context included', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 4,
+      lines: [' x', '+a1', '+', ' y'],
+    });
+
+    expect(sliceHunk(original, owners({ 'head:2': 'A', 'head:3': 'K' }))).toEqual([
+      { owner: 'A', hunk: original },
+    ]);
+  });
+});
+
+describe('sliceHunk with a blank piece and no code beside it', () => {
+  const linesOf = (slices: { owner: string; hunk: DiffHunk }[]): [string, string[]][] =>
+    slices.map((slice) => [slice.owner, slice.hunk.lines]);
+
+  it('shows a blank piece with the nearest line of code above it, the neighbour keeping that line', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 6,
+      newStart: 1,
+      newLines: 7,
+      lines: [' s', '-a', '+A', ' b', '+', ' d', '-o', '+O', ' e'],
+    });
+    const changed = { 'base:2': 'A', 'head:2': 'A', 'head:4': 'K', 'base:5': 'O', 'head:6': 'O' };
+
+    expect(sliceHunk(original, owners(changed, { '3/3': 'A' }))).toEqual([
+      {
+        owner: 'A',
+        hunk: hunk({
+          oldStart: 1,
+          oldLines: 3,
+          newStart: 1,
+          newLines: 3,
+          lines: [' s', '-a', '+A', ' b'],
+        }),
+      },
+      {
+        owner: 'K',
+        hunk: hunk({ oldStart: 3, oldLines: 1, newStart: 3, newLines: 2, lines: [' b', '+'] }),
+      },
+      {
+        owner: 'O',
+        hunk: hunk({
+          oldStart: 5,
+          oldLines: 2,
+          newStart: 6,
+          newLines: 2,
+          lines: ['-o', '+O', ' e'],
+        }),
+      },
+    ]);
+  });
+
+  it('looks below when a changed line or the start of the hunk is above', () => {
+    const afterChange = hunk({
+      oldStart: 1,
+      oldLines: 3,
+      newStart: 1,
+      newLines: 2,
+      lines: ['-a', '+', ' d', '-o'],
+    });
+    const atStart = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 2,
+      lines: ['+', ' d', '-o'],
+    });
+
+    expect(
+      linesOf(sliceHunk(afterChange, owners({ 'base:1': 'A', 'head:1': 'K', 'base:3': 'O' }))),
+    ).toEqual([
+      ['A', ['-a']],
+      ['K', ['+', ' d']],
+      ['O', ['-o']],
+    ]);
+    expect(sliceHunk(atStart, owners({ 'head:1': 'K', 'base:2': 'O' }))).toEqual([
+      {
+        owner: 'K',
+        hunk: hunk({ oldStart: 1, oldLines: 1, newStart: 1, newLines: 2, lines: ['+', ' d'] }),
+      },
+      {
+        owner: 'O',
+        hunk: hunk({ oldStart: 2, oldLines: 1, newStart: 2, newLines: 0, lines: ['-o'] }),
+      },
+    ]);
+  });
+
+  it('takes the unchanged blank lines between a blank piece and its nearest code', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 4,
+      newStart: 1,
+      newLines: 3,
+      lines: ['-a', ' b', ' ', '+', '-o'],
+    });
+
+    expect(
+      linesOf(sliceHunk(original, owners({ 'base:1': 'A', 'head:3': 'K', 'base:4': 'O' }))),
+    ).toEqual([
+      ['A', ['-a']],
+      ['K', [' b', ' ', '+']],
+      ['O', ['-o']],
+    ]);
+  });
+
+  it('joins a blank piece to the changed code beside it, of either kind, when no unchanged code is in reach', () => {
+    const afterRemoved = hunk({
+      oldStart: 1,
+      oldLines: 3,
+      newStart: 1,
+      newLines: 2,
+      lines: [' s', '-g1', '-g2', '+'],
+    });
+    const beforeJsDoc = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 2,
+      lines: ['-', '+/** Doc. */', ' export function f() {'],
+    });
+    const between = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 1,
+      lines: ['-a1', '+', '-b1'],
+    });
+
+    expect(
+      sliceHunk(afterRemoved, owners({ 'base:2': 'G', 'base:3': 'G', 'head:2': 'K' })),
+    ).toEqual([{ owner: 'G', hunk: afterRemoved }]);
+    expect(sliceHunk(beforeJsDoc, owners({ 'base:1': 'K', 'head:1': 'F' }))).toEqual([
+      { owner: 'F', hunk: beforeJsDoc },
+    ]);
+    expect(
+      linesOf(sliceHunk(between, owners({ 'base:1': 'A', 'head:1': 'K', 'base:2': 'B' }))),
+    ).toEqual([
+      ['A', ['-a1', '+']],
+      ['B', ['-b1']],
+    ]);
+  });
+
+  it('joins a blank piece to a blank neighbour that has already joined changed code', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 4,
+      newStart: 1,
+      newLines: 2,
+      lines: [' s', '-g1', '-g2', '-  ', '+'],
+    });
+
+    expect(
+      sliceHunk(original, owners({ 'base:2': 'G', 'base:3': 'G', 'base:4': 'K', 'head:2': 'K' })),
+    ).toEqual([{ owner: 'G', hunk: original }]);
+  });
+
+  it('joins a blank piece to a blank neighbour that is shown with unchanged code', () => {
+    const above = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 2,
+      lines: [' b', '-  ', '+'],
+    });
+    const below = hunk({
+      oldStart: 1,
+      oldLines: 3,
+      newStart: 1,
+      newLines: 3,
+      lines: ['+', ' ', '-  ', ' b'],
+    });
+
+    expect(linesOf(sliceHunk(above, owners({ 'base:2': 'K2', 'head:2': 'K1' })))).toEqual([
+      ['K2', [' b', '-  ', '+']],
+    ]);
+    expect(linesOf(sliceHunk(below, owners({ 'head:1': 'K1', 'base:2': 'K2' })))).toEqual([
+      ['K2', ['+', ' ', '-  ', ' b']],
+    ]);
+  });
+
+  it('flags a missing newline on both pieces that show the last line', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 2,
+      newStart: 1,
+      newLines: 2,
+      lines: ['+', ' y', '-p'],
+      oldNoNewlineAtEnd: true,
+      newNoNewlineAtEnd: true,
+    });
+
+    expect(sliceHunk(original, owners({ 'head:1': 'Q', 'base:2': 'P' }, { '1/2': 'P' }))).toEqual([
+      {
+        owner: 'Q',
+        hunk: hunk({
+          oldStart: 1,
+          oldLines: 1,
+          newStart: 1,
+          newLines: 2,
+          lines: ['+', ' y'],
+          newNoNewlineAtEnd: true,
+        }),
+      },
+      {
+        owner: 'P',
+        hunk: hunk({
+          oldStart: 1,
+          oldLines: 2,
+          newStart: 2,
+          newLines: 1,
+          lines: [' y', '-p'],
+          oldNoNewlineAtEnd: true,
+          newNoNewlineAtEnd: true,
+        }),
+      },
+    ]);
+  });
+
+  it('passes over an unchanged CRLF blank line when looking for code', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 3,
+      newStart: 1,
+      newLines: 3,
+      lines: ['-q\r', ' a\r', ' \r', '+\r'],
+    });
+    const context = { '2/1': 'P', '3/2': 'P' };
+
+    expect(linesOf(sliceHunk(original, owners({ 'base:1': 'P', 'head:3': 'Q' }, context)))).toEqual(
+      [
+        ['P', ['-q\r', ' a\r', ' \r']],
+        ['Q', [' a\r', ' \r', '+\r']],
+      ],
+    );
+  });
+
+  it('leaves the slices of a hunk with no line of code as they are', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 1,
+      newStart: 1,
+      newLines: 2,
+      lines: ['-', '+', '+ '],
+    });
+
+    expect(
+      linesOf(sliceHunk(original, owners({ 'base:1': 'K1', 'head:1': 'K2', 'head:2': 'K2' }))),
+    ).toEqual([
+      ['K1', ['-']],
+      ['K2', ['+', '+ ']],
+    ]);
+  });
+
+  it('returns a hunk whose only changes are blank lines with one owner exactly as given', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 4,
+      newStart: 1,
+      newLines: 4,
+      lines: [' a', '+', ' b', '-', ' c'],
+    });
+
+    expect(sliceHunk(original, owners({ 'head:2': 'F', 'base:3': 'F' }))).toEqual([
+      { owner: 'F', hunk: original },
+    ]);
+  });
+
+  it('slices blank lines with three owners so that each slice shows code', () => {
+    const original = hunk({
+      oldStart: 1,
+      oldLines: 6,
+      newStart: 1,
+      newLines: 9,
+      lines: [' m() {', '+', '   go();', ' }', '+', ' n() {', '+', '   stop();', ' }'],
+    });
+    const changed = { 'head:2': 'M', 'head:5': 'K', 'head:7': 'N' };
+    const context = { '1/1': 'M', '2/3': 'M', '3/4': 'M', '4/6': 'N', '5/8': 'N', '6/9': 'N' };
+
+    expect(linesOf(sliceHunk(original, owners(changed, context)))).toEqual([
+      ['M', [' m() {', '+', '   go();', ' }']],
+      ['K', [' }', '+']],
+      ['N', [' n() {', '+', '   stop();', ' }']],
+    ]);
+  });
+});
+
 describe('ownerOfLine', () => {
   const lines = [
     "import { a } from './a';",
@@ -328,6 +782,46 @@ describe('sliceHunk and changedLineNumbers agree on line numbers', () => {
         newStart: 20,
         newLines: 6,
         lines: [' a', '-b', '+B', ' c', '-d', '+D1', '+D2', ' e'],
+      },
+    ],
+    [
+      'a mixed hunk with blank lines',
+      {
+        oldStart: 10,
+        oldLines: 6,
+        newStart: 20,
+        newLines: 8,
+        lines: [' a', '-b', '+', '+B', ' c', '-', '-d', '+D1', '+', '+D2', ' e'],
+      },
+    ],
+    [
+      'a blank piece widened above',
+      {
+        oldStart: 10,
+        oldLines: 6,
+        newStart: 20,
+        newLines: 5,
+        lines: [' a', '-b', ' x', '+', ' y', ' z', '-c'],
+      },
+    ],
+    [
+      'a blank piece widened below',
+      {
+        oldStart: 10,
+        oldLines: 4,
+        newStart: 19,
+        newLines: 3,
+        lines: [' a', '-b', '+', ' y', '-c'],
+      },
+    ],
+    [
+      'a blank piece joined to changed code of the other kind',
+      {
+        oldStart: 10,
+        oldLines: 3,
+        newStart: 21,
+        newLines: 3,
+        lines: ['-b', '+', ' ', '-c', '+D'],
       },
     ],
     [

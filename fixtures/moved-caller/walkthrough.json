@@ -29,13 +29,17 @@
                   "repoId": "repo",
                   "filePath": "src/legacy.ts",
                   "oldStart": 1,
-                  "oldLines": 3,
-                  "newStart": 0,
-                  "newLines": 0,
+                  "oldLines": 7,
+                  "newStart": 1,
+                  "newLines": 3,
                   "lines": [
                     "-export function legacy(value: number): number {",
                     "-  return value + 1;",
-                    "-}"
+                    "-}",
+                    "-",
+                    " export function other(): string {",
+                    "   return 'other';",
+                    " }"
                   ],
                   "oldNoNewlineAtEnd": false,
                   "newNoNewlineAtEnd": false
@@ -161,29 +165,6 @@
             " ",
             " export function run(value: number): number {",
             "   return legacy(value) * 2;"
-          ],
-          "oldNoNewlineAtEnd": false,
-          "newNoNewlineAtEnd": false
-        }
-      ]
-    },
-    {
-      "repoId": "repo",
-      "filePath": "src/legacy.ts",
-      "reason": "outside-declarations",
-      "hunks": [
-        {
-          "repoId": "repo",
-          "filePath": "src/legacy.ts",
-          "oldStart": 4,
-          "oldLines": 4,
-          "newStart": 1,
-          "newLines": 3,
-          "lines": [
-            "-",
-            " export function other(): string {",
-            "   return 'other';",
-            " }"
           ],
           "oldNoNewlineAtEnd": false,
           "newNoNewlineAtEnd": false

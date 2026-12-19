@@ -422,6 +422,176 @@ describe('mapHunksToSymbols comments and commas on a symbol line', () => {
   });
 });
 
+describe('mapHunksToSymbols with changed blank lines', () => {
+  const method = (name: string, value: number): string[] => [
+    `  ${name}(): number {`,
+    `    return ${String(value)};`,
+    '  }',
+  ];
+  const text = (...lines: string[]): string => `${lines.join('\n')}\n`;
+  const hasCode = (line: string): boolean => /\S/u.test(line.slice(1));
+
+  function piecesWithoutCode(result: MapHunksToSymbolsResult): string[] {
+    return [
+      ...[...result.changes, ...result.formattingOnly].flatMap((change) =>
+        change.hunks.map((hunk) => ({ name: change.symbol.qualifiedName, hunk })),
+      ),
+      ...result.unattributedHunks.map(({ hunk, reason }) => ({ name: reason, hunk })),
+    ]
+      .filter(({ hunk }) => !hunk.lines.some(hasCode))
+      .map(({ name, hunk }) => `${name} new ${String(hunk.newStart)}`);
+  }
+
+  it('gives an existing class gaining methods at its end or in its middle only the methods', async () => {
+    const atEnd = await run({
+      base: { 'src/a.ts': text('export class C {', ...method('a', 1), '}') },
+      head: {
+        'src/a.ts': text(
+          'export class C {',
+          ...method('a', 1),
+          '',
+          ...method('b', 2),
+          '',
+          ...method('c', 3),
+          '}',
+        ),
+      },
+    });
+    const inMiddle = await run({
+      base: { 'src/a.ts': text('export class C {', ...method('a', 1), '', ...method('d', 4), '}') },
+      head: {
+        'src/a.ts': text(
+          'export class C {',
+          ...method('a', 1),
+          '',
+          ...method('b', 2),
+          '',
+          ...method('c', 3),
+          '',
+          ...method('d', 4),
+          '}',
+        ),
+      },
+    });
+
+    for (const result of [atEnd, inMiddle]) {
+      expect(brief(result.changes)).toEqual([
+        'src/a.ts#C.b method added',
+        'src/a.ts#C.c method added',
+      ]);
+      expect(result.formattingOnly).toEqual([]);
+      expect(result.unattributedHunks).toEqual([]);
+    }
+  });
+
+  it('shows the blank lines of an added and a removed class with code', async () => {
+    const klass = text('export class C {', ...method('a', 1), '', ...method('b', 2), '}');
+    const added = await run({
+      base: { 'src/a.ts': 'export const z = 1;\n' },
+      head: { 'src/a.ts': `export const z = 1;\n\n${klass}` },
+    });
+    const removed = await run({
+      base: { 'src/a.ts': `export const z = 1;\n\n${klass}` },
+      head: { 'src/a.ts': 'export const z = 1;\n' },
+    });
+
+    expect(brief(added.changes)).toEqual([
+      'src/a.ts#C class added',
+      'src/a.ts#C.a method added',
+      'src/a.ts#C.b method added',
+    ]);
+    expect(brief(removed.changes)).toEqual([
+      'src/a.ts#C class removed',
+      'src/a.ts#C.a method removed',
+      'src/a.ts#C.b method removed',
+    ]);
+    expect(piecesWithoutCode(added)).toEqual([]);
+    expect(piecesWithoutCode(removed)).toEqual([]);
+  });
+
+  it('keeps only its own change for a class that changes and gains methods', async () => {
+    const result = await run({
+      base: { 'src/a.ts': text('class B {}', 'export class C {', ...method('a', 1), '}') },
+      head: {
+        'src/a.ts': text(
+          'class B {}',
+          'export class C extends B {',
+          ...method('a', 1),
+          '',
+          ...method('b', 2),
+          '',
+          ...method('c', 3),
+          '}',
+        ),
+      },
+    });
+    const own = result.changes.find((change) => change.symbol.qualifiedName === 'C');
+
+    expect(own?.change).toBe('signature-changed');
+    expect(changedLines(own?.hunks ?? [])).toEqual([
+      '-export class C {',
+      '+export class C extends B {',
+    ]);
+    expect(piecesWithoutCode(result)).toEqual([]);
+  });
+
+  it('shows a blank line added between two unchanged fields with the field above it', async () => {
+    const result = await run({
+      base: {
+        'src/a.ts': text('export class S {', '  a = 1;', '  b = 1;', '  d = 1;', '  o = 1;', '}'),
+      },
+      head: {
+        'src/a.ts': text(
+          'export class S {',
+          '  a = 2;',
+          '  b = 1;',
+          '',
+          '  d = 1;',
+          '  o = 2;',
+          '}',
+        ),
+      },
+    });
+
+    expect(brief(result.changes)).toEqual([
+      'src/a.ts#S.a property modified',
+      'src/a.ts#S.o property modified',
+    ]);
+    expect(brief(result.formattingOnly)).toEqual(['src/a.ts#S class modified']);
+    expect(result.formattingOnly[0]?.hunks.map((hunk) => hunk.lines)).toEqual([['   b = 1;', '+']]);
+  });
+
+  it('leaves no outside-declarations piece for top-level functions added or removed', async () => {
+    const short = text('export function p() {', '  return 1;', '}');
+    const long = text(
+      'export function p() {',
+      '  return 1;',
+      '}',
+      '',
+      'export function q() {',
+      '  return 2;',
+      '}',
+      '',
+      'export function r() {',
+      '  return 3;',
+      '}',
+    );
+    const added = await run({ base: { 'src/a.ts': short }, head: { 'src/a.ts': long } });
+    const removed = await run({ base: { 'src/a.ts': long }, head: { 'src/a.ts': short } });
+
+    expect(brief(added.changes)).toEqual([
+      'src/a.ts#q function added',
+      'src/a.ts#r function added',
+    ]);
+    expect(brief(removed.changes)).toEqual([
+      'src/a.ts#q function removed',
+      'src/a.ts#r function removed',
+    ]);
+    expect(added.unattributedHunks).toEqual([]);
+    expect(removed.unattributedHunks).toEqual([]);
+  });
+});
+
 describe('mapHunksToSymbols abort', () => {
   function manyFiles(count: number): InMemoryChange {
     const names = Array.from({ length: count }, (_, index) => `src/file-${String(index)}.ts`);
@@ -557,6 +727,24 @@ describe('mapHunksToSymbols for linked template and style files', () => {
     expect(template('B.<template>')?.hunks.map((hunk) => hunk.lines)).toEqual([
       [' m1', ' m2', '+new', ' l4', ' l5', ' l6'],
     ]);
+  });
+
+  it('shows a removed blank line of a template that moved between classes with code', async () => {
+    const result = await run({
+      base: {
+        'src/a.ts': component('A', "templateUrl: './x.html'"),
+        'src/b.ts': component('B', "selector: 'b'"),
+        'src/x.html': 'l1\nl2\nl3\nm1\n\nm2\nl4\nl5\nl6\n',
+      },
+      head: {
+        'src/a.ts': component('A', "selector: 'a'"),
+        'src/b.ts': component('B', "templateUrl: './x.html'"),
+        'src/x.html': 'l1\nl2\nl3\nnew1\nm1\nm2\nnew2\nl4\nl5\nl6\n',
+      },
+    });
+    const removed = result.changes.find((change) => change.symbol.qualifiedName === 'A.<template>');
+
+    expect(removed?.hunks.map((hunk) => hunk.lines)).toEqual([[' m1', '-']]);
   });
 
   it('keeps same-named classes in different files apart', async () => {

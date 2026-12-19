@@ -29,13 +29,17 @@
                   "repoId": "repo",
                   "filePath": "src/caller.ts",
                   "oldStart": 4,
-                  "oldLines": 3,
-                  "newStart": 0,
-                  "newLines": 0,
+                  "oldLines": 7,
+                  "newStart": 1,
+                  "newLines": 3,
                   "lines": [
                     "-export function legacy(): number {",
                     "-  return helper() + gone();",
-                    "-}"
+                    "-}",
+                    "-",
+                    " export function current(): number {",
+                    "   return 3;",
+                    " }"
                   ],
                   "oldNoNewlineAtEnd": false,
                   "newNoNewlineAtEnd": false
@@ -157,22 +161,6 @@
             "-import { gone } from './gone';",
             "-import { helper } from './old-helper';",
             "-"
-          ],
-          "oldNoNewlineAtEnd": false,
-          "newNoNewlineAtEnd": false
-        },
-        {
-          "repoId": "repo",
-          "filePath": "src/caller.ts",
-          "oldStart": 7,
-          "oldLines": 4,
-          "newStart": 1,
-          "newLines": 3,
-          "lines": [
-            "-",
-            " export function current(): number {",
-            "   return 3;",
-            " }"
           ],
           "oldNoNewlineAtEnd": false,
           "newNoNewlineAtEnd": false

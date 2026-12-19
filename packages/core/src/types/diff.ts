@@ -2,7 +2,9 @@ import type { SymbolId, SymbolKind } from './symbol.js';
 
 /**
  * One unified-diff hunk. Start lines are 1-based; a side with zero lines
- * starts at the line after which the change sits, which may be 0.
+ * starts at the line after which the change sits, which may be 0. When a
+ * hunk is sliced, an unchanged line can appear in two slices; a changed
+ * line never does.
  */
 export interface DiffHunk {
   repoId: string;
@@ -12,10 +14,19 @@ export interface DiffHunk {
   oldLines: number;
   newStart: number;
   newLines: number;
-  /** Each line starts with `' '`, `'+'` or `'-'`. */
+  /** Each line starts with a `DiffLineMarker`. */
   lines: string[];
   oldNoNewlineAtEnd: boolean;
   newNoNewlineAtEnd: boolean;
+}
+
+export const DiffLineMarker = { added: '+', removed: '-', unchanged: ' ' } as const;
+
+export type DiffLineMarker = (typeof DiffLineMarker)[keyof typeof DiffLineMarker];
+
+/** Whether a hunk line holds nothing but whitespace after its marker. */
+export function isBlankDiffLine(text: string): boolean {
+  return !/\S/u.test(text.slice(1));
 }
 
 export const ChangeKind = {
@@ -66,10 +77,10 @@ export function changedLineNumbers(hunk: DiffHunk): { base: number[]; head: numb
   let newLine = hunk.newLines === 0 ? hunk.newStart + 1 : hunk.newStart;
 
   for (const text of hunk.lines) {
-    if (text.startsWith('-')) {
+    if (text.startsWith(DiffLineMarker.removed)) {
       numbers.base.push(oldLine);
       oldLine += 1;
-    } else if (text.startsWith('+')) {
+    } else if (text.startsWith(DiffLineMarker.added)) {
       numbers.head.push(newLine);
       newLine += 1;
     } else {

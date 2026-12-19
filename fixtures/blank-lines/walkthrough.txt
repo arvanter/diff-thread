@@ -1,0 +1,64 @@
+DiffThread walkthrough of repo
+Base: 27fe3b5cf30f5f1706ef1339c3a23b08a5e3b5e0 (merge-base 27fe3b5cf30f5f1706ef1339c3a23b08a5e3b5e0)
+Head: 2449098984eb1672616913da55a5c5970af073c9 (2449098984eb1672616913da55a5c5970af073c9)
+Tsconfig: tsconfig.json
+
+Stories (16)
+
+Story 1: Added
+  Added (class, added) src/added.ts:1
+
+Story 2: Added.one
+  Added.one (method, added) src/added.ts:2
+
+Story 3: Added.two
+  Added.two (method, added) src/added.ts:6
+
+Story 4: Added.three
+  Added.three (method, added) src/added.ts:10
+
+Story 5: Settings.alpha
+  Settings.alpha (property, modified) src/fields.ts:2
+
+Story 6: Settings.omega
+  Settings.omega (property, modified) src/fields.ts:6
+
+Story 7: middle
+  middle (function, added) src/functions.ts:5
+
+Story 8: end
+  end (function, added) src/functions.ts:9
+
+Story 9: Middle.second
+  Middle.second (method, added) src/middle.ts:6
+
+Story 10: Middle.third
+  Middle.third (method, added) src/middle.ts:10
+
+Story 11: Gone
+  Gone (class, removed) src/removed.ts:3 in the old code
+
+Story 12: Gone.one
+  Gone.one (method, removed) src/removed.ts:4 in the old code
+
+Story 13: Gone.two
+  Gone.two (method, removed) src/removed.ts:8 in the old code
+
+Story 14: goes
+  goes (function, removed) src/replaced.ts:4 in the old code
+
+Story 15: Shrinking.dropOne
+  Shrinking.dropOne (method, removed) src/shrinking.ts:6 in the old code
+
+Story 16: Shrinking.dropTwo
+  Shrinking.dropTwo (method, removed) src/shrinking.ts:10 in the old code
+
+Mechanical changes (2)
+  src/fields.ts line 4: formatting-only (the rest of this file is in story 5, 6)
+  src/only-blank.ts line 3: formatting-only
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none
