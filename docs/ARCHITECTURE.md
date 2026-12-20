@@ -130,15 +130,21 @@ function) and `errorCode`.
 See DECISIONS.md, "Project loading".
 
 `map-hunks-to-symbols` reads only the parsed source files of the program
-(`LoadedSide.projectFiles`), never the type checker. Seven internal files
+(`LoadedSide.projectFiles`), never the type checker. Nine internal files
 support it and are not exported from the pipeline barrel: `symbol-index`
-(the symbols a file declares, with their names, kinds and spans),
+(the symbols a file declares, with their names, kinds and spans, and a
+symbol's first declaration), `parsed-side` (one file on one side: its
+symbols by name, with their tokens cached), `lineless-symbols` (the symbols
+that changed without a changed line of their own, and the line each is
+declared at),
 `line-span` (a line's text extent and which symbol spans hold it, shared
 by the index and line ownership, and a position's line counted as git
-counts it, used by `build-change-graph`'s `context-expansion` helper), `hunk-slices` (the owner of each changed
+counts it, used by `lineless-symbols` and by `build-change-graph`'s
+`context-expansion` helper), `hunk-slices` (the owner of each changed
 line, and slicing a hunk per owner, with changed blank lines kept with the
 code they touch), `signature-text` (a symbol's printed declaration without its body),
-`own-tokens` (a symbol's own tokens, for formatting-only detection),
+`own-tokens` (a symbol's own tokens and the symbols nested in it, for
+formatting-only detection and for `lineless-symbols`),
 `unattributed-reason` (the reasons a line has no symbol; the barrel
 re-exports the constant through the stage) and `owner-keys` (the slice
 owner keys `hunk-slices` groups by).
@@ -157,8 +163,9 @@ the loader yields between chunks of files, the mapper between files and
 `angular-resource-links` between chunks of files, and each checks the
 abort signal every time. See
 DECISIONS.md, "Symbol mapping", "Signatures are printed declaration
-syntax", "Formatting-only is decided per symbol on its own tokens" and
-"Angular templates and styles: linked resources".
+syntax", "Formatting-only is decided per symbol on its own tokens",
+"Angular templates and styles: linked resources" and "Symbols with no
+changed line of their own".
 
 `build-change-graph` walks each changed symbol's declaration through the
 type checker and returns its outgoing edges, the unchanged context around

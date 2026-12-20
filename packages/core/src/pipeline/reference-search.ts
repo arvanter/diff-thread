@@ -2,7 +2,7 @@ import { ts } from 'ts-morph';
 import { SymbolKind, symbolIdToKey, type Edge } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { TargetSide } from './edge-targets.js';
-import type { SymbolEntry } from './symbol-index.js';
+import { firstDeclaration, type SymbolEntry } from './symbol-index.js';
 import { walkSymbol, type Located, type LocatedSymbol } from './symbol-walk.js';
 
 export interface Caller {
@@ -22,18 +22,6 @@ function languageService(side: TargetSide): ts.LanguageService {
   }
 
   return service;
-}
-
-export function firstDeclaration(entry: SymbolEntry): ts.Node | undefined {
-  let first: ts.Node | undefined;
-
-  for (const declaration of entry.declarations) {
-    if (!ts.isSourceFile(declaration) && (first === undefined || declaration.pos < first.pos)) {
-      first = declaration;
-    }
-  }
-
-  return first;
 }
 
 export function isSearchable(entry: SymbolEntry): boolean {

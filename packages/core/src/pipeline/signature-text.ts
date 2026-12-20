@@ -193,7 +193,17 @@ function withoutTrailingComma<T extends ts.Node>(elements: ts.NodeArray<T>): ts.
   return factory.createNodeArray([...elements], false);
 }
 
+function isUntypedIndexSignature(node: ts.Node): boolean {
+  return (
+    ts.isIndexSignatureDeclaration(node) && (node as { type?: ts.TypeNode }).type === undefined
+  );
+}
+
 function alwaysMultiLine(node: ts.Node, context: ts.TransformationContext): ts.Node {
+  if (isUntypedIndexSignature(node)) {
+    return node;
+  }
+
   const visited = ts.visitEachChild(node, (child) => alwaysMultiLine(child, context), context);
 
   if (ts.isObjectLiteralExpression(visited)) {

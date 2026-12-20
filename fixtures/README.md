@@ -31,6 +31,7 @@ scenario the pipeline needs to get right.
 | `property-reads` | Code that only reads a member links to it: in `Service`, the property `limit` changes its type and the getter `size` its body; the enum `Color` changes. `guard` (unchanged) reads `limit` and `enter` calls `guard`, so both are affected; `report` (unchanged) destructures `size`; `paint` (changed) and `legend` (unchanged) read `Color`; `lookup` (changed) reads `service[key]`, an unresolved `dynamic-property-access` reference |
 | `angular-templates` | Template bindings become edges: `orders` changes its template to call `select` and `save`, write `open`, read `orders`, call `refresh` inherited from `BaseList`, and use the pipe `currency` and the element `app-row`; `shared/summary.html`, linked by `SummaryA` and `SummaryB`, gains a call to `close`, which only `SummaryA` has; `badge` changes its inline `template:` to call `toggle` and use the pipe `uppercase`; `profile`'s template is unchanged and only `Profile.save` changes; `legacy`'s class file is renamed (`old-legacy.component.ts` → `legacy.component.ts`), switches to an inline template and its template file is deleted. Has an `installed/` overlay with a fake `@angular/core` and a decoy `@angular/compiler` that throws if loaded |
 | `blank-lines` | Changed blank lines go with the code they touch: `Middle` gains `second` and `third` between its methods, and the new class `Added` has blank lines between its methods (`middle.ts`, `added.ts`); `Shrinking` loses its last two methods, so the removed lines start with a blank one, and the whole class `Gone` is removed below `kept` (`shrinking.ts`, `removed.ts`); `middle` and `end` are added after `start`, so the added lines start with a blank one (`functions.ts`); `Settings` gains a blank line between its unchanged fields `beta` and `delta` while `alpha` and `omega` change (`fields.ts`); `lonely` gains only a blank line (`only-blank.ts`); `goes`, the last function of `replaced.ts`, is replaced by a blank line, with no unchanged code after it |
+| `no-changed-line` | Symbols that change although none of their own lines do: `checkEmail` is commented out and `checkPhone` commented back in, with `/*` and `*/` on lines of their own, and the changed `register` switches from one to the other (`checks.ts`, `register.ts`); `let` becomes `const` above the second declarator `timeoutMs`, which the unchanged `connect` reads (`limits.ts`, `client.ts`); `oldReport` is wrapped in a template literal (`report.ts`); the class `Store` becomes `Cache`, where the edited `clear` is listed and the untouched `values`, `read` and `write` are not (`store.ts`); `flush` moves from `Writer` to `Reader` because only the lines between the two classes move (`streams.ts`); one of two loose calls is commented out (`wiring.ts`) |
 
 ## Format
 
@@ -56,8 +57,9 @@ Walkthrough `diffthread analyze` gives for it, as `--json` and as the
 readable text. `packages/cli/test/fixture-walkthroughs.test.ts` analyses
 each fixture twice through the real git adapter and checks both runs match
 these files byte for byte, that no temp or absolute path appears, that
-every changed line of the diff is in exactly one story step or entry, and
-that every piece of diff in a step or entry shows a line of code. The
+every changed line of the diff is in exactly one story step or entry, that
+every piece of diff in a step or entry shows a line of code, and that a
+change has a `line` exactly when it has no hunks. The
 commit hashes in them are stable because `buildFixtureRepo` fixes the
 commit identity and dates. `buildFixtureRepo` copies only `base/` and
 `head/`, so the snapshots never reach the fixture repo.

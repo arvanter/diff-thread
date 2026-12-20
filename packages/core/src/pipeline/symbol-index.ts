@@ -33,6 +33,22 @@ interface Scope {
 
 type StatementHandler = (node: ts.Statement, scope: Scope, index: IndexBuilder) => void;
 
+export function firstDeclaration(entry: SymbolEntry): ts.Node | undefined {
+  let first: ts.Node | undefined;
+
+  for (const declaration of entry.declarations) {
+    if (!ts.isSourceFile(declaration) && (first === undefined || declaration.pos < first.pos)) {
+      first = declaration;
+    }
+  }
+
+  return first;
+}
+
+function textOf(node: ts.Node): string {
+  return node.getText().replace(/\r\n?/g, '\n');
+}
+
 class IndexBuilder {
   private readonly entries = new Map<string, SymbolEntry>();
 
@@ -65,10 +81,6 @@ class IndexBuilder {
       start: leadingCommentStart(text, fullStart, span.start),
       end: trailingCommentEnd(text, span.end),
     };
-  }
-
-  textOf(node: ts.Node): string {
-    return node.getText(this.sourceFile).replace(/\r\n?/g, '\n');
   }
 
   addSharedLines(): void {
@@ -186,7 +198,7 @@ export function declarationName(
   return isDefaultExport(node) ? 'default' : undefined;
 }
 
-function memberName(member: ts.ClassElement, index: IndexBuilder): string | undefined {
+function memberName(member: ts.ClassElement): string | undefined {
   if (ts.isConstructorDeclaration(member)) {
     return 'constructor';
   }
@@ -198,10 +210,10 @@ function memberName(member: ts.ClassElement, index: IndexBuilder): string | unde
   }
 
   if (ts.isComputedPropertyName(name)) {
-    return `[${index.textOf(name.expression)}]`;
+    return `[${textOf(name.expression)}]`;
   }
 
-  return ts.isIdentifier(name) || ts.isPrivateIdentifier(name) ? name.text : index.textOf(name);
+  return ts.isIdentifier(name) || ts.isPrivateIdentifier(name) ? name.text : textOf(name);
 }
 
 function memberKind(member: ts.ClassElement): SymbolKind | undefined {
@@ -233,7 +245,7 @@ function visitClassMembers(
   index: IndexBuilder,
 ): void {
   for (const member of node.members) {
-    const name = memberName(member, index);
+    const name = memberName(member);
     const kind = memberKind(member);
 
     if (name !== undefined && kind !== undefined) {
@@ -359,12 +371,12 @@ const visitExportAssignment: StatementHandler = (node, scope, index) => {
   }
 };
 
-function namespaceSegment(node: ts.ModuleDeclaration, index: IndexBuilder): string {
-  return ts.isIdentifier(node.name) ? node.name.text : index.textOf(node.name);
+export function namespaceName(node: ts.ModuleDeclaration): string {
+  return ts.isIdentifier(node.name) ? node.name.text : textOf(node.name);
 }
 
 function visitNamespaceBody(node: ts.ModuleDeclaration, prefix: string, index: IndexBuilder): void {
-  const inner: Scope = { prefix: `${prefix}${namespaceSegment(node, index)}.`, topLevel: false };
+  const inner: Scope = { prefix: `${prefix}${namespaceName(node)}.`, topLevel: false };
   const { body } = node;
 
   if (body === undefined) {

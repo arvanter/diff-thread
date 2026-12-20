@@ -59,7 +59,10 @@ describe('mapHunksToSymbols in memory', () => {
       head: { 'src/a.ts': base.replace('}  function g() {', '} function g() {') },
     });
 
-    expect(brief(real.changes)).toEqual(['src/a.ts#<module> module modified']);
+    expect(brief(real.changes)).toEqual([
+      'src/a.ts#<module> module modified',
+      'src/a.ts#g function signature-changed',
+    ]);
     expect(real.formattingOnly).toEqual([]);
     expect(brief(spacing.formattingOnly)).toEqual(['src/a.ts#<module> module modified']);
     expect(spacing.changes).toEqual([]);
@@ -398,18 +401,32 @@ describe('mapHunksToSymbols comments and commas on a symbol line', () => {
       head: { 'src/a.ts': shared.replace('B = 2', 'B = 3') },
     });
 
-    expect(brief(added.changes)).toEqual(['src/a.ts#<module> module added']);
-    expect(brief(removed.changes)).toEqual(['src/a.ts#<module> module removed']);
-    expect(brief(edited.changes)).toEqual(['src/a.ts#<module> module modified']);
+    expect(brief(added.changes)).toEqual([
+      'src/a.ts#<module> module added',
+      'src/a.ts#A variable added',
+      'src/a.ts#B variable added',
+    ]);
+    expect(brief(removed.changes)).toEqual([
+      'src/a.ts#<module> module removed',
+      'src/a.ts#A variable removed',
+      'src/a.ts#B variable removed',
+    ]);
+    expect(brief(edited.changes)).toEqual([
+      'src/a.ts#<module> module modified',
+      'src/a.ts#B variable modified',
+    ]);
   });
 
-  it('reports a keyword change in a multi-declarator statement under the first declarator', async () => {
+  it('reports a keyword change in a multi-declarator statement under every declarator', async () => {
     const result = await run({
       base: { 'src/a.ts': 'export let a = 1,\n  b = 2;\n' },
       head: { 'src/a.ts': 'export var a = 1,\n  b = 2;\n' },
     });
 
-    expect(brief(result.changes)).toEqual(['src/a.ts#a variable signature-changed']);
+    expect(brief(result.changes)).toEqual([
+      'src/a.ts#a variable signature-changed',
+      'src/a.ts#b variable signature-changed',
+    ]);
   });
 
   it('owns a non-last declarator line with a trailing comment by that declarator', async () => {
@@ -589,6 +606,577 @@ describe('mapHunksToSymbols with changed blank lines', () => {
     ]);
     expect(added.unattributedHunks).toEqual([]);
     expect(removed.unattributedHunks).toEqual([]);
+  });
+});
+
+const CHANGED_LINES = 'changed lines';
+
+function places(changes: SymbolChange[]): string[] {
+  return changes.map((change) => {
+    const place = change.hunks.length === 0 ? `line ${String(change.line)}` : CHANGED_LINES;
+
+    return `${change.symbol.qualifiedName} ${change.change}: ${place}`;
+  });
+}
+
+function source(lines: string[], newline = '\n'): string {
+  return lines.map((line) => `${line}${newline}`).join('');
+}
+
+function edit(base: string[], head: string[], newline = '\n'): Promise<MapHunksToSymbolsResult> {
+  return run({
+    base: { 'src/a.ts': source(base, newline) },
+    head: { 'src/a.ts': source(head, newline) },
+  });
+}
+
+async function placesOf(base: string[], head: string[]): Promise<string[]> {
+  return places((await edit(base, head)).changes);
+}
+
+function block(name: string, value: number): string[] {
+  return [`export function ${name}() {`, `  return ${String(value)};`, '}'];
+}
+
+const functionA = block('a', 1);
+const functionB = block('b', 2);
+const functionC = block('c', 3);
+
+describe('mapHunksToSymbols for symbols with no changed line of their own', () => {
+  it.each([
+    ['LF', '\n'],
+    ['CRLF', '\r\n'],
+  ])(
+    'reports a function commented out as removed and one commented back in as added (%s)',
+    async (_name, newline) => {
+      const plain = [...functionA, ...functionB, ...functionC];
+      const commented = [...functionA, '/*', ...functionB, '*/', ...functionC];
+      const out = await edit(plain, commented, newline);
+      const back = await edit(commented, plain, newline);
+
+      expect(places(out.changes)).toEqual(['b removed: line 4']);
+      expect(places(back.changes)).toEqual(['b added: line 4']);
+      expect(
+        changedLines(out.unattributedHunks.map((entry) => entry.hunk)).map((line) => line.trim()),
+      ).toEqual(['+/*', '+*/']);
+    },
+  );
+
+  it('reports every function inside one comment, and every function of a file commented out', async () => {
+    expect(
+      await placesOf(
+        [...functionA, ...functionB, ...functionC],
+        ['/*', ...functionA, ...functionB, '*/', ...functionC],
+      ),
+    ).toEqual(['a removed: line 1', 'b removed: line 4']);
+    expect(
+      await placesOf([...functionA, ...functionB], ['/*', ...functionA, ...functionB, '*/']),
+    ).toEqual(['a removed: line 1', 'b removed: line 4']);
+  });
+
+  it('reports a commented-out class with its members, and one commented-out method', async () => {
+    const type = ['class K {', '  a() {}', '  b() {}', '}'];
+
+    expect(await placesOf([...type, ...functionC], ['/*', ...type, '*/', ...functionC])).toEqual([
+      'K removed: line 1',
+      'K.a removed: line 2',
+      'K.b removed: line 3',
+    ]);
+    expect(
+      await placesOf(type, ['class K {', '  a() {}', '  /*', '  b() {}', '  */', '}']),
+    ).toEqual([`K modified: ${CHANGED_LINES}`, 'K.b removed: line 3']);
+  });
+
+  it('reports the symbols an unbalanced backtick hides or gives back', async () => {
+    const balanced = ['const q = 1;', ...functionB, ...functionC];
+    const unbalanced = ['const q = `1;', ...functionB, ...functionC];
+
+    expect(await placesOf(balanced, unbalanced)).toEqual([
+      'b removed: line 2',
+      'c removed: line 5',
+      `q modified: ${CHANGED_LINES}`,
+    ]);
+    expect(await placesOf(unbalanced, balanced)).toEqual([
+      'b added: line 2',
+      'c added: line 5',
+      `q modified: ${CHANGED_LINES}`,
+    ]);
+  });
+
+  it('reports the symbols a lost closing brace pulls into the function above', async () => {
+    expect(
+      await placesOf(
+        [...functionA, ...functionB, ...functionC],
+        [...functionA.slice(0, 2), ...functionB, ...functionC],
+      ),
+    ).toEqual([`a modified: ${CHANGED_LINES}`, 'b removed: line 4', 'c removed: line 7']);
+  });
+
+  it('maps a file whose class or interface has an index signature with no type', async () => {
+    const broken = ['class K {', '  [key: string];', '}', 'interface I {', '  [key: string];', '}'];
+
+    expect(await placesOf([...broken, ...functionA], [...broken, ...block('a', 5)])).toEqual([
+      `a modified: ${CHANGED_LINES}`,
+    ]);
+    expect(
+      await placesOf(
+        ['class K {', '  [key: string]: number;', '}'],
+        ['class K {', '  [key: string];', '}'],
+      ),
+    ).toEqual([`K signature-changed: ${CHANGED_LINES}`]);
+  });
+
+  it('reports nothing extra for an unbalanced double quote, which ends at its line', async () => {
+    expect(
+      await placesOf(['const q = "1";', ...functionB], ['const q = "1;', ...functionB]),
+    ).toEqual([`q modified: ${CHANGED_LINES}`]);
+  });
+
+  it('reports a later declarator whose shared keyword or modifier changed, with both signatures', async () => {
+    const keyword = await edit(['let a = 1,', '  b = 2;'], ['var a = 1,', '  b = 2;']);
+
+    expect(places(keyword.changes)).toEqual([
+      `a signature-changed: ${CHANGED_LINES}`,
+      'b signature-changed: line 2',
+    ]);
+    expect(keyword.changes[1]).toMatchObject({
+      hunks: [],
+      signatureBefore: 'let b;',
+      signatureAfter: 'var b;',
+    });
+    expect(
+      await placesOf(['const a = 1,', '  b = 2;'], ['export const a = 1,', '  b = 2;']),
+    ).toEqual([`a signature-changed: ${CHANGED_LINES}`, 'b signature-changed: line 2']);
+  });
+
+  it('reports a symbol when one of its overloads or accessors is commented out', async () => {
+    const overloads = [
+      'export function f(a: string): void;',
+      'export function f(a: number): void;',
+      'export function f(a: unknown): void {}',
+    ];
+
+    expect(
+      await placesOf(overloads, [
+        ...overloads.slice(0, 1),
+        '/*',
+        ...overloads.slice(1, 2),
+        '*/',
+        ...overloads.slice(2),
+      ]),
+    ).toEqual(['f signature-changed: line 1']);
+    expect(
+      await placesOf(
+        ['class K {', '  get v() { return 1; }', '  set v(x: number) {}', '}'],
+        ['class K {', '  get v() { return 1; }', '  /*', '  set v(x: number) {}', '  */', '}'],
+      ),
+    ).toEqual([`K modified: ${CHANGED_LINES}`, 'K.v signature-changed: line 2']);
+  });
+
+  it('names each changed declaration on a shared line, which stays under the module symbol', async () => {
+    const shared = 'export const A = 1, B = 2;';
+    const edited = await edit([shared], ['export const A = 1, B = 3;']);
+
+    expect(places(edited.changes)).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+      'B modified: line 1',
+    ]);
+    expect(changedLines(edited.changes.flatMap((change) => change.hunks))).toHaveLength(2);
+    expect(await placesOf(functionC, [...functionC, shared])).toEqual([
+      `<module> added: ${CHANGED_LINES}`,
+      'A added: line 4',
+      'B added: line 4',
+    ]);
+    expect(await placesOf([...functionC, shared], functionC)).toEqual([
+      `<module> removed: ${CHANGED_LINES}`,
+      'A removed: line 4',
+      'B removed: line 4',
+    ]);
+  });
+
+  it('lists the declarations of a commented-out shared line and not the module symbol', async () => {
+    const shared = 'export const A = 1, B = 2;';
+
+    expect(await placesOf([shared, ...functionC], ['/*', shared, '*/', ...functionC])).toEqual([
+      'A removed: line 1',
+      'B removed: line 1',
+    ]);
+  });
+
+  it('names a changed method of a one-line class, whose line stays under the class', async () => {
+    expect(
+      await placesOf(['class K { m() { return 1; } }'], ['class K { m() { return 2; } }']),
+    ).toEqual([`K modified: ${CHANGED_LINES}`, 'K.m modified: line 1']);
+  });
+
+  it('reports the module symbol when a loose statement is commented out', async () => {
+    expect(
+      await placesOf(
+        ['app.use(auth);', 'app.use(log);'],
+        ['/*', 'app.use(auth);', '*/', 'app.use(log);'],
+      ),
+    ).toEqual(['<module> modified: line 4']);
+    expect(
+      await placesOf(
+        [...functionC, 'app.use(auth);'],
+        [...functionC, '/*', 'app.use(auth);', '*/'],
+      ),
+    ).toEqual(['<module> removed: line 4']);
+  });
+
+  it('places a module symbol left with only a shared line at that line', async () => {
+    const shared = 'export const A = 1, B = 2;';
+
+    expect(await placesOf(['run();', shared], ['/*', 'run();', '*/', shared])).toEqual([
+      '<module> modified: line 4',
+    ]);
+  });
+
+  it('gives the base line, under the head path, of a symbol removed from a renamed file', async () => {
+    const result = await run({
+      base: { 'src/old.ts': source([...functionA, ...functionB, ...functionC]) },
+      head: { 'src/new.ts': source([...functionA, '/*', ...functionB, '*/', ...functionC]) },
+      renames: { 'src/old.ts': 'src/new.ts' },
+    });
+
+    expect(result.changes).toEqual([
+      {
+        symbol: { repoId: 'repo', filePath: 'src/new.ts', qualifiedName: 'b' },
+        kind: 'function',
+        hunks: [],
+        line: 4,
+        oldFilePath: 'src/old.ts',
+        change: 'removed',
+        signatureBefore: 'export function b();',
+      },
+    ]);
+  });
+
+  it('counts lines as git does, so a lone carriage return above is not a line', async () => {
+    const header = '// one\r// two';
+
+    expect(
+      await placesOf(
+        [header, ...functionA, ...functionB, ...functionC],
+        [header, ...functionA, '/*', ...functionB, '*/', ...functionC],
+      ),
+    ).toEqual(['b removed: line 5']);
+  });
+
+  it('never sets a symbol aside as formatting-only when its signature changed', async () => {
+    const keyword = await edit(['let a = 1,', '  b = 2;'], ['var a = 1,', '    b = 2;']);
+    const spacing = await edit(['let a = 1,', '  b = 2;'], ['let a = 1,', '    b = 2;']);
+
+    expect(places(keyword.changes)).toEqual([
+      `a signature-changed: ${CHANGED_LINES}`,
+      `b signature-changed: ${CHANGED_LINES}`,
+    ]);
+    expect(keyword.formattingOnly).toEqual([]);
+    expect(spacing.changes).toEqual([]);
+    expect(places(spacing.formattingOnly)).toEqual([`b modified: ${CHANGED_LINES}`]);
+  });
+});
+
+describe('mapHunksToSymbols reports nothing extra', () => {
+  it('for the siblings of a declarator that comes or goes', async () => {
+    const two = ['export const A = 1, B = 2;'];
+    const three = ['export const A = 1, B = 2, C = 3;'];
+
+    expect(await placesOf(two, three)).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+      'C added: line 1',
+    ]);
+    expect(await placesOf(three, two)).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+      'C removed: line 1',
+    ]);
+    expect(
+      await placesOf(
+        ['export const a = 1,', '  b = 2;'],
+        ['export const a = 1,', '  b = 2,', '  c = 3;'],
+      ),
+    ).toEqual([`b modified: ${CHANGED_LINES}`, `c added: ${CHANGED_LINES}`]);
+  });
+
+  it('for a declaration on a shared line whose comment is edited', async () => {
+    expect(
+      await placesOf(
+        ['export const A = 1, B = /* two */ 2;'],
+        ['export const A = 1, B = /* the second */ 2;'],
+      ),
+    ).toEqual([`<module> modified: ${CHANGED_LINES}`]);
+  });
+
+  it('for a declaration on a shared line that is only respaced beside a new sibling', async () => {
+    expect(
+      await placesOf(['export const A = 1, B = 2;'], ['export const A = 1, B =  2, C = 3;']),
+    ).toEqual([`<module> modified: ${CHANGED_LINES}`, 'C added: line 1']);
+  });
+
+  it('for a function a file header attaches to once the import below it goes, or comes', async () => {
+    const header = '/** The header of the file. */';
+    const wiring = "import { x } from './x';";
+
+    expect(await placesOf([header, wiring, ...functionA], [header, ...functionA])).toEqual([]);
+    expect(await placesOf([header, ...functionA], [header, wiring, ...functionA])).toEqual([]);
+  });
+
+  it('for a pure rename', async () => {
+    const result = await run({
+      base: { 'src/old.ts': source([...functionA, ...functionB]) },
+      head: { 'src/new.ts': source([...functionA, ...functionB]) },
+      renames: { 'src/old.ts': 'src/new.ts' },
+    });
+
+    expect(result.changes).toEqual([]);
+  });
+
+  it('for a file that is in the program on one side only', async () => {
+    const sides = {
+      before: source([...functionA, ...functionB]),
+      after: source([...block('a', 5), ...functionB]),
+    };
+    const entering = await run({
+      base: { 'tools/a.ts': sides.before },
+      head: { 'src/a.ts': sides.after },
+      renames: { 'tools/a.ts': 'src/a.ts' },
+      outsideProject: ['tools/a.ts'],
+    });
+    const leaving = await run({
+      base: { 'src/a.ts': sides.before },
+      head: { 'tools/a.ts': sides.after },
+      renames: { 'src/a.ts': 'tools/a.ts' },
+      outsideProject: ['tools/a.ts'],
+    });
+
+    expect(places(entering.changes)).toEqual([`a added: ${CHANGED_LINES}`]);
+    expect(places(leaving.changes)).toEqual([`a removed: ${CHANGED_LINES}`]);
+  });
+
+  it('for the function that stays put when two functions swap places', async () => {
+    const { changes } = await edit([...functionA, ...functionB], [...functionB, ...functionA]);
+
+    expect(changes).toHaveLength(1);
+    expect(changes[0]?.hunks).not.toEqual([]);
+  });
+
+  it('for the declarations of a shared line where only spacing changed', async () => {
+    const result = await edit(['export const A = 1, B = 2;'], ['export const A = 1,   B = 2;']);
+
+    expect(result.changes).toEqual([]);
+    expect(places(result.formattingOnly)).toEqual([`<module> modified: ${CHANGED_LINES}`]);
+  });
+});
+
+describe('mapHunksToSymbols for members of a renamed or changed container', () => {
+  const first = ['  first() {', '    const one = 1;', '    return one;', '  }'];
+  const second = ['  second() {', '    const two = 2;', '    return two;', '  }'];
+  const type = (name: string, ...members: string[][]): string[] => [
+    `class ${name} {`,
+    ...members.flat(),
+    '}',
+  ];
+  const namespace = (name: string, ...statements: string[][]): string[] => [
+    `namespace ${name} {`,
+    ...statements.flat(),
+    '}',
+  ];
+
+  it('leaves out the untouched members of a renamed class, whatever is added around them', async () => {
+    const third = ['  third() {', '    const three = 3;', '    return three;', '  }'];
+
+    expect(await placesOf(type('Old', first, second), type('New', first, second))).toEqual([
+      `New added: ${CHANGED_LINES}`,
+      `Old removed: ${CHANGED_LINES}`,
+    ]);
+    expect(
+      await placesOf(type('Old', first, second), [
+        'const above = 1;',
+        ...type('New', first, third, second),
+      ]),
+    ).toEqual([
+      `New added: ${CHANGED_LINES}`,
+      `New.third added: ${CHANGED_LINES}`,
+      `Old removed: ${CHANGED_LINES}`,
+      `above added: ${CHANGED_LINES}`,
+    ]);
+  });
+
+  it('leaves out the untouched members of a renamed namespace, a shared line and a class included', async () => {
+    const body = [['  export const a = 1, b = 2;'], ['  export class K {'], first, ['  }']];
+
+    expect(await placesOf(namespace('N', ...body), namespace('M', ...body))).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+    ]);
+  });
+
+  it('leaves out a class whose own lines are unchanged when one of its methods is edited in a renamed or new namespace', async () => {
+    const edited = second.map((line) => line.replace('= 2', '= 4'));
+    const before = type('K', first, second);
+    const after = type('K', first, edited);
+
+    expect(await placesOf(namespace('N', before), namespace('M', after))).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+      `M.K.second added: ${CHANGED_LINES}`,
+      `N.K.second removed: ${CHANGED_LINES}`,
+    ]);
+    expect(await placesOf(before, namespace('M', after))).toEqual([
+      `<module> added: ${CHANGED_LINES}`,
+      `K.second removed: ${CHANGED_LINES}`,
+      `M.K.second added: ${CHANGED_LINES}`,
+    ]);
+  });
+
+  it('lists a class on both sides when a line of its own changed in a renamed namespace', async () => {
+    const before = type('K', first, second);
+
+    expect(
+      await placesOf(
+        namespace('N', before),
+        namespace('M', type('K', first, ['  // a note', ''], second)),
+      ),
+    ).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+      `M.K added: ${CHANGED_LINES}`,
+      'N.K removed: line 2',
+    ]);
+  });
+
+  it('leaves out the untouched members of a renamed class beside a namespace of the same name', async () => {
+    const merged = namespace('K', functionA);
+
+    expect(
+      await placesOf([...type('K', first), ...merged], [...type('L', first), ...merged]),
+    ).toEqual([`K removed: ${CHANGED_LINES}`, `L added: ${CHANGED_LINES}`]);
+  });
+
+  it('leaves out functions wrapped in a new namespace', async () => {
+    expect(
+      await placesOf([...functionA, ...functionB], namespace('N', functionA, functionB)),
+    ).toEqual([`<module> added: ${CHANGED_LINES}`]);
+  });
+
+  it('leaves out the members of a default class given a name', async () => {
+    expect(
+      await placesOf(
+        ['export default class {', ...first, '}'],
+        ['export default class Named {', ...first, '}'],
+      ),
+    ).toEqual([`Named added: ${CHANGED_LINES}`, `default removed: ${CHANGED_LINES}`]);
+  });
+
+  it('lists a method on both sides when only the boundary between two classes moved', async () => {
+    const third = ['  third() {}'];
+
+    expect(
+      await placesOf(
+        [...type('K', first), ...type('L', second, third)],
+        [...type('K', first, second), ...type('L', third)],
+      ),
+    ).toEqual([
+      `K modified: ${CHANGED_LINES}`,
+      'K.second added: line 6',
+      `L modified: ${CHANGED_LINES}`,
+      'L.second removed: line 8',
+    ]);
+  });
+
+  it('never calls the lines that move a member between two classes or namespaces formatting-only', async () => {
+    const third = ['  third() {}'];
+    const classes = await edit(
+      [...type('K', first), ...type('L', second, third)],
+      [...type('K', first, second), ...type('L', third)],
+    );
+    const namespaces = await edit(
+      [...namespace('N', functionA), ...namespace('M', functionB, functionC)],
+      [...namespace('N', functionA, functionB), ...namespace('M', functionC)],
+    );
+
+    expect(classes.formattingOnly).toEqual([]);
+    expect(places(classes.changes)).toEqual([
+      `K modified: ${CHANGED_LINES}`,
+      'K.second added: line 6',
+      `L modified: ${CHANGED_LINES}`,
+      'L.second removed: line 8',
+    ]);
+    expect(namespaces.formattingOnly).toEqual([]);
+    expect(places(namespaces.changes)).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+      'M.b removed: line 7',
+      'N.b added: line 5',
+    ]);
+  });
+
+  it('keeps a respaced member formatting-only when its class gains another', async () => {
+    const respaced = first.map((line) => line.replace('= 1', '=  1'));
+    const result = await edit(type('K', first), type('K', respaced, second));
+
+    expect(places(result.formattingOnly)).toEqual([`K.first modified: ${CHANGED_LINES}`]);
+    expect(places(result.changes)).toEqual([`K.second added: ${CHANGED_LINES}`]);
+  });
+
+  it('lists the members that move when two classes merge or one splits', async () => {
+    const apart = [...type('K', first), ...type('L', second)];
+    const merged = type('K', first, second);
+
+    expect(await placesOf(apart, merged)).toEqual([
+      `K modified: ${CHANGED_LINES}`,
+      'K.second added: line 6',
+      `L removed: ${CHANGED_LINES}`,
+      'L.second removed: line 8',
+    ]);
+    expect(await placesOf(merged, apart)).toEqual([
+      `K modified: ${CHANGED_LINES}`,
+      'K.second removed: line 6',
+      `L added: ${CHANGED_LINES}`,
+      'L.second added: line 8',
+    ]);
+  });
+
+  it('lists the members that move when two namespaces merge', async () => {
+    expect(
+      await placesOf(
+        [...namespace('N', functionA), ...namespace('M', functionB)],
+        namespace('N', functionA, functionB),
+      ),
+    ).toEqual([`<module> modified: ${CHANGED_LINES}`, 'M.b removed: line 7', 'N.b added: line 5']);
+  });
+
+  it('lists the edited member of a renamed class and leaves the others out', async () => {
+    const edited = second.map((line) => line.replace('= 2', '= 4'));
+
+    expect(await placesOf(type('Old', first, second), type('New', first, edited))).toEqual([
+      `New added: ${CHANGED_LINES}`,
+      `New.second added: ${CHANGED_LINES}`,
+      `Old removed: ${CHANGED_LINES}`,
+      `Old.second removed: ${CHANGED_LINES}`,
+    ]);
+  });
+
+  it('lists the members of a renamed one-line class, whose line changed', async () => {
+    expect(
+      await placesOf(['class Old { m() { return 1; } }'], ['class New { m() { return 1; } }']),
+    ).toEqual([
+      `New added: ${CHANGED_LINES}`,
+      'New.m added: line 1',
+      `Old removed: ${CHANGED_LINES}`,
+      'Old.m removed: line 1',
+    ]);
+  });
+
+  it('lists a declarator whose keyword changed in a renamed namespace', async () => {
+    expect(
+      await placesOf(
+        namespace('N', ['  export let a = 1,', '    b = 2;']),
+        namespace('M', ['  export var a = 1,', '    b = 2;']),
+      ),
+    ).toEqual([
+      `<module> modified: ${CHANGED_LINES}`,
+      `M.a added: ${CHANGED_LINES}`,
+      'M.b added: line 3',
+      `N.a removed: ${CHANGED_LINES}`,
+      'N.b removed: line 3',
+    ]);
   });
 });
 

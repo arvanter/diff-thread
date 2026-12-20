@@ -51,8 +51,20 @@ export type SymbolChangeVariant =
 interface SymbolChangeBase {
   symbol: SymbolId;
   kind: SymbolKind;
-  /** Never empty; a hunk may be a slice of a diff hunk. */
+  /**
+   * A hunk may be a slice of a diff hunk. Empty when no changed line is the
+   * symbol's own: it was commented out or back in, say, or the changed line
+   * is listed under another symbol.
+   */
   hunks: DiffHunk[];
+  /**
+   * 1-based line of the symbol's first declaration, counting `\n` only, in
+   * `symbol.filePath` on the head side, or on the base side (`oldFilePath`
+   * when set) for a `removed` symbol. Present exactly when `hunks` is empty. A
+   * `module` symbol has no declaration: it is its first top-level statement
+   * that belongs to no other symbol, or a line several symbols share.
+   */
+  line?: number;
   /** Base-side path of `symbol.filePath`, present only when that file was renamed. */
   oldFilePath?: string;
 }
@@ -62,7 +74,9 @@ interface SymbolChangeBase {
  * without its body; a `module`, `template` or `styles` symbol's signature
  * is empty, so it is never `signature-changed`. A `template` or `styles`
  * symbol's hunks are in its linked files, which may differ from
- * `symbol.filePath`. A pure rename produces no `SymbolChange`.
+ * `symbol.filePath`. A changed line is listed under one symbol only, so a
+ * change can have no hunks and only a `line`. A pure rename produces no
+ * `SymbolChange`.
  */
 export type SymbolChange = SymbolChangeBase & SymbolChangeVariant;
 

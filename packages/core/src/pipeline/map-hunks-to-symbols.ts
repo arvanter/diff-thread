@@ -1,4 +1,3 @@
-import type { ts } from 'ts-morph';
 import {
   ChangeKind,
   changedLineNumbers,
@@ -18,9 +17,11 @@ import {
   type HunkOwners,
   type LineOwner,
 } from './hunk-slices.js';
-import type { LoadedProjects, LoadedSide } from './load-projects.js';
+import type { LoadedProjects } from './load-projects.js';
+import { declaredLine, linelessSymbols, type FileSides } from './lineless-symbols.js';
 import { nextTurn } from './next-turn.js';
-import { fileTokens, ownTokens, type Token } from './own-tokens.js';
+import { nestedNames } from './own-tokens.js';
+import { hasSameSignature, parsedSide, type ParsedSide } from './parsed-side.js';
 import { signatureText } from './signature-text.js';
 import { readAngularResourceLinks } from './angular-resource-links.js';
 import { mixedRenameWarnings, readResourceSides, ResourceChanges } from './resource-changes.js';
@@ -33,7 +34,7 @@ import {
 import { reasonKey, symbolKey } from './owner-keys.js';
 import { UnattributedReason } from './unattributed-reason.js';
 import { isScriptFile } from './file-rules.js';
-import { indexSymbols, projectSourceFile, type SymbolEntry } from './symbol-index.js';
+import type { SymbolEntry } from './symbol-index.js';
 
 export interface MapHunksToSymbolsOptions {
   projects: LoadedProjects;
@@ -51,9 +52,15 @@ export interface UnattributedHunk {
 }
 
 export interface MapHunksToSymbolsResult {
-  /** Sorted by file path, then qualified name, by code point; then removed, added, modified, signature-changed; then old file path. */
+  /**
+   * Symbols with a changed line of their own, and symbols that differ without one, which have no hunks.
+   * Sorted by file path, then qualified name, by code point; then removed, added, modified, signature-changed; then old file path.
+   */
   changes: SymbolChange[];
-  /** Symbols whose own tokens are unchanged: only whitespace or line breaks moved. Sorted as `changes`. */
+  /**
+   * Symbols whose own tokens, signature and members are unchanged: only whitespace or line breaks moved.
+   * Sorted as `changes`.
+   */
   formattingOnly: SymbolChange[];
   /** Sorted by file path, then new start, then old start, then reason. */
   unattributedHunks: UnattributedHunk[];
@@ -65,18 +72,8 @@ export interface MapHunksToSymbolsResult {
   warnings: string[];
 }
 
-interface ParsedSide {
-  file: ts.SourceFile | undefined;
-  entries: SymbolEntry[];
-  entry: (qualifiedName: string) => SymbolEntry | undefined;
-  ownTokensKey: (qualifiedName: string) => string;
-}
-
-interface FileContext {
-  diff: FileDiff;
+interface FileContext extends FileSides {
   path: string;
-  base: ParsedSide;
-  head: ParsedSide;
   symbolsInSameOrder: boolean;
 }
 
@@ -96,37 +93,6 @@ type Owner = LineOwner | { reason: typeof UnattributedReason.notInProject };
 interface OwnedSlices {
   owner: Owner;
   slices: OwnedSlice[];
-}
-
-function parsedSide(side: LoadedSide, path: string, present: boolean): ParsedSide {
-  const file = present ? projectSourceFile(side, path) : undefined;
-  const entries = file === undefined ? [] : indexSymbols(file);
-  const byName = new Map(entries.map((entry) => [entry.qualifiedName, entry]));
-  const ownTokensByName = new Map<string, string>();
-  let tokens: Token[] | undefined;
-
-  return {
-    file,
-    entries,
-    entry: (qualifiedName) => byName.get(qualifiedName),
-    ownTokensKey: (qualifiedName) => {
-      const cached = ownTokensByName.get(qualifiedName);
-
-      if (cached !== undefined) {
-        return cached;
-      }
-
-      const entry = byName.get(qualifiedName);
-
-      tokens ??= file === undefined ? [] : fileTokens(file);
-
-      const key = JSON.stringify(entry === undefined ? null : ownTokens(tokens, entry, entries));
-
-      ownTokensByName.set(qualifiedName, key);
-
-      return key;
-    },
-  };
 }
 
 function spanOrder(side: ParsedSide, shared: ReadonlySet<string>): string[] {
@@ -254,13 +220,27 @@ function symbolChange(
     symbol: { repoId: diff.repoId, filePath: path, qualifiedName },
     kind: (head ?? base)?.kind ?? SymbolKind.module,
     hunks: slices.map((slice) => slice.hunk),
+    ...(slices.length === 0 ? { line: declaredLine(context, qualifiedName) } : {}),
     ...(diff.oldPath !== path ? { oldFilePath: diff.oldPath } : {}),
     ...changeOf(base, head),
   };
 }
 
-function sameOwnTokens(context: FileContext, qualifiedName: string): boolean {
-  return context.base.ownTokensKey(qualifiedName) === context.head.ownTokensKey(qualifiedName);
+function differsOnlyInSpacing({ base, head }: FileContext, qualifiedName: string): boolean {
+  return (
+    base.ownTokensKey(qualifiedName) === head.ownTokensKey(qualifiedName) &&
+    hasSameSignature(base.entry(qualifiedName), head.entry(qualifiedName))
+  );
+}
+
+function hasSameMembers({ base, head }: FileContext, qualifiedName: string): boolean {
+  const membersOn = (side: ParsedSide): string[] => {
+    const entry = side.entry(qualifiedName);
+
+    return entry === undefined ? [] : nestedNames(entry, side.entries);
+  };
+
+  return JSON.stringify(membersOn(base)) === JSON.stringify(membersOn(head));
 }
 
 function touchedOn(side: ParsedSide, lines: number[]): string[] {
@@ -288,7 +268,10 @@ function isFormattingOnly(
 
   return (
     context.symbolsInSameOrder &&
-    [...new Set([qualifiedName, ...touched])].every((name) => sameOwnTokens(context, name))
+    [...new Set([qualifiedName, ...touched])].every((name) =>
+      differsOnlyInSpacing(context, name),
+    ) &&
+    hasSameMembers(context, qualifiedName)
   );
 }
 
@@ -312,6 +295,14 @@ function mapFile(context: FileContext): FileResult {
       );
     }
   }
+
+  const sliced = [...result.changes, ...result.formattingOnly].map(
+    (change) => change.symbol.qualifiedName,
+  );
+
+  result.changes.push(
+    ...linelessSymbols(context, new Set(sliced)).map((name) => symbolChange(context, name, [])),
+  );
 
   return result;
 }
@@ -377,7 +368,10 @@ function resourceOwnersOf(
 /**
  * Attributes every changed line of every hunk to the symbol that owns it,
  * slicing hunks that span several symbols, and classifies each symbol's
- * change. Lines no symbol owns are returned with a reason, never dropped.
+ * change. Lines no symbol owns are returned with a reason, never dropped. A
+ * symbol that differs between the two sides but owns no changed line is a
+ * change with a line and no hunks; the untouched members of a renamed class or
+ * namespace are left out.
  * Yields between files; rejects with the signal's reason once
  * `signal` is aborted.
  */

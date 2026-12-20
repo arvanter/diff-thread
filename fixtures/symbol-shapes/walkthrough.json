@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.11.0",
+  "schemaVersion": "0.12.0",
   "repos": [
     {
       "id": "repo"
@@ -42,6 +42,38 @@
               ],
               "change": "modified",
               "signature": ""
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/constants.ts",
+        "qualifiedName": "B"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/constants.ts",
+                "qualifiedName": "B"
+              },
+              "kind": "variable",
+              "hunks": [],
+              "line": 1,
+              "change": "modified",
+              "signature": "export const B;"
             },
             "incoming": [],
             "outgoing": [],
@@ -592,7 +624,7 @@
             "filePath": "src/shapes.ts",
             "qualifiedName": "Shape"
           },
-          "renderedInStoryIndex": 6
+          "renderedInStoryIndex": 7
         }
       ]
     },

@@ -5,6 +5,7 @@ import {
   type Edge,
   type MechanicalChange,
   type Story,
+  type SymbolChange,
   type SymbolId,
   type TestChange,
   type Walkthrough,
@@ -28,14 +29,16 @@ function headerLines(walkthrough: Walkthrough): string[] {
   ];
 }
 
+function changesFile({ symbol, hunks }: SymbolChange, entry: MechanicalChange): boolean {
+  const places = hunks.length === 0 ? [symbol] : hunks;
+
+  return places.some((place) => place.repoId === entry.repoId && place.filePath === entry.filePath);
+}
+
 function storiesTouching(stories: readonly Story[], entry: MechanicalChange): number[] {
   return stories.flatMap((story, index) =>
     story.steps.some(
-      (step) =>
-        step.type === StoryStepType.full &&
-        step.step.symbolChange.hunks.some(
-          (hunk) => hunk.repoId === entry.repoId && hunk.filePath === entry.filePath,
-        ),
+      (step) => step.type === StoryStepType.full && changesFile(step.step.symbolChange, entry),
     )
       ? [index + 1]
       : [],

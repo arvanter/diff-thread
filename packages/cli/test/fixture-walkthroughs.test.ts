@@ -9,6 +9,7 @@ import {
   parseDiff,
   type DiffHunk,
   type FileDiff,
+  type SymbolChange,
   type VcsAdapter,
   type Walkthrough,
 } from '@diffthread/core';
@@ -47,6 +48,7 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['module-wiring', {}],
   ['moved-caller', {}],
   ['moved-target', {}],
+  ['no-changed-line', {}],
   [
     'package-import',
     { repo: { installed: 'installed', links: { '@acme/shared': 'packages/shared' } } },
@@ -186,6 +188,23 @@ function linesNotPlacedOnce(run: Run): string[] {
   return [...wrong, ...extra].sort(byCodePoint);
 }
 
+function symbolChanges(walkthrough: Walkthrough): SymbolChange[] {
+  return [
+    ...walkthrough.stories.flatMap((story) =>
+      story.steps.flatMap((step) =>
+        step.type === StoryStepType.full ? [step.step.symbolChange] : [],
+      ),
+    ),
+    ...walkthrough.unclassifiedChanges,
+  ];
+}
+
+function changesPlacedWrongly(walkthrough: Walkthrough): string[] {
+  return symbolChanges(walkthrough)
+    .filter((change) => (change.hunks.length === 0) !== (change.line !== undefined))
+    .map((change) => `${change.symbol.filePath}#${change.symbol.qualifiedName}`);
+}
+
 function hasCode(line: string): boolean {
   return /\S/u.test(line.slice(1));
 }
@@ -285,6 +304,7 @@ describe('fixture walkthroughs', () => {
         expect(leakedPaths(text, roots)).toEqual([]);
 
         expect(first.walkthrough.unclassifiedChanges).toEqual([]);
+        expect(changesPlacedWrongly(first.walkthrough)).toEqual([]);
         expect(first.rawDiff).not.toBe('');
         expect(linesNotPlacedOnce(first)).toEqual([]);
         expect(hunklessFilesNotNamedOnce(first)).toEqual([]);

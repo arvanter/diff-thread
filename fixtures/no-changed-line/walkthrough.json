@@ -1,0 +1,1054 @@
+{
+  "schemaVersion": "0.12.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/limits.ts",
+        "qualifiedName": "retries"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/limits.ts",
+                "qualifiedName": "retries"
+              },
+              "kind": "variable",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/limits.ts",
+                  "oldStart": 1,
+                  "oldLines": 2,
+                  "newStart": 1,
+                  "newLines": 2,
+                  "lines": [
+                    "-export let retries = 3,",
+                    "+export const retries = 3,",
+                    "   timeoutMs = 5000;"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export let retries;",
+              "signatureAfter": "export const retries;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/limits.ts",
+        "qualifiedName": "timeoutMs"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/limits.ts",
+                "qualifiedName": "timeoutMs"
+              },
+              "kind": "variable",
+              "hunks": [],
+              "line": 2,
+              "change": "signature-changed",
+              "signatureBefore": "export let timeoutMs;",
+              "signatureAfter": "export const timeoutMs;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/client.ts",
+                  "qualifiedName": "connect"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/limits.ts",
+                  "qualifiedName": "timeoutMs"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/register.ts",
+        "qualifiedName": "register"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/register.ts",
+                "qualifiedName": "register"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/register.ts",
+                  "oldStart": 3,
+                  "oldLines": 3,
+                  "newStart": 3,
+                  "newLines": 3,
+                  "lines": [
+                    " export function register(name: string, contact: string): boolean {",
+                    "-  return checkName(name) && checkEmail(contact);",
+                    "+  return checkName(name) && checkPhone(contact);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function register(name: string, contact: string): boolean;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/register.ts",
+                  "qualifiedName": "register"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/checks.ts",
+                  "qualifiedName": "checkEmail"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/register.ts",
+                  "qualifiedName": "register"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/checks.ts",
+                  "qualifiedName": "checkName"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/register.ts",
+                  "qualifiedName": "register"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/checks.ts",
+                  "qualifiedName": "checkPhone"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "string",
+              "string"
+            ],
+            "outputTypes": [
+              "boolean"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/checks.ts",
+                "qualifiedName": "checkPhone"
+              },
+              "kind": "function",
+              "hunks": [],
+              "line": 11,
+              "change": "added",
+              "signatureAfter": "export function checkPhone(phone: string): boolean;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/register.ts",
+                  "qualifiedName": "register"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/checks.ts",
+                  "qualifiedName": "checkPhone"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/checks.ts",
+                  "qualifiedName": "checkPhone"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/checks.ts",
+                  "qualifiedName": "checkName"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "boolean"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/checks.ts",
+                "qualifiedName": "checkEmail"
+              },
+              "kind": "function",
+              "hunks": [],
+              "line": 5,
+              "change": "removed",
+              "signatureBefore": "export function checkEmail(email: string): boolean;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/register.ts",
+                  "qualifiedName": "register"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/checks.ts",
+                  "qualifiedName": "checkEmail"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "boolean"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "oldReport"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/report.ts",
+                "qualifiedName": "oldReport"
+              },
+              "kind": "function",
+              "hunks": [],
+              "line": 1,
+              "change": "removed",
+              "signatureBefore": "export function oldReport(total: number): string;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "retired"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/report.ts",
+                "qualifiedName": "retired"
+              },
+              "kind": "variable",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/report.ts",
+                  "oldStart": 1,
+                  "oldLines": 6,
+                  "newStart": 1,
+                  "newLines": 8,
+                  "lines": [
+                    "+export const retired = `",
+                    " export function oldReport(total: number): string {",
+                    "   return 'Total: ' + String(total);",
+                    " }",
+                    "+`;",
+                    " ",
+                    " export function report(total: number): string {",
+                    "   return String(total);"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export const retired;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/store.ts",
+                "qualifiedName": "Cache"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "oldStart": 2,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 4,
+                  "lines": [
+                    "+export class Cache {",
+                    "   private readonly values = new Map<string, number>();",
+                    " ",
+                    "   read(key: string): number {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export class Cache {\n}"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Store"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/store.ts",
+                "qualifiedName": "Store"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "oldStart": 1,
+                  "oldLines": 1,
+                  "newStart": 0,
+                  "newLines": 0,
+                  "lines": [
+                    "-export class Store {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export class Store {\n}"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache.clear"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/store.ts",
+                "qualifiedName": "Cache.clear"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "oldStart": 10,
+                  "oldLines": 6,
+                  "newStart": 10,
+                  "newLines": 7,
+                  "lines": [
+                    "   }",
+                    " ",
+                    "   clear(): void {",
+                    "+    this.write('cleared', 1);",
+                    "     this.values.clear();",
+                    "   }",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "clear(): void;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "qualifiedName": "Cache.clear"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "qualifiedName": "Cache.values"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "qualifiedName": "Cache.clear"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "qualifiedName": "Cache.write"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "void"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Store.clear"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/store.ts",
+                "qualifiedName": "Store.clear"
+              },
+              "kind": "method",
+              "hunks": [],
+              "line": 12,
+              "change": "removed",
+              "signatureBefore": "clear(): void;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "qualifiedName": "Store.clear"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/store.ts",
+                  "qualifiedName": "Store.values"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "void"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Reader"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/streams.ts",
+                "qualifiedName": "Reader"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/streams.ts",
+                  "oldStart": 2,
+                  "oldLines": 5,
+                  "newStart": 2,
+                  "newLines": 4,
+                  "lines": [
+                    "   open(): string {",
+                    "     return 'open';",
+                    "   }",
+                    "-}",
+                    " "
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                },
+                {
+                  "repoId": "repo",
+                  "filePath": "src/streams.ts",
+                  "oldStart": 13,
+                  "oldLines": 0,
+                  "newStart": 12,
+                  "newLines": 1,
+                  "lines": [
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export class Reader {\n}"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Reader.flush"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/streams.ts",
+                "qualifiedName": "Reader.flush"
+              },
+              "kind": "method",
+              "hunks": [],
+              "line": 6,
+              "change": "added",
+              "signatureAfter": "flush(lines: readonly string[]): string;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "readonly string[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Writer.flush"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/streams.ts",
+                "qualifiedName": "Writer.flush"
+              },
+              "kind": "method",
+              "hunks": [],
+              "line": 8,
+              "change": "removed",
+              "signatureBefore": "flush(lines: readonly string[]): string;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "readonly string[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Writer"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/streams.ts",
+                "qualifiedName": "Writer"
+              },
+              "kind": "class",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/streams.ts",
+                  "oldStart": 7,
+                  "oldLines": 1,
+                  "newStart": 5,
+                  "newLines": 0,
+                  "lines": [
+                    "-export class Writer {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                },
+                {
+                  "repoId": "repo",
+                  "filePath": "src/streams.ts",
+                  "oldStart": 15,
+                  "oldLines": 3,
+                  "newStart": 14,
+                  "newLines": 4,
+                  "lines": [
+                    "+export class Writer {",
+                    "   close(): string {",
+                    "     return 'closed';",
+                    "   }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export class Writer {\n}"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/wiring.ts",
+        "qualifiedName": "<module>"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/wiring.ts",
+                "qualifiedName": "<module>"
+              },
+              "kind": "module",
+              "hunks": [],
+              "line": 10,
+              "change": "modified",
+              "signature": ""
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/wiring.ts",
+                  "qualifiedName": "<module>"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/wiring.ts",
+                  "qualifiedName": "use"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/checks.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/checks.ts",
+          "oldStart": 2,
+          "oldLines": 12,
+          "newStart": 2,
+          "newLines": 12,
+          "lines": [
+            "   return name.length > 0;",
+            " }",
+            " ",
+            "+/*",
+            " export function checkEmail(email: string): boolean {",
+            "   return email.includes('@');",
+            " }",
+            "+*/",
+            " ",
+            "-/*",
+            " export function checkPhone(phone: string): boolean {",
+            "   return checkName(phone);",
+            " }",
+            "-*/"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/register.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/register.ts",
+          "oldStart": 1,
+          "oldLines": 2,
+          "newStart": 1,
+          "newLines": 2,
+          "lines": [
+            "-import { checkEmail, checkName } from './checks';",
+            "+import { checkName, checkPhone } from './checks';",
+            " "
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/wiring.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "oldStart": 4,
+          "oldLines": 5,
+          "newStart": 4,
+          "newLines": 7,
+          "lines": [
+            "   handlers.push(handler);",
+            " }",
+            " ",
+            "+/*",
+            " use('auth');",
+            "+*/",
+            " use('log');"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/checks.ts",
+          "qualifiedName": "checkName"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/client.ts",
+          "qualifiedName": "connect"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.values"
+        },
+        "outgoingDistance": 1,
+        "line": 2,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.write"
+        },
+        "outgoingDistance": 1,
+        "line": 8,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Store.values"
+        },
+        "outgoingDistance": 1,
+        "line": 2,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "handlers"
+        },
+        "outgoingDistance": 2,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "use"
+        },
+        "outgoingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.write"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.values"
+        },
+        "kind": "reference"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "use"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "handlers"
+        },
+        "kind": "reference"
+      }
+    ],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "715efa09be99793a03840cbf3d8924c510294ab7",
+    "headRef": "121957939ffc3e6c09880e8fe4204455390dd0ca",
+    "baseCommit": "715efa09be99793a03840cbf3d8924c510294ab7",
+    "headCommit": "121957939ffc3e6c09880e8fe4204455390dd0ca",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

@@ -205,7 +205,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.11.0');
+    expect(walkthrough.schemaVersion).toBe('0.12.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -587,7 +587,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.11.0');
+      expect(walkthrough.schemaVersion).toBe('0.12.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 
@@ -858,7 +858,7 @@ describe('analyze() stage reports', () => {
       },
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.11.0');
+    expect(walkthrough.schemaVersion).toBe('0.12.0');
     expect(vcs.cleanupCount).toBe(1);
     expect(diagnostics).toEqual([
       'the onStage callback failed on cleanup: progress display failed',
