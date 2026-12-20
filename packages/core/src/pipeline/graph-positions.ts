@@ -7,9 +7,8 @@ import {
   sourcePositionOf,
   type SourcePosition,
 } from './line-span.js';
-import { firstDeclaration } from './reference-search.js';
 import { Side } from './side.js';
-import { MODULE_SYMBOL } from './symbol-index.js';
+import { firstDeclaration, MODULE_SYMBOL } from './symbol-index.js';
 import { edgePosition, isTemplate, type Located, type LocatedSymbol } from './symbol-walk.js';
 import type { TemplateLinks } from './template-edges.js';
 

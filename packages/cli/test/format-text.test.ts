@@ -66,7 +66,7 @@ function full(depth: number, symbolChange: SymbolChange, via?: SymbolId[]): Stor
 
 function walkthrough(parts: Partial<Walkthrough> = {}): Walkthrough {
   return {
-    schemaVersion: '0.11.0',
+    schemaVersion: '0.12.0',
     repos: [{ id: REPO }],
     stories: [],
     mechanicalChanges: [],
@@ -370,6 +370,85 @@ describe('formatAsText', () => {
       expect(hasNoControlCharacterButLineFeed(text)).toBe(true);
       expect(text.endsWith('\n') && !text.endsWith('\n\n')).toBe(true);
     }
+  });
+});
+
+describe('formatAsText for changes with no changed line of their own', () => {
+  const checkPhone: SymbolChange = {
+    symbol: id('src/checks.ts', 'checkPhone'),
+    kind: SymbolKind.function,
+    hunks: [],
+    line: 11,
+    change: ChangeKind.added,
+    signatureAfter: 'checkPhone()',
+  };
+  const checkEmail: SymbolChange = {
+    symbol: id('src/checks.ts', 'checkEmail'),
+    kind: SymbolKind.function,
+    hunks: [],
+    line: 5,
+    change: ChangeKind.removed,
+    signatureBefore: 'checkEmail()',
+  };
+
+  function stepLines(steps: StoryStep[]): string[] {
+    return formatAsText(
+      walkthrough({ stories: [{ entryPoint: checkPhone.symbol, steps }], context: CONTEXT }),
+    )
+      .split('\n')
+      .filter((line) => line.startsWith('  '));
+  }
+
+  it('prints where the symbol is declared, on the side it exists, and says no line of it changed', () => {
+    expect(stepLines([full(0, checkPhone), full(0, checkEmail)])).toEqual([
+      '  checkPhone (function, added) src/checks.ts:11, no changed line of its own',
+      '  checkEmail (function, removed) src/checks.ts:5 in the old code, no changed line of its own',
+    ]);
+  });
+
+  it('names the old path of a removed symbol only, when the file was renamed', () => {
+    expect(
+      stepLines([
+        full(0, { ...checkEmail, oldFilePath: 'src/old-checks.ts' }),
+        full(0, { ...checkPhone, oldFilePath: 'src/old-checks.ts' }),
+      ]),
+    ).toEqual([
+      '  checkEmail (function, removed) src/old-checks.ts:5 in the old code, no changed line of its own',
+      '  checkPhone (function, added) src/checks.ts:11, no changed line of its own',
+    ]);
+  });
+
+  it('keeps the unchanged code a step is reached through last', () => {
+    expect(stepLines([full(1, checkPhone, [formatPrice])])).toEqual([
+      '    checkPhone (function, added) src/checks.ts:11, no changed line of its own, via formatPrice (src/format.ts:4)',
+    ]);
+  });
+
+  it('points a mechanical entry at the story of a step with no hunks in the same file', () => {
+    const text = formatAsText(
+      walkthrough({
+        stories: [{ entryPoint: checkPhone.symbol, steps: [full(0, checkPhone)] }],
+        mechanicalChanges: [
+          {
+            repoId: REPO,
+            filePath: 'src/checks.ts',
+            reason: MechanicalReason.outsideDeclarations,
+            hunks: [hunk('src/checks.ts', { old: 10, new: 10 }, ['-/*'])],
+          },
+          {
+            repoId: REPO,
+            filePath: 'src/other.ts',
+            reason: MechanicalReason.outsideDeclarations,
+            hunks: [hunk('src/other.ts', { old: 1, new: 1 }, ['-/*'])],
+          },
+        ],
+      }),
+    );
+
+    expect(text).toContain(
+      '  src/checks.ts old line 10: outside-declarations (the rest of this file is in story 1)\n',
+    );
+    expect(text).toContain('  src/other.ts old line 1: outside-declarations\n');
   });
 });
 

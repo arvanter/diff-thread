@@ -25,11 +25,26 @@ function oldPathOf(change: SymbolChange, hunk: DiffHunk): string {
     : hunk.filePath;
 }
 
+function declaredLocation(change: SymbolChange): string {
+  const { filePath } = change.symbol;
+
+  if (change.line === undefined) {
+    return filePath;
+  }
+
+  const place =
+    change.change === ChangeKind.removed
+      ? `${change.oldFilePath ?? filePath}:${String(change.line)} in the old code`
+      : `${filePath}:${String(change.line)}`;
+
+  return `${place}, no changed line of its own`;
+}
+
 function firstChangedLocation(change: SymbolChange): string {
   const [first] = change.hunks;
 
   if (first === undefined) {
-    return change.symbol.filePath;
+    return declaredLocation(change);
   }
 
   const { base, head } = changedLineNumbers(first);

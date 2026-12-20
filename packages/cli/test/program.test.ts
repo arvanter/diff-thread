@@ -11,7 +11,7 @@ import { formatAsText } from '../src/format-text.js';
 import { describeError, run, type CliDeps, type HandledSignal } from '../src/program.js';
 
 const WALKTHROUGH: Walkthrough = {
-  schemaVersion: '0.11.0',
+  schemaVersion: '0.12.0',
   repos: [{ id: 'my-repo' }],
   stories: [],
   mechanicalChanges: [],

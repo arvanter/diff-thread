@@ -32,8 +32,10 @@ function signatures(change: SymbolChange): string {
 
 function describeChange(change: SymbolChange): string {
   const moved = change.oldFilePath === undefined ? '' : ` from ${change.oldFilePath}`;
+  const place =
+    change.hunks.length === 0 ? `line ${String(change.line)}` : change.hunks.map(range).join(' ');
 
-  return `${change.symbol.filePath}#${change.symbol.qualifiedName}${moved} ${change.kind} ${change.change} ${change.hunks.map(range).join(' ')}`;
+  return `${change.symbol.filePath}#${change.symbol.qualifiedName}${moved} ${change.kind} ${change.change} ${place}`;
 }
 
 function outline(mapped: MappedFixture): {
@@ -92,6 +94,7 @@ const ALL_FIXTURES: [string, MapFixtureOptions][] = [
   ['angular-component', { repo: ANGULAR_INSTALL }],
   ['test-attachment', {}],
   ['blank-lines', {}],
+  ['no-changed-line', {}],
 ];
 
 describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => {
@@ -153,6 +156,7 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
     expect(outline(mapped)).toEqual({
       changes: [
         'src/constants.ts#<module> module modified -1,1 +1,1',
+        'src/constants.ts#B variable modified line 1',
         'src/constants.ts#RETRIES variable modified -3,2 +3,2',
         'src/default-export.ts#<module> module modified -1,1 +1,1',
         'src/default-export.ts#default variable modified -7,3 +7,3',
@@ -173,6 +177,7 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
     });
     expect(mapped.result.changes.map(signatures)).toEqual([
       'signature=""',
+      'signature="export const B;"',
       'signature="export const RETRIES;"',
       'signature=""',
       'signature="export default"',
@@ -188,6 +193,35 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
       `signature=${JSON.stringify('get fahrenheit(): number;\nset fahrenheit(value: number);')}`,
       'after="readonly label;"',
     ]);
+  });
+
+  it('no-changed-line: names each symbol that changed without a changed line of its own, with its line', async () => {
+    expect(outline(await mapFixture('no-changed-line'))).toEqual({
+      changes: [
+        'src/checks.ts#checkEmail function removed line 5',
+        'src/checks.ts#checkPhone function added line 11',
+        'src/limits.ts#retries variable signature-changed -1,2 +1,2',
+        'src/limits.ts#timeoutMs variable signature-changed line 2',
+        'src/register.ts#register function modified -3,3 +3,3',
+        'src/report.ts#oldReport function removed line 1',
+        'src/report.ts#retired variable added -1,6 +1,8',
+        'src/store.ts#Cache class added -2,3 +1,4',
+        'src/store.ts#Cache.clear method added -10,6 +10,7',
+        'src/store.ts#Store class removed -1,1 +0,0',
+        'src/store.ts#Store.clear method removed line 12',
+        'src/streams.ts#Reader class modified -2,5 +2,4 -13,0 +12,1',
+        'src/streams.ts#Reader.flush method added line 6',
+        'src/streams.ts#Writer class modified -7,1 +5,0 -15,3 +14,4',
+        'src/streams.ts#Writer.flush method removed line 8',
+        'src/wiring.ts#<module> module modified line 10',
+      ],
+      formattingOnly: [],
+      unattributed: [
+        'src/checks.ts outside-declarations -2,12 +2,12',
+        'src/register.ts outside-declarations -1,2 +1,2',
+        'src/wiring.ts outside-declarations -4,5 +4,7',
+      ],
+    });
   });
 
   it('mechanical-only: the whitespace-only function is formatting-only, an import edit is outside declarations, other files are not in the project', async () => {
@@ -336,6 +370,7 @@ describe('mapHunksToSymbols on real fixture repos', { timeout: 300_000 }, () => 
     ['symbol-shapes', {}],
     ['file-lifecycle', {}],
     ['module-wiring', {}],
+    ['no-changed-line', {}],
     ['angular-component', { repo: ANGULAR_INSTALL }],
     ['angular-templates', { repo: ANGULAR_INSTALL }],
   ])('%s: two runs are deep-equal and sorted by the stated comparators', async (name, options) => {
@@ -369,7 +404,7 @@ describe('mapHunksToSymbols with CRLF line endings', { timeout: 300_000 }, () =>
 
   afterAll(copies.cleanup);
 
-  it.each(['formatting-only', 'symbol-shapes', 'blank-lines'])(
+  it.each(['formatting-only', 'symbol-shapes', 'blank-lines', 'no-changed-line'])(
     '%s: a repo built with core.autocrlf=true (LF worktrees) and one with CRLF commits classify exactly as the LF run',
     async (name) => {
       const lineEndings: boolean[] = [];
@@ -399,7 +434,7 @@ describe('mapHunksToSymbols with CRLF line endings', { timeout: 300_000 }, () =>
     },
   );
 
-  it.each(['formatting-only', 'symbol-shapes', 'blank-lines'])(
+  it.each(['formatting-only', 'symbol-shapes', 'blank-lines', 'no-changed-line'])(
     '%s: CRLF commits keep the same signatures',
     async (name) => {
       const lf = await mapFixture(name);

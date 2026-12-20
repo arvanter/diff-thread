@@ -429,7 +429,10 @@ describe('buildChangeGraph: shared lines', () => {
             "import { compute } from './compute';\n\nexport const A = 1, B = compute();\n",
         },
       }),
-    ).toEqual(['src/constants.ts#<module> call src/compute.ts#compute']);
+    ).toEqual([
+      'src/constants.ts#<module> call src/compute.ts#compute',
+      'src/constants.ts#B call src/compute.ts#compute',
+    ]);
   });
 });
 
@@ -879,7 +882,10 @@ describe('buildChangeGraph: shorthand properties and loose declarators', () => {
       typeInfoOf(
         await graphOf({ base: { 'src/loose.ts': source(1) }, head: { 'src/loose.ts': source(2) } }),
       ),
-    ).toEqual(['src/loose.ts#<module> modified in=[] out=[] changed=false']);
+    ).toEqual([
+      'src/loose.ts#<module> modified in=[] out=[] changed=false',
+      'src/loose.ts#ok modified in=[] out=[] changed=false',
+    ]);
   });
 });
 

@@ -1,0 +1,61 @@
+DiffThread walkthrough of repo
+Base: 715efa09be99793a03840cbf3d8924c510294ab7 (merge-base 715efa09be99793a03840cbf3d8924c510294ab7)
+Head: 121957939ffc3e6c09880e8fe4204455390dd0ca (121957939ffc3e6c09880e8fe4204455390dd0ca)
+Tsconfig: tsconfig.json
+
+Stories (14)
+
+Story 1: retries
+  retries (variable, signature-changed) src/limits.ts:1
+
+Story 2: timeoutMs
+  timeoutMs (variable, signature-changed) src/limits.ts:2, no changed line of its own
+
+Story 3: register
+  register (function, modified) src/register.ts:4
+    checkPhone (function, added) src/checks.ts:11, no changed line of its own
+    checkEmail (function, removed) src/checks.ts:5 in the old code, no changed line of its own
+
+Story 4: oldReport
+  oldReport (function, removed) src/report.ts:1 in the old code, no changed line of its own
+
+Story 5: retired
+  retired (variable, added) src/report.ts:1
+
+Story 6: Cache
+  Cache (class, added) src/store.ts:1
+
+Story 7: Store
+  Store (class, removed) src/store.ts:1 in the old code
+
+Story 8: Cache.clear
+  Cache.clear (method, added) src/store.ts:13
+
+Story 9: Store.clear
+  Store.clear (method, removed) src/store.ts:12 in the old code, no changed line of its own
+
+Story 10: Reader
+  Reader (class, modified) src/streams.ts:5 in the old code
+
+Story 11: Reader.flush
+  Reader.flush (method, added) src/streams.ts:6, no changed line of its own
+
+Story 12: Writer.flush
+  Writer.flush (method, removed) src/streams.ts:8 in the old code, no changed line of its own
+
+Story 13: Writer
+  Writer (class, modified) src/streams.ts:7 in the old code
+
+Story 14: <module>
+  <module> (module, modified) src/wiring.ts:10, no changed line of its own
+
+Mechanical changes (3)
+  src/checks.ts lines 5, 9; old lines 9, 13: outside-declarations (the rest of this file is in story 3)
+  src/register.ts line 1; old line 1: outside-declarations (the rest of this file is in story 3)
+  src/wiring.ts lines 7, 9: outside-declarations (the rest of this file is in story 14)
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none
