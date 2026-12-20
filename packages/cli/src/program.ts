@@ -3,34 +3,18 @@ import { Command, CommanderError } from 'commander';
 import {
   AnalysisAbortedError,
   type AnalysisStage,
-  type analyze,
   type AnalyzeOptions,
-  type VcsAdapter,
   type Walkthrough,
 } from '@diffthread/core';
+import { HandledSignal, type CliDeps, type SignalHost } from './cli-deps.js';
 import { formatAsJson } from './format-json.js';
 import { formatAsText } from './format-text.js';
+import { addViewCommand } from './view-command.js';
 
-export const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 } as const;
-export type HandledSignal = keyof typeof SIGNAL_EXIT_CODES;
-
-export interface SignalHost {
-  on: (signal: HandledSignal, listener: () => void) => void;
-  off: (signal: HandledSignal, listener: () => void) => void;
-  exit: (code: number) => void;
-}
-
-export interface CliDeps {
-  analyze: typeof analyze;
-  vcs: VcsAdapter;
-  cwd: () => string;
-  /** A monotonic clock in milliseconds, read only for `--timings`. */
-  now: () => number;
-  stdout: (text: string) => void;
-  stderr: (text: string) => void;
-  signals: SignalHost;
-  setExitCode: (code: number) => void;
-}
+const SIGNAL_EXIT_CODES: Readonly<Record<HandledSignal, number>> = {
+  [HandledSignal.interrupt]: 130,
+  [HandledSignal.terminate]: 143,
+};
 
 interface AnalyzeFlags {
   base: string;
@@ -102,17 +86,17 @@ function installSignalHandlers(
     controller.abort();
   };
 
-  const onInt = (): void => handle('SIGINT');
-  const onTerm = (): void => handle('SIGTERM');
+  const onInt = (): void => handle(HandledSignal.interrupt);
+  const onTerm = (): void => handle(HandledSignal.terminate);
 
-  host.on('SIGINT', onInt);
-  host.on('SIGTERM', onTerm);
+  host.on(HandledSignal.interrupt, onInt);
+  host.on(HandledSignal.terminate, onTerm);
 
   return {
     received: () => received,
     dispose: () => {
-      host.off('SIGINT', onInt);
-      host.off('SIGTERM', onTerm);
+      host.off(HandledSignal.interrupt, onInt);
+      host.off(HandledSignal.terminate, onTerm);
     },
   };
 }
@@ -196,6 +180,8 @@ export function createProgram(deps: CliDeps): Command {
 
       deps.stdout(output);
     });
+
+  addViewCommand(program, deps);
 
   return program;
 }

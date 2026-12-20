@@ -24,8 +24,11 @@ packages/
   cli/       (npm name: diffthread) composition root: constructs the
              git adapter and passes it to core.analyze(). Commander-based
              argument parsing + Walkthrough formatting (JSON / terminal
-             text). No analysis logic of its own.
-  web/       M2 placeholder. Empty until M2 starts.
+             text) + the local server that `diffthread view` runs. No
+             analysis logic of its own.
+  web/       the page `diffthread view` serves: Vite + React, built to
+             static files that the CLI's build copies into its own
+             package. Private; never published on its own.
 ```
 
 ### Why `vcs-git` is a separate package, not a folder in `core`
@@ -42,13 +45,17 @@ importing `core`, and `cli` wires the two together. A future
 
 ### Why the CLI is "thin"
 
-`@diffthread/cli` (published as `diffthread`) does exactly two things:
-parse arguments with `commander`, and render the `Walkthrough` that
+`@diffthread/cli` (published as `diffthread`) is presentation only. It
+parses arguments with `commander` and renders the `Walkthrough` that
 `core.analyze()` returns — as JSON or as readable terminal text. It owns
 terminal-specific concerns (eventually: progress output during a
 potentially slow type-check) because that's inherently a presentation
 concern, not an analysis one. It never touches ts-morph, git, or the diff
 parser directly.
+
+`diffthread view` makes the CLI host a local server too. That is still
+presentation: the server hands the browser the page and, in later stories,
+what the analysis produced. It never analyses anything itself.
 
 Formatting lives in its own files: `format-json.ts`, `format-text.ts`
 (header and sections), `format-steps.ts` (stories and their steps) and
@@ -56,6 +63,52 @@ Formatting lives in its own files: `format-json.ts`, `format-text.ts`
 reports each stage as it starts through `onStage`, and the CLI reads the
 clock (`CliDeps.now`), because core never reads wall-clock time (see
 DECISIONS.md, "Stage timings: core reports, the CLI times").
+
+### The page and the local server
+
+`packages/web` builds a static page with Vite and React: `index.html`,
+one script, one stylesheet, an icon and `THIRD-PARTY-NOTICES.md`, the
+licenses of the packages the script bundles. Every link in it is
+relative. The CLI depends on `@diffthread/web` as a dev dependency only,
+so `pnpm build` builds the page first; the CLI's build then runs
+`tsc -b` and `scripts/copy-page.js`, which replaces `dist/page/` with the
+page's `dist/`. The published `diffthread` package holds `dist` only
+(its `files`), so the page ships inside it and nothing is fetched at run
+time.
+
+`diffthread view` (`view-command.ts`) listens for SIGINT and SIGTERM
+first, reads the page into memory (`page-files.ts`), starts the server
+(`view-server.ts`), prints the address on stdout and opens it in the
+default browser (`open-browser.ts`, through the `open` package), unless
+`--no-open` is given. A signal stops the server, removes the listeners and
+ends with exit code 0; every other way out cleans up the same way. A
+browser opener that fails early adds one line on stderr and the server
+keeps running. `cli-deps.ts` holds `CliDeps`, the signal names and the
+`SignalHost`, which both commands use.
+
+The server trusts only its own page:
+
+- It listens on `127.0.0.1`, on a port the system picks, and its address
+  is `http://127.0.0.1:{port}/{key}/`, built from what the running server
+  reports. The key is 32 random bytes, new on every start.
+- Every request is checked before its path or method is read: `Host` is
+  exactly `127.0.0.1:{port}`, `Origin` is absent or the page's own, and
+  the first path part is the key, compared in constant time. Anything else
+  is a 403 with no detail.
+- Then only GET and HEAD are answered (else 405), and a name is looked up
+  exactly in the list of files read at start (else 404), so no request
+  can reach another file.
+- Every answer carries a content security policy that allows only the
+  page's own scripts, styles, fonts, images and connections, plus
+  `no-store`, `nosniff` and `Referrer-Policy: same-origin`, and no
+  cross-origin headers.
+- Stopping closes open connections itself, so a browser left open can't
+  keep the command running.
+
+Reviewed code is only ever shown as text: lint bans every way of
+rendering raw HTML in `packages/web/src`. See DECISIONS.md, "Local server
+for `diffthread view`", "The page ships inside the CLI package", "Page
+tools on Node 20" and "Opening the browser".
 
 ## Data flow
 
@@ -307,6 +360,20 @@ CLI test imports core's `build-fixture-repo.ts` by relative path, so
 `packages/cli/tsconfig.test.json` sets `rootDir` to the repo root; it
 runs against the built core package, so build before updating the
 snapshots (`pnpm build`, then `pnpm test -- -u`).
+
+The page is tested at three levels. Its components run in Vitest with
+jsdom (`*.test.tsx`), on ubuntu and windows like every other test. The
+server, the `view` command and the built page are tested in Node against
+real sockets, and `built-page.test.ts` reads the real `dist/page`, so it
+too needs a build first. One Playwright test,
+`packages/cli/test/e2e/view-page.e2e.ts`, packs `diffthread`,
+`@diffthread/core` and `@diffthread/vcs-git`, installs them with npm in a
+temporary folder, starts `diffthread view --no-open` from there and opens
+the page in Chromium with every other address blocked. It checks the
+console, the requests and the package contents, runs axe in light and dark,
+and ends the process with SIGINT. It runs with `pnpm test:e2e` after
+`pnpm build`, and in CI only on ubuntu (the `browser` job); stopping on
+Windows is covered by the Node tests.
 
 ## Conventional choices made without a dedicated discussion
 

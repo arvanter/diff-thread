@@ -17,11 +17,13 @@ languages can be added without reshaping the output.
 
 ## Status
 
-**Pre-M1.** This repo currently contains the scaffolding — monorepo
-structure, the full data model as TypeScript types, stubbed pipeline
-module signatures, fixture repos, and CI. No analysis logic is
-implemented yet. See `docs/ROADMAP.md` for the milestone plan and
-the [EP-001](https://github.com/Stones-Projects/diffthread/issues/15) issue for the M1 work breakdown.
+**M1 nearly done, M2 started.** `diffthread analyze` works: it reads a
+change in a TypeScript repository and prints its stories as text or JSON.
+The M1 epic, [EP-001](https://github.com/Stones-Projects/diffthread/issues/15),
+has a few stories left. The local web page of M2
+([EP-002](https://github.com/Stones-Projects/diffthread/issues/73)) has
+started: `diffthread view` serves an empty page for now. See
+`docs/ROADMAP.md` for the milestone plan.
 
 ## Principles
 
@@ -41,12 +43,12 @@ the [EP-001](https://github.com/Stones-Projects/diffthread/issues/15) issue for 
 
 ## Packages
 
-| Package            | npm name              | Role                                                |
-| ------------------ | --------------------- | --------------------------------------------------- |
-| `packages/vcs-git` | `@diffthread/vcs-git` | git adapter — worktree checkout, raw diff retrieval |
-| `packages/core`    | `@diffthread/core`    | data model + analysis pipeline                      |
-| `packages/cli`     | `diffthread`          | `diffthread analyze` — thin CLI wrapper around core |
-| `packages/web`     | `@diffthread/web`     | M2 placeholder, not implemented                     |
+| Package            | npm name              | Role                                                                           |
+| ------------------ | --------------------- | ------------------------------------------------------------------------------ |
+| `packages/vcs-git` | `@diffthread/vcs-git` | git adapter — worktree checkout, raw diff retrieval                            |
+| `packages/core`    | `@diffthread/core`    | data model + analysis pipeline                                                 |
+| `packages/cli`     | `diffthread`          | `diffthread analyze` and `diffthread view` — thin CLI around core              |
+| `packages/web`     | `@diffthread/web`     | the page `diffthread view` serves; private, shipped inside `diffthread` itself |
 
 See `docs/ARCHITECTURE.md` for how they fit together and why the
 boundaries are drawn where they are.
@@ -57,11 +59,11 @@ To build and test DiffThread from a fresh clone (requirements, install,
 build and checks), follow
 [Getting set up](CONTRIBUTING.md#getting-set-up) in `CONTRIBUTING.md`.
 
-## Running against a real repo (once M1 lands)
+## Running against a real repo
 
 The true test of M1 is whether the story ordering actually feels right on
 a real, large pull request — fixtures can prove the mechanics work, but
-not that the output is useful. Once the pipeline is implemented:
+not that the output is useful. To try it:
 
 ```bash
 cd /path/to/some-other-typescript-repo
@@ -155,6 +157,28 @@ feedback M1 exists to surface — see the "Open design questions" in
 `docs/ROADMAP.md` for the specific judgment calls (cycle handling,
 shared-symbol ownership) most likely to need adjusting based on that
 feedback.
+
+## The web page (in progress)
+
+`diffthread view` starts a small server on your machine and opens its
+page in your default browser:
+
+```bash
+npx diffthread view
+```
+
+For now the page shows only the DiffThread name; the overview, the map
+and the code come with the next M2 stories. The command prints the page's
+address on stdout and serves it until you press Ctrl-C.
+
+- It listens on `127.0.0.1` only, on a free port, and answers only its
+  own page: the address holds a key made new for each run, and requests
+  from other websites are refused.
+- `--no-open` only prints the address. If no browser can be opened (over
+  SSH, for example), it prints a note and keeps serving. When you forward
+  the port over SSH, use the same port number on both ends.
+- Everything the page needs ships inside the `diffthread` package, so it
+  works offline.
 
 ## Contributing
 

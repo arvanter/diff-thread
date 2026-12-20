@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { fileURLToPath } from 'node:url';
 import {
   analyze,
   type ResolvedRevisions,
@@ -6,6 +7,7 @@ import {
   type VcsResolveRevisionsOptions,
 } from '@diffthread/core';
 import * as git from '@diffthread/vcs-git';
+import { openBrowser } from './open-browser.js';
 import { run } from './program.js';
 
 const vcs: VcsAdapter = {
@@ -40,4 +42,6 @@ void run(process.argv, {
   setExitCode: (code) => {
     process.exitCode = code;
   },
+  pageFolder: fileURLToPath(new URL('page/', import.meta.url)),
+  openBrowser: async (url) => openBrowser(url),
 });

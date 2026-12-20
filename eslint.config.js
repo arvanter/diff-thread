@@ -48,9 +48,37 @@ const coreBoundarySyntax = [
   },
 ];
 
+const rawHtmlNames =
+  '/^(dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|insertHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment|srcdoc|srcDoc|DOMParser)$/';
+const documentWrite = '/^(write|writeln)$/';
+const documentNames = '/^(document|ownerDocument|contentDocument)$/';
+const rawHtmlMessage =
+  'The page shows code as text only: raw HTML could run code from the change under review.';
+
+const rawHtmlSyntax = [
+  `Identifier[name=${rawHtmlNames}]`,
+  `JSXIdentifier[name=${rawHtmlNames}]`,
+  `MemberExpression > Literal.property[value=${rawHtmlNames}]`,
+  `MemberExpression > TemplateLiteral.property > TemplateElement[value.raw=${rawHtmlNames}]`,
+  `Property > Literal.key[value=${rawHtmlNames}]`,
+  `Property > TemplateLiteral.key > TemplateElement[value.raw=${rawHtmlNames}]`,
+  `CallExpression > Literal.arguments[value=${rawHtmlNames}]`,
+  `MemberExpression[object.name='document'][property.name=${documentWrite}]`,
+  `MemberExpression[object.property.name=${documentNames}][property.name=${documentWrite}]`,
+  `MemberExpression[object.name='document'] > Literal.property[value=${documentWrite}]`,
+  `VariableDeclarator[init.name='document'] > ObjectPattern > Property[key.name=${documentWrite}]`,
+].map((selector) => ({ selector, message: rawHtmlMessage }));
+
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/node_modules/**', 'fixtures/**', '.ai/**'],
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
+      'fixtures/**',
+      '.ai/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -62,6 +90,7 @@ export default tseslint.config(
           './packages/core/tsconfig.test.json',
           './packages/cli/tsconfig.test.json',
           './packages/vcs-git/tsconfig.test.json',
+          './packages/web/tsconfig.test.json',
         ],
         tsconfigRootDir: import.meta.dirname,
       },
@@ -158,6 +187,12 @@ export default tseslint.config(
     rules: {
       'no-restricted-syntax': ['error', ...determinismSyntax],
       '@typescript-eslint/require-array-sort-compare': ['error', { ignoreStringArrays: false }],
+    },
+  },
+  {
+    files: ['packages/web/src/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...rawHtmlSyntax],
     },
   },
   {

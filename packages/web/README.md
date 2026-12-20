@@ -1,33 +1,43 @@
 # @diffthread/web
 
-Placeholder package. Nothing is implemented here yet — this exists to
-reserve the workspace slot and npm name ahead of **M2** (see
-`docs/ROADMAP.md`).
+The page that `diffthread view` serves: a React app built with Vite to
+plain static files. It is private and never published on its own. The
+CLI's build copies the built page into the `diffthread` package, which
+serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
+page and the local server").
 
-## Planned scope (M2)
+Today it shows the DiffThread name and an empty main area. The overview,
+the map and the code panel come with the later stories of the M2 epic,
+[EP-002](https://github.com/Stones-Projects/diffthread/issues/73).
 
-`diffthread view` will serve a local page with:
+## Build and test
 
-- **Story list** — the same stories produced by `@diffthread/core`'s
-  pipeline, as a navigable sidebar.
-- **Flow graph** — the call/reference edges for the selected story,
-  rendered as a graph so the shape of the change is visible at a glance,
-  not just the list of steps.
-- **Diff view** — the before/after diff for the selected step, with its
-  incoming/outgoing edges shown alongside.
+From the repository root:
 
-## Planned stack
+```bash
+pnpm build      # builds this page first, then copies it into packages/cli/dist/page
+pnpm test       # includes this package's tests
+pnpm test:e2e   # opens the packed CLI's page in Chromium (after pnpm build)
+```
 
-- Vite + React
-- React Flow, for the graph view
+`pnpm test:e2e` needs Playwright's Chromium once per machine:
+`pnpm --filter diffthread exec playwright install chromium`.
 
-Neither is installed yet. This package has no dependencies and no build
-step until M2 work actually starts — see `docs/ROADMAP.md` for sequencing
-relative to M1.
+For this package alone: `pnpm --filter @diffthread/web build` (output in
+`dist/`), `pnpm --filter @diffthread/web test` and
+`pnpm --filter @diffthread/web typecheck`.
 
-## Why a package now, with nothing in it
+## Rules for page code
 
-`packages/web` exists in the workspace from day one so the repo's shape
-(`core` / `cli` / `web`) doesn't change later, and so `@diffthread/web` is
-reserved on npm before someone else takes the name. It stays `private`
-until there's something real to publish.
+- **Reviewed code is only ever text.** Lint bans every way of rendering
+  raw HTML in `src/` (see `docs/DECISIONS.md`, "Local server for
+  `diffthread view`").
+- **Everything comes from the local server.** No outside scripts, styles,
+  fonts or images, and nothing inline: the server's content security
+  policy blocks them, and `packages/cli/test/built-page.test.ts` checks the
+  built page.
+- **Bundled packages need licenses we can ship under MIT.** Vite writes
+  their licenses to `THIRD-PARTY-NOTICES.md`, and a test checks every
+  bundled package is in it.
+- Components are `const` arrow functions: the naming rule allows
+  PascalCase for variables, not for functions.
