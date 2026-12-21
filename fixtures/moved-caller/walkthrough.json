@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -190,6 +190,66 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/caller.ts",
+          "qualifiedName": "run"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/legacy.ts",
+          "qualifiedName": "legacy"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "base",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/caller.ts",
+          "qualifiedName": "run"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/modern.ts",
+          "qualifiedName": "legacy"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 9
+          },
+          "end": {
+            "line": 6,
+            "column": 15
+          }
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "6fd5da6ec8b584107dfbe5ba76e19d820c5daa3d",

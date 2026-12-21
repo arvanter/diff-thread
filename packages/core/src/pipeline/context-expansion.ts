@@ -8,13 +8,13 @@ import {
   type Edge,
   type FrontierEntry,
   type SymbolId,
+  type Side,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { TargetSide } from './edge-targets.js';
 import { homeOf, positionOfHome } from './graph-positions.js';
 import { nextTurn } from './next-turn.js';
 import { callersOf, isSearchable, type Caller } from './reference-search.js';
-import { type Side } from './side.js';
 import {
   compareEdges,
   edgeKey,

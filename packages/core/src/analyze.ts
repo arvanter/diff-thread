@@ -221,6 +221,7 @@ function assemble(
     testChanges: buckets.testChanges,
     context: graph.context,
     unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
+    edgeUses: graph.edgeUses,
     unclassifiedChanges: [],
     metadata: {
       baseRef: options.baseRef,

@@ -3,6 +3,7 @@ import {
   FileDiffStatus,
   MechanicalReason,
   symbolIdToKey,
+  Side,
   type DiffHunk,
   type FileDiff,
   type MechanicalChange,
@@ -16,7 +17,6 @@ import { FileRule, isScriptFile, wholeFileRule } from './file-rules.js';
 import { headPaths } from './head-paths.js';
 import type { LoadedProjects } from './load-projects.js';
 import type { UnattributedHunk } from './map-hunks-to-symbols.js';
-import { Side } from './side.js';
 import { importedSymbols } from './test-imports.js';
 
 export interface BucketMechanicalOptions {

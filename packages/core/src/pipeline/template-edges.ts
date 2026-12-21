@@ -6,6 +6,7 @@ import {
   symbolIdToKey,
   type Edge,
   type SymbolId,
+  type Side,
 } from '../types/index.js';
 import { compareCodePoints, errorCode, UNKNOWN_ERROR } from '../util/index.js';
 import { memberTarget, type TargetSide } from './edge-targets.js';
@@ -17,7 +18,6 @@ import {
   type LinkedResources,
   type ResourceSymbol,
 } from './resource-owners.js';
-import type { Side } from './side.js';
 import {
   isTemplate,
   targetEdge,

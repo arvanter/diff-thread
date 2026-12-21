@@ -138,9 +138,10 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |
         v
   [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings,
-        |                           declarations, callSites }
+        |                           declarations, callSites, edgeUses }
         |                         (context: ContextGraph { symbols, edges, frontier };
-        |                          declarations, callSites: run-only positions)
+        |                          declarations, callSites: run-only positions;
+        |                          edgeUses: where each edge is made, into the Walkthrough)
         |
         v
   [core]   findEntryPoints ------> SymbolId[]
@@ -176,8 +177,7 @@ fill earlier when the change has test files; that changes no answer.
 Shared with `map-hunks-to-symbols` (through `angular-resource-links` and
 `resource-changes`): `sideWarnings` from `unresolved-imports` (labels each
 warning with the sides it appears on; `build-change-graph` uses it too, for
-its template warnings), `side` (the `Side` constant, `base`
-or `head`) and, from `util/`, `findWithExactCase` (a repo-relative path as
+its template warnings) and, from `util/`, `findWithExactCase` (a repo-relative path as
 stored, each segment matching its case exactly, given a directory-listing
 function) and `errorCode`.
 See DECISIONS.md, "Project loading".
@@ -225,7 +225,9 @@ type checker and returns its outgoing edges, the unchanged context around
 the changes (callers and callees, with their frontier), and each change's
 parameter and return annotations, and, for the run only, where each changed
 symbol is declared and where each resolved edge's call sits
-(`declarations`, `callSites`). Eleven internal files support it and are
+(`declarations`, `callSites`), and every place in TypeScript code where each
+edge is made (`edgeUses`, which goes into the Walkthrough). Eleven internal
+files support it and are
 not exported from the pipeline barrel: `template-edges` (template symbols
 as graph nodes: their bindings, links and callers, and the warnings of
 changed templates; it knows no framework, and `build-change-graph` hands
@@ -233,7 +235,7 @@ it Angular's rules), `angular-template-bindings`
 (Angular-specific: parses a template with the bundled `@angular/compiler`
 into the members it calls, reads and writes, and the pipes and elements it
 uses), `symbol-walk` (one symbol's outgoing
-edges and the earliest position of each, cached per side and symbol for the run, and the located symbol and
+edges and every place it makes each, cached per side and symbol for the run, and the located symbol and
 template types the walk, the search and the templates share), `reference-search` (a
 symbol's callers: the language service's reference search proposes
 candidates, and so does a search for the classes that inherit a
@@ -248,8 +250,8 @@ flag), `edge-targets` (classifies what a call, type or reference targets,
 in a fixed order, names a target's symbol and remembers where each side
 found it),
 `edge-hints` (the `toHint` text of an unresolved edge), `graph-positions`
-(turns the walks' positions into `declarations` and `callSites`, and gives
-`context-expansion` a symbol's line), `injection-token`
+(turns the walks' positions into `declarations`, `callSites` and
+`edgeUses`, and gives `context-expansion` a symbol's line), `injection-token`
 (the dependency-injection checks: a constructor parameter decorated with
 `@Inject(token)`, a property initialised with `inject(token)`) and
 `type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
@@ -257,8 +259,8 @@ through the stage). It shares `angular-resource-links` (a component's
 inline template) and `resource-owners` (the linked-file types) with
 `map-hunks-to-symbols`; it shares `symbol-index` (to name a target's symbol and find a change's declarations)
 and `signature-text` (its printer, for type annotations) with
-`map-hunks-to-symbols`, `line-span` (a symbol's line and column, counted as git counts lines) with
-the index and line ownership, `side` with the loader and mapper, and `next-turn`
+`map-hunks-to-symbols`, `line-span` (a node's start and end line and column, counted as git counts lines) with
+the index and line ownership, and `next-turn`
 with the loader and mapper: it
 yields between chunks of changes and between the searches and walks of the
 expansion, and checks the abort signal each time. See
@@ -295,7 +297,7 @@ symbol order and the children order), built once per stage call from
 and gives one entry point per component no other component reaches.
 `orderStories` walks from each entry point, and first from each symbol
 shared by three or more stories, depth first in children order. Both use
-`line-span`'s position order, `side`, and `graph-positions`' key for a
+`line-span`'s position order and `graph-positions`' key for a
 `(from, to)` pair, and `orderStories` sorts each step's edges with
 `symbol-walk`'s edge order, the one `ChangeGraph.edges` is sorted by. See DECISIONS.md, "Story ordering: cycles",
 "Story ordering: entry points, steps and via" and "Shared-symbol ownership".
@@ -324,9 +326,11 @@ runtime `ResolvedRevisions`, never in the Walkthrough JSON.
 ## Data model
 
 Defined in `packages/core/src/types/`, one file per concept
-(`repo.ts`, `symbol.ts`, `diff.ts`, `edge.ts`, `context-symbol.ts`,
-`frontier.ts`, `context-graph.ts`, `step.ts`, `story.ts`,
-`mechanical-change.ts`, `test-change.ts`, `walkthrough.ts`). Treated as a versioned public contract — see
+(`repo.ts`, `symbol.ts`, `diff.ts`, `file-diff.ts`, `side.ts`,
+`source-position.ts`, `edge.ts`, `edge-uses.ts`, `unresolved-reason.ts`,
+`context-symbol.ts`, `frontier.ts`, `context-graph.ts`, `step.ts`,
+`story.ts`, `mechanical-change.ts`, `test-change.ts`, `walkthrough.ts`, and
+the runtime-only `vcs-adapter.ts`). Treated as a versioned public contract — see
 `SCHEMA_VERSION` in `schema-version.ts`; bump it on any breaking change to
 these types.
 
@@ -339,6 +343,11 @@ Key design points (see inline doc comments on each type for full detail):
   a `to: SymbolId`; an unresolved one has `toHint` + `reason` instead.
   This makes "did we actually resolve this" a type-level question, not a
   nullable-field convention that's easy to forget to check.
+- **Where an edge is made is a table, not a field on `Edge`** —
+  `Walkthrough.edgeUses` lists each edge once with its uses in TypeScript
+  code, because several stages merge edges by key and positions on `Edge`
+  would overwrite each other. See DECISIONS.md, "Uses: where each link and
+  gap sits".
 - **A symbol shared across stories renders once** — `Story.steps` is
   `StoryStep[]`, a union of `{ type: 'full', step }` and
   `{ type: 'shared-ref', symbol, renderedInStoryIndex }`, each with its

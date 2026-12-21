@@ -1,15 +1,30 @@
-import { symbolIdToKey, type Edge, type SymbolId } from '../types/index.js';
+import {
+  symbolIdToKey,
+  Side,
+  type Edge,
+  type EdgeUse,
+  type EdgeUses,
+  type SymbolId,
+  type SourcePosition,
+} from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { TargetSide } from './edge-targets.js';
 import {
   compareSourcePositions,
   FILE_START,
   sourcePositionOf,
-  type SourcePosition,
+  type SourceRange,
 } from './line-span.js';
-import { Side } from './side.js';
 import { firstDeclaration, MODULE_SYMBOL } from './symbol-index.js';
-import { edgePosition, isTemplate, type Located, type LocatedSymbol } from './symbol-walk.js';
+import {
+  edgePosition,
+  ensureWalked,
+  isTemplate,
+  recordedUses,
+  uniqueSortedEdges,
+  type Located,
+  type LocatedSymbol,
+} from './symbol-walk.js';
 import type { TemplateLinks } from './template-edges.js';
 
 export interface DeclarationPosition extends SourcePosition {
@@ -67,18 +82,17 @@ export function declarationPositions(
     );
 }
 
-function siteOf(edge: Edge & { resolved: true }, sides: PositionSides): CallSite | undefined {
-  const onHead = edgePosition(sides.head, edge);
-  const found = onHead ?? edgePosition(sides.base, edge);
+function useSide(edge: Edge, sides: PositionSides): Side {
+  ensureWalked(sides.head, edge.from);
 
-  return found === undefined
-    ? undefined
-    : {
-        from: edge.from,
-        to: edge.to,
-        side: onHead === undefined ? Side.base : Side.head,
-        ...found,
-      };
+  return recordedUses(sides.head, edge).length > 0 ? Side.head : Side.base;
+}
+
+function siteOf(edge: Edge & { resolved: true }, sides: PositionSides): CallSite | undefined {
+  const side = useSide(edge, sides);
+  const found = edgePosition(sides[side], edge);
+
+  return found === undefined ? undefined : { from: edge.from, to: edge.to, side, ...found };
 }
 
 function isEarlier(site: CallSite, than: CallSite): boolean {
@@ -116,4 +130,34 @@ export function callSites(edges: readonly Edge[], sides: PositionSides): CallSit
       compareCodePoints(symbolIdToKey(left.from), symbolIdToKey(right.from)) ||
       compareCodePoints(symbolIdToKey(left.to), symbolIdToKey(right.to)),
   );
+}
+
+function compareRanges(left: SourceRange, right: SourceRange): number {
+  return (
+    compareSourcePositions(left.start, right.start) || compareSourcePositions(left.end, right.end)
+  );
+}
+
+export function sortedUniqueUses(uses: readonly SourceRange[]): SourceRange[] {
+  const sorted = [...uses].sort(compareRanges);
+
+  return sorted.filter((use, index) => {
+    const previous = sorted[index - 1];
+
+    return previous === undefined || compareRanges(previous, use) !== 0;
+  });
+}
+
+function usesOf(edge: Edge, sides: PositionSides): EdgeUse[] {
+  const side = useSide(edge, sides);
+
+  return sortedUniqueUses(recordedUses(sides[side], edge)).map((range) => ({ side, ...range }));
+}
+
+export function edgeUsesOf(edges: readonly Edge[], sides: PositionSides): EdgeUses[] {
+  return uniqueSortedEdges(edges).flatMap((edge) => {
+    const uses = usesOf(edge, sides);
+
+    return uses.length === 0 ? [] : [{ edge, uses }];
+  });
 }

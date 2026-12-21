@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -922,6 +922,164 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/default-export.ts",
+          "qualifiedName": "default"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/default-export.ts",
+          "qualifiedName": "helper"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 28
+          },
+          "end": {
+            "line": 8,
+            "column": 34
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/shapes.ts",
+          "qualifiedName": "Square"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/shapes.ts",
+          "qualifiedName": "Base"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 28
+          },
+          "end": {
+            "line": 8,
+            "column": 32
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/shapes.ts",
+          "qualifiedName": "describe"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/shapes.ts",
+          "qualifiedName": "Shape"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 32
+          },
+          "end": {
+            "line": 10,
+            "column": 37
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/shapes.ts",
+          "qualifiedName": "legacyArea"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/shapes.ts",
+          "qualifiedName": "Shape"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "base",
+          "start": {
+            "line": 9,
+            "column": 34
+          },
+          "end": {
+            "line": 9,
+            "column": 39
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/temperature.ts",
+          "qualifiedName": "Thermometer.fahrenheit"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/temperature.ts",
+          "qualifiedName": "Thermometer.celsius"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 16
+          },
+          "end": {
+            "line": 8,
+            "column": 23
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 12,
+            "column": 9
+          },
+          "end": {
+            "line": 12,
+            "column": 16
+          }
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "0bbe426f10ca6b40eab521c5e5b6c165c3257cf1",

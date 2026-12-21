@@ -1,0 +1,20 @@
+DiffThread walkthrough of repo
+Base: d8b4807d84712dfc88815d998e15553ea73cd578 (merge-base d8b4807d84712dfc88815d998e15553ea73cd578)
+Head: cbfb01f066da069121d6cb2d781eeed8e8661ad3 (cbfb01f066da069121d6cb2d781eeed8e8661ad3)
+Tsconfig: tsconfig.json
+
+Stories (2)
+
+Story 1: Card
+  Card (function, modified) src/card.tsx:10
+
+Story 2: Layout
+  Layout (function, modified) src/layout.tsx:5
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

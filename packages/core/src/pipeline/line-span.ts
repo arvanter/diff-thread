@@ -1,4 +1,5 @@
 import type { ts } from 'ts-morph';
+import type { EdgeUse, SourcePosition } from '../types/index.js';
 import type { Span, SymbolEntry } from './symbol-index.js';
 
 const lineStartsByFile = new WeakMap<ts.SourceFile, number[]>();
@@ -51,16 +52,22 @@ export function columnOf(file: ts.SourceFile, position: number): number {
   return position - (gitLineStarts(file)[lineOf(file, position) - 1] ?? 0);
 }
 
-export interface SourcePosition {
-  line: number;
-  column: number;
+export type SourceRange = Pick<EdgeUse, 'start' | 'end'>;
+
+function positionAt(file: ts.SourceFile, offset: number): SourcePosition {
+  return { line: lineOf(file, offset), column: columnOf(file, offset) };
 }
 
 export function sourcePositionOf(node: ts.Node): SourcePosition {
   const file = node.getSourceFile();
-  const start = node.getStart(file);
 
-  return { line: lineOf(file, start), column: columnOf(file, start) };
+  return positionAt(file, node.getStart(file));
+}
+
+export function sourceRangeOf(node: ts.Node): SourceRange {
+  const file = node.getSourceFile();
+
+  return { start: positionAt(file, node.getStart(file)), end: positionAt(file, node.getEnd()) };
 }
 
 export const FILE_START: SourcePosition = { line: 1, column: 0 };

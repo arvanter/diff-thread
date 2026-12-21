@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -234,6 +234,77 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/distance.ts",
+          "qualifiedName": "distance"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/point.ts",
+          "qualifiedName": "Point"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 28
+          },
+          "end": {
+            "line": 3,
+            "column": 33
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 38
+          },
+          "end": {
+            "line": 3,
+            "column": 43
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/draw.ts",
+          "qualifiedName": "draw"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/point.ts",
+          "qualifiedName": "Point"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 29
+          },
+          "end": {
+            "line": 3,
+            "column": 34
+          }
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "6a8a459d3eb7a72a57d877e74ad3199afd572528",

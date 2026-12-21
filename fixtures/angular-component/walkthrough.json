@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -960,6 +960,48 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.save"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.name"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 12,
+            "column": 9
+          },
+          "end": {
+            "line": 12,
+            "column": 13
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 12,
+            "column": 21
+          },
+          "end": {
+            "line": 12,
+            "column": 25
+          }
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "6cc96bf47e1133aa509a19e3bf85e71191df33ab",

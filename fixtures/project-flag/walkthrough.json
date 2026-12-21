@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -93,6 +93,7 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "80497e655b1e5630f18efb22e3a482f79f938137",

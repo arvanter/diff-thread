@@ -4,9 +4,8 @@ import { createCheckoutResolution } from '../src/pipeline/checkout-resolution.js
 import { TargetSide } from '../src/pipeline/edge-targets.js';
 import { headPaths } from '../src/pipeline/head-paths.js';
 import type { LoadedProjects } from '../src/pipeline/load-projects.js';
-import { Side } from '../src/pipeline/side.js';
 import { importedSymbols } from '../src/pipeline/test-imports.js';
-import { symbolIdToKey } from '../src/types/index.js';
+import { Side, symbolIdToKey } from '../src/types/index.js';
 import { mapFixture } from './helpers/map-fixture.js';
 
 const FIXTURE_TIMEOUT = 120_000;

@@ -1,0 +1,378 @@
+{
+  "schemaVersion": "0.13.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/card.tsx",
+        "qualifiedName": "Card"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/card.tsx",
+                "qualifiedName": "Card"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/card.tsx",
+                  "oldStart": 7,
+                  "oldLines": 9,
+                  "newStart": 7,
+                  "newLines": 9,
+                  "lines": [
+                    " ",
+                    " export function Card({ title, children }: CardProps) {",
+                    "   return (",
+                    "-    <div className=\"card\">",
+                    "-      <h2>{title}</h2>",
+                    "+    <section className=\"card\">",
+                    "+      <h2>{title ?? 'Untitled'}</h2>",
+                    "       {children}",
+                    "-    </div>",
+                    "+    </section>",
+                    "   );",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function Card({ title, children }: CardProps);"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/page.tsx",
+                  "qualifiedName": "Page"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/card.tsx",
+                  "qualifiedName": "Card"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/card.tsx",
+                  "qualifiedName": "Card"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/card.tsx",
+                  "qualifiedName": "CardProps"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "inputTypes": [
+              "CardProps"
+            ],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/layout.tsx",
+        "qualifiedName": "Layout"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/layout.tsx",
+                "qualifiedName": "Layout"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/layout.tsx",
+                  "oldStart": 2,
+                  "oldLines": 7,
+                  "newStart": 2,
+                  "newLines": 7,
+                  "lines": [
+                    " ",
+                    " export function Layout() {",
+                    "   return (",
+                    "-    <div className=\"layout\">",
+                    "+    <div className=\"layout wide\">",
+                    "       <Panel label=\"Main\" />",
+                    "     </div>",
+                    "   );"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function Layout();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/layout.tsx",
+                  "qualifiedName": "Layout"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/panel.tsx",
+                  "qualifiedName": "Panel"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/card.tsx",
+          "qualifiedName": "CardProps"
+        },
+        "outgoingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/page.tsx",
+          "qualifiedName": "Page"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/panel.tsx",
+          "qualifiedName": "Panel"
+        },
+        "outgoingDistance": 1,
+        "line": 5,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/panel.tsx",
+          "qualifiedName": "PanelProps"
+        },
+        "outgoingDistance": 2,
+        "line": 1,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/panel.tsx",
+          "qualifiedName": "Panel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/panel.tsx",
+          "qualifiedName": "PanelProps"
+        },
+        "kind": "type-usage"
+      }
+    ],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/card.tsx",
+          "qualifiedName": "Card"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/card.tsx",
+          "qualifiedName": "CardProps"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 42
+          },
+          "end": {
+            "line": 8,
+            "column": 51
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/layout.tsx",
+          "qualifiedName": "Layout"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/panel.tsx",
+          "qualifiedName": "Panel"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 7
+          },
+          "end": {
+            "line": 6,
+            "column": 12
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/page.tsx",
+          "qualifiedName": "Page"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/card.tsx",
+          "qualifiedName": "Card"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 7
+          },
+          "end": {
+            "line": 6,
+            "column": 11
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 7,
+            "column": 7
+          },
+          "end": {
+            "line": 7,
+            "column": 11
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 8
+          },
+          "end": {
+            "line": 9,
+            "column": 12
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/panel.tsx",
+          "qualifiedName": "Panel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/panel.tsx",
+          "qualifiedName": "PanelProps"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 33
+          },
+          "end": {
+            "line": 5,
+            "column": 43
+          }
+        }
+      ]
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "d8b4807d84712dfc88815d998e15553ea73cd578",
+    "headRef": "cbfb01f066da069121d6cb2d781eeed8e8661ad3",
+    "baseCommit": "d8b4807d84712dfc88815d998e15553ea73cd578",
+    "headCommit": "cbfb01f066da069121d6cb2d781eeed8e8661ad3",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

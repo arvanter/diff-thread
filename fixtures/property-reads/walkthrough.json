@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -452,6 +452,219 @@
       "toHint": "service[key]",
       "kind": "reference",
       "reason": "dynamic-property-access"
+    }
+  ],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/enter.ts",
+          "qualifiedName": "enter"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/guard.ts",
+          "qualifiedName": "guard"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 9
+          },
+          "end": {
+            "line": 5,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/guard.ts",
+          "qualifiedName": "guard"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/service.ts",
+          "qualifiedName": "Service.limit"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 17
+          },
+          "end": {
+            "line": 4,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/legend.ts",
+          "qualifiedName": "legend"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/color.ts",
+          "qualifiedName": "Color"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 21
+          },
+          "end": {
+            "line": 4,
+            "column": 26
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/lookup.ts",
+          "qualifiedName": "lookup"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/service.ts",
+          "qualifiedName": "Service"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 32
+          },
+          "end": {
+            "line": 3,
+            "column": 39
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 52
+          },
+          "end": {
+            "line": 3,
+            "column": 59
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/lookup.ts",
+          "qualifiedName": "lookup"
+        },
+        "toHint": "service[key]",
+        "kind": "reference",
+        "reason": "dynamic-property-access"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 17
+          },
+          "end": {
+            "line": 4,
+            "column": 20
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/paint.ts",
+          "qualifiedName": "paint"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/color.ts",
+          "qualifiedName": "Color"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/report.ts",
+          "qualifiedName": "report"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/service.ts",
+          "qualifiedName": "Service.size"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 25
+          },
+          "end": {
+            "line": 3,
+            "column": 29
+          }
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

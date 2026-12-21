@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -415,6 +415,361 @@
       "toHint": "this.store.users$.pipe(...)",
       "kind": "call",
       "reason": "interface-member"
+    }
+  ],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/handler.ts",
+          "qualifiedName": "handler"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/wrap.ts",
+          "qualifiedName": "wrap"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 23
+          },
+          "end": {
+            "line": 3,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "map"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "Observable"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 7,
+            "column": 12
+          },
+          "end": {
+            "line": 7,
+            "column": 22
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 7,
+            "column": 30
+          },
+          "end": {
+            "line": 7,
+            "column": 40
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "createStore"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "Observable"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 49
+          },
+          "end": {
+            "line": 9,
+            "column": 59
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "createStore"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "User"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 60
+          },
+          "end": {
+            "line": 9,
+            "column": 64
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.activeCount"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "Observable"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 17
+          },
+          "end": {
+            "line": 9,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.activeCount"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "map"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 11,
+            "column": 6
+          },
+          "end": {
+            "line": 11,
+            "column": 9
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.activeCount"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.store"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 16
+          },
+          "end": {
+            "line": 10,
+            "column": 21
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.activeCount"
+        },
+        "toHint": "this.store.users$.pipe(...)",
+        "kind": "call",
+        "reason": "interface-member"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 29
+          },
+          "end": {
+            "line": 10,
+            "column": 33
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.store"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "createStore"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 27
+          },
+          "end": {
+            "line": 5,
+            "column": 38
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.users$"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/rx.ts",
+          "qualifiedName": "map"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 7,
+            "column": 34
+          },
+          "end": {
+            "line": 7,
+            "column": 37
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.users$"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.store"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 7,
+            "column": 16
+          },
+          "end": {
+            "line": 7,
+            "column": 21
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/user-service.ts",
+          "qualifiedName": "UserService.users$"
+        },
+        "toHint": "this.store.users$.pipe(...)",
+        "kind": "call",
+        "reason": "interface-member"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 7,
+            "column": 29
+          },
+          "end": {
+            "line": 7,
+            "column": 33
+          }
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],
