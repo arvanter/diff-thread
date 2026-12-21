@@ -33,6 +33,7 @@ scenario the pipeline needs to get right.
 | `blank-lines` | Changed blank lines go with the code they touch: `Middle` gains `second` and `third` between its methods, and the new class `Added` has blank lines between its methods (`middle.ts`, `added.ts`); `Shrinking` loses its last two methods, so the removed lines start with a blank one, and the whole class `Gone` is removed below `kept` (`shrinking.ts`, `removed.ts`); `middle` and `end` are added after `start`, so the added lines start with a blank one (`functions.ts`); `Settings` gains a blank line between its unchanged fields `beta` and `delta` while `alpha` and `omega` change (`fields.ts`); `lonely` gains only a blank line (`only-blank.ts`); `goes`, the last function of `replaced.ts`, is replaced by a blank line, with no unchanged code after it |
 | `no-changed-line` | Symbols that change although none of their own lines do: `checkEmail` is commented out and `checkPhone` commented back in, with `/*` and `*/` on lines of their own, and the changed `register` switches from one to the other (`checks.ts`, `register.ts`); `let` becomes `const` above the second declarator `timeoutMs`, which the unchanged `connect` reads (`limits.ts`, `client.ts`); `oldReport` is wrapped in a template literal (`report.ts`); the class `Store` becomes `Cache`, where the edited `clear` is listed and the untouched `values`, `read` and `write` are not (`store.ts`); `flush` moves from `Writer` to `Reader` because only the lines between the two classes move (`streams.ts`); one of two loose calls is commented out (`wiring.ts`) |
 | `inherited-constructor` | Classes that run a constructor they inherit (`errors.ts`): `AppError`'s constructor gains a parameter; `NotFound` and `MissingUser` (one and two levels down, no constructor of their own) are created by the unchanged `findUser` and `loadProfile` (`users.ts`); `Validation` declares its own constructor, and `EmailFormat` below it is created by the unchanged `checkEmail`; the added `Conflict` is thrown by the changed `save` (`save.ts`), so its story runs `save` → `Conflict` → `AppError.constructor`; the added `LegacyError` extends an `any`-typed base, an unresolved edge (`legacy.ts`) |
+| `react-components` | React function components linked through JSX, under `"jsx": "react-jsx"`: the changed `Card` (`card.tsx`) is rendered by the unchanged `Page` as `<Card title="Summary" />` and as `<Card>…</Card>`, three uses with the closing tag; the changed `Layout` renders the unchanged arrow component `Panel` on a line that does not change; the HTML tags (`<div>`, `<section>`, `<h2>`, `<aside>`) give no edge. Has an `installed/` overlay with a fake `react`: `jsx-runtime.d.ts`, which TypeScript imports by itself, and a `ReactNode` type |
 
 ## Format
 
@@ -60,7 +61,15 @@ each fixture twice through the real git adapter and checks both runs match
 these files byte for byte, that no temp or absolute path appears, that
 every changed line of the diff is in exactly one story step or entry, that
 every piece of diff in a step or entry shows a line of code, and that a
-change has a `line` exactly when it has no hunks. The
+change has a `line` exactly when it has no hunks. It also checks
+`edgeUses`, read back from the JSON: each entry's edge is listed elsewhere
+in the Walkthrough and only once, its uses are on one side and strictly
+increasing, every listed edge has an entry except template and styles
+links and a class's links to its own members, the code at each use names
+a link's target as a whole word (for a constructor, it may be `super` or
+the class's `extends` entry) or is part of a gap's hint, and a base use
+is read from the file's base path (its `oldFilePath` when it was renamed).
+The
 commit hashes in them are stable because `buildFixtureRepo` fixes the
 commit identity and dates. `buildFixtureRepo` copies only `base/` and
 `head/`, so the snapshots never reach the fixture repo.

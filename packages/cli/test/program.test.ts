@@ -19,6 +19,7 @@ const WALKTHROUGH: Walkthrough = {
   testChanges: [],
   context: { symbols: [], edges: [], frontier: [] },
   unresolvedEdges: [],
+  edgeUses: [],
   unclassifiedChanges: [],
   metadata: {
     baseRef: 'main',

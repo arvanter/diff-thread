@@ -6,7 +6,7 @@ import {
   type GapKind,
   type ResolutionGap,
 } from './checkout-resolution.js';
-import { Side } from './side.js';
+import { Side } from '../types/index.js';
 
 const LISTED_PACKAGES = 5;
 

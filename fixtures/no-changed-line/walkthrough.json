@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -1042,6 +1042,327 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/checks.ts",
+          "qualifiedName": "checkPhone"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/checks.ts",
+          "qualifiedName": "checkName"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 12,
+            "column": 9
+          },
+          "end": {
+            "line": 12,
+            "column": 18
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/client.ts",
+          "qualifiedName": "connect"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/limits.ts",
+          "qualifiedName": "timeoutMs"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 18
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/register.ts",
+          "qualifiedName": "register"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/checks.ts",
+          "qualifiedName": "checkEmail"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "base",
+          "start": {
+            "line": 4,
+            "column": 28
+          },
+          "end": {
+            "line": 4,
+            "column": 38
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/register.ts",
+          "qualifiedName": "register"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/checks.ts",
+          "qualifiedName": "checkName"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 18
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/register.ts",
+          "qualifiedName": "register"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/checks.ts",
+          "qualifiedName": "checkPhone"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 28
+          },
+          "end": {
+            "line": 4,
+            "column": 38
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.clear"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.values"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 14,
+            "column": 9
+          },
+          "end": {
+            "line": 14,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.clear"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.write"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 13,
+            "column": 9
+          },
+          "end": {
+            "line": 13,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.write"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Cache.values"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 9
+          },
+          "end": {
+            "line": 9,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Store.clear"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/store.ts",
+          "qualifiedName": "Store.values"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "base",
+          "start": {
+            "line": 13,
+            "column": 9
+          },
+          "end": {
+            "line": 13,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "<module>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "use"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 0
+          },
+          "end": {
+            "line": 10,
+            "column": 3
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "use"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/wiring.ts",
+          "qualifiedName": "handlers"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 2
+          },
+          "end": {
+            "line": 4,
+            "column": 10
+          }
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "715efa09be99793a03840cbf3d8924c510294ab7",

@@ -1,9 +1,14 @@
-import { symbolIdToKey, type SymbolChange, type SymbolId } from '../types/index.js';
+import {
+  symbolIdToKey,
+  Side,
+  type SymbolChange,
+  type SymbolId,
+  type SourcePosition,
+} from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { CallSite, ChangeGraph } from './build-change-graph.js';
 import { symbolPairKey } from './graph-positions.js';
-import { compareSourcePositions, FILE_START, type SourcePosition } from './line-span.js';
-import { Side } from './side.js';
+import { compareSourcePositions, FILE_START } from './line-span.js';
 
 export interface StoryNode {
   key: string;

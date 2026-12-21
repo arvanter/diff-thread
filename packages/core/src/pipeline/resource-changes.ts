@@ -2,6 +2,7 @@ import {
   ChangeKind,
   FileDiffStatus,
   symbolIdToKey,
+  Side,
   type DiffHunk,
   type FileDiff,
   type SymbolChange,
@@ -23,7 +24,6 @@ import {
   type ResourceSymbol,
   type SideOwners,
 } from './resource-owners.js';
-import { Side } from './side.js';
 import { isScriptFile } from './file-rules.js';
 import { reasonKey } from './owner-keys.js';
 import { UnattributedReason } from './unattributed-reason.js';

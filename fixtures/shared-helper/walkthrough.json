@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -238,6 +238,66 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/handle-order.ts",
+          "qualifiedName": "handleOrder"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/calculate-total.ts",
+          "qualifiedName": "calculateTotal"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 16
+          },
+          "end": {
+            "line": 4,
+            "column": 30
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/handle-refund.ts",
+          "qualifiedName": "handleRefund"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/calculate-total.ts",
+          "qualifiedName": "calculateTotal"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 16
+          },
+          "end": {
+            "line": 4,
+            "column": 30
+          }
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "49fbb11fb866748fddfd3adb37749a8f90cb527d",

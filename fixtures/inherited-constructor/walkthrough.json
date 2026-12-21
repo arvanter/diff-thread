@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -591,6 +591,353 @@
       "toHint": "extends LegacyBase",
       "kind": "call",
       "reason": "any-typed"
+    }
+  ],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "Conflict"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "AppError"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 19,
+            "column": 30
+          },
+          "end": {
+            "line": 19,
+            "column": 38
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "Conflict"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "AppError.constructor"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 19,
+            "column": 30
+          },
+          "end": {
+            "line": 19,
+            "column": 38
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "EmailFormat"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "Validation.constructor"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 17,
+            "column": 33
+          },
+          "end": {
+            "line": 17,
+            "column": 43
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "MissingUser"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "AppError.constructor"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 33
+          },
+          "end": {
+            "line": 9,
+            "column": 41
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "MissingUser"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "NotFound"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 33
+          },
+          "end": {
+            "line": 9,
+            "column": 41
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "NotFound"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "AppError.constructor"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 7,
+            "column": 30
+          },
+          "end": {
+            "line": 7,
+            "column": 38
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "Validation.constructor"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "AppError.constructor"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 13,
+            "column": 4
+          },
+          "end": {
+            "line": 13,
+            "column": 9
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/legacy.ts",
+          "qualifiedName": "LegacyError"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/legacy.ts",
+          "qualifiedName": "LegacyBase"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 33
+          },
+          "end": {
+            "line": 3,
+            "column": 43
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/legacy.ts",
+          "qualifiedName": "LegacyError"
+        },
+        "toHint": "extends LegacyBase",
+        "kind": "call",
+        "reason": "any-typed"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 33
+          },
+          "end": {
+            "line": 3,
+            "column": 43
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/save.ts",
+          "qualifiedName": "save"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "Conflict"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 14
+          },
+          "end": {
+            "line": 5,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/users.ts",
+          "qualifiedName": "findUser"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "NotFound"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 12
+          },
+          "end": {
+            "line": 4,
+            "column": 20
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/users.ts",
+          "qualifiedName": "loadProfile"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/errors.ts",
+          "qualifiedName": "MissingUser"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 12
+          },
+          "end": {
+            "line": 8,
+            "column": 23
+          }
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

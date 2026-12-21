@@ -1,8 +1,10 @@
 import {
   ChangeKind,
   symbolIdToKey,
+  Side,
   type ContextGraph,
   type Edge,
+  type EdgeUses,
   type FileDiff,
   type SymbolChange,
 } from '../types/index.js';
@@ -14,11 +16,11 @@ import { headPaths } from './head-paths.js';
 import type { LoadedProjects } from './load-projects.js';
 import type { LinkedResources } from './resource-owners.js';
 import { nextTurn } from './next-turn.js';
-import { Side } from './side.js';
 import { expandContext, type ExpansionSides, type Seed } from './context-expansion.js';
 import {
   callSites,
   declarationPositions,
+  edgeUsesOf,
   type CallSite,
   type DeclarationPosition,
 } from './graph-positions.js';
@@ -72,6 +74,13 @@ export interface ChangeGraph {
    * entry. Sorted by `from`, then `to`, by `symbolIdToKey`.
    */
   callSites: CallSite[];
+  /**
+   * Goes into the Walkthrough as `edgeUses`, unlike `declarations` and
+   * `callSites`. Where each edge of `edges` and `context.edges` is made in
+   * TypeScript code: every use in `from`'s head code, or in its base code
+   * when head has none; no entry when neither has one. Sorted as `edges`.
+   */
+  edgeUses: EdgeUses[];
 }
 
 const CHUNK_SIZE = 25;
@@ -214,5 +223,6 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
     warnings: sideWarnings(context.warnings.base, context.warnings.head),
     declarations: declarationPositions([...context.seeds.values()], sides, templates),
     callSites: callSites(expanded.edges, sides),
+    edgeUses: edgeUsesOf(expanded.edges, sides),
   };
 }

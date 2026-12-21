@@ -2017,3 +2017,76 @@ describe('buildChangeGraph: forms of member use', () => {
     ).toEqual(["Service.'max-size' 5:15", 'Service.limit 4:15', 'Service.size 6:10']);
   });
 });
+
+describe('buildChangeGraph: dotted names', () => {
+  const lines = (...text: string[]): string => [...text, ''].join('\n');
+  const ns = lines(
+    'export class Base<T = number> {',
+    '  value?: T;',
+    '}',
+    'export interface Shape {',
+    '  size: number;',
+    '}',
+    'export namespace inner {',
+    '  export class Deep {}',
+    '}',
+    'export function mixin<C extends new () => object>(base: C): C {',
+    '  return base;',
+    '}',
+    'export function make<T>(): T[] {',
+    '  return [];',
+    '}',
+  );
+  const main = (declaration: string): string =>
+    lines(
+      "import * as ns from './ns';",
+      "import { Base, Shape, inner, make, mixin } from './ns';",
+      '',
+      declaration,
+    );
+
+  async function edgesFromK(declaration: string): Promise<string[]> {
+    const edges = await edgesOf({
+      base: { 'src/ns.ts': ns, 'src/main.ts': main('export const K = 0;') },
+      head: { 'src/ns.ts': ns, 'src/main.ts': main(declaration) },
+    });
+
+    return edges
+      .filter((edge) => edge.startsWith('src/main.ts#K '))
+      .map((edge) => edge.slice('src/main.ts#K '.length));
+  }
+
+  it.each([
+    ['export class K extends Base {}', 'type-usage src/ns.ts#Base'],
+    ['export class K extends ns.Base {}', 'type-usage src/ns.ts#Base'],
+    ['export class K extends ns.Base<string> {}', 'type-usage src/ns.ts#Base'],
+    ['export class K extends inner.Deep {}', 'type-usage src/ns.ts#inner.Deep'],
+    ['export class K extends ns.inner.Deep {}', 'type-usage src/ns.ts#inner.Deep'],
+    ['export const K = class extends ns.Base {};', 'type-usage src/ns.ts#Base'],
+    ['export class K implements ns.Base { value?: number; }', 'type-usage src/ns.ts#Base'],
+    ['export class K implements ns.Shape { size = 1; }', 'type-usage src/ns.ts#Shape'],
+    ['export interface K extends ns.Base {}', 'type-usage src/ns.ts#Base'],
+    ['export interface K extends ns.Shape {}', 'type-usage src/ns.ts#Shape'],
+  ])('links `%s` to what it extends or implements once, as a type', async (declaration, edge) => {
+    expect(await edgesFromK(declaration)).toEqual([edge]);
+  });
+
+  it.each([
+    ['export type K = typeof Base;', 'reference src/ns.ts#Base'],
+    ['export type K = typeof ns.Base;', 'reference src/ns.ts#Base'],
+    ['export type K = typeof inner.Deep;', 'reference src/ns.ts#inner.Deep'],
+    ['export type K = typeof ns.inner.Deep;', 'reference src/ns.ts#inner.Deep'],
+    ['export const K = make<string>;', 'reference src/ns.ts#make'],
+    ['export const K = ns.make<string>;', 'reference src/ns.ts#make'],
+    ['export const K = ns.Base;', 'reference src/ns.ts#Base'],
+  ])('links `%s` to the value it names, dotted or not', async (declaration, edge) => {
+    expect(await edgesFromK(declaration)).toEqual([edge]);
+  });
+
+  it('keeps a class passed to a call in `extends` as a value', async () => {
+    expect(await edgesFromK('export class K extends mixin(ns.Base) {}')).toEqual([
+      'reference src/ns.ts#Base',
+      'call src/ns.ts#mixin',
+    ]);
+  });
+});

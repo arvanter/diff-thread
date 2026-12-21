@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -826,6 +826,106 @@
       "toHint": "src/app/shared/summary-b.component.ts#SummaryB: close(...)",
       "kind": "call",
       "reason": "template-member"
+    }
+  ],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.orders"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "Order"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 11,
+            "column": 10
+          },
+          "end": {
+            "line": 11,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.select"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.open"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 17,
+            "column": 9
+          },
+          "end": {
+            "line": 17,
+            "column": 13
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "Profile.save"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "Profile.name"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 11,
+            "column": 9
+          },
+          "end": {
+            "line": 11,
+            "column": 13
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 11,
+            "column": 21
+          },
+          "end": {
+            "line": 11,
+            "column": 25
+          }
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

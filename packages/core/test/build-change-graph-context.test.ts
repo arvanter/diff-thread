@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CALLER_CAP, TOTAL_CAP } from '../src/pipeline/context-expansion.js';
 import { buildChangeGraph, mapHunksToSymbols, type ChangeGraph } from '../src/pipeline/index.js';
-import { Side } from '../src/pipeline/side.js';
 import {
   ChangeKind,
+  Side,
   type ContextSymbol,
   type Edge,
   type FrontierEntry,

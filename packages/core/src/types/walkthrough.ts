@@ -2,6 +2,7 @@ import type { RepoRef } from './repo.js';
 import type { SymbolChange } from './diff.js';
 import type { ContextGraph } from './context-graph.js';
 import type { Edge } from './edge.js';
+import type { EdgeUses } from './edge-uses.js';
 import type { MechanicalChange } from './mechanical-change.js';
 import type { Story } from './story.js';
 import type { TestChange } from './test-change.js';
@@ -40,6 +41,16 @@ export interface Walkthrough {
    * listed.
    */
   unresolvedEdges: Edge[];
+  /**
+   * Where each edge listed in the Walkthrough is made in TypeScript code:
+   * one entry per edge with at least one use there, links and gaps alike,
+   * sorted as `context.edges` is (`from`, then resolved before unresolved,
+   * then `to` or `toHint`, then kind, then reason). An edge made only by a
+   * template binding, and a class's link to its template or styles, has no
+   * entry; an edge also made by an inline template lists only its
+   * TypeScript uses.
+   */
+  edgeUses: EdgeUses[];
   /** Changes that fit no story or bucket. Non-empty means a pipeline gap. */
   unclassifiedChanges: SymbolChange[];
   metadata: AnalysisMetadata;

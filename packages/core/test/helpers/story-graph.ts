@@ -1,7 +1,7 @@
 import type { ChangeGraph } from '../../src/pipeline/index.js';
-import { Side } from '../../src/pipeline/side.js';
 import {
   ChangeKind,
+  Side,
   EdgeKind,
   SymbolKind,
   symbolIdToKey,
@@ -171,6 +171,7 @@ export function storyGraph(spec: StoryGraphSpec): StoryGraph {
       callSites: parsed.flatMap(({ edge, at }) =>
         at === undefined ? [] : [{ from: edge.from, to: edge.to, ...at }],
       ),
+      edgeUses: [],
     },
   };
 }

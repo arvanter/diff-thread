@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -163,6 +163,112 @@
       "toHint": "starred(...)",
       "kind": "call",
       "reason": "no-symbol"
+    }
+  ],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/report.ts",
+          "qualifiedName": "report"
+        },
+        "toHint": "MissingShape",
+        "kind": "type-usage",
+        "reason": "unresolved-import"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 47
+          },
+          "end": {
+            "line": 5,
+            "column": 59
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/report.ts",
+          "qualifiedName": "report"
+        },
+        "toHint": "describeMissing(...)",
+        "kind": "call",
+        "reason": "unresolved-import"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 10
+          },
+          "end": {
+            "line": 8,
+            "column": 25
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/report.ts",
+          "qualifiedName": "report"
+        },
+        "toHint": "fromGone(...)",
+        "kind": "call",
+        "reason": "dependency-import-unresolved"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 41
+          },
+          "end": {
+            "line": 8,
+            "column": 49
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/report.ts",
+          "qualifiedName": "report"
+        },
+        "toHint": "starred(...)",
+        "kind": "call",
+        "reason": "no-symbol"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 64
+          },
+          "end": {
+            "line": 8,
+            "column": 71
+          }
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

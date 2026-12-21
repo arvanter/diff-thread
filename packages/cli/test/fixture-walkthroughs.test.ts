@@ -1,15 +1,22 @@
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import {
   FileDiffStatus,
+  Side,
   StoryStepType,
+  SymbolKind,
   analyze,
   changedLineNumbers,
   parseDiff,
   type DiffHunk,
+  type Edge,
+  type EdgeUse,
   type FileDiff,
+  type SourcePosition,
   type SymbolChange,
+  type SymbolId,
   type VcsAdapter,
   type Walkthrough,
 } from '@diffthread/core';
@@ -56,6 +63,7 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ],
   ['project-flag', { project: 'apps/web/tsconfig.app.json' }],
   ['property-reads', {}],
+  ['react-components', { repo: INSTALLED }],
   ['shared-helper', {}],
   ['signature-change', {}],
   ['simple-call-chain', {}],
@@ -263,6 +271,189 @@ function entriesOutsideDiff(run: Run): string[] {
   ].filter((path) => !paths.has(path));
 }
 
+function listedEdges(walkthrough: Walkthrough): Edge[] {
+  return [
+    ...walkthrough.stories.flatMap((story) =>
+      story.steps.flatMap((step) =>
+        step.type === StoryStepType.full ? [...step.step.incoming, ...step.step.outgoing] : [],
+      ),
+    ),
+    ...walkthrough.context.edges,
+    ...walkthrough.unresolvedEdges,
+  ];
+}
+
+function edgeName(edge: Edge): string {
+  const from = `${edge.from.filePath}#${edge.from.qualifiedName}`;
+
+  return edge.resolved
+    ? `${from} ${edge.kind} ${edge.to.filePath}#${edge.to.qualifiedName}`
+    : `${from} ${edge.kind} ? ${edge.toHint}`;
+}
+
+function comparePositions(left: SourcePosition, right: SourcePosition): number {
+  return left.line - right.line || left.column - right.column;
+}
+
+function compareUses(left: EdgeUse, right: EdgeUse): number {
+  return comparePositions(left.start, right.start) || comparePositions(left.end, right.end);
+}
+
+function usesBreakingOrder(uses: readonly EdgeUse[]): string[] {
+  return uses.flatMap((use, index) => {
+    const previous = uses[index - 1];
+
+    return [
+      ...(comparePositions(use.start, use.end) < 0
+        ? []
+        : ['a use that does not end after it starts']),
+      ...(previous === undefined || compareUses(previous, use) < 0
+        ? []
+        : ['uses that do not strictly increase']),
+    ];
+  });
+}
+
+function edgeUsesBreakingRules(walkthrough: Walkthrough): string[] {
+  const listed = listedEdges(walkthrough);
+
+  return walkthrough.edgeUses.flatMap(({ edge, uses }, index) => {
+    const name = edgeName(edge);
+    const problems = [
+      ...(listed.some((other) => isDeepStrictEqual(other, edge)) ? [] : ['not listed elsewhere']),
+      ...(walkthrough.edgeUses.slice(0, index).some((other) => isDeepStrictEqual(other.edge, edge))
+        ? ['listed twice']
+        : []),
+      ...(uses.length === 0 ? ['no use'] : []),
+      ...(new Set(uses.map((use) => use.side)).size > 1 ? ['uses on both sides'] : []),
+      ...usesBreakingOrder(uses),
+    ];
+
+    return problems.map((problem) => `${name}: ${problem}`);
+  });
+}
+
+function targetName(to: SymbolId): string {
+  const segments = to.qualifiedName.split('.');
+  const last = segments.at(-1) ?? '';
+
+  return last === 'constructor' ? (segments.at(-2) ?? last) : last;
+}
+
+function textOf(lines: readonly string[], use: EdgeUse): string {
+  const { start, end } = use;
+  const first = lines[start.line - 1] ?? '';
+
+  if (start.line === end.line) {
+    return first.slice(start.column, end.column);
+  }
+
+  return [
+    first.slice(start.column),
+    ...lines.slice(start.line, end.line - 1),
+    (lines[end.line - 1] ?? '').slice(0, end.column),
+  ].join('\n');
+}
+
+const IDENTIFIER_CHAR = /[\p{ID_Continue}$]/u;
+
+function namesWhole(text: string, name: string): boolean {
+  for (let at = text.indexOf(name); at !== -1; at = text.indexOf(name, at + 1)) {
+    const before = text[at - 1] ?? '';
+    const after = text[at + name.length] ?? '';
+
+    if (!IDENTIFIER_CHAR.test(before) && !IDENTIFIER_CHAR.test(after)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function basePathOf(walkthrough: Walkthrough, from: SymbolId): string {
+  const entries = [
+    ...symbolChanges(walkthrough).map((change) => ({
+      repoId: change.symbol.repoId,
+      filePath: change.symbol.filePath,
+      oldFilePath: change.oldFilePath,
+    })),
+    ...walkthrough.mechanicalChanges,
+  ];
+  const renamed = entries.find(
+    (entry) =>
+      entry.repoId === from.repoId &&
+      entry.filePath === from.filePath &&
+      entry.oldFilePath !== undefined,
+  );
+
+  return renamed?.oldFilePath ?? from.filePath;
+}
+
+function isAfterExtends(lines: readonly string[], use: EdgeUse): boolean {
+  return (lines[use.start.line - 1] ?? '').slice(0, use.start.column).trimEnd().endsWith('extends');
+}
+
+function namesTarget(to: SymbolId, text: string, afterExtends: boolean): boolean {
+  const isConstructor = to.qualifiedName.endsWith('.constructor');
+
+  return namesWhole(text, targetName(to)) || (isConstructor && (text === 'super' || afterExtends));
+}
+
+function useProblem(edge: Edge, text: string, afterExtends: boolean): string | undefined {
+  if (!edge.resolved) {
+    return edge.toHint.includes(text) ? undefined : 'not in its hint';
+  }
+
+  return namesTarget(edge.to, text, afterExtends) ? undefined : 'does not name its target';
+}
+
+function usesNotMatchingCode(name: string, walkthrough: Walkthrough): string[] {
+  return walkthrough.edgeUses.flatMap(({ edge, uses }) =>
+    uses.flatMap((use) => {
+      const path = use.side === Side.head ? edge.from.filePath : basePathOf(walkthrough, edge.from);
+      const lines = readFileSync(`${FIXTURES_ROOT}${name}/${use.side}/${path}`, 'utf8').split('\n');
+      const text = textOf(lines, use);
+      const problem = useProblem(edge, text, isAfterExtends(lines, use));
+
+      return problem === undefined
+        ? []
+        : [`${edgeName(edge)}: ${use.side} ${JSON.stringify(text)} ${problem}`];
+    }),
+  );
+}
+
+const RESOURCE_NAMES = [`<${SymbolKind.template}>`, `<${SymbolKind.styles}>`];
+
+function isResource(symbol: SymbolId): boolean {
+  return RESOURCE_NAMES.some(
+    (resource) =>
+      symbol.qualifiedName === resource || symbol.qualifiedName.endsWith(`.${resource}`),
+  );
+}
+
+function isOwnMember(edge: Edge): boolean {
+  return (
+    edge.resolved &&
+    edge.to.repoId === edge.from.repoId &&
+    edge.to.filePath === edge.from.filePath &&
+    edge.to.qualifiedName.startsWith(`${edge.from.qualifiedName}.`)
+  );
+}
+
+function mayHaveNoUse(edge: Edge): boolean {
+  return isResource(edge.from) || (edge.resolved && isResource(edge.to)) || isOwnMember(edge);
+}
+
+function edgesWithoutUses(walkthrough: Walkthrough): string[] {
+  const missing = listedEdges(walkthrough).filter(
+    (edge) =>
+      !mayHaveNoUse(edge) &&
+      !walkthrough.edgeUses.some((entry) => isDeepStrictEqual(entry.edge, edge)),
+  );
+
+  return [...new Set(missing.map(edgeName))];
+}
+
 function leakedPaths(output: string, roots: readonly string[]): string[] {
   const forms = roots.flatMap((root) => [
     root,
@@ -310,6 +501,12 @@ describe('fixture walkthroughs', () => {
         expect(linesNotPlacedOnce(first)).toEqual([]);
         expect(hunklessFilesNotNamedOnce(first)).toEqual([]);
         expect(entriesOutsideDiff(first)).toEqual([]);
+
+        const parsed = JSON.parse(json) as Walkthrough;
+
+        expect(edgeUsesBreakingRules(parsed)).toEqual([]);
+        expect(edgesWithoutUses(parsed)).toEqual([]);
+        expect(usesNotMatchingCode(name, parsed)).toEqual([]);
 
         expect(text).not.toContain('\r');
         expect(text).not.toContain('\u001b');

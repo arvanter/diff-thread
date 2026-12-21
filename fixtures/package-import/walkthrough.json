@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.12.0",
+  "schemaVersion": "0.13.0",
   "repos": [
     {
       "id": "repo"
@@ -91,6 +91,37 @@
     "frontier": []
   },
   "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/main.ts",
+          "qualifiedName": "main"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/util/helper.ts",
+          "qualifiedName": "helper"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 60
+          },
+          "end": {
+            "line": 10,
+            "column": 66
+          }
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "d316b4644396fcbb72e39f5e6699bca5a4ccaff0",

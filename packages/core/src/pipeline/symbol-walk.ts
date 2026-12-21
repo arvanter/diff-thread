@@ -5,6 +5,7 @@ import {
   type Edge,
   type SymbolId,
   type UnresolvedReason,
+  type SourcePosition,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import { calleeHint, flatText, patternKeyHint } from './edge-hints.js';
@@ -23,7 +24,7 @@ import {
 } from './edge-targets.js';
 import { extendingClass } from './inherited-constructor.js';
 import type { LinkedResource } from './resource-owners.js';
-import { compareSourcePositions, sourcePositionOf, type SourcePosition } from './line-span.js';
+import { compareSourcePositions, sourceRangeOf, type SourceRange } from './line-span.js';
 import type { Span, SymbolEntry } from './symbol-index.js';
 
 export interface LocatedSymbol {
@@ -49,12 +50,12 @@ interface Walk {
   from: SymbolId;
   names: ReadonlyMap<ts.Node, string>;
   found: Map<string, Edge>;
-  positions: Map<string, SourcePosition>;
+  uses: Map<string, SourceRange[]>;
 }
 
 interface WalkResult {
   edges: readonly Edge[];
-  positions: ReadonlyMap<string, SourcePosition>;
+  uses: ReadonlyMap<string, readonly SourceRange[]>;
 }
 
 type Visitor = (node: ts.Node, walk: Walk) => void;
@@ -125,14 +126,11 @@ function record(
   }
 
   const key = edgeKey(edge);
-  const position = sourcePositionOf(found.at);
-  const earlier = walk.positions.get(key);
+  const uses = walk.uses.get(key) ?? [];
 
+  uses.push(sourceRangeOf(found.at));
   walk.found.set(key, edge);
-
-  if (earlier === undefined || compareSourcePositions(position, earlier) < 0) {
-    walk.positions.set(key, position);
-  }
+  walk.uses.set(key, uses);
 }
 
 function isWrittenInPlace(callee: ts.Expression): boolean {
@@ -152,7 +150,8 @@ function recordCall(walk: Walk, callee: ts.Expression, hint: string): void {
     return;
   }
 
-  const at = ts.isPropertyAccessExpression(callee) ? callee.name : callee;
+  const at =
+    ts.isPropertyAccessExpression(callee) && callee.name.text !== '' ? callee.name : callee;
 
   for (const target of calleeTargets(walk.side, callee, walk.from.repoId)) {
     record(walk, EdgeKind.call, { target, hint, at });
@@ -198,7 +197,7 @@ const visitTypeReference: Visitor = (node, walk) => {
   record(walk, EdgeKind.typeUsage, {
     target: typeTarget(walk.side, typeName, walk.from.repoId),
     hint: flatText(typeName),
-    at: reference,
+    at: typeName,
   });
 };
 
@@ -231,7 +230,7 @@ const visitHeritageEntry: Visitor = (node, walk) => {
     record(walk, EdgeKind.typeUsage, {
       target: typeTarget(walk.side, expression, walk.from.repoId),
       hint: flatText(expression),
-      at: node,
+      at: expression,
     });
   }
 
@@ -254,11 +253,23 @@ function isCallee(node: ts.Node): boolean {
   );
 }
 
+function isHeritageEntry(node: ts.Node): boolean {
+  return ts.isExpressionWithTypeArguments(node) && ts.isHeritageClause(node.parent);
+}
+
+function isTypeofName(identifier: ts.Node): boolean {
+  const { parent } = identifier;
+
+  return (
+    ts.isQualifiedName(parent) && parent.right === identifier && ts.isTypeQueryNode(parent.parent)
+  );
+}
+
 function isNonValueParent(parent: ts.Node): boolean {
   return (
     ts.isTypeReferenceNode(parent) ||
     ts.isQualifiedName(parent) ||
-    ts.isExpressionWithTypeArguments(parent) ||
+    isHeritageEntry(parent) ||
     ts.isImportSpecifier(parent) ||
     ts.isExportSpecifier(parent) ||
     ts.isImportClause(parent)
@@ -268,12 +279,16 @@ function isNonValueParent(parent: ts.Node): boolean {
 function isReferencePosition(identifier: ts.Identifier | ts.PrivateIdentifier): boolean {
   const { parent } = identifier;
 
+  if (isTypeofName(identifier)) {
+    return true;
+  }
+
   if (isCallee(identifier) || isNonValueParent(parent)) {
     return false;
   }
 
   if (ts.isPropertyAccessExpression(parent) && parent.name === identifier) {
-    return !isCallee(parent);
+    return !isCallee(parent) && !isHeritageEntry(parent.parent);
   }
 
   if (ts.isShorthandPropertyAssignment(parent) || isShorthandBinding(identifier)) {
@@ -439,7 +454,7 @@ function walkUncached({ side, symbol, entry }: LocatedSymbol): WalkResult {
   const file = entry.declarations[0]?.getSourceFile();
 
   if (file === undefined) {
-    return { edges: [], positions: new Map() };
+    return { edges: [], uses: new Map() };
   }
 
   const walk: Walk = {
@@ -447,7 +462,7 @@ function walkUncached({ side, symbol, entry }: LocatedSymbol): WalkResult {
     from: symbol,
     names: side.index(file).names,
     found: new Map(),
-    positions: new Map(),
+    uses: new Map(),
   };
 
   for (const root of walkRoots(entry)) {
@@ -458,7 +473,7 @@ function walkUncached({ side, symbol, entry }: LocatedSymbol): WalkResult {
     visit(root, { ...walk, names: new Map() });
   }
 
-  return { edges: [...walk.found.values()].sort(compareEdges), positions: walk.positions };
+  return { edges: [...walk.found.values()].sort(compareEdges), uses: walk.uses };
 }
 
 export function walkSymbol(located: LocatedSymbol): readonly Edge[] {
@@ -483,6 +498,27 @@ export function walkSymbol(located: LocatedSymbol): readonly Edge[] {
   return walked.edges;
 }
 
+export function ensureWalked(side: TargetSide, symbol: SymbolId): void {
+  const entry = side.entryOf(symbol);
+
+  if (entry !== undefined) {
+    walkSymbol({ side, symbol, entry });
+  }
+}
+
+/** The places the walk of `edge.from` on `side` made `edge`, in walk order; none if it wasn't walked there. */
+export function recordedUses(side: TargetSide, edge: Edge): readonly SourceRange[] {
+  return walksBySide.get(side)?.get(symbolIdToKey(edge.from))?.uses.get(edgeKey(edge)) ?? [];
+}
+
 export function edgePosition(side: TargetSide, edge: Edge): SourcePosition | undefined {
-  return walksBySide.get(side)?.get(symbolIdToKey(edge.from))?.positions.get(edgeKey(edge));
+  let earliest: SourcePosition | undefined;
+
+  for (const { start } of recordedUses(side, edge)) {
+    if (earliest === undefined || compareSourcePositions(start, earliest) < 0) {
+      earliest = start;
+    }
+  }
+
+  return earliest;
 }

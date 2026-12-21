@@ -1,7 +1,6 @@
 import type { ts } from 'ts-morph';
-import { DiffLineMarker, isBlankDiffLine, type DiffHunk } from '../types/index.js';
+import { DiffLineMarker, isBlankDiffLine, Side, type DiffHunk } from '../types/index.js';
 import { lineRange, overlapsAny, smallestContaining } from './line-span.js';
-import { Side } from './side.js';
 import { MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
 import { UnattributedReason } from './unattributed-reason.js';
 

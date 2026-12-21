@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { Project, ts } from 'ts-morph';
-import type { ResolvedRevisions } from '../types/index.js';
+import { Side, type ResolvedRevisions } from '../types/index.js';
 import {
   compareCodePoints,
   errorCode,
@@ -16,7 +16,6 @@ import {
   toCheckout,
   type SideContext,
 } from './checkout-resolution.js';
-import { Side } from './side.js';
 import { loadInChunks } from './load-in-chunks.js';
 import {
   describeGap,
