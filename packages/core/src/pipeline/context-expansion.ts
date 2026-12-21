@@ -1,6 +1,8 @@
+import { ts } from 'ts-morph';
 import {
   EdgeKind,
   FrontierReason,
+  SymbolKind,
   symbolIdToKey,
   type ContextSymbol,
   type Edge,
@@ -98,6 +100,16 @@ function mergeCallers(found: readonly Caller[]): Caller[] {
   return [...merged.values()].sort(byKey);
 }
 
+function holdsClass(declaration: ts.Node): boolean {
+  let value = ts.isVariableDeclaration(declaration) ? declaration.initializer : undefined;
+
+  while (value !== undefined && ts.isParenthesizedExpression(value)) {
+    value = value.expression;
+  }
+
+  return value !== undefined && ts.isClassExpression(value);
+}
+
 class Expansion {
   readonly nodes = new Map<string, ContextNode>();
   readonly walked = new Map<string, readonly Edge[]>();
@@ -120,6 +132,29 @@ class Expansion {
 
   isSearchableUnit(unit: Unit): boolean {
     return unit.located.some((located) => this.isSearchableLocated(located));
+  }
+
+  isUnsearchedIncoming(key: string): boolean {
+    const node = this.nodes.get(key);
+
+    return (
+      node?.home !== undefined &&
+      node.distance.incoming !== undefined &&
+      !this.isChanged(key) &&
+      !this.searches.has(key) &&
+      !this.frontier.has(key) &&
+      this.isSearchableLocated(node.home)
+    );
+  }
+
+  isClass(key: string): boolean {
+    const home = this.nodes.get(key)?.home;
+
+    return (
+      home !== undefined &&
+      !isTemplate(home) &&
+      (home.entry.kind === SymbolKind.class || home.entry.declarations.some(holdsClass))
+    );
   }
 
   private isSearchableLocated(located: Located): boolean {
@@ -389,6 +424,21 @@ function emittedEdges(expansion: Expansion): { edges: Edge[]; incoming: Map<stri
   return { edges: [...emitted.values()].sort(compareEdges), incoming };
 }
 
+function markUnsearchedCallers(
+  expansion: Expansion,
+  incoming: ReadonlyMap<string, readonly Edge[]>,
+): void {
+  for (const edges of incoming.values()) {
+    for (const edge of edges) {
+      const key = symbolIdToKey(edge.from);
+
+      if (EXPANDING_KINDS.has(edge.kind) && expansion.isUnsearchedIncoming(key)) {
+        expansion.markFrontier(key, FrontierReason.depthLimit);
+      }
+    }
+  }
+}
+
 function markHiddenCallers(expansion: Expansion): Map<string, number> {
   const hidden = new Map<string, number>();
 
@@ -429,6 +479,13 @@ function addUnchangedCallers(
   return expanding;
 }
 
+function isConstructor(seed: Seed): boolean {
+  return seed.located.some(
+    (located) =>
+      !isTemplate(located) && located.entry.declarations.some(ts.isConstructorDeclaration),
+  );
+}
+
 function affectedKeys(
   expansion: Expansion,
   seeds: ReadonlyMap<string, Seed>,
@@ -437,10 +494,21 @@ function affectedKeys(
   const affected = new Set<string>();
 
   for (const [key, seed] of seeds) {
-    if (seed.signatureChanged) {
-      for (const caller of addUnchangedCallers(expansion, incoming.get(key) ?? [], affected)) {
-        addUnchangedCallers(expansion, incoming.get(caller) ?? [], affected);
-      }
+    if (!seed.signatureChanged) {
+      continue;
+    }
+
+    const throughClass = isConstructor(seed);
+
+    for (const caller of addUnchangedCallers(expansion, incoming.get(key) ?? [], affected)) {
+      const edges = incoming.get(caller) ?? [];
+      const creating = throughClass && expansion.isClass(caller);
+
+      addUnchangedCallers(
+        expansion,
+        creating ? edges.filter((edge) => edge.kind === EdgeKind.call) : edges,
+        affected,
+      );
     }
   }
 
@@ -503,6 +571,9 @@ export async function expandContext(options: ExpansionOptions): Promise<Expanded
   await expandLevels(expansion, seedUnits);
 
   const { edges, incoming } = emittedEdges(expansion);
+
+  markUnsearchedCallers(expansion, incoming);
+
   const hidden = markHiddenCallers(expansion);
   const expanded = {
     edges,

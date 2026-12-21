@@ -11,6 +11,7 @@ import { calleeHint, flatText, patternKeyHint } from './edge-hints.js';
 import {
   calleeTargets,
   dynamicKeyTarget,
+  inheritedConstructorTargets,
   isLiteralKey,
   isShorthandBinding,
   outermostWrapper,
@@ -20,6 +21,7 @@ import {
   type TargetSide,
   type ValueName,
 } from './edge-targets.js';
+import { extendingClass } from './inherited-constructor.js';
 import type { LinkedResource } from './resource-owners.js';
 import { compareSourcePositions, sourcePositionOf, type SourcePosition } from './line-span.js';
 import type { Span, SymbolEntry } from './symbol-index.js';
@@ -210,8 +212,20 @@ function isNameChain(expression: ts.Expression): boolean {
   return ts.isIdentifier(current);
 }
 
+function inheritingClass(
+  entry: ts.ExpressionWithTypeArguments,
+): ts.ClassLikeDeclaration | undefined {
+  const { parent } = entry;
+
+  return ts.isHeritageClause(parent) && parent.types[0] === entry
+    ? extendingClass(parent)
+    : undefined;
+}
+
 const visitHeritageEntry: Visitor = (node, walk) => {
-  const { expression, parent } = node as ts.ExpressionWithTypeArguments;
+  const entry = node as ts.ExpressionWithTypeArguments;
+  const { expression, parent } = entry;
+  const extending = inheritingClass(entry);
 
   if (ts.isHeritageClause(parent) && isNameChain(expression)) {
     record(walk, EdgeKind.typeUsage, {
@@ -219,6 +233,14 @@ const visitHeritageEntry: Visitor = (node, walk) => {
       hint: flatText(expression),
       at: node,
     });
+  }
+
+  if (extending === undefined) {
+    return;
+  }
+
+  for (const target of inheritedConstructorTargets(walk.side, extending, walk.from.repoId)) {
+    record(walk, EdgeKind.call, { target, hint: `extends ${calleeHint(expression)}`, at: node });
   }
 };
 

@@ -14,14 +14,22 @@ export interface InMemoryChange {
   renames?: Readonly<Record<string, string>>;
   /** Paths left out of both programs, as files outside the tsconfig are. */
   outsideProject?: readonly string[];
+  /** Added to `strict: true` on both sides. */
+  compilerOptions?: ts.CompilerOptions;
+}
+
+interface SideOptions {
+  outside: readonly string[];
+  compilerOptions: ts.CompilerOptions;
 }
 
 const NO_NEWLINE = '\\ No newline at end of file';
 
-function loadSide(root: string, files: Files, outside: readonly string[]): LoadedSide {
+function loadSide(root: string, files: Files, options: SideOptions): LoadedSide {
+  const { outside } = options;
   const project = new Project({
     useInMemoryFileSystem: true,
-    compilerOptions: { strict: true },
+    compilerOptions: { strict: true, ...options.compilerOptions },
   });
 
   for (const [path, text] of Object.entries(files)) {
@@ -122,13 +130,16 @@ export function inMemoryChange(change: InMemoryChange): {
       .filter((path) => change.base[path] === undefined && !renamedTo.has(path))
       .map((path): [string, string] => [path, path]),
   ];
-  const outside = change.outsideProject ?? [];
+  const sideOptions = {
+    outside: change.outsideProject ?? [],
+    compilerOptions: change.compilerOptions ?? {},
+  };
 
   return {
     projects: {
       project: 'tsconfig.json',
-      base: loadSide('/base', change.base, outside),
-      head: loadSide('/head', change.head, outside),
+      base: loadSide('/base', change.base, sideOptions),
+      head: loadSide('/head', change.head, sideOptions),
       warnings: [],
     },
     files: pairs

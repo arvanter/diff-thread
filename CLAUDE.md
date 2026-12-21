@@ -90,8 +90,8 @@ enables it in their own user settings). Everything DiffThread-specific they need
 Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
 steps — lives in `.claude/workflow.md`; keep that file in step with this one.
 Its Tracker section puts every design, epic, ticket and plan on GitHub, and
-it is at Config version 8 (its Assertion calls line came in plugin 0.19.0),
-so the commands need plugin 0.19.0 or later and `gh` with the `project` scope.
+it is at Config version 9 (its Working preferences section came in plugin
+0.20.0), so the commands need plugin 0.20.0 or later and `gh` with the `project` scope.
 
 | Command         | When to use                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------- |

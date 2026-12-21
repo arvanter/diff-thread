@@ -1,0 +1,25 @@
+DiffThread walkthrough of repo
+Base: 06bf8f7922fb861a14966bde9e045d9bfc9a2cdd (merge-base 06bf8f7922fb861a14966bde9e045d9bfc9a2cdd)
+Head: d67403469fa46ec076825338933c3239353a92e7 (d67403469fa46ec076825338933c3239353a92e7)
+Tsconfig: tsconfig.json
+
+Stories (2)
+
+Story 1: LegacyError
+  LegacyError (class, added) src/legacy.ts:3
+    LegacyBase (variable, added) src/legacy.ts:1
+
+Story 2: save
+  save (function, modified) src/save.ts:4
+    Conflict (class, added) src/errors.ts:19
+      AppError.constructor (method, signature-changed) src/errors.ts:2
+
+Mechanical changes (1)
+  src/save.ts lines 1-2: outside-declarations (the rest of this file is in story 2)
+
+Test changes: none
+
+Unresolved references (1)
+  LegacyError (src/legacy.ts) calls extends LegacyBase: any-typed
+
+Warnings: none

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildChangeGraph, mapHunksToSymbols, type ChangeGraph } from '../src/pipeline/index.js';
+import {
+  buildChangeGraph,
+  findEntryPoints,
+  mapHunksToSymbols,
+  orderStories,
+  type ChangeGraph,
+} from '../src/pipeline/index.js';
 import type { Edge } from '../src/types/index.js';
 import { inMemoryChange, type InMemoryChange } from './helpers/in-memory-change.js';
 import { graphFixture } from './helpers/map-fixture.js';
+import { describeStories } from './helpers/story-graph.js';
 
 const FIXTURE_TIMEOUT = 60_000;
 
@@ -246,6 +253,450 @@ describe('buildChangeGraph: constructors', () => {
       'src/derived.ts#Fuel.constructor call src/bases.ts#Gauge.constructor',
     ]);
   });
+
+  it('links a class without a constructor to the nearest constructor up its chain, and `new` still to the class', async () => {
+    const bases = [
+      'export class Root {',
+      '  constructor(readonly level: number) {}',
+      '}',
+      '',
+      'export class Plain {}',
+      '',
+      'export class Middle extends Root {',
+      '  constructor() {',
+      '    super(1);',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const subclasses = [
+      "import { Middle, Plain, Root } from './bases';",
+      '',
+      'export class One extends Root {}',
+      '',
+      'export class Two extends One {}',
+      '',
+      'export class BelowMiddle extends Middle {}',
+      '',
+      'export class NoConstructor extends Plain {}',
+      '',
+      'export function build(): void {',
+      '  new One(1);',
+      '  new Two(2);',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { 'src/bases.ts': bases },
+        head: { 'src/bases.ts': bases, 'src/subclasses.ts': subclasses },
+      }),
+    ).toEqual([
+      'src/subclasses.ts#BelowMiddle type-usage src/bases.ts#Middle',
+      'src/subclasses.ts#BelowMiddle call src/bases.ts#Middle.constructor',
+      'src/subclasses.ts#NoConstructor type-usage src/bases.ts#Plain',
+      'src/subclasses.ts#One type-usage src/bases.ts#Root',
+      'src/subclasses.ts#One call src/bases.ts#Root.constructor',
+      'src/subclasses.ts#Two call src/bases.ts#Root.constructor',
+      'src/subclasses.ts#Two type-usage src/subclasses.ts#One',
+      'src/subclasses.ts#build call src/subclasses.ts#One',
+      'src/subclasses.ts#build call src/subclasses.ts#Two',
+    ]);
+  });
+
+  it('links `super(...)` into a base without a constructor to that base, abstract or not, with no gap', async () => {
+    const bases = [
+      'export abstract class Shape {}',
+      '',
+      'export class Root {',
+      '  constructor(readonly level: number) {}',
+      '}',
+      '',
+      'export class Empty extends Root {}',
+      '',
+    ].join('\n');
+    const derived = (value: number): string =>
+      [
+        "import { Empty, Shape } from './bases';",
+        '',
+        'export class Square extends Shape {',
+        '  constructor() {',
+        '    super();',
+        `    void ${String(value)};`,
+        '  }',
+        '}',
+        '',
+        'export class Leaf extends Empty {',
+        '  constructor() {',
+        '    super(1);',
+        `    void ${String(value)};`,
+        '  }',
+        '}',
+        '',
+      ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { 'src/bases.ts': bases, 'src/derived.ts': derived(1) },
+        head: { 'src/bases.ts': bases, 'src/derived.ts': derived(2) },
+      }),
+    ).toEqual([
+      'src/derived.ts#Leaf.constructor call src/bases.ts#Empty',
+      'src/derived.ts#Square.constructor call src/bases.ts#Shape',
+    ]);
+  });
+
+  it('follows a mixin, parentheses, a variable, a union and a `typeof` parameter to the constructor their type gives', async () => {
+    const lib = [
+      'export class Root {',
+      '  constructor(readonly level: number) {}',
+      '}',
+      '',
+      'export class Other {',
+      '  constructor(readonly name: string) {}',
+      '}',
+      '',
+      'export type Constructor = new (...args: any[]) => object;',
+      '',
+      'export function mixin<T extends Constructor>(Base: T) {',
+      '  return class extends Base {',
+      '    tagged = true;',
+      '  };',
+      '}',
+      '',
+      'export function mixinWithConstructor<T extends Constructor>(Base: T) {',
+      '  return class extends Base {',
+      '    constructor(...args: any[]) {',
+      '      super(...args);',
+      '    }',
+      '  };',
+      '}',
+      '',
+      'export const Held = Root;',
+      '',
+      'export declare const flag: boolean;',
+      '',
+    ].join('\n');
+    const forms = [
+      "import { flag, Held, mixin, mixinWithConstructor, Other, Root } from './lib';",
+      '',
+      'export class FromMixin extends mixin(Root) {}',
+      '',
+      'export class FromOwnMixin extends mixinWithConstructor(Root) {}',
+      '',
+      'export class FromParens extends (Root) {}',
+      '',
+      'export class FromHeld extends Held {}',
+      '',
+      'export class FromUnion extends (flag ? Root : Other) {}',
+      '',
+      'export function typedMixin(Base: typeof Root) {',
+      '  return class extends Base {};',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { 'src/lib.ts': lib },
+        head: { 'src/lib.ts': lib, 'src/forms.ts': forms },
+      }),
+    ).toEqual([
+      'src/forms.ts#FromHeld type-usage src/lib.ts#Held',
+      'src/forms.ts#FromHeld call src/lib.ts#Root.constructor',
+      'src/forms.ts#FromMixin reference src/lib.ts#Root',
+      'src/forms.ts#FromMixin call src/lib.ts#Root.constructor',
+      'src/forms.ts#FromMixin call src/lib.ts#mixin',
+      'src/forms.ts#FromOwnMixin reference src/lib.ts#Root',
+      'src/forms.ts#FromOwnMixin call src/lib.ts#Root.constructor',
+      'src/forms.ts#FromOwnMixin call src/lib.ts#mixinWithConstructor',
+      'src/forms.ts#FromParens reference src/lib.ts#Root',
+      'src/forms.ts#FromParens call src/lib.ts#Root.constructor',
+      'src/forms.ts#FromUnion reference src/lib.ts#Other',
+      'src/forms.ts#FromUnion call src/lib.ts#Other.constructor',
+      'src/forms.ts#FromUnion reference src/lib.ts#Root',
+      'src/forms.ts#FromUnion call src/lib.ts#Root.constructor',
+      'src/forms.ts#FromUnion reference src/lib.ts#flag',
+      'src/forms.ts#typedMixin reference src/lib.ts#Root',
+      'src/forms.ts#typedMixin call src/lib.ts#Root.constructor',
+    ]);
+  });
+
+  it('gives one gap, with its reason, for each base whose constructor is not known', async () => {
+    const constrained = [
+      'export type PackageConstructor = new (...args: any[]) => object;',
+      '',
+    ].join('\n');
+    const packages = {
+      'node_modules/constrained/package.json': '{ "name": "constrained", "types": "index.d.ts" }',
+      'node_modules/constrained/index.d.ts': constrained,
+    };
+    const lib = [
+      "import { Missing } from './missing';",
+      '',
+      'export declare const anyBase: any;',
+      '',
+      'export declare function anyFactory(): any;',
+      '',
+      'export class Root {',
+      '  constructor(readonly level: number) {}',
+      '}',
+      '',
+      'export class FromMissing extends Missing {}',
+      '',
+      'export interface Shape {',
+      '  area(): number;',
+      '}',
+      '',
+      'export declare const typed: new () => Shape;',
+      '',
+      'export type Constructor = new (...args: any[]) => object;',
+      '',
+      'export function same<T>(Base: T): T {',
+      '  return Base;',
+      '}',
+      '',
+    ].join('\n');
+    const gaps = [
+      "import type { PackageConstructor } from 'constrained';",
+      "import { Missing } from './missing';",
+      "import { anyBase, anyFactory, FromMissing, Root, same, typed, type Constructor } from './lib';",
+      '',
+      'export class FromAny extends anyBase {}',
+      '',
+      'export class FromCast extends (Root as any) {}',
+      '',
+      'export class FromAnyFactory extends anyFactory() {}',
+      '',
+      'export class FromBrokenImport extends Missing {}',
+      '',
+      'export class BelowBrokenImport extends FromMissing {}',
+      '',
+      'export class FromSameMissing extends same(Missing) {}',
+      '',
+      'export class FromConstructorType extends typed {}',
+      '',
+      'export function inside<T extends Constructor>(Base: T) {',
+      '  return class extends Base {};',
+      '}',
+      '',
+      'export function insideWithConstructor<T extends Constructor>(Base: T) {',
+      '  return class extends Base {',
+      '    constructor(...args: any[]) {',
+      '      super(...args);',
+      '    }',
+      '  };',
+      '}',
+      '',
+      'export function insidePackageConstraint<T extends PackageConstructor>(Base: T) {',
+      '  return class extends Base {};',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { ...packages, 'src/lib.ts': lib },
+        head: { ...packages, 'src/lib.ts': lib, 'src/gaps.ts': gaps },
+        outsideProject: Object.keys(packages),
+      }),
+    ).toEqual([
+      'src/gaps.ts#BelowBrokenImport type-usage src/lib.ts#FromMissing',
+      'src/gaps.ts#BelowBrokenImport call ? extends FromMissing (unresolved-import)',
+      'src/gaps.ts#FromAny type-usage src/lib.ts#anyBase',
+      'src/gaps.ts#FromAny call ? extends anyBase (any-typed)',
+      'src/gaps.ts#FromAnyFactory call src/lib.ts#anyFactory',
+      'src/gaps.ts#FromAnyFactory call ? extends anyFactory(...) (any-typed)',
+      'src/gaps.ts#FromBrokenImport type-usage ? Missing (unresolved-import)',
+      'src/gaps.ts#FromCast reference src/lib.ts#Root',
+      'src/gaps.ts#FromCast call ? extends (Root as any) (any-typed)',
+      'src/gaps.ts#FromConstructorType type-usage src/lib.ts#typed',
+      'src/gaps.ts#FromConstructorType call ? extends typed (interface-member)',
+      'src/gaps.ts#FromSameMissing call src/lib.ts#same',
+      'src/gaps.ts#FromSameMissing reference ? Missing (unresolved-import)',
+      'src/gaps.ts#inside type-usage src/lib.ts#Constructor',
+      'src/gaps.ts#inside call ? extends Base (callback-parameter)',
+      'src/gaps.ts#insidePackageConstraint call ? extends Base (callback-parameter)',
+      'src/gaps.ts#insideWithConstructor type-usage src/lib.ts#Constructor',
+      'src/gaps.ts#insideWithConstructor call ? super(...) (callback-parameter)',
+    ]);
+  });
+
+  it('gives no edge and no gap for a base from a package or the standard library', async () => {
+    const typedPackage = [
+      'export declare class PackageBase {',
+      '  constructor(name: string);',
+      '}',
+      '',
+      'export declare class PackageChild extends PackageBase {}',
+      '',
+      'export declare function packageMixin<T extends new (...args: any[]) => object>(',
+      '  Base: T,',
+      '): T & (new (...args: any[]) => { tag: string });',
+      '',
+    ].join('\n');
+    const packages = {
+      'node_modules/typed/package.json': '{ "name": "typed", "types": "index.d.ts" }',
+      'node_modules/typed/index.d.ts': typedPackage,
+      'node_modules/untyped/package.json': '{ "name": "untyped", "main": "index.js" }',
+      'node_modules/untyped/index.js': 'exports.Base = class {};\n',
+    };
+    const lib = 'export class Plain {}\n';
+    const users = [
+      "import { PackageBase, PackageChild, packageMixin } from 'typed';",
+      "import { Base } from 'untyped';",
+      "import { Plain } from './lib';",
+      '',
+      'export class FromPackage extends PackageBase {}',
+      '',
+      'export class FromPackageChild extends PackageChild {}',
+      '',
+      'export class FromPackageMixin extends packageMixin(Plain) {}',
+      '',
+      'export class FromUntyped extends Base {}',
+      '',
+      'export class AppError extends Error {}',
+      '',
+    ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { ...packages, 'src/lib.ts': lib },
+        head: { ...packages, 'src/lib.ts': lib, 'src/users.ts': users },
+        outsideProject: Object.keys(packages),
+      }),
+    ).toEqual(['src/users.ts#FromPackageMixin reference src/lib.ts#Plain']);
+  });
+
+  it('keeps the gap of an `any` base that only uses a package, and gives an undeclared base one gap', async () => {
+    const packages = {
+      'node_modules/untyped/package.json': '{ "name": "untyped", "main": "index.js" }',
+      'node_modules/untyped/index.js': 'exports.helper = 1;\nexports.wrap = (base) => base;\n',
+    };
+    const lib = [
+      'export class Plain {}',
+      '',
+      'export function makeBase(input: unknown): any {',
+      '  return input;',
+      '}',
+      '',
+    ].join('\n');
+    const users = [
+      "import { helper, wrap } from 'untyped';",
+      "import { Plain, makeBase } from './lib';",
+      '',
+      'export class FromAnyFactory extends makeBase(helper) {}',
+      '',
+      'export class FromPackageWrap extends wrap(Plain) {}',
+      '',
+      '// @ts-expect-error the base is not declared anywhere',
+      'export class FromUndeclared extends Undeclared {}',
+      '',
+    ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { ...packages, 'src/lib.ts': lib },
+        head: { ...packages, 'src/lib.ts': lib, 'src/users.ts': users },
+        outsideProject: Object.keys(packages),
+      }),
+    ).toEqual([
+      'src/users.ts#FromAnyFactory call src/lib.ts#makeBase',
+      'src/users.ts#FromAnyFactory call ? extends makeBase(...) (any-typed)',
+      'src/users.ts#FromPackageWrap reference src/lib.ts#Plain',
+      'src/users.ts#FromUndeclared type-usage ? Undeclared (no-symbol)',
+    ]);
+  });
+
+  it('follows a JavaScript class under allowJs by the same rules', async () => {
+    const lib = [
+      'export class Root {',
+      '  constructor(level) {',
+      '    this.level = level;',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const users = [
+      "import { Root } from './lib.js';",
+      '',
+      'export class One extends Root {}',
+      '',
+      'export class Two extends One {}',
+      '',
+    ].join('\n');
+
+    expect(
+      await edgesOf({
+        base: { 'src/lib.js': lib },
+        head: { 'src/lib.js': lib, 'src/users.js': users },
+        compilerOptions: { allowJs: true },
+      }),
+    ).toEqual([
+      'src/users.js#One type-usage src/lib.js#Root',
+      'src/users.js#One call src/lib.js#Root.constructor',
+      'src/users.js#Two call src/lib.js#Root.constructor',
+      'src/users.js#Two type-usage src/users.js#One',
+    ]);
+  });
+
+  it('ends on a cycle, a cycle holding a constructor, self-extension and `extends null`', async () => {
+    const cycles = [
+      'export class CycleA extends CycleB {}',
+      '',
+      'export class CycleB extends CycleA {}',
+      '',
+      'export class HoldsConstructor extends Closing {',
+      '  constructor() {',
+      '    super();',
+      '  }',
+      '}',
+      '',
+      'export class Closing extends HoldsConstructor {}',
+      '',
+      'export class Self extends Self {}',
+      '',
+      'export class NullBase extends null {}',
+      '',
+    ].join('\n');
+
+    expect(await edgesOf({ base: {}, head: { 'src/cycles.ts': cycles } })).toEqual([
+      'src/cycles.ts#Closing type-usage src/cycles.ts#HoldsConstructor',
+      'src/cycles.ts#Closing call src/cycles.ts#HoldsConstructor.constructor',
+      'src/cycles.ts#CycleA type-usage src/cycles.ts#CycleB',
+      'src/cycles.ts#CycleB type-usage src/cycles.ts#CycleA',
+      'src/cycles.ts#HoldsConstructor type-usage src/cycles.ts#Closing',
+      'src/cycles.ts#HoldsConstructor.constructor call src/cycles.ts#Closing',
+    ]);
+  });
+
+  it('orders the stories the same way when the class and its inherited constructor share a position', async () => {
+    const classes = [
+      'export class Root {',
+      '  constructor(readonly level: number) {}',
+      '}',
+      '',
+      'export class Leaf extends Root {}',
+      '',
+    ].join('\n');
+
+    const storiesOf = async (): Promise<string[][]> => {
+      const { projects, files } = inMemoryChange({ base: {}, head: { 'src/classes.ts': classes } });
+      const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
+      const graph = await buildChangeGraph({ projects, files, changes, linkedResources });
+      const entryPoints = findEntryPoints({ changes, graph });
+
+      return describeStories(orderStories({ entryPoints, changes, graph }));
+    };
+
+    const first = await storiesOf();
+
+    expect(await storiesOf()).toEqual(first);
+    expect(first).toEqual([
+      ['src/classes.ts#Leaf', '  src/classes.ts#Root', '  src/classes.ts#Root.constructor'],
+    ]);
+  });
 });
 
 describe('buildChangeGraph: injected fields and callback properties', () => {
@@ -370,6 +821,24 @@ describe('buildChangeGraph: line endings', () => {
         head: { 'src/dispatch.ts': crlf(dispatch(call)) },
       }),
     ).toEqual(lf);
+  });
+
+  it('gives the same hint for a gap whose `extends` expression spans lines', async () => {
+    const source = [
+      'export class Root {}',
+      '',
+      'export class FromCast extends (Root as',
+      '  any) {}',
+      '',
+    ].join('\n');
+    const crlf = source.replace(/\n/g, '\r\n');
+    const lf = await edgesOf({ base: {}, head: { 'src/cast.ts': source } });
+
+    expect(lf).toEqual([
+      'src/cast.ts#FromCast reference src/cast.ts#Root',
+      'src/cast.ts#FromCast call ? extends (Root as any) (any-typed)',
+    ]);
+    expect(await edgesOf({ base: {}, head: { 'src/cast.ts': crlf } })).toEqual(lf);
   });
 });
 

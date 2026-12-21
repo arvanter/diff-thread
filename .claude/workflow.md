@@ -4,7 +4,7 @@ The dev-workflow commands read this file before doing anything else. Keep
 the section headings as they are: the commands refer to them by name. Delete
 the body of an optional section, or write "None", when it doesn't apply.
 
-**Config version:** 8
+**Config version:** 9
 
 Bump this only when you add the sections a newer plugin version expects
 (see **Config versions** in the plugin README). The commands warn when it is
@@ -89,6 +89,13 @@ What `scripts/ac-coverage.sh` and `scripts/test-contract.sh` use to check a tick
 - **Run one test:** `pnpm exec vitest run {file} -t "{name}"`
 - **Test name finders:** None
 - **Assertion calls:** None
+
+## Working preferences
+
+How `/implement` works through a ticket. `/review` follows **Test review stops** too, for a test it writes to prove a fix. What the user says for one ticket wins over this.
+
+- **Test review stops:** `off` — each failing test is still written and locked first, then listed at the end for review
+- **Checkpoint commits:** `off` — everything stays uncommitted until `/review` ships it
 
 ## Non-negotiables
 
