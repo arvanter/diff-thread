@@ -36,8 +36,9 @@ symbol shared by several stories renders once, not once per story.
 
 No premature abstractions. No feature flags or backwards-compat shims
 unless explicitly needed. Solve the current milestone's problem, not the
-hypothetical future one — M1 is the make-or-break milestone; M2+ are not
-being built yet.
+hypothetical future one — M1 is the make-or-break milestone and still has
+open stories; M2, the local web UI (EP-002), has started alongside it; M3
+and M4 are not being built yet.
 
 ---
 
@@ -52,9 +53,12 @@ being built yet.
 | Diff parsing            | `diff` (jsdiff) — VCS-agnostic, see ARCHITECTURE.md#vcs-boundary        |
 | VCS                     | git, via `@diffthread/vcs-git` (the only package that knows git exists) |
 | CLI parsing             | commander                                                               |
-| Tests                   | Vitest                                                                  |
+| Web page                | Vite + React (`packages/web`), shipped inside the `diffthread` package  |
+| Opening the browser     | `open`                                                                  |
+| Tests                   | Vitest; jsdom + Testing Library for the page                            |
+| Browser test            | Playwright + axe (`pnpm test:e2e`, ubuntu only)                         |
 | Lint/format             | ESLint + Prettier                                                       |
-| CI                      | GitHub Actions (ubuntu + windows, both required)                        |
+| CI                      | GitHub Actions (ubuntu + windows, both required; browser job on ubuntu) |
 | Releases                | Changesets                                                              |
 
 ---
@@ -65,8 +69,8 @@ being built yet.
 packages/
   vcs-git/   # git adapter — worktree checkout, raw diff text
   core/      # data model (types/), analysis pipeline (pipeline/), shared pure helpers (util/). No CLI or UI code.
-  cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander + Walkthrough formatting
-  web/       # M2 placeholder, not implemented
+  cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander, Walkthrough formatting and `diffthread view` (its local server, opening the browser). No analysis logic.
+  web/       # the page `diffthread view` serves (Vite + React); private, copied into the CLI package by its build
 fixtures/    # base/head TS source pairs, one per pipeline scenario, with walkthrough.json/.txt snapshots
 docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, designs/ (signed-off designs)
 .ai/         # gitignored; holds only scratch/
@@ -199,6 +203,10 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
     them.
   - **Determinism in core:** no `Date`, `Math.random()` or
     `localeCompare`, and no `sort()` without a comparator.
+  - **Text only in the page:** no raw HTML rendering in
+    `packages/web/src` (`dangerouslySetInnerHTML`, `innerHTML`,
+    `document.write` and the like; DECISIONS.md, "Local server for
+    `diffthread view`").
   - **Exceptions:** when a rule is wrong for a line, disable it there with
     a comment saying why. Don't loosen the config.
 - **One file per pipeline stage** (`packages/core/src/pipeline/`), **one

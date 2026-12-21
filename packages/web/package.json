@@ -2,6 +2,31 @@
   "name": "@diffthread/web",
   "version": "0.1.0",
   "private": true,
-  "description": "DiffThread local web UI for browsing walkthroughs (M2, not implemented yet)",
-  "license": "MIT"
+  "description": "DiffThread's local web page, built here and served by `diffthread view`",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^20.14.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^28.1.0",
+    "typescript": "^5.6.2",
+    "vite": "^8.4.4",
+    "vitest": "^2.1.3"
+  }
 }

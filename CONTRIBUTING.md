@@ -89,6 +89,18 @@ pnpm format:check
 CI runs the first three, after a build, on ubuntu and windows; run
 `format:check` yourself, as CI doesn't. When all four pass, you're set up.
 
+The browser test is separate, because it needs a browser download. Once
+per machine, install Playwright's Chromium, then run it after a build:
+
+```bash
+pnpm --filter diffthread exec playwright install chromium
+pnpm test:e2e
+```
+
+It runs on Linux and macOS only: on Windows it can't start `pnpm` and
+`npm` as it does, or stop the CLI with Ctrl-C, so skip it there. CI runs
+it on ubuntu.
+
 ### 6. Pick up work
 
 The [Project board](https://github.com/orgs/Stones-Projects/projects/1)
@@ -223,6 +235,10 @@ four, or a team can split them, but each needs an explicit pass:
 
 Then test by hand: run `diffthread analyze --base <ref> --json` against
 the fixture or a real repo and check the behaviour the ticket targets.
+For a change to `view`, its server or the page, run
+`node packages/cli/dist/index.js view` after `pnpm build`: the browser
+opens the page, it looks right in light and dark, and Ctrl-C returns to
+the prompt at once.
 Once the gate passes, open the PR with `Closes #{ticket} · Closes #{plan}`
 as the first line of its description, and set the ticket's status to
 `In Review`. Merging the PR closes both.
@@ -271,7 +287,12 @@ responsible for it. To set it up, see
 
 ## Testing
 
-- Vitest. `pnpm test` runs everything (run `pnpm build` first).
+- Vitest. `pnpm test` runs everything (run `pnpm build` first). Page
+  components (`*.test.tsx`) run in jsdom.
+- One Playwright test, `pnpm test:e2e`, packs and installs the CLI, opens
+  its page in Chromium and runs an axe accessibility check, on Linux and
+  macOS only (run `pnpm build` first; see [Run the checks](#5-run-the-checks)
+  for the one-time browser install).
 - New fixtures go in `fixtures/<scenario-name>/` as plain `base/`/`head/`
   source folders — see `fixtures/README.md` for the format and the
   existing scenario list before adding a new one (check it isn't already
