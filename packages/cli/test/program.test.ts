@@ -1,14 +1,15 @@
-import { EventEmitter } from 'node:events';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   AnalysisAbortedError,
   AnalysisStage,
   type AnalyzeOptions,
   type Walkthrough,
 } from '@diffthread/core';
+import { HandledSignal } from '../src/cli-deps.js';
 import { formatAsJson } from '../src/format-json.js';
 import { formatAsText } from '../src/format-text.js';
-import { describeError, run, type CliDeps, type HandledSignal } from '../src/program.js';
+import { describeError, run } from '../src/program.js';
+import { harness } from './helpers/cli-harness.js';
 
 const WALKTHROUGH: Walkthrough = {
   schemaVersion: '0.12.0',
@@ -28,54 +29,6 @@ const WALKTHROUGH: Walkthrough = {
     warnings: [],
   },
 };
-
-function harness(
-  analyzeImpl: (options: AnalyzeOptions) => Promise<Walkthrough>,
-  times: number[] = [],
-) {
-  const emitter = new EventEmitter();
-  const out = {
-    stdout: '',
-    stderr: '',
-    exitCode: undefined as number | undefined,
-    exits: [] as number[],
-  };
-  const analyze = vi.fn(analyzeImpl);
-  const deps: CliDeps = {
-    analyze,
-    vcs: {
-      resolveRevisions: async () => Promise.reject(new Error('unused')),
-      getUnifiedDiff: async () => Promise.reject(new Error('unused')),
-    },
-    cwd: () => '/work/my-repo',
-    now: () => times.shift() ?? 0,
-    stdout: (text) => {
-      out.stdout += text;
-    },
-    stderr: (text) => {
-      out.stderr += text;
-    },
-    signals: {
-      on: (signal, listener) => emitter.on(signal, listener),
-      off: (signal, listener) => emitter.off(signal, listener),
-      exit: (code) => {
-        out.exits.push(code);
-      },
-    },
-    setExitCode: (code) => {
-      out.exitCode = code;
-    },
-  };
-
-  const send = (signal: HandledSignal): void => {
-    emitter.emit(signal);
-  };
-
-  const listeners = (): number =>
-    emitter.listenerCount('SIGINT') + emitter.listenerCount('SIGTERM');
-
-  return { deps, out, analyze, send, listeners };
-}
 
 const argv = (...args: string[]): string[] => ['node', 'diffthread', 'analyze', ...args];
 
@@ -169,8 +122,8 @@ describe('cli analyze', () => {
   });
 
   it.each([
-    ['SIGINT', 130],
-    ['SIGTERM', 143],
+    [HandledSignal.interrupt, 130],
+    [HandledSignal.terminate, 143],
   ] as const)('%s aborts analysis and exits %i', async (signal, code) => {
     let started!: () => void;
     const running = new Promise<void>((resolve) => (started = resolve));
@@ -198,8 +151,8 @@ describe('cli analyze', () => {
 
     void run(argv('--base', 'main'), cli.deps);
     await running;
-    cli.send('SIGINT');
-    cli.send('SIGTERM');
+    cli.send(HandledSignal.interrupt);
+    cli.send(HandledSignal.terminate);
 
     expect(cli.out.exits).toEqual([143]);
   });

@@ -12,16 +12,28 @@ the walkthrough as JSON (`--json`) and as readable text in the terminal
 (default). **Make-or-break milestone**: it proves the ordering feels right
 on real PRs, not just fixtures.
 
-Status: scaffolded (data model, pipeline stubs, fixtures, CI, workflow
-tooling). Pipeline logic not yet implemented — sequencing lives in the M1
-epic, [EP-001](https://github.com/Stones-Projects/diffthread/issues/15).
+Status: the pipeline, the text and `--json` output, and the fixture
+snapshots are implemented, and the story order was judged on real pull
+requests (DT-008). The M1 epic,
+[EP-001](https://github.com/Stones-Projects/diffthread/issues/15), stays
+open for its remaining stories.
 
 ## M2 — Local web UI
 
-`diffthread view` serves a local page: story list, flow graph (with
-click-to-expand past the context frontier M1 marks), and the
-diff for the selected step. Stack: Vite + React + React Flow (none
-installed yet — `packages/web` is a placeholder, see its README).
+`diffthread view` serves a local page from the reviewer's own machine: an
+overview of the change, a map of its stories, and the code before and
+after for what is selected. The design is
+[DS-001](https://github.com/Stones-Projects/diffthread/issues/70), the
+work is the M2 epic,
+[EP-002](https://github.com/Stones-Projects/diffthread/issues/73).
+
+Status: started while M1 is still open. Story 0 (DT-024) added the
+command, the protected local server and an empty page built with Vite and
+React in `packages/web`. React Flow comes with the map (story 5).
+
+The page shows only what one run of the analysis collected. Exploring past
+the context frontier M1 marks is not in this version (see the technical
+design, `docs/designs/DS-001-web-ui-for-understanding-a-change-technical.md`).
 
 ## M3 — Data trace
 

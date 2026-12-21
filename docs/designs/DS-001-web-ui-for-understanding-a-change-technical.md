@@ -6,7 +6,7 @@
 **Signed off:** 2026-12-15
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-15
-**Updated:** 2026-12-15
+**Updated:** 2026-12-20
 
 ---
 
@@ -109,7 +109,7 @@ sequenceDiagram
 
 - **Options considered:** A — a separate table of uses, keyed by link; B — positions on `Edge`
 - **Chosen:** A
-- **Why:** several places merge edges by their key, so positions on `Edge` would overwrite each other. This is a `SCHEMA_VERSION` bump. It widens DT-021 (#67), whose criteria leave templates out and must be rewritten.
+- **Why:** several places merge edges by their key, so positions on `Edge` would overwrite each other. This is a `SCHEMA_VERSION` bump. DT-021 (#67), whose criteria leave templates out, was split rather than widened: DT-021 covers TypeScript code and DT-023 (#80) Angular templates.
 - **Uses:** every use of a link and of a gap (an unresolved edge), with its side, start and end. All uses on head are listed; uses on base only for a link that has none on head, so the result never depends on what a run happened to walk. Uses are deduplicated by position and sorted.
 - **Ranges:** for each changed and context symbol, a list of spans with side, real file path, and start and end line. A symbol can have several spans, and a template's file differs from its class's.
 - **Templates:** a use in a template takes its position from the Angular syntax tree. Where an inline template's position can't be mapped exactly, it points to the whole template and says so; it is never guessed. The template parser treats a lone `\r` as a line break and the rest of the pipeline doesn't, so positions are converted to the `\n`-only rule.
@@ -181,7 +181,7 @@ sequenceDiagram
 ### TD12 — Starting values
 
 - Stories start closed above 20 cards. Adjusted after the trial on the six real changes.
-- The command shows progress while the analysis runs (4 to 10 seconds on real changes), then opens the browser and prints the address. `--no-open` only prints it.
+- The command shows progress while the analysis runs (4 to 10 seconds on real changes), then prints the address and opens the browser. `--no-open` only prints it.
 - Reviewed marks live in the page's memory only. Nothing is written to disk, so the "Read-only tool" rule holds.
 - Opening a saved review package is not in this epic.
 
@@ -208,10 +208,12 @@ sequenceDiagram
 
 | #   | Step                                                                                                                                                         | Delivers        | Depends on |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ---------- |
-| 1   | Record every place a link or gap sits in the code, Angular templates included, with a fixture for React component links (widens DT-021 (#67))                | R6, R8          | —          |
-| 2   | Compute the facts in core: callers not updated, circular dependency, gap, widely used; count them on the six real changes                                    | R4, R8, R9      | 1          |
+| 0   | Set up the web UI with an empty page: the `diffthread view` command, the protected local server and the packaged page                                        | R14             | —          |
+| 1   | Record every place a link or gap sits in TypeScript code, with a fixture for React component links                                                           | R6, R8          | —          |
+| 1b  | The same for Angular templates, and for links between a class and its template or styles                                                                     | R6, R8          | 1          |
+| 2   | Compute the facts in core: callers not updated, circular dependency, gap, widely used; count them on the six real changes                                    | R4, R8, R9      | 1b         |
 | 3   | Produce the review package: code text before and after, line ranges, the content of set-aside files, and the browser-safe entry point                        | R3, R5, R7      | 2          |
-| 4   | `diffthread view`: the command, the protected local server, the packaged page, the overview with its warnings, the set-aside list and the gaps section       | R1, R3, R8, R14 | 3          |
+| 4   | Fill the page: `diffthread view` runs the analysis and shows the overview with its warnings, the set-aside list and the gaps section                         | R1, R3, R8, R14 | 0, 3       |
 | 5   | The map: story layout, cards with their markers and filters, zoom, compact and detailed, closed stories and the legend; then a trial on the six real changes | R2, R4, R13     | 4          |
 | 6   | The code panel: before and after code beside the map, resizable and full screen, with surrounding code, gap labels and set-aside files                       | R3, R5, R7, R8  | 5          |
 | 7   | Follow a path: highlight a story, card, link or circle, and bring its exact lines into view; checked on the six real changes                                 | R6, R9          | 6          |
@@ -219,9 +221,9 @@ sequenceDiagram
 | 9   | Reviewed marks while the page is open, and opening code in the editor                                                                                        | R10, R12        | 6          |
 | 10  | Mark changes no changed test imports, and the folder view of the map                                                                                         | R11, R16        | 7          |
 
-- Steps 1 to 3 run in order, because each changes the output and its snapshots.
-- Step 4 is the largest. It is split into two plans: the command, server and packaged empty page; then the overview, set-aside list and gaps section.
-- Step 4 also updates the recorded docs: ROADMAP.md (M2 is the current milestone; expanding past the context limits is not in this version), ARCHITECTURE.md and the CLI thinness convention (the CLI may host the local server, still no analysis), and DECISIONS.md.
+- Steps 1, 1b, 2 and 3 run in order, because each changes the output and its snapshots.
+- Step 0 needs nothing from steps 1 to 3: it is the first half of the original step 4, moved to the front so the build, packaging and Windows questions are settled before any reviewed code reaches the page.
+- Step 0 also updates the recorded docs: ROADMAP.md (M2 has started; expanding past the context limits is not in this version), ARCHITECTURE.md and the CLI thinness convention (the CLI may host the local server, still no analysis), and DECISIONS.md.
 - Keyboard use and meaning without color (R15) are part of every page step; step 8 checks them as a whole.
 - Steps 9 and 10 are nice-to-haves and can move out without affecting the rest. Syntax coloring is a ticket outside this epic (TD5).
 
@@ -242,3 +244,4 @@ sequenceDiagram
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Opening the editor when the reviewer's file differs from the reviewed code: open it with a warning (user decision)                                                                                                                                                                                                                                           |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Clearer diagram labels for what "code" means. Signed off                                                                                                                                                                                                                                                                                                     |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Epic EP-002 (#73) created                                                                                                                                                                                                                                                                                                                                    |
+| 2026-12-20 | Jj Van Stone (jjvanstone) | Implementation steps matched to EP-002's Stories table: step 0 (the empty page, first half of step 4) and step 1b (Angular templates, split from step 1) added, steps 1 and 4 reworded, step 2 depends on 1b and step 4 on 0 and 3. TD3: DT-021 was split into DT-021 and DT-023, not widened                                                                |

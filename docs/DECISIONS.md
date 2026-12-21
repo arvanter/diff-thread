@@ -71,6 +71,9 @@ revisit if the package count or build time grows enough to justify it.
 **Why:** the pipeline shells out to git and handles filesystem paths —
 cross-platform drift here is a correctness bug given the determinism
 principle, not a nitpick to defer.
+**Superseded in part:** the browser test runs in its own `browser` job on
+ubuntu only; the Node tests of the page, the server and `diffthread view`
+still run on both, see "Page tools on Node 20" (2026-12-20).
 **Date:** 2026-11-16.
 
 ### Package naming: unscoped CLI, scoped libraries
@@ -128,6 +131,10 @@ and the total cap 200, see "Context caps: measured values"; level 1 is
 admitted in full even past the total cap, and only symbols cut by a limit
 are frontier, see "Context expansion: how the graph grows around a change"
 (2026-12-11).
+**Superseded in part:** exploring past the frontier is not in M2's web UI:
+the page shows only what one analysis run collected, see the technical
+design `docs/designs/DS-001-web-ui-for-understanding-a-change-technical.md`
+(chosen approach, 2026-12-20). M4's exploration is unchanged.
 **Date:** 2026-11-20.
 
 ### VCS adapter: dependency inversion, CLI as composition root
@@ -2077,6 +2084,142 @@ three repositories the rules add 7 changes in 2 PRs: 6 declarations on
 shared lines, and a method of a renamed class whose body merged two old
 methods. Without the renamed-container rule they add 59.
 **Date:** 2026-12-19 (DT-013).
+
+### Local server for `diffthread view`
+
+**Decision:** `diffthread view` serves the page from `127.0.0.1`, on a port
+the system picks, at `http://127.0.0.1:{port}/{key}/`, where the key is 32
+random bytes made on each start. The address and the expected `Host` are
+built from the address and port the running server reports. Every request
+is checked before its path or method is read, and a wrong or missing
+`Host`, an `Origin` other than the page's own (`null` included), or a
+wrong or missing key gets a 403 with no detail. `Host` must be exactly
+`127.0.0.1:{port}`, so `localhost` is refused too; the key is compared in
+constant time. Only GET and HEAD are answered (else 405), and only for a
+name in the list of files read at start (else 404), so no path can reach
+another file.
+
+- **Headers on every answer:** a content security policy that starts from
+  `default-src 'none'` and allows only `'self'` for scripts, styles,
+  fonts, images and connections, and nothing for `base-uri`,
+  `form-action` and `frame-ancestors`; `Cache-Control: no-store`;
+  `X-Content-Type-Options: nosniff`; `Referrer-Policy: same-origin`. No
+  `Access-Control-*` header. Not `no-referrer`: it can turn the `Origin`
+  of a later same-page POST into `null`, which the server refuses.
+- **The key is the first part of the address** (user decision,
+  2026-12-20). The page links relatively, so every script, style and
+  later data request carries it.
+- **Stopping closes open connections itself.** Closing only the server
+  waits for the browser's idle connections, and Ctrl-C appeared to hang.
+  A second stop does nothing more.
+- **Text only.** Reviewed code is never rendered as HTML. Lint bans, in
+  `packages/web/src`, every name that renders raw HTML wherever it
+  appears (as a JSX attribute, an object key, a quoted key or a member):
+  `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`,
+  `insertAdjacentHTML`, `insertHTML`, `setHTMLUnsafe`, `parseHTMLUnsafe`,
+  `createContextualFragment`, `srcdoc`, `srcDoc` and `DOMParser`; and
+  `document.write` and `writeln`. It is a `no-restricted-syntax` rule,
+  like the determinism rules, so no plugin is needed.
+
+**Known limits:** the address, key included, stays in the browser's
+history and shows in the process list while the browser opener runs; the
+key is useless once the run ends. Over SSH the same port number must be
+forwarded, since `Host` is checked; for the same reason the port
+forwarding of VS Code Remote, Dev Containers and Codespaces, which opens
+`localhost` or another address, is refused. Lint can't see a raw-HTML
+name reached through a computed name (`el[name]`) or another name for
+`document` (`const d = document`); the content security policy still
+blocks inline scripts. Node answers an HTTP/1.1 request without `Host`
+with its own 400 before the check runs; an HTTP/1.0 one reaches the check.
+**Rejected:** a cookie, because browsers send a `127.0.0.1` cookie to every
+local port; the key after `#`, because the page itself would load without
+it; relying on the browser's own protections, since past leaks from local
+development servers came from missing Host and Origin checks
+([GHSA-vg6x-rcgg-rjx6](https://osv.dev/vulnerability/GHSA-vg6x-rcgg-rjx6)).
+**Why:** the page will hold private code under review, and any website the
+reviewer has open can send requests to a local port.
+**Date:** 2026-12-20 (DT-024).
+
+### The page ships inside the CLI package
+
+**Decision:** `packages/web` builds the page with Vite, and the CLI's
+build copies it into `dist/page/` with a small Node script, so it works on
+Windows. The CLI depends on `@diffthread/web` as a dev dependency only:
+`pnpm build` then builds the page first, users never install it, and the
+web package stays private. Changesets' version step accepts a dev
+dependency on a package on its ignore list (checked by running it). The
+CLI's `files` is `dist`, so the published package holds the compiled CLI,
+the page and LICENSE, and no longer its source, tests and build info.
+
+- **Licenses.** Vite's `build.license` writes the licenses of the bundled
+  packages to `THIRD-PARTY-NOTICES.md`. A test checks that it lists
+  exactly the page's `dependencies` and the packages they depend on, read
+  from their own `package.json` files, each with its license text, so a
+  package bundled later without a notice fails it. The name has no
+  "LICENSE" in it: pnpm copies the repository's LICENSE into a package only
+  when no file name in the package contains "LICENSE".
+- **Nothing inline.** Vite inlines no file as a `data:` address
+  (`assetsInlineLimit: 0`), which the security policy would block, and
+  `index.html` links an icon: without one the browser asks for
+  `/favicon.ico`, which has no key, is refused and shows as a console
+  error.
+
+**Why:** one install, nothing to download at run time, and the licenses of
+what the page bundles travel with it.
+**Date:** 2026-12-20 (DT-024).
+
+### Page tools on Node 20
+
+**Decision:** the page is built with Vite 8 and React 19 and tested with
+Vitest, jsdom 28 and Testing Library, plus one Playwright test with
+`@axe-core/playwright`. Node 20 stays supported, so not every tool is on
+its newest version: Vitest 5, jsdom 31 and `@axe-core/playwright` 4.14
+need Node 22. Vitest stays at 2.1.9 with its own Vite 5 beside the page's
+Vite 8, and `@axe-core/playwright` is held at 4.13 with `~`.
+
+- **Vitest.** The root config runs `*.test.tsx` in jsdom.
+  `packages/web/vitest.config.js` re-exports it, because the package's own
+  `vitest run` would otherwise load the page's Vite 8 config and run in
+  Node.
+- **`pnpm install` warns** that Vite 8 wants a newer `esbuild`. It is an
+  optional peer the build doesn't use.
+- **The browser test** has its own command, `pnpm test:e2e`, because it
+  needs a Chromium download, and runs in CI in a `browser` job on ubuntu
+  only. A test can't send Ctrl-C to another process on Windows (Node kills
+  it instead), so the Node tests of the server and the command cover
+  stopping there.
+- **Look.** System fonts and the mockup's neutral colors, light and dark.
+  The mockup's two web fonts wait until the page has content; the mockup is
+  marked "concept, not final".
+- **Not yet:** the `ReviewHost` interface, React lint plugins and React
+  Flow. Each comes with the first story that uses it.
+
+**Why:** dropping Node 20 for test tools alone would drop it for users too,
+since the CLI ships the page.
+**Date:** 2026-12-20 (DT-024).
+
+### Opening the browser
+
+**Decision:** `diffthread view` prints the address on stdout first, then
+opens it with the `open` package (MIT) rather than code of our own per
+system; `--no-open` only prints it. On macOS and Linux `open` returns once
+the opener has started, so the command also watches the opener until it
+ends and counts a non-zero exit or a kill as a failure; on Windows the opener
+has already ended by then, so its exit code is read at once. The command
+never waits on the opener, and a running opener never delays the exit.
+
+- **When the browser can't be opened, the command keeps running** (user
+  decision, 2026-12-20), and one line on stderr says so.
+- **A late result is ignored** (user decision, 2026-12-20): once stopping
+  has begun, and after the first 10 seconds. On Linux the opener can live
+  as long as the browser it started. The time comes from `CliDeps.now`.
+- **Exit code.** Ctrl-C (or SIGTERM) ends `view` with exit code 0, since
+  that is how it is closed. `analyze` keeps 130 and 143.
+
+**Why:** over SSH, or on a machine with no browser, the printed address is
+still usable; a note about an opener that ended long after the page opened
+would only confuse.
+**Date:** 2026-12-20 (DT-024).
 
 ### Inherited constructors: the class links to the constructor it runs
 

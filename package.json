@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run",
+    "test:e2e": "pnpm --filter diffthread test:e2e",
     "changeset": "changeset"
   },
   "devDependencies": {
