@@ -4,7 +4,7 @@ The dev-workflow commands read this file before doing anything else. Keep
 the section headings as they are: the commands refer to them by name. Delete
 the body of an optional section, or write "None", when it doesn't apply.
 
-**Config version:** 8
+**Config version:** 10
 
 Bump this only when you add the sections a newer plugin version expects
 (see **Config versions** in the plugin README). The commands warn when it is
@@ -164,11 +164,9 @@ Optional overrides to the default severities in `/review`.
 
 ## Triage
 
-Shadow-mode triage in `/review`: the agent proposes, you decide, and every decision is logged.
+What `/review` must ask about before fixing a finding, on top of its own list (see **What `/review` asks you** in the plugin README).
 
 - **Risk paths:** `packages/core/src/types/**`, `packages/vcs-git/**` — the types are the Walkthrough JSON contract, and vcs-git is the only code that runs git on the reviewed repo (the read-only rule); both are Non-negotiables, so any change there is your call
-- **Triage log:** (private link removed)
-- **Triage loggers:** `jjvanstone` — the only account with access to the triage log
 
 ## Manual testing
 

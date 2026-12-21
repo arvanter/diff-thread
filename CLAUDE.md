@@ -94,8 +94,9 @@ enables it in their own user settings). Everything DiffThread-specific they need
 Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
 steps — lives in `.claude/workflow.md`; keep that file in step with this one.
 Its Tracker section puts every design, epic, ticket and plan on GitHub, and
-it is at Config version 8 (its Assertion calls line came in plugin 0.19.0),
-so the commands need plugin 0.19.0 or later and `gh` with the `project` scope.
+it is at Config version 10 (plugin 0.22.0, which no longer logs triage
+decisions), so the commands need plugin 0.22.0 or later and `gh` with the
+`project` scope.
 
 | Command         | When to use                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------- |
@@ -104,7 +105,7 @@ so the commands need plugin 0.19.0 or later and `gh` with the `project` scope.
 | `/wf:ticket`    | Create a tracked unit of work (Story, Task, Bug, Spike) — creates a `[DT-NNN]` ticket issue |
 | `/wf:plan`      | Create an implementation plan for a ticket — creates a `plan` sub-issue of the ticket       |
 | `/wf:implement` | Execute an existing plan issue, on the ticket's own branch                                  |
-| `/wf:review`    | Mandatory gate after `/wf:implement` — parallel reviewers, then issue-by-issue triage       |
+| `/wf:review`    | Mandatory gate after `/wf:implement` — parallel reviewers, then fixes; asks only your calls |
 | `/wf:close`     | After the PR merges — marks the ticket done, closes a finished epic, clears scratch         |
 | `/wf:next`      | Flag stuck items, rank the backlog, pick the next ticket                                    |
 
@@ -171,7 +172,9 @@ Adversarial Engineer and Architecture & Convention Guard, plus the
 project's **Determinism Auditor** (`.claude/agents/determinism-auditor.md`:
 unstable sort order, `Map`/`Set` iteration-order leaks,
 `Date.now()`/`Math.random()` in pipeline code, floating hunk-matching
-heuristics) — then triages findings one-by-one with the user. It runs on
+heuristics) — then fixes what they found, asking first only about what is
+the user's to decide (including anything under the config's Risk paths),
+and lists every change so it can be undone. It runs on
 the local, uncommitted change; only after it passes is the work committed
 and the PR opened, with the ticket `In Review`. After the PR merges,
 `/wf:close {ID}` runs the close-out on GitHub.
