@@ -3,6 +3,13 @@ import { ts } from 'ts-morph';
 import { UnresolvedReason, symbolIdToKey, type SymbolId } from '../types/index.js';
 import { compareCodePoints, slashed } from '../util/index.js';
 import { isTestFile } from './file-rules.js';
+import {
+  basesOf,
+  extendedBase,
+  inheritedConstructors,
+  ownConstructor,
+  type Inherited,
+} from './inherited-constructor.js';
 import { hasInjectionToken, injectedToken } from './injection-token.js';
 import type { LoadedSide } from './load-projects.js';
 import { indexSymbols, MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
@@ -511,6 +518,10 @@ function isTokenInjected(side: TargetSide, property: ts.PropertyDeclaration): bo
 }
 
 export function calleeTargets(side: TargetSide, callee: ts.Expression, repoId: string): Target[] {
+  if (callee.kind === ts.SyntaxKind.SuperKeyword) {
+    return superTargets(side, callee, repoId);
+  }
+
   const fromImport = importTarget(side, [nameOf(callee), rootOf(callee)]);
 
   if (fromImport !== undefined) {
@@ -556,12 +567,133 @@ function declarationTarget(
 function constructed(callee: ts.Expression, declaration: ts.Declaration): ts.Declaration {
   const { parent } = callee;
   const isNew = ts.isNewExpression(parent) && parent.expression === callee;
-  const isSuper = callee.kind === ts.SyntaxKind.SuperKeyword;
 
   return (
-    ((isNew || isSuper) && ts.isClassLike(declaration)
-      ? declaration.members.find(ts.isConstructorDeclaration)
-      : undefined) ?? declaration
+    (isNew && ts.isClassLike(declaration) ? ownConstructor(declaration) : undefined) ?? declaration
+  );
+}
+
+function constructedTarget(
+  side: TargetSide,
+  declaration: ts.ClassLikeDeclaration,
+  repoId: string,
+): Target {
+  return side.isExternal(declaration.getSourceFile())
+    ? NO_EDGE
+    : side.locate(ownConstructor(declaration) ?? declaration, repoId);
+}
+
+function superTargets(side: TargetSide, callee: ts.Expression, repoId: string): Target[] {
+  const owner = ts.findAncestor(callee, ts.isClassLike);
+  const base = owner === undefined ? undefined : extendedBase(owner);
+
+  if (base === undefined) {
+    return [{ reason: UnresolvedReason.noSymbol }];
+  }
+
+  return basesOf(side.checker, base).flatMap((part) =>
+    'baseClass' in part
+      ? [constructedTarget(side, part.baseClass, repoId)]
+      : inheritedTargets(side, part, repoId),
+  );
+}
+
+function identifiersIn(node: ts.Node): ts.Identifier[] {
+  if (ts.isIdentifier(node)) {
+    return [node];
+  }
+
+  const found: ts.Identifier[] = [];
+
+  ts.forEachChild(node, (child) => {
+    found.push(...identifiersIn(child));
+  });
+
+  return found;
+}
+
+function importGapWithin(side: TargetSide, expression: ts.Expression): Target | undefined {
+  for (const identifier of identifiersIn(expression)) {
+    const target = importTarget(side, [identifier]);
+
+    if (target !== undefined && 'reason' in target) {
+      return target;
+    }
+  }
+
+  return undefined;
+}
+
+function hasUndeclaredRoot(side: TargetSide, base: ts.Expression): boolean {
+  const root = rootOf(base);
+
+  return ts.isIdentifier(root) && side.checker.getSymbolAtLocation(root) === undefined;
+}
+
+function untypedBaseTarget(side: TargetSide, base: ts.Expression): Target {
+  if (side.isExternal(base.getSourceFile()) || importTarget(side, [rootOf(base)]) === NO_EDGE) {
+    return NO_EDGE;
+  }
+
+  return (
+    importGapWithin(side, base) ??
+    (startsOutsideRepo(side, base) ? NO_EDGE : { reason: UnresolvedReason.anyTyped })
+  );
+}
+
+function isTypeOnly(declaration: ts.Node): boolean {
+  return (
+    ts.isConstructSignatureDeclaration(declaration) ||
+    ts.isTypeNode(declaration) ||
+    ts.isJSDocSignature(declaration)
+  );
+}
+
+function constructorTarget(side: TargetSide, declaration: ts.Node, repoId: string): Target {
+  if (side.isExternal(declaration.getSourceFile())) {
+    return NO_EDGE;
+  }
+
+  return isTypeOnly(declaration)
+    ? { reason: UnresolvedReason.interfaceMember }
+    : side.locate(declaration, repoId);
+}
+
+function inheritedTargets(side: TargetSide, inherited: Inherited, repoId: string): Target[] {
+  if ('declarations' in inherited) {
+    return inherited.declarations.map((declaration) =>
+      constructorTarget(side, declaration, repoId),
+    );
+  }
+
+  if ('untypedBase' in inherited) {
+    return [untypedBaseTarget(side, inherited.untypedBase)];
+  }
+
+  const { parameter } = inherited;
+
+  return side.isExternal(parameter.getSourceFile())
+    ? [NO_EDGE]
+    : [{ reason: memberReason(parameter) ?? UnresolvedReason.callbackParameter }];
+}
+
+export function inheritedConstructorTargets(
+  side: TargetSide,
+  declaration: ts.ClassLikeDeclaration,
+  repoId: string,
+): Target[] {
+  const base = ownConstructor(declaration) === undefined ? extendedBase(declaration) : undefined;
+
+  if (base === undefined) {
+    return [];
+  }
+
+  const listedByWalk = importGapWithin(side, base) !== undefined || hasUndeclaredRoot(side, base);
+
+  return inheritedConstructors(side.checker, base).flatMap((inherited) =>
+    listedByWalk && 'untypedBase' in inherited && inherited.untypedBase === base
+      ? []
+      : inheritedTargets(side, inherited, repoId),
   );
 }
 

@@ -1031,3 +1031,668 @@ describe('buildChangeGraph: test files are outside the graph', () => {
     FIXTURE_TIMEOUT,
   );
 });
+
+function baseClass(unit: string): string {
+  return [
+    'export class X {',
+    `  constructor(level: number${unit}) {`,
+    '    void level;',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+}
+
+function constructorChange(unchanged: Readonly<Record<string, string>>): InMemoryChange {
+  return {
+    base: { ...unchanged, 'src/x.ts': baseClass('') },
+    head: { ...unchanged, 'src/x.ts': baseClass(", unit = 'm'") },
+  };
+}
+
+function subclassFile(names: readonly string[]): string {
+  return `import { X } from './x';\n\n${names.map((name) => `export class ${name} extends X {}\n`).join('\n')}`;
+}
+
+describe('buildChangeGraph: subclasses of a changed constructor', () => {
+  it('finds subclasses without a constructor at hop 1 and their `new` and `super(...)` sites at hop 2, all flagged', async () => {
+    const subclasses = [
+      "import { X } from './x';",
+      '',
+      'export class Y extends X {}',
+      '',
+      'export class Z extends Y {}',
+      '',
+      'export class S extends Y {',
+      '  constructor() {',
+      '    super(1);',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const use = [
+      "import { Y, Z } from './y';",
+      '',
+      'export function makeY(): Y {',
+      '  return new Y(1);',
+      '}',
+      '',
+      'export function makeZ(): Z {',
+      '  return new Z(2);',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf(constructorChange({ 'src/y.ts': subclasses, 'src/use.ts': use })),
+      ),
+    ).toEqual({
+      edges: ['src/y.ts#Y call src/x.ts#X.constructor', 'src/y.ts#Z call src/x.ts#X.constructor'],
+      contextEdges: [
+        'src/use.ts#makeY call src/y.ts#Y',
+        'src/use.ts#makeY type-usage src/y.ts#Y',
+        'src/use.ts#makeZ call src/y.ts#Z',
+        'src/use.ts#makeZ type-usage src/y.ts#Z',
+        'src/y.ts#S type-usage src/y.ts#Y',
+        'src/y.ts#S.constructor call src/y.ts#Y',
+        'src/y.ts#Z type-usage src/y.ts#Y',
+      ],
+      symbols: [
+        'src/use.ts#makeY in 2 line 3 affected',
+        'src/use.ts#makeZ in 2 line 7 affected',
+        'src/y.ts#S in 2 line 7',
+        'src/y.ts#S.constructor in 2 line 8 affected',
+        'src/y.ts#Y in 1 line 3 affected',
+        'src/y.ts#Z in 1 line 5 affected',
+      ],
+      frontier: [
+        'src/use.ts#makeY depth-limit line 3',
+        'src/use.ts#makeZ depth-limit line 7',
+        'src/y.ts#S.constructor depth-limit line 8',
+      ],
+    });
+  });
+
+  it('finds the constructor of a class that extends `mixin(X)` or `(X)` at hop 1', async () => {
+    const lib = [
+      'export function mixin<T extends new (...args: any[]) => object>(Base: T) {',
+      '  return class extends Base {};',
+      '}',
+      '',
+    ].join('\n');
+    const users = [
+      "import { mixin } from './lib';",
+      "import { X } from './x';",
+      '',
+      'export class ViaMixin extends mixin(X) {',
+      '  constructor() {',
+      '    super(1);',
+      '  }',
+      '}',
+      '',
+      'export class ViaParens extends (X) {',
+      '  constructor() {',
+      '    super(2);',
+      '  }',
+      '}',
+      '',
+    ].join('\n');
+    const described = describeGraph(
+      await graphOf(constructorChange({ 'src/lib.ts': lib, 'src/users.ts': users })),
+    );
+
+    expect(described.edges).toEqual([
+      'src/users.ts#ViaMixin.constructor call src/x.ts#X.constructor',
+      'src/users.ts#ViaParens.constructor call src/x.ts#X.constructor',
+    ]);
+    expect(described.symbols).toEqual([
+      'src/users.ts#ViaMixin.constructor in 1 line 5 affected',
+      'src/users.ts#ViaParens.constructor in 1 line 11 affected',
+    ]);
+  });
+
+  it('stops at a constructor in the middle of the chain and marks the class below it', async () => {
+    const chain = [
+      "import { X } from './x';",
+      '',
+      'export class Mid extends X {',
+      '  constructor() {',
+      '    super(1);',
+      '  }',
+      '}',
+      '',
+      'export class Low extends Mid {}',
+      '',
+      'export function makeLow(): Low {',
+      '  return new Low();',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(describeGraph(await graphOf(constructorChange({ 'src/chain.ts': chain })))).toEqual({
+      edges: ['src/chain.ts#Mid.constructor call src/x.ts#X.constructor'],
+      contextEdges: ['src/chain.ts#Low call src/chain.ts#Mid.constructor'],
+      symbols: [
+        'src/chain.ts#Low in 2 line 9 affected',
+        'src/chain.ts#Mid.constructor in 1 line 4 affected',
+      ],
+      frontier: ['src/chain.ts#Low depth-limit line 9'],
+    });
+  });
+
+  it('finds the classes that extend a variable or mixin result holding the class, two levels down included', async () => {
+    const lib = [
+      "import { X } from './x';",
+      '',
+      'export function mixin<T extends new (...args: any[]) => object>(Base: T) {',
+      '  return class extends Base {};',
+      '}',
+      '',
+      'export const Mixed = mixin(X);',
+      '',
+      'export const Held = X;',
+      '',
+    ].join('\n');
+    const users = [
+      "import { Held, Mixed } from './lib';",
+      '',
+      'export class FromMixed extends Mixed {}',
+      '',
+      'export class FromHeld extends Held {}',
+      '',
+      'export class BelowMixed extends FromMixed {}',
+      '',
+      'export class BelowHeld extends FromHeld {}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(await graphOf(constructorChange({ 'src/lib.ts': lib, 'src/users.ts': users })))
+        .edges,
+    ).toEqual([
+      'src/users.ts#BelowHeld call src/x.ts#X.constructor',
+      'src/users.ts#BelowMixed call src/x.ts#X.constructor',
+      'src/users.ts#FromHeld call src/x.ts#X.constructor',
+      'src/users.ts#FromMixed call src/x.ts#X.constructor',
+    ]);
+  });
+
+  it('finds the classes that extend a default export or a class expression held in a variable', async () => {
+    const lib = [
+      "import { X } from './x';",
+      '',
+      'export function mixin<T extends new (...args: any[]) => object>(Base: T) {',
+      '  return class extends Base {};',
+      '}',
+      '',
+      'export const Expressed = class extends X {};',
+      '',
+    ].join('\n');
+    const defaulted = [
+      "import { mixin } from './lib';",
+      "import { X } from './x';",
+      '',
+      'export default mixin(X);',
+      '',
+    ].join('\n');
+    const users = [
+      "import Defaulted from './default';",
+      "import { Expressed } from './lib';",
+      '',
+      'export class FromDefault extends Defaulted {}',
+      '',
+      'export class FromExpressed extends Expressed {}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf(
+          constructorChange({
+            'src/lib.ts': lib,
+            'src/default.ts': defaulted,
+            'src/users.ts': users,
+          }),
+        ),
+      ).edges,
+    ).toEqual([
+      'src/lib.ts#Expressed call src/x.ts#X.constructor',
+      'src/users.ts#FromDefault call src/x.ts#X.constructor',
+      'src/users.ts#FromExpressed call src/x.ts#X.constructor',
+    ]);
+  });
+
+  it('flags the `new` sites of a subclass that switches parent', async () => {
+    const bases = [
+      'export class X {',
+      '  constructor(readonly level: number) {}',
+      '}',
+      '',
+      'export class W {',
+      '  constructor(readonly name: string) {}',
+      '}',
+      '',
+    ].join('\n');
+    const subclass = (parent: string): string =>
+      `import { W, X } from './bases';\n\nexport class Y extends ${parent} {}\n\nexport const used = [W, X];\n`;
+    const use = [
+      "import { Y } from './y';",
+      '',
+      'export function makeY(): Y {',
+      '  return new Y(1 as never);',
+      '}',
+      '',
+    ].join('\n');
+    const unchanged = { 'src/bases.ts': bases, 'src/use.ts': use };
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { ...unchanged, 'src/y.ts': subclass('X') },
+          head: { ...unchanged, 'src/y.ts': subclass('W') },
+        }),
+      ).symbols,
+    ).toContain('src/use.ts#makeY in 1 line 3 affected');
+  });
+
+  it('flags only the code that creates a subclass or calls `super(...)` into it, not its other users', async () => {
+    const subclasses = [
+      "import { X } from './x';",
+      '',
+      'export class Y extends X {}',
+      '',
+      'export class Own extends Y {',
+      '  constructor() {',
+      '    super(1);',
+      '  }',
+      '}',
+      '',
+      'export function annotate(value: Y): Y {',
+      '  return value;',
+      '}',
+      '',
+      'export function check(value: unknown): boolean {',
+      '  return value instanceof Y;',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(await graphOf(constructorChange({ 'src/y.ts': subclasses }))).symbols,
+    ).toEqual([
+      'src/y.ts#Own in 2 line 5',
+      'src/y.ts#Own.constructor in 2 line 6 affected',
+      'src/y.ts#Y in 1 line 3 affected',
+      'src/y.ts#annotate in 2 line 11',
+      'src/y.ts#check in 2 line 15',
+    ]);
+  });
+
+  it('still flags every kind of hop-2 caller through a function whose signature changed', async () => {
+    const target = (extra: string): string =>
+      `export function target(value: number${extra}): number {\n  return value;\n}\n`;
+    const callers = [
+      "import { target } from './target';",
+      '',
+      'export function middle(): number {',
+      '  return target(1);',
+      '}',
+      '',
+      'export function calls(): number {',
+      '  return middle();',
+      '}',
+      '',
+      'export function refers(): unknown {',
+      '  return middle;',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/target.ts': target(''), 'src/callers.ts': callers },
+          head: { 'src/target.ts': target(', scale = 1'), 'src/callers.ts': callers },
+        }),
+      ).symbols,
+    ).toEqual([
+      'src/callers.ts#calls in 2 line 7 affected',
+      'src/callers.ts#middle in 1 line 3 affected',
+      'src/callers.ts#refers in 2 line 11 affected',
+    ]);
+  });
+
+  it('marks a subclass that is shown but never searched, and gives a type-only user no entry', async () => {
+    const names = named('Sub', CALLER_CAP + 1);
+    const subclasses = [
+      subclassFile(names),
+      `export class Zdeep extends ${names[0] ?? ''} {}`,
+      '',
+      `export function typedOnly(value: ${names[0] ?? ''}): unknown {`,
+      '  return value;',
+      '}',
+      '',
+    ].join('\n');
+    const described = describeGraph(
+      await graphOf(constructorChange({ 'src/subs.ts': subclasses })),
+    );
+
+    expect(described.symbols).toContain('src/subs.ts#Zdeep in 2 line 15 affected');
+    expect(described.symbols).toContain('src/subs.ts#typedOnly in 2 line 17');
+    expect(described.frontier).toEqual([
+      'src/subs.ts#Zdeep depth-limit line 15',
+      'src/x.ts#X.constructor caller-cap line 2 hidden 1',
+    ]);
+  });
+
+  it('ends the subclass search on a cycle', async () => {
+    const cycles = (marker: string): string =>
+      [
+        'export interface Marker {}',
+        '',
+        `export class CycleA extends CycleB${marker} {}`,
+        '',
+        'export class CycleB extends CycleA {}',
+        '',
+      ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf({
+          base: { 'src/cycles.ts': cycles('') },
+          head: { 'src/cycles.ts': cycles(' implements Marker') },
+        }),
+      ).symbols,
+    ).toEqual([
+      'src/cycles.ts#CycleB out 1 in 1 line 5 affected',
+      'src/cycles.ts#Marker out 1 line 1',
+    ]);
+  });
+
+  it('finds a mixin whose parameter is typed `typeof X`, and the classes that extend a variable typed so', async () => {
+    const mixins = [
+      "import { X } from './x';",
+      '',
+      'export function typedMixin(Base: typeof X) {',
+      '  return class extends Base {};',
+      '}',
+      '',
+      'export function pick(): typeof X {',
+      '  return X;',
+      '}',
+      '',
+    ].join('\n');
+    const held = [
+      "import { X } from './x';",
+      "import { pick } from './mixins';",
+      '',
+      'export const Picked: typeof X = pick();',
+      '',
+      'export class FromPicked extends Picked {}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf(constructorChange({ 'src/mixins.ts': mixins, 'src/held.ts': held })),
+      ).edges,
+    ).toEqual([
+      'src/held.ts#FromPicked call src/x.ts#X.constructor',
+      'src/mixins.ts#typedMixin call src/x.ts#X.constructor',
+    ]);
+  });
+
+  it('finds the classes that extend a variable holding a named or wrapped class expression', async () => {
+    const held = [
+      "import { X } from './x';",
+      '',
+      'function wrap<T>(base: T): T {',
+      '  return base;',
+      '}',
+      '',
+      'export const Named = class Inner extends X {};',
+      '',
+      'export const Wrapped = wrap(class extends X {});',
+      '',
+    ].join('\n');
+    const subclasses = [
+      "import { Named, Wrapped } from './held';",
+      '',
+      'export class FromNamed extends Named {}',
+      '',
+      'export class FromWrapped extends Wrapped {}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf(constructorChange({ 'src/held.ts': held, 'src/subclasses.ts': subclasses })),
+      ).edges,
+    ).toEqual([
+      'src/held.ts#Named call src/x.ts#X.constructor',
+      'src/held.ts#Wrapped call src/x.ts#X.constructor',
+      'src/subclasses.ts#FromNamed call src/x.ts#X.constructor',
+      'src/subclasses.ts#FromWrapped call src/x.ts#X.constructor',
+    ]);
+  });
+
+  it('flags the users of a class held in a variable as it flags those of a class declaration', async () => {
+    const classes = [
+      "import { X } from './x';",
+      '',
+      'export const Held = class extends X {};',
+      '',
+      'export class Declared extends X {}',
+      '',
+    ].join('\n');
+    const use = [
+      "import { Declared, Held } from './classes';",
+      '',
+      'export function isHeld(value: unknown): boolean {',
+      '  return value instanceof Held;',
+      '}',
+      '',
+      'export function isDeclared(value: unknown): boolean {',
+      '  return value instanceof Declared;',
+      '}',
+      '',
+      'export function makeHeld(): object {',
+      '  return new Held(1);',
+      '}',
+      '',
+    ].join('\n');
+
+    expect(
+      describeGraph(
+        await graphOf(constructorChange({ 'src/classes.ts': classes, 'src/use.ts': use })),
+      ).symbols,
+    ).toEqual([
+      'src/classes.ts#Declared in 1 line 5 affected',
+      'src/classes.ts#Held in 1 line 3 affected',
+      'src/use.ts#isDeclared in 2 line 7',
+      'src/use.ts#isHeld in 2 line 3',
+      'src/use.ts#makeHeld in 2 line 11 affected',
+    ]);
+  });
+
+  it('lists no gap for an unchanged class whose base is not known', async () => {
+    const legacy = [
+      'declare const loose: any;',
+      '',
+      'export class Legacy extends loose.Base {}',
+      '',
+    ].join('\n');
+    const make = (argument: string): string =>
+      [
+        "import { Legacy } from './legacy';",
+        '',
+        'export function make(): object {',
+        `  return new Legacy(${argument});`,
+        '}',
+        '',
+      ].join('\n');
+    const graph = describeGraph(
+      await graphOf({
+        base: { 'src/legacy.ts': legacy, 'src/make.ts': make('1') },
+        head: { 'src/legacy.ts': legacy, 'src/make.ts': make('2') },
+      }),
+    );
+
+    expect(graph.edges).toEqual(['src/make.ts#make call src/legacy.ts#Legacy']);
+    expect(graph.contextEdges).toEqual(['src/legacy.ts#Legacy reference src/legacy.ts#loose']);
+    expect(graph.symbols).toEqual([
+      'src/legacy.ts#Legacy out 1 line 3',
+      'src/legacy.ts#loose out 2 line 1',
+    ]);
+  });
+
+  it('passes over a use of the class in a doc comment above a top-level statement', async () => {
+    const docs = [
+      "import { X } from './x';",
+      '',
+      '/** See {@link X}. */',
+      'export class Y extends X {}',
+      '',
+      '/** @throws {X} when missing */',
+      'export function makeY(): Y {',
+      '  return new Y(1);',
+      '}',
+      '',
+    ].join('\n');
+    const typed = [
+      "import { X } from './x';",
+      '',
+      '/** @type {typeof X} */',
+      'export let held;',
+      '',
+    ].join('\n');
+    const unchanged = { 'src/docs.ts': docs, 'src/typed.js': typed };
+
+    expect(
+      describeGraph(
+        await graphOf({
+          ...constructorChange(unchanged),
+          compilerOptions: { allowJs: true, checkJs: true },
+        }),
+      ).contextEdges,
+    ).toEqual([
+      'src/docs.ts#makeY call src/docs.ts#Y',
+      'src/docs.ts#makeY type-usage src/docs.ts#Y',
+    ]);
+  });
+
+  it('shows the first subclasses by key, whatever their declaration order, the same on every run', async () => {
+    const names = named('Sub', CALLER_CAP + 3);
+    const change = constructorChange({ 'src/subs.ts': subclassFile([...names].reverse()) });
+    const first = await graphOf(change);
+    const second = await graphOf(change);
+    const described = describeGraph(first);
+
+    expect(JSON.stringify(second)).toBe(JSON.stringify(first));
+    expect(described.edges).toEqual(
+      names.slice(0, CALLER_CAP).map((name) => `src/subs.ts#${name} call src/x.ts#X.constructor`),
+    );
+    expect(described.frontier).toEqual(['src/x.ts#X.constructor caller-cap line 2 hidden 3']);
+  });
+
+  it('searches from a class without a constructor only one level down, and not through type arguments', async () => {
+    const base = (marker: string): string =>
+      [
+        'export interface Marker {}',
+        '',
+        `export class Base${marker} {}`,
+        '',
+        'export class Repo<T> {',
+        '  item?: T;',
+        '}',
+        '',
+      ].join('\n');
+    const subclasses = [
+      "import { Base, Repo } from './base';",
+      '',
+      'export class One extends Base {}',
+      '',
+      'export class Two extends One {}',
+      '',
+      'export class Three extends Two {}',
+      '',
+      'export class Items extends Repo<Base> {}',
+      '',
+    ].join('\n');
+    const { projects, files } = inMemoryChange({
+      base: { 'src/base.ts': base(''), 'src/subclasses.ts': subclasses },
+      head: { 'src/base.ts': base(' implements Marker'), 'src/subclasses.ts': subclasses },
+    });
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
+    const { project } = projects.head;
+    const original = project.getLanguageService.bind(project);
+    let searches = 0;
+
+    project.getLanguageService = () => {
+      const service = original();
+      const inner = service.compilerObject;
+      const findReferences = inner.findReferences.bind(inner);
+
+      inner.findReferences = (fileName, position) => {
+        searches += 1;
+
+        return findReferences(fileName, position);
+      };
+
+      return service;
+    };
+
+    const graph = await buildChangeGraph({ projects, files, changes, linkedResources });
+
+    expect(describeGraph(graph)).toEqual({
+      edges: [
+        'src/base.ts#Base type-usage src/base.ts#Marker',
+        'src/subclasses.ts#Items type-usage src/base.ts#Base',
+        'src/subclasses.ts#One type-usage src/base.ts#Base',
+      ],
+      contextEdges: [],
+      symbols: [
+        'src/base.ts#Marker out 1 line 1',
+        'src/subclasses.ts#Items in 1 line 9 affected',
+        'src/subclasses.ts#One in 1 line 3 affected',
+      ],
+      frontier: [],
+    });
+    expect(searches).toBe(1);
+  });
+
+  it('stops searching for subclasses promptly once the signal is aborted', async () => {
+    const { projects, files } = inMemoryChange(
+      constructorChange({ 'src/subs.ts': subclassFile(named('Sub', 4)) }),
+    );
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
+    const controller = new AbortController();
+    const { project } = projects.head;
+    const original = project.getLanguageService.bind(project);
+    let searches = 0;
+
+    project.getLanguageService = () => {
+      const service = original();
+      const inner = service.compilerObject;
+      const findReferences = inner.findReferences.bind(inner);
+
+      inner.findReferences = (fileName, position) => {
+        searches += 1;
+
+        if (searches === 2) {
+          controller.abort(new Error('stopped'));
+        }
+
+        return findReferences(fileName, position);
+      };
+
+      return service;
+    };
+
+    await expect(
+      buildChangeGraph({ projects, files, changes, linkedResources, signal: controller.signal }),
+    ).rejects.toThrow('stopped');
+    expect(searches).toBe(2);
+  });
+});

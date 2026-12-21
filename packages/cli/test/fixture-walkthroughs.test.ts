@@ -44,6 +44,7 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['dynamic-access', {}],
   ['file-lifecycle', {}],
   ['formatting-only', {}],
+  ['inherited-constructor', {}],
   ['mechanical-only', {}],
   ['module-wiring', {}],
   ['moved-caller', {}],

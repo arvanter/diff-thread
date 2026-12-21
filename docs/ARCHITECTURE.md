@@ -225,7 +225,7 @@ type checker and returns its outgoing edges, the unchanged context around
 the changes (callers and callees, with their frontier), and each change's
 parameter and return annotations, and, for the run only, where each changed
 symbol is declared and where each resolved edge's call sits
-(`declarations`, `callSites`). Ten internal files support it and are
+(`declarations`, `callSites`). Eleven internal files support it and are
 not exported from the pipeline barrel: `template-edges` (template symbols
 as graph nodes: their bindings, links and callers, and the warnings of
 changed templates; it knows no framework, and `build-change-graph` hands
@@ -236,7 +236,13 @@ uses), `symbol-walk` (one symbol's outgoing
 edges and the earliest position of each, cached per side and symbol for the run, and the located symbol and
 template types the walk, the search and the templates share), `reference-search` (a
 symbol's callers: the language service's reference search proposes
-candidates, and each candidate's own walk decides), `context-expansion`
+candidates, and so does a search for the classes that inherit a
+constructor, through `extends` clauses and the variables and default
+exports that hold a class; each candidate's own walk decides),
+`inherited-constructor` (the constructor a class without one runs:
+follows each `extends` expression by its type, up the chain, for the walk
+and for `super(...)`; it also tells the subclass search which class an
+`extends` clause belongs to and whether it has a constructor), `context-expansion`
 (the level-by-level expansion, its caps, frontier and the signature-change
 flag), `edge-targets` (classifies what a call, type or reference targets,
 in a fixed order, names a target's symbol and remembers where each side

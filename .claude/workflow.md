@@ -91,6 +91,13 @@ What `scripts/ac-coverage.sh` and `scripts/test-contract.sh` use to check a tick
 - **Test name finders:** None
 - **Assertion calls:** None
 
+## Working preferences
+
+How `/implement` works through a ticket. `/review` follows **Test review stops** too, for a test it writes to prove a fix. What the user says for one ticket wins over this.
+
+- **Test review stops:** `off` — each failing test is still written and locked first, then listed at the end for review
+- **Checkpoint commits:** `off` — everything stays uncommitted until `/review` ships it
+
 ## Non-negotiables
 
 Rules that stop the workflow. If a design, epic, ticket or plan would break one, stop and flag it to the user explicitly. Never work around it quietly.
