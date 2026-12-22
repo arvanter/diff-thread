@@ -67,7 +67,8 @@ visibility:
       before publishing, or accept that it stays visible. Either way, check
       it for internal repo names first; the DT-002 spike's findings are
       meant to be anonymised.
-- [ ] Review `docs/DECISIONS.md` and the fixtures for anything internal.
+- [ ] Review `docs/DECISIONS.md`, the decision records in `docs/decisions/`
+      and the fixtures for anything internal.
 
 ## Later add-ons
 
@@ -144,4 +145,5 @@ feasibility spike, Q4 in DT-004. Q4's "one hop out" baseline has since
 changed: context depth is 3 hops outgoing / 2 incoming (see
 `docs/DECISIONS.md`, "Context depth: incoming depth 2, frontier symbols
 carry their location"). Each question is resolved
-when its story's plan logs the final rule in `docs/DECISIONS.md`.
+when its story's plan records the final rule as a decision record (see
+`docs/DECISIONS.md`).

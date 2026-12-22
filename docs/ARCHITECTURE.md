@@ -310,7 +310,8 @@ splits it per file, reads the extended headers itself (new/deleted file
 mode, rename from/to, binary, quoted paths) and uses the `diff` npm
 package (`parsePatch`) only for hunk bodies, returning `FileDiff[]`. jsdiff
 alone drops those headers, so pure renames and binaries would vanish (see
-`docs/DECISIONS.md`). A future non-git source only needs to produce the
+`docs/DECISIONS.md`, "Diff text contract: git-style extended unified diff;
+core parses headers"). A future non-git source only needs to produce the
 same text format. No `core/src` file imports `@diffthread/vcs-git` — it's
 not even a runtime dependency — and nothing past `parseDiff` knows git
 exists; `SymbolId.repoId` and `RepoRef` are the only VCS-adjacent concepts
@@ -418,5 +419,5 @@ here:
 
 Anything not covered above and not yet decided is an open design
 question — see `docs/ROADMAP.md`'s "Open design questions" and
-`docs/DECISIONS.md` for the resolved-decision log referenced by the
-`/architect`, `/plan`, and `/ticket` commands.
+`docs/DECISIONS.md`, the index of the decision records that the
+`/architect`, `/plan`, `/ticket` and other workflow commands load.

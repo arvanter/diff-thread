@@ -178,9 +178,13 @@ Each issue body is a plain Markdown document with header fields
   - To cancel an item, close it as "not planned" and set its `**Status:**`
     to `Cancelled`. A plan or epic that is out of date rather than
     cancelled gets `Out of Date` and the `out-of-date` label instead.
-- **Decisions:** `docs/DECISIONS.md` is the log of resolved architectural
-  decisions. Don't re-litigate one in a new ticket or plan without a good
-  reason, and append a new entry when your work resolves something.
+- **Decisions:** each resolved architectural decision is one record in
+  `docs/decisions/`, and `docs/DECISIONS.md` is their index. Don't
+  re-litigate one in a new ticket or plan without a good reason. When your
+  work resolves something, add a new record and its line in the index, as
+  the index says. Never edit an accepted record except its status, and a
+  link's path when the record it points to is archived: a change is a new
+  record that names the part it supersedes.
 
 ## Workflow
 
@@ -223,7 +227,8 @@ four, or a team can split them, but each needs an explicit pass:
 3. **Architecture and conventions.** The VCS boundary, a thin CLI,
    `SCHEMA_VERSION` bumps for breaking type changes, the
    `exactOptionalPropertyTypes` pattern, one concept per file, and no
-   contradiction of `docs/DECISIONS.md` (see the conventions below).
+   contradiction of a decision record (indexed in `docs/DECISIONS.md`; see
+   the conventions below).
 4. **Determinism.** Anything that could make the same input produce
    different output: `Map`/`Set` iteration order reaching the output
    without an explicit, documented sort; `Date.now()`, `Math.random()` or
