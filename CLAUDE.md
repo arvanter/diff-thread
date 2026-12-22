@@ -72,7 +72,7 @@ packages/
   cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander, Walkthrough formatting and `diffthread view` (its local server, opening the browser). No analysis logic.
   web/       # the page `diffthread view` serves (Vite + React); private, copied into the CLI package by its build
 fixtures/    # base/head TS source pairs, one per pipeline scenario, with walkthrough.json/.txt snapshots
-docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, designs/ (signed-off designs)
+docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md (the index of decisions/), decisions/ (one record per decision, archive/), designs/ (signed-off designs)
 .ai/         # gitignored; holds only scratch/
   scratch/   # local working files: check results, pulled issue bodies, review snapshots, manual test steps, notes
 .claude/     # workflow.md (dev-workflow config), agents/ (project reviewers), settings
@@ -192,8 +192,9 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
     reason on an `eslint-disable`.
   - **Not allowed:** narration, restating the code, history ("moved from
     DT-007"), ticket references, TODOs, and internal reasoning. Design
-    reasoning goes in `docs/` (ARCHITECTURE.md, DECISIONS.md), and notes
-    for future work go in the relevant ticket or epic.
+    reasoning goes in `docs/` (ARCHITECTURE.md, or a decision record in
+    `docs/decisions/`), and notes for future work go in the relevant
+    ticket or epic.
 - **Lint enforces readability and determinism** (`eslint.config.js`).
   - **Rule sets:** typescript-eslint's strict and stylistic type-checked
     sets.
@@ -270,5 +271,7 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
   real temp directory at runtime (e.g. `buildFixtureRepo`) still uses
   `os.tmpdir()`.
 
-See `docs/DECISIONS.md` for the full resolved-decision log and
-`docs/ARCHITECTURE.md` for the architecture this all serves.
+See `docs/DECISIONS.md` for the resolved decisions: it is the index of the
+decision records in `docs/decisions/`, one record per decision, and says
+how to add one. See `docs/ARCHITECTURE.md` for the architecture this all
+serves.

@@ -37,5 +37,5 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Requires an NPM_TOKEN secret with publish access to be added
           # to this repo's settings before packages can actually publish.
-          # See docs/DECISIONS.md#release-process-changesets.
+          # See "Release process: Changesets" in docs/DECISIONS.md.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
