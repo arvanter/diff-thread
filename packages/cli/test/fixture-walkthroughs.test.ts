@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import {
+  EdgeKind,
   FileDiffStatus,
   Side,
   StoryStepType,
@@ -295,8 +296,19 @@ function comparePositions(left: SourcePosition, right: SourcePosition): number {
   return left.line - right.line || left.column - right.column;
 }
 
+function compareFiles(left: EdgeUse, right: EdgeUse): number {
+  const [leftFile, rightFile] = [left.filePath ?? '', right.filePath ?? ''];
+
+  return Number(leftFile > rightFile) - Number(leftFile < rightFile);
+}
+
 function compareUses(left: EdgeUse, right: EdgeUse): number {
-  return comparePositions(left.start, right.start) || comparePositions(left.end, right.end);
+  return (
+    compareFiles(left, right) ||
+    comparePositions(left.start, right.start) ||
+    comparePositions(left.end, right.end) ||
+    Number(left.exact === false) - Number(right.exact === false)
+  );
 }
 
 function usesBreakingOrder(uses: readonly EdgeUse[]): string[] {
@@ -314,6 +326,51 @@ function usesBreakingOrder(uses: readonly EdgeUse[]): string[] {
   });
 }
 
+const RESOURCE_NAMES = [`<${SymbolKind.template}>`, `<${SymbolKind.styles}>`];
+
+function isResource(symbol: SymbolId): boolean {
+  return RESOURCE_NAMES.some(
+    (resource) =>
+      symbol.qualifiedName === resource || symbol.qualifiedName.endsWith(`.${resource}`),
+  );
+}
+
+function isOwnTemplate(symbol: SymbolId): boolean {
+  return symbol.qualifiedName.endsWith(`.<${SymbolKind.template}>`);
+}
+
+function isSharedBackLink(edge: Edge): boolean {
+  return (
+    edge.resolved &&
+    edge.kind === EdgeKind.reference &&
+    RESOURCE_NAMES.includes(edge.from.qualifiedName) &&
+    !edge.to.qualifiedName.includes('.')
+  );
+}
+
+const EXACT_VALUES: readonly unknown[] = [undefined, false];
+
+function exactOf(use: EdgeUse): unknown {
+  return use.exact;
+}
+
+function usesBreakingShape(edge: Edge, uses: readonly EdgeUse[]): string[] {
+  return [
+    ...(uses.length === 0 && !isSharedBackLink(edge) ? ['no use'] : []),
+    ...(uses.length > 0 && isSharedBackLink(edge) ? ['a use on a shared file’s back-link'] : []),
+    ...(new Set(uses.map((use) => use.side)).size > 1 ? ['uses on both sides'] : []),
+    ...(new Set(uses.map((use) => use.filePath)).size > 1 && !isOwnTemplate(edge.from)
+      ? ['uses in more than one file']
+      : []),
+    ...(uses.some((use) => use.filePath === edge.from.filePath)
+      ? ['a filePath that is from’s']
+      : []),
+    ...(uses.some((use) => !EXACT_VALUES.includes(exactOf(use)))
+      ? ['an exact that is not false']
+      : []),
+  ];
+}
+
 function edgeUsesBreakingRules(walkthrough: Walkthrough): string[] {
   const listed = listedEdges(walkthrough);
 
@@ -324,8 +381,7 @@ function edgeUsesBreakingRules(walkthrough: Walkthrough): string[] {
       ...(walkthrough.edgeUses.slice(0, index).some((other) => isDeepStrictEqual(other.edge, edge))
         ? ['listed twice']
         : []),
-      ...(uses.length === 0 ? ['no use'] : []),
-      ...(new Set(uses.map((use) => use.side)).size > 1 ? ['uses on both sides'] : []),
+      ...usesBreakingShape(edge, uses),
       ...usesBreakingOrder(uses),
     ];
 
@@ -399,56 +455,77 @@ function namesTarget(to: SymbolId, text: string, afterExtends: boolean): boolean
   return namesWhole(text, targetName(to)) || (isConstructor && (text === 'super' || afterExtends));
 }
 
-function useProblem(edge: Edge, text: string, afterExtends: boolean): string | undefined {
+const QUOTES = ["'", '"', '`'];
+
+function isWholeLiteral(text: string): boolean {
+  const quote = text[0] ?? '';
+
+  return (
+    QUOTES.includes(quote) &&
+    ((text.length > 1 && text.endsWith(quote)) || !text.slice(1).includes(quote))
+  );
+}
+
+function isWholeFile(lines: readonly string[], use: EdgeUse): boolean {
+  return (
+    use.start.line === 1 &&
+    use.start.column === 0 &&
+    use.end.line === lines.length &&
+    use.end.column === (lines.at(-1) ?? '').length
+  );
+}
+
+interface UseInCode {
+  edge: Edge;
+  use: EdgeUse;
+  lines: readonly string[];
+}
+
+function useProblem({ edge, use, lines }: UseInCode): string | undefined {
+  const text = textOf(lines, use);
+
+  if (use.exact === false) {
+    return isWholeLiteral(text) || isWholeFile(lines, use) ? undefined : 'not the whole template';
+  }
+
   if (!edge.resolved) {
     return edge.toHint.includes(text) ? undefined : 'not in its hint';
   }
 
-  return namesTarget(edge.to, text, afterExtends) ? undefined : 'does not name its target';
+  if (isResource(edge.to)) {
+    return isWholeLiteral(text) ? undefined : 'not a whole string literal';
+  }
+
+  return namesTarget(edge.to, text, isAfterExtends(lines, use))
+    ? undefined
+    : 'does not name its target';
+}
+
+function usePath(walkthrough: Walkthrough, edge: Edge, use: EdgeUse): string {
+  if (use.filePath !== undefined) {
+    return use.filePath;
+  }
+
+  return use.side === Side.head ? edge.from.filePath : basePathOf(walkthrough, edge.from);
 }
 
 function usesNotMatchingCode(name: string, walkthrough: Walkthrough): string[] {
   return walkthrough.edgeUses.flatMap(({ edge, uses }) =>
     uses.flatMap((use) => {
-      const path = use.side === Side.head ? edge.from.filePath : basePathOf(walkthrough, edge.from);
+      const path = usePath(walkthrough, edge, use);
       const lines = readFileSync(`${FIXTURES_ROOT}${name}/${use.side}/${path}`, 'utf8').split('\n');
-      const text = textOf(lines, use);
-      const problem = useProblem(edge, text, isAfterExtends(lines, use));
+      const problem = useProblem({ edge, use, lines });
 
       return problem === undefined
         ? []
-        : [`${edgeName(edge)}: ${use.side} ${JSON.stringify(text)} ${problem}`];
+        : [`${edgeName(edge)}: ${use.side} ${JSON.stringify(textOf(lines, use))} ${problem}`];
     }),
   );
 }
 
-const RESOURCE_NAMES = [`<${SymbolKind.template}>`, `<${SymbolKind.styles}>`];
-
-function isResource(symbol: SymbolId): boolean {
-  return RESOURCE_NAMES.some(
-    (resource) =>
-      symbol.qualifiedName === resource || symbol.qualifiedName.endsWith(`.${resource}`),
-  );
-}
-
-function isOwnMember(edge: Edge): boolean {
-  return (
-    edge.resolved &&
-    edge.to.repoId === edge.from.repoId &&
-    edge.to.filePath === edge.from.filePath &&
-    edge.to.qualifiedName.startsWith(`${edge.from.qualifiedName}.`)
-  );
-}
-
-function mayHaveNoUse(edge: Edge): boolean {
-  return isResource(edge.from) || (edge.resolved && isResource(edge.to)) || isOwnMember(edge);
-}
-
-function edgesWithoutUses(walkthrough: Walkthrough): string[] {
+function edgesWithoutEntry(walkthrough: Walkthrough): string[] {
   const missing = listedEdges(walkthrough).filter(
-    (edge) =>
-      !mayHaveNoUse(edge) &&
-      !walkthrough.edgeUses.some((entry) => isDeepStrictEqual(entry.edge, edge)),
+    (edge) => !walkthrough.edgeUses.some((entry) => isDeepStrictEqual(entry.edge, edge)),
   );
 
   return [...new Set(missing.map(edgeName))];
@@ -505,7 +582,7 @@ describe('fixture walkthroughs', () => {
         const parsed = JSON.parse(json) as Walkthrough;
 
         expect(edgeUsesBreakingRules(parsed)).toEqual([]);
-        expect(edgesWithoutUses(parsed)).toEqual([]);
+        expect(edgesWithoutEntry(parsed)).toEqual([]);
         expect(usesNotMatchingCode(name, parsed)).toEqual([]);
 
         expect(text).not.toContain('\r');

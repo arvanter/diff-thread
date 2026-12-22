@@ -42,13 +42,10 @@ export interface Walkthrough {
    */
   unresolvedEdges: Edge[];
   /**
-   * Where each edge listed in the Walkthrough is made in TypeScript code:
-   * one entry per edge with at least one use there, links and gaps alike,
-   * sorted as `context.edges` is (`from`, then resolved before unresolved,
-   * then `to` or `toHint`, then kind, then reason). An edge made only by a
-   * template binding, and a class's link to its template or styles, has no
-   * entry; an edge also made by an inline template lists only its
-   * TypeScript uses.
+   * Where each edge listed in the Walkthrough is made, in TypeScript code
+   * and in Angular templates: exactly one entry per edge, links and gaps
+   * alike, sorted as `context.edges` is (`from`, then resolved before
+   * unresolved, then `to` or `toHint`, then kind, then reason).
    */
   edgeUses: EdgeUses[];
   /** Changes that fit no story or bucket. Non-empty means a pipeline gap. */

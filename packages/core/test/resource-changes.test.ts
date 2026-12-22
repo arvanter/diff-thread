@@ -15,6 +15,12 @@ function owner(user: string): ResourceOwner {
     shared: true,
     usedBy: [{ filePath: `src/${user}.ts`, qualifiedName: user.toUpperCase() }],
     users: [{ filePath: `src/${user}.ts`, qualifiedName: user.toUpperCase() }],
+    entries: [
+      {
+        user: { filePath: `src/${user}.ts`, qualifiedName: user.toUpperCase() },
+        entries: [{ start: 0, end: 9 }],
+      },
+    ],
   };
 }
 

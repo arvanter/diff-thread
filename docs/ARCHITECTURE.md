@@ -192,8 +192,9 @@ that changed without a changed line of their own, and the line each is
 declared at),
 `line-span` (a line's text extent and which symbol spans hold it, shared
 by the index and line ownership, and a position's line counted as git
-counts it, used by `lineless-symbols` and by `build-change-graph`'s
-`context-expansion` helper), `hunk-slices` (the owner of each changed
+counts it, in a source file or in plain text, used by `lineless-symbols`
+and by `build-change-graph`'s `context-expansion` and `template-edges`
+helpers), `hunk-slices` (the owner of each changed
 line, and slicing a hunk per owner, with changed blank lines kept with the
 code they touch), `signature-text` (a symbol's printed declaration without its body),
 `own-tokens` (a symbol's own tokens and the symbols nested in it, for
@@ -203,13 +204,16 @@ re-exports the constant through the stage) and `owner-keys` (the slice
 owner keys `hunk-slices` groups by).
 Three more attribute template and style files: `angular-resource-links`
 (Angular-specific: the files each component links through `@Component`,
-the references it can't link, and a component's inline `template:`),
-`resource-owners` (one side's owner of each linked file) and
+where each link is written, the references it can't link, and a
+component's inline `template:`),
+`resource-owners` (one side's owner of each linked file, with each linking
+class's decorator-string offsets) and
 `resource-changes` (slices and classifies the hunks of linked files). Links
 are read on every run. Besides the changes, the stage returns
 `resourceOwners` (the classes that use each changed template or style
-symbol), `linkedResources` (every linked file of each side with its symbol
-and its classes under that side's paths, for `buildChangeGraph`) and
+symbol), `linkedResources` (every linked file of each side with its symbol,
+its classes under that side's paths and, for each class, the offsets of the
+decorator strings that name the file, for `buildChangeGraph`) and
 `warnings`, which `analyze()` merges into `metadata.warnings`.
 `next-turn` (yield to the event loop) is shared with `load-in-chunks`:
 the loader yields between chunks of files, the mapper between files and
@@ -225,16 +229,19 @@ type checker and returns its outgoing edges, the unchanged context around
 the changes (callers and callees, with their frontier), and each change's
 parameter and return annotations, and, for the run only, where each changed
 symbol is declared and where each resolved edge's call sits
-(`declarations`, `callSites`), and every place in TypeScript code where each
-edge is made (`edgeUses`, which goes into the Walkthrough). Eleven internal
-files support it and are
+(`declarations`, `callSites`), and every place in TypeScript code and in
+Angular templates where each edge is made (`edgeUses`, which goes into the
+Walkthrough, one entry per edge). Twelve internal files support it and are
 not exported from the pipeline barrel: `template-edges` (template symbols
-as graph nodes: their bindings, links and callers, and the warnings of
-changed templates; it knows no framework, and `build-change-graph` hands
-it Angular's rules), `angular-template-bindings`
-(Angular-specific: parses a template with the bundled `@angular/compiler`
-into the members it calls, reads and writes, and the pipes and elements it
-uses), `symbol-walk` (one symbol's outgoing
+as graph nodes: their bindings, links and callers, every place each
+template edge is made, and the warnings of changed templates; it knows no
+framework, and `build-change-graph` hands it Angular's rules),
+`angular-template-bindings` (Angular-specific: parses a template with the
+bundled `@angular/compiler` into the members it calls, reads and writes,
+with every place each is named and whether that place could be confirmed,
+and the pipes and elements it uses), `literal-offsets` (maps an offset in
+an inline template's string literal back to the class file, up to the
+literal's first backslash), `symbol-walk` (one symbol's outgoing
 edges and every place it makes each, cached per side and symbol for the run, and the located symbol and
 template types the walk, the search and the templates share), `reference-search` (a
 symbol's callers: the language service's reference search proposes
@@ -251,15 +258,16 @@ in a fixed order, names a target's symbol and remembers where each side
 found it),
 `edge-hints` (the `toHint` text of an unresolved edge), `graph-positions`
 (turns the walks' positions into `declarations`, `callSites` and
-`edgeUses`, and gives `context-expansion` a symbol's line), `injection-token`
+`edgeUses`, template uses included, and gives `context-expansion` a
+symbol's line), `injection-token`
 (the dependency-injection checks: a constructor parameter decorated with
 `@Inject(token)`, a property initialised with `inject(token)`) and
 `type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
 through the stage). It shares `angular-resource-links` (a component's
-inline template) and `resource-owners` (the linked-file types) with
-`map-hunks-to-symbols`; it shares `symbol-index` (to name a target's symbol and find a change's declarations)
+inline template, as text and as the literal it was read from) and `resource-owners` (the linked-file types and their `path#name` key) with
+`map-hunks-to-symbols`; it shares `symbol-index` (to name a target's symbol and find a change's declarations, and `Span` and `compareSpans`, which `angular-template-bindings` and `template-edges` use for places too)
 and `signature-text` (its printer, for type annotations) with
-`map-hunks-to-symbols`, `line-span` (a node's start and end line and column, counted as git counts lines) with
+`map-hunks-to-symbols`, `line-span` (a node's start and end line and column, or an offset's in a template's text, counted as git counts lines) with
 the index and line ownership, and `next-turn`
 with the loader and mapper: it
 yields between chunks of changes and between the searches and walks of the
@@ -267,7 +275,8 @@ expansion, and checks the abort signal each time. See
 DECISIONS.md, "Change graph edges: what is repo code, and how a target is
 classified", "Step type info: annotations as written", "Context expansion:
 how the graph grows around a change", "Affected by a signature change",
-"Bundled Angular compiler" and "Angular template edges". It reads
+"Bundled Angular compiler", "Angular template edges", "Uses: where each
+link and gap sits" and "Uses in Angular templates". It reads
 `LoadedSide.resolvedImport`, the loader's own record of the file each
 import resolved to, so an import the checker gives no symbol is told apart
 from one that resolved to no file. `util/` holds `slashed` (backslashes to
@@ -345,10 +354,12 @@ Key design points (see inline doc comments on each type for full detail):
   This makes "did we actually resolve this" a type-level question, not a
   nullable-field convention that's easy to forget to check.
 - **Where an edge is made is a table, not a field on `Edge`** —
-  `Walkthrough.edgeUses` lists each edge once with its uses in TypeScript
-  code, because several stages merge edges by key and positions on `Edge`
-  would overwrite each other. See DECISIONS.md, "Uses: where each link and
-  gap sits".
+  `Walkthrough.edgeUses` has one entry per edge, with its uses in
+  TypeScript code and in Angular templates (none for a shared template or
+  styles file's link back to a class), because several stages merge edges
+  by key and positions on `Edge` would overwrite each other. See
+  DECISIONS.md, "Uses: where each link and gap sits" and "Uses in Angular
+  templates".
 - **A symbol shared across stories renders once** — `Story.steps` is
   `StoryStep[]`, a union of `{ type: 'full', step }` and
   `{ type: 'shared-ref', symbol, renderedInStoryIndex }`, each with its

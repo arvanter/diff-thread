@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  linkedResources,
+  ResourceRole,
   resourceOwners,
   type ResourceLink,
-  type ResourceRole,
   type SideOwners,
 } from '../src/pipeline/resource-owners.js';
 import { compareCodePoints } from '../src/util/index.js';
@@ -10,7 +11,7 @@ import { compareCodePoints } from '../src/util/index.js';
 function link(owner: string, role: ResourceRole, path: string): ResourceLink {
   const [filePath = '', name = ''] = owner.split('#');
 
-  return { owner: { filePath, name }, role, path };
+  return { owner: { filePath, name }, role, path, entries: [] };
 }
 
 function brief(result: SideOwners): string[] {
@@ -30,9 +31,9 @@ describe('resourceOwners', () => {
   it('gives a file linked by one class to that class', () => {
     const result = resourceOwners(
       [
-        link('src/card.ts#Card', 'template', 'src/card.html'),
-        link('src/card.ts#Card', 'styles', 'src/card.css'),
-        link('src/card.ts#Card', 'styles', 'src/theme.css'),
+        link('src/card.ts#Card', ResourceRole.template, 'src/card.html'),
+        link('src/card.ts#Card', ResourceRole.styles, 'src/card.css'),
+        link('src/card.ts#Card', ResourceRole.styles, 'src/theme.css'),
       ],
       identity,
     );
@@ -48,9 +49,9 @@ describe('resourceOwners', () => {
   it('makes a file linked by several classes its own symbol, used by each, sorted', () => {
     const result = resourceOwners(
       [
-        link('src/z.ts#Z', 'styles', 'src/table.css'),
-        link('src/a.ts#B', 'styles', 'src/table.css'),
-        link('src/a.ts#A', 'styles', 'src/table.css'),
+        link('src/z.ts#Z', ResourceRole.styles, 'src/table.css'),
+        link('src/a.ts#B', ResourceRole.styles, 'src/table.css'),
+        link('src/a.ts#A', ResourceRole.styles, 'src/table.css'),
       ],
       identity,
     );
@@ -63,10 +64,10 @@ describe('resourceOwners', () => {
   it('owns nothing and reports a gap when a file has two roles', () => {
     const result = resourceOwners(
       [
-        link('src/a.ts#A', 'template', 'src/a.html'),
-        link('src/a.ts#A', 'styles', 'src/a.html'),
-        link('src/b.ts#B', 'template', 'src/x.html'),
-        link('src/c.ts#C', 'styles', 'src/x.html'),
+        link('src/a.ts#A', ResourceRole.template, 'src/a.html'),
+        link('src/a.ts#A', ResourceRole.styles, 'src/a.html'),
+        link('src/b.ts#B', ResourceRole.template, 'src/x.html'),
+        link('src/c.ts#C', ResourceRole.styles, 'src/x.html'),
       ],
       identity,
     );
@@ -86,9 +87,9 @@ describe('resourceOwners', () => {
     const headPathOf = (path: string): string => renames[path] ?? path;
     const result = resourceOwners(
       [
-        link('src/old.ts#A', 'template', 'src/a.html'),
-        link('src/old.ts#A', 'styles', 'src/old.css'),
-        link('src/b.ts#B', 'styles', 'src/old.css'),
+        link('src/old.ts#A', ResourceRole.template, 'src/a.html'),
+        link('src/old.ts#A', ResourceRole.styles, 'src/old.css'),
+        link('src/b.ts#B', ResourceRole.styles, 'src/old.css'),
       ],
       headPathOf,
     );
@@ -102,14 +103,67 @@ describe('resourceOwners', () => {
   it('names gaps by head-side paths', () => {
     const result = resourceOwners(
       [
-        link('src/old.ts#A', 'template', 'src/old.html'),
-        link('src/old.ts#A', 'styles', 'src/old.html'),
+        link('src/old.ts#A', ResourceRole.template, 'src/old.html'),
+        link('src/old.ts#A', ResourceRole.styles, 'src/old.html'),
       ],
       (path) => path.replace('old', 'new'),
     );
 
     expect(result.gaps).toEqual([
       'src/new.html: linked as both a template and styles by A in src/new.ts',
+    ]);
+  });
+
+  it('keeps each linking class’s entries in its class file on the side read, for every linked file', () => {
+    const result = linkedResources(
+      resourceOwners(
+        [
+          {
+            ...link('src/old.ts#A', ResourceRole.styles, 'src/a.css'),
+            entries: [{ start: 10, end: 19 }],
+          },
+          {
+            ...link('src/old.ts#A', ResourceRole.styles, 'src/table.css'),
+            entries: [{ start: 30, end: 43 }],
+          },
+          {
+            ...link('src/b.ts#B', ResourceRole.styles, 'src/table.css'),
+            entries: [
+              { start: 40, end: 53 },
+              { start: 5, end: 18 },
+            ],
+          },
+        ],
+        (path) => (path === 'src/old.ts' ? 'src/new.ts' : path),
+      ),
+    );
+
+    expect(result.map(({ path, entries }) => ({ path, entries }))).toEqual([
+      {
+        path: 'src/a.css',
+        entries: [
+          {
+            user: { filePath: 'src/old.ts', qualifiedName: 'A' },
+            entries: [{ start: 10, end: 19 }],
+          },
+        ],
+      },
+      {
+        path: 'src/table.css',
+        entries: [
+          {
+            user: { filePath: 'src/b.ts', qualifiedName: 'B' },
+            entries: [
+              { start: 5, end: 18 },
+              { start: 40, end: 53 },
+            ],
+          },
+          {
+            user: { filePath: 'src/old.ts', qualifiedName: 'A' },
+            entries: [{ start: 30, end: 43 }],
+          },
+        ],
+      },
     ]);
   });
 });

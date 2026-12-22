@@ -3,7 +3,7 @@
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
   2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004, DT-005,
-  DT-006, DT-007a, DT-013 and DT-021 are IMPLEMENTED (schema 0.13.0); items badged with later tickets are still PROPOSED.
+  DT-006, DT-007a, DT-013, DT-021 and DT-023 are IMPLEMENTED (schema 0.14.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -392,9 +392,9 @@
         <p class="lede">
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
-          <b class="b new">DT-001</b>, DT-003, DT-004, DT-005, DT-006, DT-007a, DT-013 and DT-021
-          are implemented (schema 0.13.0); later tickets are still proposals. Select an entity to
-          highlight what it references and what references it.
+          <b class="b new">DT-001</b>, DT-003, DT-004, DT-005, DT-006, DT-007a, DT-013, DT-021 and
+          DT-023 are implemented (schema 0.14.0); later tickets are still proposals. Select an
+          entity to highlight what it references and what references it.
         </p>
       </div>
 
@@ -444,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.13.0 · DT-021</b>
+                    ><b class="b chg">0.14.0 · DT-023</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -463,8 +463,8 @@
                     ><b class="b chg">DT-004</b>
                   </li>
                   <li class="new" data-ref="EdgeUses">
-                    <code>edgeUses</code><span class="t">EdgeUses[] · where each edge is made</span
-                    ><b class="b new">DT-021</b>
+                    <code>edgeUses</code><span class="t">EdgeUses[] · one per edge</span
+                    ><b class="b chg">DT-023</b>
                   </li>
                   <li data-ref="SymbolChange">
                     <code>unclassifiedChanges</code><span class="t">SymbolChange[] · empty</span>
@@ -543,16 +543,20 @@
                     ><b class="b new">DT-021</b>
                   </li>
                   <li class="new" data-ref="EdgeUse">
-                    <code>uses</code><span class="t">EdgeUse[] · never empty</span
-                    ><b class="b new">DT-021</b>
+                    <code>uses</code
+                    ><span class="t">EdgeUse[] · empty only for a shared back-link</span
+                    ><b class="b chg">DT-023</b>
                   </li>
                 </ul>
                 <div class="note">
-                  One entry per edge in the Walkthrough that has a place in TypeScript code, links
-                  and gaps alike, sorted by <code>from</code>, then links before gaps, then
-                  <code>to</code> or <code>toHint</code>, then kind, then reason. Template bindings
-                  and class ↔ template or styles links have none: never a guessed position. A
-                  consumer matches <code>edge</code> field by field.
+                  Exactly one entry per edge in the Walkthrough, links and gaps alike, sorted by
+                  <code>from</code>, then links before gaps, then <code>to</code> or
+                  <code>toHint</code>, then kind, then reason. Uses are in TypeScript code, in
+                  Angular templates (a template file or an inline literal) and, for a class's link
+                  to its own template or styles, on each decorator string that names the file.
+                  <code>uses</code> is empty only for a shared template or styles file's link back
+                  to each class: no exact line, never a guessed one. A consumer matches
+                  <code>edge</code> field by field.
                 </div>
               </article>
 
@@ -565,6 +569,10 @@
                     <code>side</code><span class="t">Side · base, head</span
                     ><b class="b new">DT-021</b>
                   </li>
+                  <li class="new">
+                    <code>filePath?</code><span class="t">string · on the use's own side</span
+                    ><b class="b new">DT-023</b>
+                  </li>
                   <li class="new" data-ref="SourcePosition">
                     <code>start</code><span class="t">SourcePosition</span
                     ><b class="b new">DT-021</b>
@@ -573,17 +581,28 @@
                     <code>end</code><span class="t">SourcePosition · just past the use</span
                     ><b class="b new">DT-021</b>
                   </li>
+                  <li class="new">
+                    <code>exact?</code><span class="t">false · the whole template</span
+                    ><b class="b new">DT-023</b>
+                  </li>
                 </ul>
                 <div class="note">
                   A callee's name (the whole callee when it has none), a type's name, a name used as
                   a value, a key or a name in a pattern. Empty (<code>end</code> =
                   <code>start</code>) only where a type's name is missing in code that doesn't
                   parse: shown as a mark on its line. Head uses when the edge has any, else base
-                  uses; one side per entry, unique and sorted by start, then end. Line and column
-                  are in the <code>from</code> symbol's file on that side: for a renamed file on
-                  base, the <code>oldFilePath</code> on that file's <code>SymbolChange</code> and
+                  uses; one side and one file per entry (several files only for a class that links
+                  several template files), unique and sorted by file, then start, then end. Line and
+                  column are in the <code>from</code> symbol's file on that side: for a renamed file
+                  on base, the <code>oldFilePath</code> on that file's <code>SymbolChange</code> and
                   <code>MechanicalChange</code> entries (<code>from</code> may have no change of its
-                  own).
+                  own). <code>filePath</code> is there only when the use isn't in
+                  <code>from</code>'s file, for a template one class links; it is that file's path
+                  on the use's side (the base path for a base use). In a template, a use is where
+                  the member's name is written. <code>exact: false</code> marks a place that
+                  couldn't be confirmed (after an escape in an inline literal, or an HTML entity
+                  earlier in the binding): <code>start</code> and <code>end</code> then cover the
+                  whole literal, quotes included, or the whole template file.
                 </div>
               </article>
 
@@ -1224,6 +1243,24 @@
               <li>
                 <code>Side</code> and <code>SourcePosition</code> move from the pipeline into the
                 types. <code>SCHEMA_VERSION</code> goes to 0.13.0.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-023 · template uses</h3>
+            <ul>
+              <li>
+                Every edge now has exactly one <code>edgeUses</code> entry. Template bindings list
+                where each member's name is written, in the template file or in the class file for
+                an inline template; a class's link to its own template or styles lists its decorator
+                strings; a shared template or styles file's link back to each class has empty
+                <code>uses</code>.
+              </li>
+              <li>
+                New optional <code>EdgeUse.filePath</code> (a use in a template file one class
+                links, on the use's own side) and <code>EdgeUse.exact: false</code> (a place that
+                couldn't be confirmed, pointing to the whole template). Story order still reads
+                TypeScript uses only. <code>SCHEMA_VERSION</code> goes to 0.14.0.
               </li>
             </ul>
           </section>

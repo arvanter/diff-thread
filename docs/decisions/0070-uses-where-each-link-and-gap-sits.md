@@ -4,6 +4,7 @@
 - **Date:** 2026-12-20 (DT-021).
 - Supersedes part of [0041 Change graph edges: what is repo code, and how a target is classified](0041-change-graph-edges-what-is-repo-code-and-how-a-target-is-classified.md): a dotted name is judged where the whole name sits
 - Supersedes part of [0052 Story ordering: entry points, steps and via](0052-story-ordering-entry-points-steps-and-via.md): edge positions are no longer for the run only
+- Partly superseded by [0084 Uses in Angular templates](0084-uses-in-angular-templates.md): every edge has an entry, with uses in Angular templates and decorator strings; uses are sorted by file first; `from` is walked on base when head has no use; and story order no longer reads its side as the uses do
 
 ## Context and Problem Statement
 

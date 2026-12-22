@@ -135,6 +135,23 @@ describe('readAngularResourceLinks', () => {
     expect(result.gaps).toEqual([]);
   });
 
+  it('records where each link is written: every string that names the file, in the class file', async () => {
+    const card = `${
+      ANGULAR
+    }@Component({ templateUrl: ('./card.html' as string), styleUrl: './a.css', styleUrls: ['./a.css', 'a.css'] })\nexport class Card {}\n`;
+    const result = await read({ 'src/card.ts': card, 'src/card.html': '', 'src/a.css': '' });
+
+    expect(
+      result.links.map(
+        (link) =>
+          `${link.role} ${link.path}: ${link.entries.map(({ start, end }) => card.slice(start, end)).join(', ')}`,
+      ),
+    ).toEqual([
+      "styles src/a.css: './a.css', './a.css', 'a.css'",
+      "template src/card.html: './card.html'",
+    ]);
+  });
+
   it('links only the last of a repeated property, as Angular reads it', async () => {
     const result = await read({
       'src/a.ts': `${
