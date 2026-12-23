@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-20 (DT-024).
+- Partly superseded by [0092 The map of the stories](0092-the-map-of-the-stories.md): the notices list leaves out packages of types and `react-compiler-runtime`, which the page doesn't bundle
 
 ## Context and Problem Statement
 

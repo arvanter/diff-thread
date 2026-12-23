@@ -1,14 +1,19 @@
-import { ChangeKind } from '@diffthread/core/types';
+import { ChangeKind, type FactKind } from '@diffthread/core/types';
 import type { JSX } from 'react';
 import { amountOfPieces } from './amounts.js';
 import { CodeLine, CodeName } from './code-text.js';
+import { MapLink } from './map-link.js';
 import { isUnchanged, type CodeRef } from './model/code-refs.js';
 import type { FactGroup, FoundFact } from './model/facts.js';
-import { FACT_WORDS } from './words.js';
+import { FACT_WORDS, SET_ASIDE_CODE_WORDS } from './words.js';
 
 function outsideTheStories(code: CodeRef): string {
   if (code.piece !== undefined) {
     return '';
+  }
+
+  if (code.setAside !== undefined) {
+    return `, ${SET_ASIDE_CODE_WORDS[code.setAside]}`;
   }
 
   return isUnchanged(code) ? ', unchanged code' : ', not in a story';
@@ -47,7 +52,12 @@ const Found = ({ found: { code, circle, users } }: { found: FoundFact }): JSX.El
   );
 };
 
-export const FactDetails = ({ group: { kind, found } }: { group: FactGroup }): JSX.Element => {
+interface FactDetailsProps {
+  group: FactGroup;
+  onShow: ((kind: FactKind) => void) | undefined;
+}
+
+export const FactDetails = ({ group: { kind, found }, onShow }: FactDetailsProps): JSX.Element => {
   const { title, meaning } = FACT_WORDS[kind];
 
   return (
@@ -67,6 +77,17 @@ export const FactDetails = ({ group: { kind, found } }: { group: FactGroup }): J
               </li>
             ))}
           </ul>
+        )}
+        {found.length === 0 || onShow === undefined ? null : (
+          <p>
+            <MapLink
+              onOpen={() => {
+                onShow(kind);
+              }}
+            >
+              Show only these on the map
+            </MapLink>
+          </p>
         )}
       </div>
     </details>

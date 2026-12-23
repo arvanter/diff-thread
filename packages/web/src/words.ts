@@ -2,10 +2,12 @@ import {
   ChangeKind,
   EdgeKind,
   FactKind,
+  MechanicalReason,
   SymbolKind,
   UnresolvedReason,
   WIDELY_USED_THRESHOLD,
 } from '@diffthread/core/types';
+import type { SetAsideCode } from './model/code-refs.js';
 import { SetAsideKind } from './model/set-aside.js';
 
 interface Explained {
@@ -128,6 +130,11 @@ export const SET_ASIDE_WORDS: Readonly<Record<SetAsideKind, Explained>> = {
     meaning:
       'Files that the analysed tsconfig doesn’t cover, such as documents, images and the code of other packages.',
   },
+};
+
+export const SET_ASIDE_CODE_WORDS: Readonly<Record<SetAsideCode, string>> = {
+  [MechanicalReason.generated]: 'in a changed generated file',
+  [MechanicalReason.config]: 'in a changed settings file',
 };
 
 export const EDGE_WORDS: Readonly<Record<EdgeKind, string>> = {

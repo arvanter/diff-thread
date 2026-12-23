@@ -9,9 +9,10 @@ import {
   type SymbolId,
   type Walkthrough,
 } from '@diffthread/core/types';
-import { createRef } from 'react';
+import { createRef, type JSX } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { reviewOf } from '../src/model/review.js';
+import { useMapMemory } from '../src/map/map-memory.js';
+import { reviewOf, type Review } from '../src/model/review.js';
 import { Overview } from '../src/overview.js';
 import { itemsOf, partNamed, textOf } from './helpers/page-text.js';
 import {
@@ -81,13 +82,23 @@ const UNNAMED: SetAsideFile = {
   hunks: [hunkOf('src/card.html', 2, 1)],
 };
 
+const OverviewWithMemory = ({ review }: { review: Review }): JSX.Element => (
+  <Overview review={review} headingRef={createRef()} map={useMapMemory(review)} />
+);
+
 function show(parts: Partial<Walkthrough> = {}, setAside: SetAsideFile[] = []): HTMLElement {
   const context = { symbols: [unchanged(between, 12)], edges: [], frontier: [] };
   const review = reviewOf(packageOf({ context, ...parts }, { setAside }));
 
-  render(<Overview review={review} headingRef={createRef()} />);
+  render(<OverviewWithMemory review={review} />);
 
   return screen.getByRole('main');
+}
+
+function linksToMap(): HTMLElement[] {
+  return screen
+    .getAllByRole('link', { hidden: true })
+    .filter((link) => link.getAttribute('href') === '#map');
 }
 
 function storyOf(...names: string[]): Walkthrough['stories'] {
@@ -219,6 +230,20 @@ describe('overview: the warnings', () => {
       'uses settle src/settle.ts:10, story 1',
       'uses RefundService.refund again',
     ]);
+  });
+
+  it('does not call code in a circle unchanged when its file changed and was set aside', () => {
+    const { repoId, filePath } = between;
+
+    show({
+      stories: STORIES,
+      facts: FACTS,
+      mechanicalChanges: [{ repoId, filePath, reason: MechanicalReason.generated }],
+    });
+
+    expect(textOf(partNamed('Circular dependency 1'))).toContain(
+      'uses between src/between.ts:12, in a changed generated file',
+    );
   });
 
   it('does not call code in a circle unchanged when it is only not in a story', () => {
@@ -410,6 +435,32 @@ describe('overview: the stories', () => {
     show({ stories: storyOf('piece') });
 
     expect(storyItems().map(textOf)[0]).toContain('1 piece of code, no changed line of its own.');
+  });
+});
+
+describe('overview: to the map', () => {
+  it('links to the map, to each kind of fact that was found, and to each story', () => {
+    show({ stories: STORIES, facts: FACTS.filter(({ kind }) => kind !== FactKind.gap) });
+
+    expect(linksToMap().map(textOf)).toEqual([
+      'Open the map',
+      'Show only these on the map',
+      'Show only these on the map',
+      'Show only these on the map',
+      'Story 1 RefundService.refund',
+      'Story 2 Money',
+    ]);
+
+    for (const title of ['Callers not updated 1', 'Circular dependency 1', 'Widely used 2']) {
+      expect(textOf(partNamed(title))).toContain('Show only these on the map');
+    }
+  });
+
+  it('has no such links in a change without stories, which has no map', () => {
+    show({ unclassifiedChanges: [modified(refund)], facts: FACTS });
+
+    expect(textOf(partNamed('Callers not updated 1'))).toContain('settle');
+    expect(linksToMap()).toEqual([]);
   });
 });
 

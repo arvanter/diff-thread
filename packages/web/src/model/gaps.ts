@@ -1,12 +1,11 @@
-import {
-  Side,
-  type Edge,
-  type EdgeKind,
-  type EdgeUse,
-  type UnresolvedReason,
-  type Walkthrough,
+import type {
+  Edge,
+  EdgeKind,
+  EdgeUse,
+  UnresolvedReason,
+  Walkthrough,
 } from '@diffthread/core/types';
-import { codeRefs, type CodeRef } from './code-refs.js';
+import { areInOldCode, codeRefs, type CodeRef } from './code-refs.js';
 import { uniqueBy } from './collections.js';
 import { oldPathsIn } from './repo-files.js';
 import type { ReviewStory } from './stories.js';
@@ -41,18 +40,18 @@ function placesOf(uses: readonly EdgeUse[], fileOf: (use: EdgeUse) => string): G
     return {
       filePath,
       lines: uniqueBy(known, ({ start }) => start.line).map(({ start }) => start.line),
-      isOldCode: inFile.some(({ side }) => side === Side.base),
+      isOldCode: areInOldCode(inFile),
       isPartlyUnknown: known.length < inFile.length,
     };
   });
 }
 
 export function gapGroups(walkthrough: Walkthrough, stories: readonly ReviewStory[]): GapGroup[] {
-  const refTo = codeRefs(stories, walkthrough.context.symbols);
+  const refTo = codeRefs(stories, walkthrough);
   const oldPathOf = oldPathsIn(walkthrough, stories);
 
   const gapOf = ({ from, kind, toHint }: UnresolvedEdge, uses: readonly EdgeUse[]): Gap => {
-    const isOldCode = uses.some(({ side }) => side === Side.base);
+    const isOldCode = areInOldCode(uses);
     const ownFile = isOldCode ? oldPathOf(from) : from.filePath;
 
     return {

@@ -1,0 +1,89 @@
+import { splitAfterDots } from '../code-words.js';
+
+const CUT = '…';
+const WIDEST_CHARACTER = 0.63;
+const WIDE_FROM = 0x900;
+const BETWEEN_WORDS = /(?<=[._/ -])|(?<=\P{Lu})(?=\p{Lu})/u;
+
+/** How many characters of a monospace font are sure to fit; a wide one, as in Chinese, takes two. */
+export function roomFor(width: number, fontSize: number): number {
+  return Math.floor(width / (fontSize * WIDEST_CHARACTER));
+}
+
+function roomTakenBy(text: string): number {
+  return Array.from(text).reduce(
+    (room, character) => room + ((character.codePointAt(0) ?? 0) < WIDE_FROM ? 1 : 2),
+    0,
+  );
+}
+
+function charactersFor(room: number, characters: readonly string[]): string[] {
+  const kept: string[] = [];
+  let left = room;
+
+  for (const character of characters) {
+    left -= roomTakenBy(character);
+
+    if (left < 0) {
+      break;
+    }
+
+    kept.push(character);
+  }
+
+  return kept;
+}
+
+export function cutEnd(text: string, room: number): string {
+  return roomTakenBy(text) <= room
+    ? text
+    : `${charactersFor(room - 1, Array.from(text)).join('')}${CUT}`;
+}
+
+export function cutStart(text: string, room: number): string {
+  return roomTakenBy(text) <= room
+    ? text
+    : `${CUT}${charactersFor(room - 1, Array.from(text).reverse())
+        .reverse()
+        .join('')}`;
+}
+
+function fill(lines: readonly string[], pieces: readonly string[], room: number): string[] {
+  const filled = [...lines];
+
+  for (const piece of pieces) {
+    const longer = `${filled.at(-1) ?? ''}${piece}`;
+
+    if (filled.length > 0 && roomTakenBy(longer) <= room) {
+      filled[filled.length - 1] = longer;
+    } else {
+      filled.push(piece);
+    }
+  }
+
+  return filled;
+}
+
+function wordLines(text: string, room: number): string[] {
+  const words = text.split(BETWEEN_WORDS).flatMap((word) => fill([], Array.from(word), room));
+
+  return fill([], words, room);
+}
+
+/** Breaks a name after a dot where it can, else between its words, and cuts it after `most` lines. */
+export function nameLines(name: string, room: number, most: number): string[] {
+  const start = Array.from(name)
+    .slice(0, most * room + 1)
+    .join('');
+  const lines = splitAfterDots(start).reduce<string[]>(
+    (before, part) =>
+      roomTakenBy(part) <= room
+        ? fill(before, [part], room)
+        : [...before, ...wordLines(part, room)],
+    [],
+  );
+
+  return lines.length <= most
+    ? lines
+    : [...lines.slice(0, most - 1), cutEnd(lines.slice(most - 1).join(''), room)];
+}

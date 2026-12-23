@@ -1,5 +1,4 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readPageFiles } from '../src/page-files.js';
@@ -53,11 +52,31 @@ function licenseOf(folder: string): string {
   return file === undefined ? '' : readFileSync(path.join(folder, file), 'utf8');
 }
 
+const NOT_BUNDLED = [/^@types\//, /^react-compiler-runtime$/];
+
+function packageJsonOf(name: string, from: string): string {
+  const file = path.join(path.dirname(from), 'node_modules', name, 'package.json');
+
+  if (existsSync(file)) {
+    return realpathSync(file);
+  }
+
+  if (path.dirname(from) === from) {
+    throw new Error(`${name} is not installed`);
+  }
+
+  return packageJsonOf(name, path.dirname(from));
+}
+
 function bundledLicenses(): Map<string, string> {
   const found = new Map<string, string>();
 
   const visit = (from: string, name: string): void => {
-    const file = realpathSync(createRequire(from).resolve(`${name}/package.json`));
+    if (NOT_BUNDLED.some((pattern) => pattern.test(name))) {
+      return;
+    }
+
+    const file = packageJsonOf(name, from);
     const pkg = readJson(file);
     const id = `${pkg.name}@${pkg.version}`;
 
@@ -138,7 +157,7 @@ describe('built page', () => {
 
   it('lists exactly the bundled packages in the notices file, each with its license text', () => {
     const notices = pageText(NOTICES);
-    const listed = [...notices.matchAll(/^## (\S+) - (\S+) \(([^)]+)\)$/gm)].map(
+    const listed = [...notices.matchAll(/^## (\S+)(?: - (\S+))?.*$/gm)].map(
       (match) => `${match[1] ?? ''}@${match[2] ?? ''}`,
     );
     const bundled = bundledLicenses();
@@ -150,6 +169,17 @@ describe('built page', () => {
         { id, hasLicense: true },
       );
     }
+  });
+
+  it('holds the map library, and only packages whose license allows it', () => {
+    const listed = [...pageText(NOTICES).matchAll(/^## (\S+)(?: - \S+)?(?: \((.+)\))?.*$/gm)];
+
+    expect(listed.map((match) => match[1])).toContain('@xyflow/react');
+    expect([...new Set(listed.map((match) => match[2]))].sort()).toEqual([
+      'BSD-3-Clause',
+      'ISC',
+      'MIT',
+    ]);
   });
 
   it('comes from a private web package', () => {

@@ -6,16 +6,17 @@ import {
   Side,
   StoryStepType,
   SymbolKind,
+  UnresolvedReason,
   type ContextSymbol,
   type DiffHunk,
   type Edge,
   type EdgeUse,
+  type EdgeUses,
   type ReviewPackage,
   type Story,
   type StoryStep,
   type SymbolChange,
   type SymbolId,
-  type UnresolvedReason,
   type Walkthrough,
 } from '@diffthread/core/types';
 
@@ -107,8 +108,17 @@ export function gap(
   return { resolved: false, from, toHint, kind: EdgeKind.call, reason };
 }
 
+export function call(from: SymbolId, to: SymbolId): Extract<Edge, { resolved: true }> {
+  return { resolved: true, from, to, kind: EdgeKind.call };
+}
+
 export function useAt(line: number, extra: Partial<EdgeUse> = {}): EdgeUse {
   return { side: Side.head, start: { line, column: 2 }, end: { line, column: 8 }, ...extra };
+}
+
+/** One use whose target couldn't be found. */
+export function missing(from: SymbolId, text: string, side: Side = Side.head): EdgeUses {
+  return { edge: gap(from, text, UnresolvedReason.noSymbol), uses: [useAt(3, { side })] };
 }
 
 export function walkthroughOf(parts: Partial<Walkthrough> = {}): Walkthrough {

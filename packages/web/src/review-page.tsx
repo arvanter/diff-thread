@@ -1,15 +1,18 @@
 import { useEffect, useRef, type JSX } from 'react';
 import { GapsSection } from './gaps-section.js';
 import { Header } from './header.js';
+import { useMapMemory } from './map/map-memory.js';
+import { MapSection } from './map/map-section.js';
 import { countGaps } from './model/gaps.js';
 import type { Review } from './model/review.js';
 import { countSetAsideFiles } from './model/set-aside.js';
 import { Overview } from './overview.js';
-import { Section, addressOf, useSection, type SectionProps } from './section.js';
+import { Section, addressOf, useSection, type SectionWithMapProps } from './section.js';
 import { SetAsideSection } from './set-aside-section.js';
 
-const SECTIONS: Readonly<Record<Section, (props: SectionProps) => JSX.Element>> = {
+const SECTIONS: Readonly<Record<Section, (props: SectionWithMapProps) => JSX.Element>> = {
   [Section.overview]: Overview,
+  [Section.map]: MapSection,
   [Section.gaps]: GapsSection,
   [Section.setAside]: SetAsideSection,
 };
@@ -17,6 +20,7 @@ const SECTIONS: Readonly<Record<Section, (props: SectionProps) => JSX.Element>> 
 function linkTexts(review: Review): Readonly<Record<Section, string>> {
   return {
     [Section.overview]: 'Overview',
+    [Section.map]: 'Map',
     [Section.gaps]: `Gaps (${String(countGaps(review.gaps))})`,
     [Section.setAside]: `Set aside (${String(countSetAsideFiles(review.setAside))})`,
   };
@@ -46,6 +50,7 @@ export const ReviewPage = ({ review }: { review: Review }): JSX.Element => {
   const section = useSection();
   const focusedFor = useRef(section);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const map = useMapMemory(review);
   const OpenSection = SECTIONS[section];
 
   const focusHeading = (): void => {
@@ -55,7 +60,7 @@ export const ReviewPage = ({ review }: { review: Review }): JSX.Element => {
   useEffect(() => {
     if (focusedFor.current !== section) {
       focusedFor.current = section;
-      headingRef.current?.focus();
+      focusHeading();
     }
   }, [section]);
 
@@ -64,7 +69,7 @@ export const ReviewPage = ({ review }: { review: Review }): JSX.Element => {
       <Header>
         <SectionLinks texts={linkTexts(review)} open={section} onReopen={focusHeading} />
       </Header>
-      <OpenSection review={review} headingRef={headingRef} />
+      <OpenSection review={review} headingRef={headingRef} map={map} />
     </>
   );
 };

@@ -126,15 +126,26 @@ The page gets its data through one interface, `ReviewHost`
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
 by kind, the gaps by reason and the set-aside files by group. These are
-plain functions without React. They count, group and look up. The one
-thing they work out themselves is which changed lines of the set-aside
-files are in no story and no group (`set-aside-files.ts`). `app.tsx` loads
+plain functions without React. They count, group and look up. Two things
+they work out themselves: which changed lines of the set-aside files are in
+no story and no group (`set-aside-files.ts`), and how the cards of a story
+hang together on the map (`story-tree.ts`). `app.tsx` loads
 the package and shows one of two messages when that fails: nothing answers,
 or the page can't show the answer. `review-page.tsx` holds the sections
-(`overview.tsx`, `gaps-section.tsx`, `set-aside-section.tsx`); the open one
-is the address's hash, so links and the browser's Back button work. The
+(`overview.tsx`, `map/map-section.tsx`, `gaps-section.tsx`,
+`set-aside-section.tsx`); the open one is the address's hash, so links and
+the browser's Back button work. The
 names and explanations of every kind of fact, gap and set-aside file are in
 `words.ts`.
+
+`map/` draws the map. Plain functions work out all of it, so the same
+change gives the same map: `model/story-tree.ts` which cards and links each
+story has, `card-text.ts` which lines of text a card shows and so its size,
+`layout.ts` where each box, card and line stands, and `view.ts` where the
+map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
+`use-map-moves.ts`). What the reviewer chose, such as the open stories
+(`map-state.ts`), belongs to `review-page.tsx`, so it lasts while another
+section is open. See DECISIONS.md, "The map of the stories".
 
 Three display rules are written twice, in `model/` and in the CLI's text
 output: the place that names a piece of code, the stories that hold the
@@ -516,18 +527,26 @@ The page is tested at three levels. Its model and components run in Vitest
 (jsdom for `*.test.tsx`), on ubuntu and windows like every other test. The
 server, the `view` command and the built page are tested in Node against
 real sockets, and `built-page.test.ts` reads the real `dist/page`, so it
-too needs a build first. One Playwright file,
-`packages/cli/test/e2e/view-page.e2e.ts`, packs `diffthread`,
-`@diffthread/core` and `@diffthread/vcs-git`, installs them with npm in a
-temporary folder, builds the `hostile-text` fixture as a repository, runs
-`diffthread view --no-open` in it and opens the page in Chromium with
-every other address blocked. It opens every section and group, runs axe on
-each in light and dark, walks the page by keyboard, checks the console,
-the requests, the package contents and that nothing of the fixture ran,
-and ends the process with SIGINT, after which the repository must be as it
-was. It runs with `pnpm test:e2e` after `pnpm build`, and in CI only on
-ubuntu (the `browser` job); stopping on Windows is covered by the Node
-tests.
+too needs a build first.
+
+The browser tests are Playwright files in `packages/cli/test/e2e/`. Their
+shared setup (`global-setup.ts`) packs `diffthread`, `@diffthread/core` and
+`@diffthread/vcs-git` once and installs them with npm in a temporary
+folder. Each file then builds fixtures as repositories, runs
+`diffthread view --no-open` in them and opens the page in Chromium.
+
+- `view-page.e2e.ts` opens the page of the `hostile-text` fixture with
+  every other address blocked. It opens every section and group, runs axe
+  on each in light and dark, walks the page by keyboard, checks the
+  console, the requests, the package contents and that nothing of the
+  fixture ran, and ends the process with SIGINT, after which the repository
+  must be as it was.
+- `view-map.e2e.ts` tests what only a browser can show of the map: moving
+  it with the mouse and the keyboard, that what has the focus is in sight,
+  that every text fits its place, and axe on each state in light and dark.
+
+They run with `pnpm test:e2e` after `pnpm build`, and in CI only on ubuntu
+(the `browser` job); stopping on Windows is covered by the Node tests.
 
 ## Conventional choices made without a dedicated discussion
 

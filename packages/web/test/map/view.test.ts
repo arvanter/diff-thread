@@ -1,0 +1,354 @@
+import { describe, expect, it } from 'vitest';
+import type { Size } from '../../src/map/card-text.js';
+import { layoutOf, type Box, type MapLayout } from '../../src/map/layout.js';
+import {
+  boxInFocus,
+  boxOfSpot,
+  bringIntoView,
+  firstView,
+  isOutOfSight,
+  lowestZoom,
+  placeAfter,
+  wholeMap,
+  type MapPlace,
+} from '../../src/map/view.js';
+import type { MapSpot } from '../../src/map/map-state.js';
+import { reviewOf } from '../../src/model/review.js';
+import { fullStep, modified, packageOf, story, symbolAt } from '../helpers/review-package.js';
+
+const WINDOW = { width: 1048, height: 648 };
+
+const at = (name: string) => modified(symbolAt('src/a.ts', name));
+
+const { trees } = reviewOf(
+  packageOf({
+    stories: [
+      story(at('a'), fullStep(at('b'), 1), fullStep(at('c'), 1)),
+      story(at('d'), fullStep(at('e'), 1)),
+      story(at('f')),
+    ],
+  }),
+);
+
+function mapWith(open: number[], cardHeight = 40, cardWidth = 200): MapLayout {
+  return layoutOf(trees, {
+    isOpen: (story) => open.includes(story),
+    ofCard: () => ({ width: cardWidth, height: cardHeight }),
+    ofClosed: () => ({ width: 300, height: 80 }),
+  });
+}
+
+function onScreen({ x, y, width, height }: Box, place: MapPlace): number[] {
+  return [
+    x * place.zoom + place.x,
+    y * place.zoom + place.y,
+    (x + width) * place.zoom + place.x,
+    (y + height) * place.zoom + place.y,
+  ].map((value) => Math.round(value));
+}
+
+describe('the first view of the map', () => {
+  it('is the whole map when that can still be read, never larger than full size', () => {
+    expect(firstView({ width: 400, height: 300 }, WINDOW)).toEqual({ x: 24, y: 24, zoom: 1 });
+    expect(firstView({ width: 1250, height: 300 }, WINDOW)).toEqual({ x: 24, y: 24, zoom: 0.8 });
+    expect(firstView({ width: 400, height: 1000 }, WINDOW)).toEqual({ x: 24, y: 24, zoom: 0.6 });
+  });
+
+  it('is the top left at full size when it can’t', () => {
+    expect(firstView({ width: 400, height: 1010 }, WINDOW)).toEqual({ x: 24, y: 24, zoom: 1 });
+  });
+});
+
+describe('the whole map', () => {
+  it('fits in the window, however large it is, and zooming out goes that far', () => {
+    const large = { width: 4000, height: 12_000 };
+
+    expect(wholeMap(large, WINDOW)).toEqual({ x: 24, y: 24, zoom: 0.05 });
+    expect(lowestZoom(large, WINDOW)).toBe(0.05);
+    expect(lowestZoom({ width: 400, height: 300 }, WINDOW)).toBe(0.1);
+  });
+
+  it('has a zoom also without a map or a window', () => {
+    const nothing = { width: 0, height: 0 };
+
+    expect(wholeMap(nothing, WINDOW).zoom).toBe(1);
+    expect(wholeMap({ width: 400, height: 300 }, nothing).zoom).toBe(0.1);
+    expect(lowestZoom({ width: 400, height: 300 }, nothing)).toBe(0.1);
+  });
+});
+
+describe('a box that is brought into view', () => {
+  const box = { x: 1000, y: 2000, width: 200, height: 100 };
+
+  it('doesn’t move the map when it is in view already', () => {
+    const place = { x: -500, y: -1800, zoom: 1 };
+
+    expect(bringIntoView(place, box, WINDOW)).toEqual(place);
+  });
+
+  it.each([
+    { side: 'left', place: { x: -1100, y: -1800, zoom: 1 }, edges: [24, 200, 224, 300] },
+    { side: 'right', place: { x: 0, y: -1800, zoom: 1 }, edges: [824, 200, 1024, 300] },
+    { side: 'top', place: { x: -500, y: -2100, zoom: 1 }, edges: [500, 24, 700, 124] },
+    { side: 'bottom', place: { x: -500, y: 0, zoom: 2 }, edges: [624, 424, 1024, 624] },
+  ])('moves the map as little as it can: $side', ({ place, edges }) => {
+    const next = bringIntoView(place, box, WINDOW);
+
+    expect(next.zoom).toBe(place.zoom);
+    expect(onScreen(box, next)).toEqual(edges);
+  });
+
+  it('is made large enough to read, around its own middle', () => {
+    const next = bringIntoView({ x: 100, y: 0, zoom: 0.2 }, box, WINDOW);
+
+    expect(next.zoom).toBe(0.6);
+    expect(onScreen(box, next)).toEqual([260, 380, 380, 440]);
+  });
+
+  it('starts at the edge when it is larger than the window', () => {
+    const wide = { ...box, width: 5000 };
+
+    expect(onScreen(wide, bringIntoView({ x: 0, y: -1800, zoom: 1 }, wide, WINDOW))[0]).toBe(24);
+  });
+});
+
+describe('a box that is out of sight', () => {
+  const box = { x: 100, y: 200, width: 50, height: 20 };
+
+  it.each([
+    { side: 'left', out: { x: -300, y: -390 }, partly: { x: -299, y: -390 } },
+    { side: 'right', out: { x: 848, y: -390 }, partly: { x: 847, y: -390 } },
+    { side: 'top', out: { x: -190, y: -440 }, partly: { x: -190, y: -439 } },
+    { side: 'bottom', out: { x: -190, y: 248 }, partly: { x: -190, y: 247 } },
+  ])('has no part in the window: $side', ({ out, partly }) => {
+    expect(isOutOfSight(box, { ...out, zoom: 2 }, WINDOW)).toBe(true);
+    expect(isOutOfSight(box, { ...partly, zoom: 2 }, WINDOW)).toBe(false);
+  });
+});
+
+describe('a place on the map', () => {
+  it('is the box of a card in an open story, and else that of the story’s title', () => {
+    expect(boxOfSpot(mapWith([1, 2]), { story: 2, card: '2-1' })).toEqual({
+      x: 288,
+      y: 252,
+      width: 200,
+      height: 40,
+    });
+    expect(boxOfSpot(mapWith([1]), { story: 2, card: '2-1' })).toEqual({
+      x: 0,
+      y: 196,
+      width: 300,
+      height: 56,
+    });
+    expect(boxOfSpot(mapWith([1, 2]), { story: 2 })).toMatchObject({ x: 0, y: 196 });
+    expect(boxOfSpot(mapWith([]), { story: 4 })).toBeUndefined();
+  });
+});
+
+describe('what is shown of a spot that has the focus', () => {
+  it('is all of a closed story, and of an open one its title or the card', () => {
+    const layout = mapWith([2]);
+
+    expect(boxInFocus(layout, { story: 1 })).toMatchObject({ x: 0, y: 0, height: 80 });
+    expect(boxInFocus(layout, { story: 2 })).toMatchObject({ height: 56 });
+    expect(boxInFocus(layout, { story: 2, card: '2-1' })).toMatchObject({ width: 200, height: 40 });
+  });
+});
+
+describe('what stays where it is on the screen', () => {
+  const nearMiddle = { x: -100, y: 104, zoom: 1 };
+
+  const cornerOf = (layout: MapLayout, spot: MapSpot, place: MapPlace): number[] => {
+    const box = boxOfSpot(layout, spot);
+
+    return box === undefined ? [] : onScreen(box, place).slice(0, 2);
+  };
+
+  it('is the title of a story that is opened or closed', () => {
+    const move = {
+      before: mapWith([]),
+      after: mapWith([2]),
+      place: { x: 30, y: -100, zoom: 0.5 },
+      window: WINDOW,
+    };
+    const next = placeAfter(move, { story: 3 });
+
+    expect(next).toEqual({ x: 350, y: -220, zoom: 0.5 });
+    expect(cornerOf(move.after, { story: 3 }, next)).toEqual([350, -100]);
+    expect(cornerOf(move.before, { story: 3 }, move.place)).toEqual([350, -100]);
+  });
+
+  it('is else the card nearest the middle of the window', () => {
+    const move = {
+      before: mapWith([1, 2, 3]),
+      after: mapWith([1, 2, 3], 120),
+      place: nearMiddle,
+      window: WINDOW,
+    };
+    const nearest = { story: 2, card: '2-1' };
+
+    expect(cornerOf(move.before, nearest, nearMiddle)).toEqual([188, 356]);
+    expect(cornerOf(move.after, nearest, nearMiddle)).not.toEqual([188, 356]);
+    expect(cornerOf(move.after, nearest, placeAfter(move, undefined))).toEqual([188, 356]);
+  });
+
+  it.each([
+    { side: 'left', place: { x: -30, y: -110 }, size: [470, 524], kept: '1-2', cutOff: '3-0' },
+    { side: 'top', place: { x: 136, y: -120 }, size: [1048, 280], kept: '3-0', cutOff: '1-2' },
+    { side: 'right', place: { x: 0, y: -60 }, size: [480, 334], kept: '3-0', cutOff: '1-2' },
+    { side: 'bottom', place: { x: 400, y: -100 }, size: [1048, 280], kept: '1-2', cutOff: '3-0' },
+  ])('is not a card that the window cuts off, even a nearer one: $side', (row) => {
+    const [width = 0, height = 0] = row.size;
+    const place = { ...row.place, zoom: 1 };
+    const move = {
+      before: mapWith([1, 3]),
+      after: mapWith([1, 3], 120),
+      place,
+      window: { width, height },
+    };
+    const kept = { story: Number(row.kept[0]), card: row.kept };
+    const cutOff = { story: Number(row.cutOff[0]), card: row.cutOff };
+    const next = placeAfter(move, undefined);
+
+    expect(cornerOf(move.after, kept, next)).toEqual(cornerOf(move.before, kept, place));
+    expect(cornerOf(move.after, cutOff, next)).not.toEqual(cornerOf(move.before, cutOff, place));
+  });
+
+  it('is of two cards as near as each other the one that is read first', () => {
+    const place = { x: 136, y: 220, zoom: 1 };
+    const move = {
+      before: mapWith([1]),
+      after: mapWith([1], 120),
+      place,
+      window: WINDOW,
+    };
+    const [first, second] = ['1-1', '1-2'].map((card) => ({ story: 1, card }));
+
+    expect(first && cornerOf(move.before, first, place)).toEqual([424, 276]);
+    expect(second && cornerOf(move.before, second, place)).toEqual([424, 332]);
+    expect(first && cornerOf(move.after, first, placeAfter(move, undefined))).toEqual([424, 276]);
+  });
+
+  it('is the title of that card’s story once it is closed, and of a closed story once it is open', () => {
+    const closing = {
+      before: mapWith([1, 2, 3]),
+      after: mapWith([]),
+      place: nearMiddle,
+      window: WINDOW,
+    };
+    const opening = { ...closing, before: closing.after, after: closing.before };
+
+    expect(cornerOf(closing.after, { story: 2 }, placeAfter(closing, undefined))).toEqual([
+      188, 356,
+    ]);
+    expect(cornerOf(opening.before, { story: 2 }, nearMiddle)).toEqual([220, 104]);
+    expect(cornerOf(opening.after, { story: 2 }, placeAfter(opening, undefined))).toEqual([
+      220, 104,
+    ]);
+  });
+
+  it('is the first closed story in view, where there are no cards, because reading starts there', () => {
+    const closed = mapWith([]);
+    const move = {
+      before: closed,
+      after: mapWith([1, 2, 3]),
+      place: { x: 24, y: 24, zoom: 1 },
+      window: WINDOW,
+    };
+    const next = placeAfter(move, undefined);
+
+    expect(cornerOf(closed, { story: 2 }, move.place)).toEqual([344, 24]);
+    expect(cornerOf(move.after, { story: 1 }, next)).toEqual([24, 24]);
+    expect(cornerOf(move.after, { story: 2 }, next)).toEqual([24, 220]);
+  });
+
+  it('is what is nearest the middle when nothing is wholly in view', () => {
+    const move = {
+      before: mapWith([]),
+      after: mapWith([1, 2, 3]),
+      place: { x: -2200, y: 200, zoom: 5 },
+      window: WINDOW,
+    };
+
+    expect(cornerOf(move.before, { story: 2 }, move.place)).toEqual([-600, 200]);
+    expect(cornerOf(move.after, { story: 2 }, placeAfter(move, undefined))).toEqual([-600, 200]);
+  });
+
+  describe('when the cards get larger', () => {
+    const before = mapWith([1, 2, 3]);
+    const after = mapWith([1, 2, 3], 120, 300);
+
+    const nextOf = (corner: { x: number; y: number }, window: Size): MapPlace =>
+      placeAfter({ before, after, place: { ...corner, zoom: 0.5 }, window }, undefined);
+
+    it('is the whole map while that fits in the window', () => {
+      expect([after.width, after.height]).toEqual([712, 776]);
+      expect(nextOf({ x: 24, y: 30 }, { width: 380, height: 418 })).toEqual({
+        x: 24,
+        y: 30,
+        zoom: 0.5,
+      });
+      expect(nextOf({ x: 0, y: 0 }, { width: 356, height: 388 })).toEqual({
+        x: 0,
+        y: 0,
+        zoom: 0.5,
+      });
+    });
+
+    it('is the left edge and the row of the nearest card while only the width fits', () => {
+      expect(nextOf({ x: 24, y: 30 }, { width: 380, height: 417 })).toEqual({
+        x: 24,
+        y: -50,
+        zoom: 0.5,
+      });
+      expect(nextOf({ x: 24, y: -1 }, { width: 380, height: 418 })).toEqual({
+        x: 24,
+        y: -81,
+        zoom: 0.5,
+      });
+    });
+
+    it('is the nearest card when the width doesn’t fit, or the left edge is out of sight', () => {
+      expect(nextOf({ x: 24, y: 30 }, { width: 379, height: 418 })).toEqual({
+        x: -26,
+        y: -50,
+        zoom: 0.5,
+      });
+      expect(nextOf({ x: -1, y: 30 }, { width: 380, height: 418 })).toEqual({
+        x: -51,
+        y: -50,
+        zoom: 0.5,
+      });
+    });
+  });
+
+  it('is that spot also when the map got too small to be zoomed out that far', () => {
+    const move = {
+      before: mapWith([1, 2, 3], 20_000),
+      after: mapWith([]),
+      place: { x: 30, y: -100, zoom: 0.01 },
+      window: WINDOW,
+    };
+    const next = placeAfter(move, { story: 3 });
+
+    expect(next.zoom).toBe(0.1);
+    expect(cornerOf(move.after, { story: 3 }, next)).toEqual(
+      cornerOf(move.before, { story: 3 }, move.place),
+    );
+    expect(placeAfter({ ...move, after: move.before }, { story: 3 })).toEqual(move.place);
+
+    const card = { story: 1, card: '1-2' };
+    const smaller = { ...move, after: mapWith([1]) };
+
+    expect(cornerOf(smaller.after, card, placeAfter(smaller, card))).toEqual(
+      cornerOf(move.before, card, move.place),
+    );
+  });
+
+  it('is nothing on a map without stories', () => {
+    const empty = { stories: [], width: 0, height: 0 };
+    const move = { before: empty, after: empty, place: nearMiddle, window: WINDOW };
+
+    expect(placeAfter(move, undefined)).toEqual(nearMiddle);
+  });
+});

@@ -1,34 +1,19 @@
+import type { FactKind } from '@diffthread/core/types';
 import type { JSX } from 'react';
 import { amount, amountOfPieces } from './amounts.js';
 import { FactDetails } from './fact-details.js';
+import { MapLink } from './map-link.js';
+import { goTo, showFact } from './map/map-state.js';
 import { WARNING_KINDS } from './model/facts.js';
 import { countGaps } from './model/gaps.js';
 import type { Review } from './model/review.js';
-import {
-  countCodeNotInProject,
-  countSetAsideFiles,
-  countUnnamedFiles,
-  hasChangedCode,
-} from './model/set-aside.js';
-import { Section, addressOf, type SectionProps } from './section.js';
+import { countCodeNotInProject, countSetAsideFiles, countUnnamedFiles } from './model/set-aside.js';
+import { Section, addressOf, type SectionWithMapProps } from './section.js';
 import { SourceText } from './source-text.js';
 import { StoryList } from './story-list.js';
+import { whyNoStories } from './why-no-stories.js';
 
 const COMMIT_LENGTH = 10;
-
-function whyNoStories({ setAside, unplaced }: Review): string {
-  if (unplaced.length > 0) {
-    return 'The changed code fits in no story.';
-  }
-
-  if (setAside.length === 0) {
-    return 'No piece of code changed. There is nothing to review.';
-  }
-
-  return `${
-    hasChangedCode(setAside) ? 'No story came out of this change.' : 'No piece of code changed.'
-  } What did change is set aside.`;
-}
 
 function sizeOf(review: Review): string {
   const { lines, pieceCount, stories } = review;
@@ -46,7 +31,12 @@ function sizeOf(review: Review): string {
   ].join(' ');
 }
 
-const Warnings = ({ facts }: Pick<Review, 'facts'>): JSX.Element => {
+interface FactsProps extends Pick<Review, 'facts'> {
+  /** Shows only one kind on the map; not there without a map. */
+  onShow: ((kind: FactKind) => void) | undefined;
+}
+
+const Warnings = ({ facts, onShow }: FactsProps): JSX.Element => {
   const warnings = facts.filter(({ kind }) => WARNING_KINDS.includes(kind));
 
   return (
@@ -60,19 +50,19 @@ const Warnings = ({ facts }: Pick<Review, 'facts'>): JSX.Element => {
         <p>None of these were found in this change.</p>
       ) : null}
       {warnings.map((group) => (
-        <FactDetails key={group.kind} group={group} />
+        <FactDetails key={group.kind} group={group} onShow={onShow} />
       ))}
     </section>
   );
 };
 
-const OtherFacts = ({ facts }: Pick<Review, 'facts'>): JSX.Element => (
+const OtherFacts = ({ facts, onShow }: FactsProps): JSX.Element => (
   <section>
     <h2>Also worth knowing</h2>
     {facts
       .filter(({ kind }) => !WARNING_KINDS.includes(kind))
       .map((group) => (
-        <FactDetails key={group.kind} group={group} />
+        <FactDetails key={group.kind} group={group} onShow={onShow} />
       ))}
   </section>
 );
@@ -126,8 +116,17 @@ const NotInStories = ({ review }: { review: Review }): JSX.Element => (
   </section>
 );
 
-export const Overview = ({ review, headingRef }: SectionProps): JSX.Element => {
+export const Overview = ({ review, headingRef, map }: SectionWithMapProps): JSX.Element => {
   const { base, facts, head, project, repo, stories } = review;
+  const hasMap = stories.length > 0;
+
+  const onShow = (kind: FactKind): void => {
+    map.change((state) => showFact(state, kind));
+  };
+
+  const onOpenStory = (story: number): void => {
+    map.change((state) => goTo(state, { story }));
+  };
 
   return (
     <main className="overview">
@@ -142,11 +141,12 @@ export const Overview = ({ review, headingRef }: SectionProps): JSX.Element => {
           <SourceText>{base.commit.slice(0, COMMIT_LENGTH)}</SourceText>.
         </p>
         <p className="size">{sizeOf(review)}</p>
-        <Warnings facts={facts} />
-        <OtherFacts facts={facts} />
+        {hasMap ? <MapLink className="button">Open the map</MapLink> : null}
+        <Warnings facts={facts} onShow={hasMap ? onShow : undefined} />
+        <OtherFacts facts={facts} onShow={hasMap ? onShow : undefined} />
         <NotInStories review={review} />
       </div>
-      <StoryList stories={stories} facts={facts} />
+      <StoryList stories={stories} facts={facts} onOpen={onOpenStory} />
     </main>
   );
 };

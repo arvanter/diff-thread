@@ -1,12 +1,11 @@
 import {
   FactKind,
-  Side,
   symbolIdToKey,
   type Fact,
   type SymbolId,
   type Walkthrough,
 } from '@diffthread/core/types';
-import { codeRefs, type CodeRef, type RefTo } from './code-refs.js';
+import { areInOldCode, codeRefs, type CodeRef, type RefTo } from './code-refs.js';
 import type { Piece, ReviewStory } from './stories.js';
 
 export interface FoundFact {
@@ -33,7 +32,10 @@ export const WARNING_KINDS: readonly FactKind[] = [
   FactKind.gap,
 ];
 
-const GROUP_ORDER: readonly FactKind[] = [...WARNING_KINDS, FactKind.widelyUsed];
+const GROUP_ORDER: readonly FactKind[] = [
+  ...WARNING_KINDS,
+  ...Object.values(FactKind).filter((kind) => !WARNING_KINDS.includes(kind)),
+];
 
 function gapsOnlyInOldCode({ edgeUses }: Walkthrough): (symbol: SymbolId) => boolean {
   const inNewCode = new Set<string>();
@@ -41,9 +43,7 @@ function gapsOnlyInOldCode({ edgeUses }: Walkthrough): (symbol: SymbolId) => boo
 
   for (const { edge, uses } of edgeUses) {
     if (!edge.resolved) {
-      const isOld = uses.some(({ side }) => side === Side.base);
-
-      (isOld ? inOldCode : inNewCode).add(symbolIdToKey(edge.from));
+      (areInOldCode(uses) ? inOldCode : inNewCode).add(symbolIdToKey(edge.from));
     }
   }
 
@@ -72,7 +72,7 @@ function foundFact(
 }
 
 export function factGroups(walkthrough: Walkthrough, stories: readonly ReviewStory[]): FactGroup[] {
-  const refTo = codeRefs(stories, walkthrough.context.symbols);
+  const refTo = codeRefs(stories, walkthrough);
   const isOnlyInOldCode = gapsOnlyInOldCode(walkthrough);
   const pieces = stories.flatMap((story) => story.pieces);
 
