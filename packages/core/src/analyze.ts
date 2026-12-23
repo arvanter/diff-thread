@@ -255,6 +255,7 @@ async function runStages(
     graph,
     stories,
     mechanicalChanges: buckets.mechanicalChanges,
+    changedTests: buckets.changedTests,
   });
 
   const results = { projects, warnings, buckets, graph, stories, facts };
@@ -275,6 +276,7 @@ function assemble(
     stories,
     mechanicalChanges: buckets.mechanicalChanges,
     testChanges: buckets.testChanges,
+    unresolvedTestImports: buckets.changedTests.unresolved,
     context: graph.context,
     unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
     edgeUses: graph.edgeUses,

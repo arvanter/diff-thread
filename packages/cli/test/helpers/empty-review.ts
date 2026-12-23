@@ -6,6 +6,7 @@ export const EMPTY_WALKTHROUGH: Walkthrough = {
   stories: [],
   mechanicalChanges: [],
   testChanges: [],
+  unresolvedTestImports: [],
   context: { symbols: [], edges: [], frontier: [] },
   unresolvedEdges: [],
   edgeUses: [],

@@ -8,6 +8,7 @@ import type { MechanicalChange } from './mechanical-change.js';
 import type { Story } from './story.js';
 import type { SymbolRanges } from './symbol-ranges.js';
 import type { TestChange } from './test-change.js';
+import type { UnresolvedTestImport } from './unresolved-test-import.js';
 
 export interface AnalysisMetadata {
   /** As given. */
@@ -35,6 +36,12 @@ export interface Walkthrough {
   stories: Story[];
   mechanicalChanges: MechanicalChange[];
   testChanges: TestChange[];
+  /**
+   * While there is one, no fact is a `no-changed-test`: the import could be
+   * of any changed symbol. Sorted by `repoId`, `filePath` and `specifier`,
+   * by code point.
+   */
+  unresolvedTestImports: UnresolvedTestImport[];
   /** The unchanged code around the change, referenced elsewhere by `SymbolId`. */
   context: ContextGraph;
   /**

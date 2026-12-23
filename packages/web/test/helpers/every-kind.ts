@@ -30,12 +30,15 @@ const settle = symbolAt('src/settle.ts', 'settle');
 const oldRefund = symbolAt('src/old-refund.ts', 'oldRefund');
 const send = symbolAt('src/send.ts', 'send');
 
-const FACTS: Fact[] = [template, refund, settle, oldRefund].flatMap((symbol) => [
-  { kind: FactKind.callersNotUpdated, symbol },
-  { kind: FactKind.circularDependency, from: symbol, to: symbol, path: [symbol, helper, symbol] },
-  { kind: FactKind.circularDependency, from: helper, to: symbol, path: [symbol, helper, symbol] },
-  { kind: FactKind.widelyUsed, symbol, users: 1234 },
-]);
+const FACTS: Fact[] = [
+  ...[refund, settle].map((symbol) => ({ kind: FactKind.noChangedTest, symbol })),
+  ...[template, refund, settle, oldRefund].flatMap((symbol): Fact[] => [
+    { kind: FactKind.callersNotUpdated, symbol },
+    { kind: FactKind.circularDependency, from: symbol, to: symbol, path: [symbol, helper, symbol] },
+    { kind: FactKind.circularDependency, from: helper, to: symbol, path: [symbol, helper, symbol] },
+    { kind: FactKind.widelyUsed, symbol, users: 1234 },
+  ]),
+];
 
 /** One of every kind of card, line and row that the map has, with large numbers and long texts. */
 export function everyKind(): ReviewPackage {

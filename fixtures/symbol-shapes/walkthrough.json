@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -895,6 +895,7 @@
   ],
   "mechanicalChanges": [],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -1080,7 +1081,112 @@
       ]
     }
   ],
-  "facts": [],
+  "facts": [
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/constants.ts",
+        "qualifiedName": "B"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/constants.ts",
+        "qualifiedName": "RETRIES"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/default-export.ts",
+        "qualifiedName": "default"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/default-export.ts",
+        "qualifiedName": "helper"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/overloads.ts",
+        "qualifiedName": "parse"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "Shape"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "Square"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "describe"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/slicing.ts",
+        "qualifiedName": "first"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/slicing.ts",
+        "qualifiedName": "second"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/temperature.ts",
+        "qualifiedName": "Thermometer.constructor"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/temperature.ts",
+        "qualifiedName": "Thermometer.fahrenheit"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/temperature.ts",
+        "qualifiedName": "Thermometer.label"
+      }
+    }
+  ],
   "symbolRanges": [
     {
       "symbol": {

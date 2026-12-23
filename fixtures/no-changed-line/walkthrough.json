@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -936,6 +936,7 @@
     }
   ],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -1370,6 +1371,86 @@
         "repoId": "repo",
         "filePath": "src/limits.ts",
         "qualifiedName": "timeoutMs"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/checks.ts",
+        "qualifiedName": "checkPhone"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/limits.ts",
+        "qualifiedName": "retries"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/limits.ts",
+        "qualifiedName": "timeoutMs"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/register.ts",
+        "qualifiedName": "register"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "retired"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache.clear"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Reader"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Reader.flush"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Writer"
       }
     }
   ],

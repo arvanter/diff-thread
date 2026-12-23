@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { ts } from 'ts-morph';
-import { compareCodePoints, errorCode, findWithExactCase, UNKNOWN_ERROR } from '../util/index.js';
+import { compareCodePoints, errorCode, UNKNOWN_ERROR } from '../util/index.js';
 import type { LoadedSide } from './load-projects.js';
 import { nextTurn } from './next-turn.js';
 import {
@@ -11,8 +11,10 @@ import {
   type ResourceLinks,
 } from './resource-owners.js';
 import { isScriptFile } from './file-rules.js';
+import { StoredFiles } from './stored-files.js';
 import { compareSpans, declarationName, scriptSourceFile } from './symbol-index.js';
 import type { InlineTemplate } from './template-edges.js';
+import { valueIn } from './value-in.js';
 
 interface ComponentImports {
   names: Set<string>;
@@ -127,22 +129,6 @@ function keyOf(property: ts.ObjectLiteralElementLike): string | { reason: GapRea
   return ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : '';
 }
 
-function unwrap(node: ts.Node): ts.Node {
-  let inner = node;
-
-  while (
-    ts.isParenthesizedExpression(inner) ||
-    ts.isAsExpression(inner) ||
-    ts.isSatisfiesExpression(inner) ||
-    ts.isTypeAssertionExpression(inner) ||
-    ts.isNonNullExpression(inner)
-  ) {
-    inner = inner.expression;
-  }
-
-  return inner;
-}
-
 function shown(text: string): string {
   // eslint-disable-next-line @typescript-eslint/no-misused-spread -- code points keep surrogate pairs whole when shortening; Intl.Segmenter depends on the runtime's ICU data
   const characters = [...text.replace(/\s+/g, ' ')];
@@ -154,19 +140,17 @@ function shown(text: string): string {
   return value.includes('`') ? `\`\` ${value} \`\`` : `\`${value}\``;
 }
 
-function baseName(entry: string): string {
-  return entry.slice(Math.max(entry.lastIndexOf('/'), entry.lastIndexOf('\\')) + 1);
-}
-
 class SideReader {
   private readonly links = new Map<string, ResourceLink>();
   private readonly gaps = new Set<string>();
-  private readonly listings = new Map<string, string[]>();
+  private readonly files: StoredFiles;
 
   constructor(
     private readonly side: LoadedSide,
     private readonly headPathOf: (path: string) => string,
-  ) {}
+  ) {
+    this.files = new StoredFiles(side);
+  }
 
   readFile(filePath: string): void {
     const file = scriptSourceFile(this.side, filePath);
@@ -242,13 +226,13 @@ class SideReader {
       return;
     }
 
-    const value = unwrap(ts.isPropertyAssignment(property) ? property.initializer : property);
+    const value = valueIn(ts.isPropertyAssignment(property) ? property.initializer : property);
 
     if (key !== STYLE_URLS) {
       this.readPath(owner, { key, role }, value);
     } else if (ts.isArrayLiteralExpression(value)) {
       value.elements.forEach((element) => {
-        this.readPath(owner, { key, role }, unwrap(element));
+        this.readPath(owner, { key, role }, valueIn(element));
       });
     } else {
       this.gap(owner, { subject: key, node: value }, GapReason.notArray);
@@ -302,38 +286,12 @@ class SideReader {
     }
 
     try {
-      const stored = this.storedPath(path);
+      const stored = this.files.find(path);
 
       return stored === undefined ? { reason: GapReason.notFound } : { path: stored };
     } catch (error) {
       return { reason: `${GapReason.unreadable} (${errorCode(error) ?? UNKNOWN_ERROR})` };
     }
-  }
-
-  private storedPath(path: string): string | undefined {
-    const found = findWithExactCase(this.side.root, path, (dir) => this.listDirectory(dir));
-    const isFile =
-      found !== undefined &&
-      this.side.project.getFileSystem().fileExistsSync(`${this.side.root}/${found}`);
-
-    return isFile ? found : undefined;
-  }
-
-  private listDirectory(dir: string): string[] {
-    const cached = this.listings.get(dir);
-
-    if (cached !== undefined) {
-      return cached;
-    }
-
-    const names = this.side.project
-      .getFileSystem()
-      .readDirSync(dir)
-      .map((entry) => baseName(entry.name));
-
-    this.listings.set(dir, names);
-
-    return names;
   }
 
   private gap(owner: Owner, at: { subject: string; node: ts.Node }, reason: string): void {
@@ -373,7 +331,7 @@ export function readInlineTemplate(declaration: ts.ClassDeclaration): InlineTemp
     return undefined;
   }
 
-  const value = unwrap(ts.isPropertyAssignment(property) ? property.initializer : property);
+  const value = valueIn(ts.isPropertyAssignment(property) ? property.initializer : property);
 
   return ts.isStringLiteralLike(value)
     ? { text: value.text, literal: value }

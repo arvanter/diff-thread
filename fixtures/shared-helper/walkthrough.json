@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -232,6 +232,7 @@
   ],
   "mechanicalChanges": [],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [],
     "edges": [],
@@ -298,7 +299,32 @@
       ]
     }
   ],
-  "facts": [],
+  "facts": [
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/calculate-total.ts",
+        "qualifiedName": "calculateTotal"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/handle-order.ts",
+        "qualifiedName": "handleOrder"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/handle-refund.ts",
+        "qualifiedName": "handleRefund"
+      }
+    }
+  ],
   "symbolRanges": [
     {
       "symbol": {

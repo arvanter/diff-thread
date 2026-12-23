@@ -7,6 +7,7 @@ import {
   type Fact,
   type SetAsideFile,
   type SymbolId,
+  type UnresolvedTestImport,
   type Walkthrough,
 } from '@diffthread/core/types';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -272,6 +273,82 @@ describe('overview: the warnings', () => {
     ]);
   });
 
+  it('lists the code that no changed test imports apart from the warnings, with what that doesn’t mean', () => {
+    show({ stories: STORIES, facts: [{ kind: FactKind.noChangedTest, symbol: settle }] });
+
+    const untested = partNamed('No changed test 1');
+
+    expect(partNamed('Warnings').contains(untested)).toBe(false);
+    expect(partNamed('Also worth knowing').contains(untested)).toBe(true);
+    expect(itemsOf(untested)).toEqual(['settle src/settle.ts:10, story 1']);
+    expect(textOf(untested)).toContain(
+      'No test file that this change adds or modifies imports this code. Older tests may still cover it',
+    );
+    expect(textOf(untested)).toContain('Importing a class counts for all its methods.');
+    expect(textOf(untested)).toContain(
+      'Deleted tests don’t count. Removed code, templates, styles and the loose code of a file never have this mark.',
+    );
+    expect(textOf(untested)).toContain('Show only these on the map');
+  });
+
+  it('says that the mark for untested code is not given, and which imports are why, while one is lost', () => {
+    show({
+      stories: STORIES,
+      unresolvedTestImports: [
+        { repoId: REPO, filePath: 'src/a.test.ts', specifier: '@app/a' },
+        { repoId: REPO, filePath: 'src/b.test.ts', specifier: 'import(name)' },
+      ],
+    });
+
+    const untested = partNamed('No changed test: not given, as 2 imports couldn’t be followed');
+
+    expect(textOf(untested)).toContain(
+      'This mark is not given in this change. DiffThread couldn’t find out what 2 imports in changed tests bring in, and it could be any changed code:',
+    );
+    expect(itemsOf(untested)).toEqual(['@app/a in src/a.test.ts', 'import(name) in src/b.test.ts']);
+    expect(textOf(untested)).not.toContain('None in this change.');
+    expect(textOf(untested)).not.toContain('Show only these on the map');
+  });
+
+  it('lists an import that many tests have once', () => {
+    const lost = (filePath: string, specifier: string): UnresolvedTestImport => ({
+      repoId: REPO,
+      filePath,
+      specifier,
+    });
+
+    show({
+      stories: STORIES,
+      unresolvedTestImports: [
+        lost('src/a.test.ts', '@app/a'),
+        lost('src/a.test.ts', '@app/b'),
+        lost('src/b.test.ts', '@app/a'),
+        lost('src/c.test.ts', '@app/a'),
+        lost('src/c.test.ts', '@app/c'),
+        lost('src/d.test.ts', '@app/c'),
+      ],
+    });
+
+    const untested = partNamed('No changed test: not given, as 3 imports couldn’t be followed');
+
+    expect(itemsOf(untested)).toEqual([
+      '@app/a in src/a.test.ts and 2 more tests',
+      '@app/b in src/a.test.ts',
+      '@app/c in src/c.test.ts and 1 more test',
+    ]);
+  });
+
+  it('says it of one import', () => {
+    show({
+      stories: STORIES,
+      unresolvedTestImports: [{ repoId: REPO, filePath: 'src/a.test.ts', specifier: '@app/a' }],
+    });
+
+    expect(
+      textOf(partNamed('No changed test: not given, as 1 import couldn’t be followed')),
+    ).toContain('couldn’t find out what an import in a changed test brings in, and');
+  });
+
   it('says they are facts and not a verdict, what they can miss, and gives no score', () => {
     const page = show({ stories: STORIES, facts: FACTS });
     const warnings = textOf(partNamed('Warnings'));
@@ -298,6 +375,7 @@ describe('overview: the warnings', () => {
       'Callers not updated 0',
       'Circular dependency 0',
       'Gap 0',
+      'No changed test 0',
       'Widely used 0',
     ]) {
       expect(textOf(partNamed(title))).toContain('None in this change.');

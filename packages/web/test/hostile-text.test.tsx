@@ -63,6 +63,8 @@ const FIELDS = [
   'path of a use',
   'line of an unplaced change',
   'set-aside line',
+  'path of a lost import',
+  'lost import',
 ] as const;
 
 type Field = (typeof FIELDS)[number];
@@ -136,6 +138,13 @@ function hostilePackage(): ReviewPackage {
           repoId: REPO,
           filePath: hostile('test path'),
           exercisesSymbol: piece,
+        },
+      ],
+      unresolvedTestImports: [
+        {
+          repoId: REPO,
+          filePath: hostile('path of a lost import'),
+          specifier: hostile('lost import'),
         },
       ],
       mechanicalChanges: [

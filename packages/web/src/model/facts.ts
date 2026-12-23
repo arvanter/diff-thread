@@ -3,9 +3,11 @@ import {
   symbolIdToKey,
   type Fact,
   type SymbolId,
+  type UnresolvedTestImport,
   type Walkthrough,
 } from '@diffthread/core/types';
 import { areInOldCode, codeRefs, type CodeRef, type RefTo } from './code-refs.js';
+import { lookupBy } from './collections.js';
 import type { Piece, ReviewStory } from './stories.js';
 
 export interface FoundFact {
@@ -19,6 +21,8 @@ export interface FoundFact {
 export interface FactGroup {
   kind: FactKind;
   found: FoundFact[];
+  /** Present when `no-changed-test` could not be given: these can bring in any changed code. */
+  lostImports?: UnresolvedTestImport[];
 }
 
 export interface StoryWarning {
@@ -61,6 +65,7 @@ function foundFact(
 ): FoundFact {
   switch (fact.kind) {
     case FactKind.callersNotUpdated:
+    case FactKind.noChangedTest:
       return { code: refTo(fact.symbol) };
     case FactKind.circularDependency:
       return { code: refTo(fact.to), circle: fact.path.map((symbol) => refTo(symbol)) };
@@ -69,6 +74,15 @@ function foundFact(
     case FactKind.widelyUsed:
       return { code: refTo(fact.symbol), users: fact.users };
   }
+}
+
+function lostImportsOf(
+  kind: FactKind,
+  { unresolvedTestImports }: Walkthrough,
+): Pick<FactGroup, 'lostImports'> {
+  return kind === FactKind.noChangedTest && unresolvedTestImports.length > 0
+    ? { lostImports: unresolvedTestImports }
+    : {};
 }
 
 export function factGroups(walkthrough: Walkthrough, stories: readonly ReviewStory[]): FactGroup[] {
@@ -80,13 +94,12 @@ export function factGroups(walkthrough: Walkthrough, stories: readonly ReviewSto
     const found = walkthrough.facts
       .filter((fact) => fact.kind === kind)
       .map((fact) => foundFact(fact, refTo, isOnlyInOldCode));
+    const foundIn = lookupBy(found, ({ code }) => code.piece);
 
     return {
       kind,
-      found: [
-        ...pieces.flatMap((piece) => found.filter(({ code }) => code.piece === piece)),
-        ...found.filter(({ code }) => code.piece === undefined),
-      ],
+      found: [...pieces, undefined].flatMap(foundIn),
+      ...lostImportsOf(kind, walkthrough),
     };
   });
 }

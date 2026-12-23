@@ -9,12 +9,14 @@ import {
   type SymbolChange,
   type SymbolId,
   type TestChange,
+  type UnresolvedTestImport,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import { TargetSide } from './edge-targets.js';
 import { describeLineKey, lineKeys, pathOf } from './file-diffs.js';
 import { FileRule, isScriptFile, wholeFileRule } from './file-rules.js';
 import { headPaths, oldPaths, renamedPaths } from './head-paths.js';
+import { isUnder } from './is-under.js';
 import type { LoadedProjects } from './load-projects.js';
 import type { UnattributedHunk } from './map-hunks-to-symbols.js';
 import { importedSymbols } from './test-imports.js';
@@ -29,6 +31,14 @@ export interface BucketMechanicalOptions {
   unattributedHunks: UnattributedHunk[];
 }
 
+/** What the added and modified test files import, together. */
+export interface ChangedTestImports {
+  /** Sorted by symbol key, by code point. */
+  imported: SymbolId[];
+  /** Sorted by repo id, file path and specifier, by code point. */
+  unresolved: UnresolvedTestImport[];
+}
+
 export interface BucketMechanicalResult {
   /** `changes` minus every change a bucket takes, in the order given: what the graph and stories get. */
   storyChanges: SymbolChange[];
@@ -36,6 +46,7 @@ export interface BucketMechanicalResult {
   mechanicalChanges: MechanicalChange[];
   /** Sorted by repo id, file path and exercised symbol key, by code point. */
   testChanges: TestChange[];
+  changedTests: ChangedTestImports;
   /** One per changed test's import that did not resolve; sorted by code point. */
   warnings: string[];
 }
@@ -229,18 +240,10 @@ function checkConservation(placement: Placement, storyChanges: readonly SymbolCh
   });
 }
 
-function isUnder(change: SymbolId, imported: SymbolId): boolean {
-  return (
-    change.repoId === imported.repoId &&
-    change.filePath === imported.filePath &&
-    (change.qualifiedName === imported.qualifiedName ||
-      change.qualifiedName.startsWith(`${imported.qualifiedName}.`))
-  );
-}
+type Attachment = Pick<BucketMechanicalResult, 'testChanges' | 'changedTests' | 'warnings'>;
 
-interface Attachment {
-  testChanges: TestChange[];
-  warnings: string[];
+function noAttachment(): Attachment {
+  return { testChanges: [], changedTests: { imported: [], unresolved: [] }, warnings: [] };
 }
 
 function unresolvedWarning(filePath: string, specifier: string): string {
@@ -258,7 +261,7 @@ function attachTests(
   };
   const { repoId } = placement;
   const tests = [...placement.tests].sort(([left], [right]) => compareCodePoints(left, right));
-  const attachment: Attachment = { testChanges: [], warnings: [] };
+  const attachment = noAttachment();
 
   for (const [filePath, side] of tests) {
     const imported = importedSymbols(sides[side], filePath, repoId);
@@ -279,6 +282,15 @@ function attachTests(
     attachment.warnings.push(
       ...imported.unresolved.map((specifier) => unresolvedWarning(filePath, specifier)),
     );
+
+    if (side === Side.head) {
+      const { reached } = imported;
+
+      attachment.changedTests.imported.push(...reached.symbols);
+      attachment.changedTests.unresolved.push(
+        ...reached.unresolved.map((specifier) => ({ repoId, filePath, specifier })),
+      );
+    }
   }
 
   return attachment;
@@ -290,6 +302,10 @@ function testKey(entry: TestChange): string {
   const symbol = entry.attached ? symbolIdToKey(entry.exercisesSymbol) : '';
 
   return [entry.repoId, entry.filePath, symbol].join(FIELD_SEPARATOR);
+}
+
+function unresolvedKey({ repoId, filePath, specifier }: UnresolvedTestImport): string {
+  return [repoId, filePath, specifier].join(FIELD_SEPARATOR);
 }
 
 function mechanicalKey(entry: MechanicalChange): string {
@@ -346,15 +362,17 @@ export function bucketMechanical(options: BucketMechanicalOptions): BucketMechan
   checkConservation(placement, storyChanges);
   sortEntryHunks(placement.mechanical.values());
 
-  const { testChanges, warnings } =
-    placement.tests.size === 0
-      ? { testChanges: [], warnings: [] }
-      : attachTests(placement, projects, storyChanges);
+  const { testChanges, changedTests, warnings } =
+    placement.tests.size === 0 ? noAttachment() : attachTests(placement, projects, storyChanges);
 
   return {
     storyChanges,
     mechanicalChanges: sortedUnique([...placement.mechanical.values()], mechanicalKey),
     testChanges: sortedUnique(testChanges, testKey),
+    changedTests: {
+      imported: sortedUnique(changedTests.imported, symbolIdToKey),
+      unresolved: sortedUnique(changedTests.unresolved, unresolvedKey),
+    },
     warnings: [...warnings].sort(compareCodePoints),
   };
 }

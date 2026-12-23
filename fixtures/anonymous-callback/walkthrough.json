@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -270,6 +270,7 @@
   ],
   "mechanicalChanges": [],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -783,6 +784,30 @@
     },
     {
       "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.users$"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/handler.ts",
+        "qualifiedName": "handler"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.activeCount"
+      }
+    },
+    {
+      "kind": "no-changed-test",
       "symbol": {
         "repoId": "repo",
         "filePath": "src/user-service.ts",

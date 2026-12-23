@@ -25,7 +25,7 @@ const BASE_BRANCH = '<b>base</b>';
 const HEAD_BRANCH = '<img/src=x/onerror=hacked=8>';
 
 const SECTIONS = [
-  { hash: '#overview', link: 'Overview', heading: HEAD_BRANCH, groups: 4 },
+  { hash: '#overview', link: 'Overview', heading: HEAD_BRANCH, groups: 5 },
   { hash: '#map', link: 'Map', heading: 'Map of the change', groups: 0 },
   { hash: '#gaps', link: 'Gaps (2)', heading: 'What DiffThread couldn’t work out', groups: 0 },
   { hash: '#set-aside', link: 'Set aside (5)', heading: 'Set aside from the stories', groups: 5 },
@@ -153,7 +153,7 @@ test('the page works by keyboard alone, with a visible focus', async ({ page }) 
 
   const stops = page.locator(':is(a, button, summary, [tabindex="0"]):visible');
 
-  await expect(stops).toHaveCount(SECTIONS.length + 1 + 4 + 1 + 3);
+  await expect(stops).toHaveCount(SECTIONS.length + 1 + 5 + 1 + 3);
 
   for (const { hash, heading } of SECTIONS) {
     await page.goto(`${address}${hash}`);

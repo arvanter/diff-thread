@@ -6,6 +6,7 @@ import {
   ChangeKind,
   EdgeKind,
   FactKind,
+  FileDiffStatus,
   LeftOutReason,
   MechanicalReason,
   Side,
@@ -56,6 +57,12 @@ interface FixtureCase {
   project?: string;
   /** What the review package holds no content of. Defaults to nothing. */
   leftOut?: readonly string[];
+  /** Changed symbols that a changed test loads without an import declaration. Defaults to none. */
+  loadedByTests?: readonly string[];
+  /** The imports of changed tests that lead nowhere, as `file: import`. Defaults to none. */
+  lostImports?: readonly string[];
+  /** The code that no changed test imports, written out by hand for the fixtures about it. */
+  untested?: readonly string[];
 }
 
 const INSTALLED: FixtureRepoOptions = { installed: 'installed' };
@@ -69,6 +76,13 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['callers-not-updated', {}],
   ['chain-through-unchanged', {}],
   ['changed-interface', {}],
+  [
+    'changed-tests',
+    {
+      loadedByTests: ['src/later.ts#loadedLater', 'src/required.ts#required'],
+      untested: ['src/label.ts#label', 'src/price.ts#round', 'src/tax.ts#tax'],
+    },
+  ],
   ['circular-dependency', {}],
   ['cycle', {}],
   ['dependency-injection', {}],
@@ -89,6 +103,16 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
     },
   ],
   ['letter-case', {}],
+  [
+    'lost-test-import',
+    {
+      lostImports: [
+        'test/locale.test.ts: import(`../src/locale/${name}`)',
+        'test/order.test.ts: ../src/order',
+      ],
+      untested: [],
+    },
+  ],
   ['mechanical-only', { leftOut: [`set aside logo.png: ${LeftOutReason.binary}`] }],
   ['module-wiring', {}],
   ['moved-caller', {}],
@@ -632,6 +656,36 @@ function callersNotUpdatedProblems(walkthrough: Walkthrough): string[] {
   ];
 }
 
+const WITHOUT_IMPORT: readonly SymbolKind[] = [
+  SymbolKind.template,
+  SymbolKind.styles,
+  SymbolKind.module,
+];
+
+function expectedNoChangedTest({ walkthrough, rawDiff }: Run, fixture: FixtureCase): string[] {
+  const deleted = new Set(
+    diffFiles({ walkthrough, rawDiff })
+      .filter(({ status }) => status === FileDiffStatus.deleted)
+      .map(({ oldPath }) => oldPath),
+  );
+  const tested = new Set([
+    ...walkthrough.testChanges.flatMap((test) =>
+      test.attached && !deleted.has(test.filePath) ? [symbolIdToKey(test.exercisesSymbol)] : [],
+    ),
+    ...(fixture.loadedByTests ?? []).map((name) => `${walkthrough.repos[0]?.id ?? ''}:${name}`),
+  ]);
+
+  return (fixture.lostImports ?? []).length > 0
+    ? []
+    : symbolChanges(walkthrough)
+        .filter(
+          ({ change, kind }) => change !== ChangeKind.removed && !WITHOUT_IMPORT.includes(kind),
+        )
+        .map(({ symbol }) => symbolIdToKey(symbol))
+        .filter((key) => !tested.has(key))
+        .sort(byCodePoint);
+}
+
 function linksInNewCode(walkthrough: Walkthrough): Set<string> {
   return new Set(
     walkthrough.edgeUses.flatMap(({ edge, uses }) =>
@@ -748,6 +802,20 @@ describe('fixture walkthroughs', () => {
         expect(edgesWithoutEntry(parsed)).toEqual([]);
         expect(usesNotMatchingCode(name, parsed)).toEqual([]);
         expect(factsBreakingRules(parsed)).toEqual([]);
+        expect(
+          parsed.unresolvedTestImports.map(
+            ({ filePath, specifier }) => `${filePath}: ${specifier}`,
+          ),
+        ).toEqual(fixture.lostImports ?? []);
+        expect(keysOfFacts(parsed, FactKind.noChangedTest)).toEqual([
+          ...new Set(expectedNoChangedTest(first, fixture)),
+        ]);
+
+        if (fixture.untested !== undefined) {
+          expect(keysOfFacts(parsed, FactKind.noChangedTest)).toEqual(
+            fixture.untested.map((name) => `repo:${name}`),
+          );
+        }
 
         expect(text).not.toContain('\r');
         expect(text).not.toContain('\u001b');

@@ -110,6 +110,12 @@ describe('the text of a card', () => {
     ]);
   });
 
+  it('says that no changed test imports the code, which is no warning', () => {
+    expect(factsOf({ facts: [{ kind: FactKind.noChangedTest, symbol: pay }] })).toEqual([
+      'No changed test imports it',
+    ]);
+  });
+
   it('counts the circles that close at one card, and the gaps after the third', () => {
     const circle = { kind: FactKind.circularDependency, to: pay };
 

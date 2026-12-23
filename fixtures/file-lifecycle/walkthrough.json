@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -173,6 +173,7 @@
     }
   ],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [],
     "edges": [],
@@ -180,7 +181,24 @@
   },
   "unresolvedEdges": [],
   "edgeUses": [],
-  "facts": [],
+  "facts": [
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/extra b/added.ts",
+        "qualifiedName": "isEven"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/formatting.ts",
+        "qualifiedName": "formatCount"
+      }
+    }
+  ],
   "symbolRanges": [
     {
       "symbol": {

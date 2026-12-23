@@ -30,7 +30,8 @@ interface ToolProps {
   isOff?: boolean;
   /** The id of what says more about it. */
   describedBy?: string;
-  onPress: (event: MouseEvent) => void;
+  /** Absent only for a button that is off. */
+  onPress?: (event: MouseEvent) => void;
   ref?: Ref<HTMLButtonElement>;
 }
 

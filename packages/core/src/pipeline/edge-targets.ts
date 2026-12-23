@@ -12,6 +12,7 @@ import {
 } from './inherited-constructor.js';
 import { hasInjectionToken, injectedToken } from './injection-token.js';
 import type { LoadedSide } from './load-projects.js';
+import { StoredFiles } from './stored-files.js';
 import { indexSymbols, MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
 
 export const NO_EDGE = { noEdge: true } as const;
@@ -25,9 +26,14 @@ interface FileIndex {
 
 const MAX_ALIAS_HOPS = 64;
 
+function isInstalled(path: string): boolean {
+  return path.split('/').includes('node_modules');
+}
+
 export class TargetSide {
   readonly program: ts.Program;
   readonly checker: ts.TypeChecker;
+  readonly files: StoredFiles;
   private readonly indexes = new Map<ts.SourceFile, FileIndex>();
   private readonly located = new Map<string, SymbolEntry>();
 
@@ -37,6 +43,7 @@ export class TargetSide {
   ) {
     this.program = loaded.project.getProgram().compilerObject;
     this.checker = this.program.getTypeChecker();
+    this.files = new StoredFiles(loaded);
   }
 
   sourceFile(path: string): ts.SourceFile | undefined {
@@ -81,11 +88,14 @@ export class TargetSide {
   isExternalPath(fileName: string): boolean {
     const path = this.repoPathOf(fileName);
 
-    return (
-      path === undefined ||
-      path.split('/').includes('node_modules') ||
-      isTestFile(this.headPathOf(path))
-    );
+    return path === undefined || isInstalled(path) || isTestFile(this.headPathOf(path));
+  }
+
+  /** Whether a file is the repo's own, test files included, and not an installed one. */
+  isRepoPath(fileName: string): boolean {
+    const path = this.repoPathOf(fileName);
+
+    return path !== undefined && !isInstalled(path);
   }
 
   private repoPathOf(fileName: string): string | undefined {
@@ -150,7 +160,7 @@ export interface Enclosing {
   entry: SymbolEntry | undefined;
 }
 
-function moduleSpecifierOf(declaration: ts.Node): ts.Expression | undefined {
+export function moduleSpecifierOf(declaration: ts.Node): ts.Expression | undefined {
   for (let node: ts.Node = declaration; !ts.isSourceFile(node); node = node.parent) {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       return node.moduleSpecifier;
@@ -166,7 +176,7 @@ function moduleSpecifierOf(declaration: ts.Node): ts.Expression | undefined {
   return undefined;
 }
 
-function isAlias(symbol: ts.Symbol): boolean {
+export function isAlias(symbol: ts.Symbol): boolean {
   return (symbol.flags & ts.SymbolFlags.Alias) !== 0;
 }
 

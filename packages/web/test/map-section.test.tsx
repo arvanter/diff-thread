@@ -604,6 +604,44 @@ describe('map: showing one kind of fact', () => {
     ]);
   });
 
+  it('picks out the code that no changed test imports, without marking it as a warning', () => {
+    const facts = [{ kind: FactKind.noChangedTest, symbol: settle }];
+
+    showMap({ ...PACKAGE, walkthrough: { ...PACKAGE.walkthrough, facts } });
+
+    const card = stopNamed(/^RefundService\.settle/);
+
+    expect(card.querySelector('.dot')).not.toBeNull();
+    expect(card.querySelector('.dot-warned')).toBeNull();
+
+    press(tool('Show only', 'No changed test (1)'));
+
+    expect(textOf(screen.getByRole('status'))).toBe('No changed test: on 1 card.');
+    expect(dimmed()).not.toContain(card.getAttribute('aria-label'));
+    expect(dimmed()).toHaveLength(5);
+    expect(card.getAttribute('aria-label')).toBe(
+      'RefundService.settle, No changed test imports it, read from orderClosed',
+    );
+  });
+
+  it('says that the mark for untested code is not given, so that it doesn’t look as if all is tested', () => {
+    const lost = { repoId: settle.repoId, filePath: 'src/a.test.ts', specifier: '@app/a' };
+
+    showMap({
+      ...PACKAGE,
+      walkthrough: { ...PACKAGE.walkthrough, unresolvedTestImports: [lost] },
+    });
+
+    const button = tool('Show only', 'No changed test (not given)');
+
+    press(button);
+
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.title).toBe('The overview says why');
+    expect(textOf(screen.getByRole('status'))).toBe('');
+    expect(dimmed()).toEqual([]);
+  });
+
   it('has none of these buttons when there are no facts', () => {
     showMap(packageOf({ stories: [story(modified(refund))] }));
 

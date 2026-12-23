@@ -71,6 +71,7 @@ function walkthrough(parts: Partial<Walkthrough> = {}): Walkthrough {
     stories: [],
     mechanicalChanges: [],
     testChanges: [],
+    unresolvedTestImports: [],
     context: { symbols: [], edges: [], frontier: [] },
     unresolvedEdges: [],
     edgeUses: [],

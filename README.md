@@ -180,7 +180,10 @@ The page has four sections, and a panel for the code beside the map:
 - **Overview:** how much changed, the warnings (callers not updated,
   circular dependencies and gaps) with where each one is, and the stories
   in reading order. Warnings are facts from the code, not a verdict: code
-  without one can still have bugs.
+  without one can still have bugs. Apart from the warnings it lists widely
+  used code, and code that no added or modified test file imports. Older
+  tests may still cover that. If an import in such a test can't be
+  followed, this mark is not given, and the page says which import it is.
 - **Map:** each story as a box, with a card for each changed piece of code
   in reading order and lines between them. Unchanged code on the way has a
   dashed card. Buttons open and close stories, switch between compact and

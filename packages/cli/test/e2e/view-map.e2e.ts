@@ -262,6 +262,7 @@ test('every kind of row fits its card, with large numbers and long texts', async
     '2 circular dependencies',
     'and 2 more gaps',
     'Widely used: 1,234 pieces use it',
+    'No changed test imports it',
     '1,234 more callers were not loaded',
     'Loading stopped here',
     'in the old code',
@@ -270,6 +271,35 @@ test('every kind of row fits its card, with large numbers and long texts', async
   }
 
   expect(await textsTooLarge(page)).toEqual([]);
+});
+
+test('the overview and the map say it when the mark for untested code can’t be given', async ({
+  page,
+}) => {
+  const { address } = await openChange('lost-test-import');
+
+  await page.setViewportSize({ width: 360, height: 800 });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(address);
+
+    const row = page.locator('details', { hasText: 'No changed test' });
+
+    await row.locator('summary').click();
+    await expect(row.locator('summary')).toHaveText(
+      'No changed test: not given, as 2 imports couldn’t be followed',
+    );
+    await expect(row.getByRole('listitem')).toHaveText([
+      'import(`../src/locale/${name}`) in test/locale.test.ts',
+      '../src/order in test/order.test.ts',
+    ]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    await page.goto(`${address}#map`);
+    await expect(button(page, 'No changed test (not given)')).toBeDisabled();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
 });
 
 test('a name that is cut on a closed story is whole when the mouse points at it', async ({

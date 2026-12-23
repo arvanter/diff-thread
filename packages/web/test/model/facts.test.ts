@@ -64,6 +64,32 @@ describe('factGroups', () => {
       { kind: FactKind.circularDependency, found: [] },
       { kind: FactKind.gap, found: [] },
       { kind: FactKind.widelyUsed, found: [] },
+      { kind: FactKind.noChangedTest, found: [] },
+    ]);
+  });
+
+  it('gives the fact that no changed test imports code to the new piece of a name', () => {
+    const [, , , , untested] = groups([
+      { kind: FactKind.noChangedTest, symbol: send },
+      { kind: FactKind.noChangedTest, symbol: refund },
+    ]);
+
+    expect(untested?.found.map(({ code }) => [code.symbol, code.piece?.change.change])).toEqual([
+      [refund, ChangeKind.modified],
+      [send, ChangeKind.added],
+    ]);
+    expect(untested).not.toHaveProperty('lostImports');
+  });
+
+  it('says which imports of changed tests keep that fact from being given, and only there', () => {
+    const lost = { repoId: refund.repoId, filePath: 'src/b.test.ts', specifier: '@app/b' };
+    const found = factGroups(
+      walkthroughOf({ stories: STORIES, unresolvedTestImports: [lost] }),
+      REVIEW_STORIES,
+    );
+
+    expect(found.filter((group) => 'lostImports' in group)).toEqual([
+      { kind: FactKind.noChangedTest, found: [], lostImports: [lost] },
     ]);
   });
 

@@ -70,6 +70,7 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       storyChanges: [],
       mechanicalChanges: [],
       testChanges: [],
+      changedTests: { imported: [], unresolved: [] },
       warnings: [],
     })),
     collectCode: vi.fn(async () => ({ sources: [], setAside: [] })),
@@ -218,7 +219,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.16.0');
+    expect(walkthrough.schemaVersion).toBe('0.17.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -487,6 +488,7 @@ describe('analyze() wiring', () => {
         storyChanges,
         mechanicalChanges,
         testChanges,
+        changedTests: { imported: [], unresolved: [] },
         warnings: [],
       });
 
@@ -536,6 +538,7 @@ describe('analyze() wiring', () => {
         storyChanges,
         mechanicalChanges,
         testChanges: [],
+        changedTests: { imported: [], unresolved: [] },
         warnings: [],
       });
       vi.mocked(pipeline.buildChangeGraph).mockResolvedValueOnce(graph);
@@ -558,6 +561,32 @@ describe('analyze() wiring', () => {
         Object.keys(walkthrough).indexOf('edgeUses') + 1,
       );
       expect(JSON.stringify(walkthrough)).not.toContain('directCallers');
+    });
+
+    it('finds the facts with what the changed tests import, and lists the lost imports after the tests', async () => {
+      const symbol = { repoId: 'my-repo', filePath: 'src/a.ts', qualifiedName: 'a' };
+      const lost = { repoId: 'my-repo', filePath: 'src/a.test.ts', specifier: './b' };
+      const changedTests = { imported: [symbol], unresolved: [lost] };
+
+      vi.mocked(pipeline.bucketMechanical).mockReturnValueOnce({
+        storyChanges: [],
+        mechanicalChanges: [],
+        testChanges: [],
+        changedTests,
+        warnings: [],
+      });
+
+      const walkthrough = await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+      });
+      const keys = Object.keys(walkthrough);
+
+      expect(vi.mocked(pipeline.findFacts).mock.calls[0]?.[0].changedTests).toBe(changedTests);
+      expect(walkthrough.unresolvedTestImports).toBe(changedTests.unresolved);
+      expect(keys.indexOf('unresolvedTestImports')).toBe(keys.indexOf('testChanges') + 1);
+      expect(JSON.stringify(walkthrough)).not.toContain('"src/a.ts"');
     });
 
     it('records the project and its warnings in metadata', async () => {
@@ -611,6 +640,7 @@ describe('analyze() wiring', () => {
         storyChanges: [],
         mechanicalChanges: [],
         testChanges: [],
+        changedTests: { imported: [], unresolved: [] },
         warnings: [
           'test `a.test.ts`: import `@app/a` did not resolve, so it may be linked to fewer changes',
         ],
@@ -695,7 +725,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.16.0');
+      expect(walkthrough.schemaVersion).toBe('0.17.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 
@@ -1082,7 +1112,7 @@ describe('analyze() stage reports', () => {
       },
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.16.0');
+    expect(walkthrough.schemaVersion).toBe('0.17.0');
     expect(vcs.cleanupCount).toBe(1);
     expect(diagnostics).toEqual([
       'the onStage callback failed on cleanup: progress display failed',
