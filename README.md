@@ -19,9 +19,9 @@ languages can be added without reshaping the output.
 
 **M1 nearly done, M2 started.** `diffthread analyze` works: it reads a
 change in a TypeScript repository and prints its stories as text or JSON.
-The M1 epic, [EP-001](https://github.com/Stones-Projects/diffthread/issues/15),
+The M1 epic, [EP-001](https://github.com/arvanter/diff-thread/issues/1),
 has a few stories left. The local web page of M2
-([EP-002](https://github.com/Stones-Projects/diffthread/issues/73)) has
+([EP-002](https://github.com/arvanter/diff-thread/issues/44)) has
 started: `diffthread view` serves an empty page for now. See
 `docs/ROADMAP.md` for the milestone plan.
 

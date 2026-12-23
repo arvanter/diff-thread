@@ -8,7 +8,7 @@
 **Why:** the alternatives to these rules would change some stories, but the
 user found no story that read wrongly under the current ones. The problems
 found were missing links and display, not order; they are in the findings
-of DT-008 (#65).
+of DT-008 (#38).
 
 ## Considered Options
 

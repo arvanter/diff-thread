@@ -27,7 +27,7 @@
     "dev-workflow": {
       "source": {
         "source": "github",
-        "repo": "Stones-Projects/dev-workflow"
+        "repo": "arvanter/dev-workflow"
       }
     }
   }

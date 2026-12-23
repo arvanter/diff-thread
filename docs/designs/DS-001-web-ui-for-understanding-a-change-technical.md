@@ -1,7 +1,7 @@
 # Technical design: Web UI for understanding a change
 
-**Design:** [DS-001 (#70)](https://github.com/Stones-Projects/diffthread/issues/70)
-**Epic:** [EP-002 (#73)](https://github.com/Stones-Projects/diffthread/issues/73)
+**Design:** [DS-001 (#42)](https://github.com/arvanter/diff-thread/issues/42)
+**Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Status:** `Signed Off`
 **Signed off:** 2026-12-15
 **Author:** Jj Van Stone (jjvanstone)
@@ -12,7 +12,7 @@
 
 ## Problem and why
 
-AI tools write code faster than people can understand it, so engineers end up judging risky changes that nobody has fully read. A raw diff in file order makes that slow and easy to wave through. DiffThread already works out a logical reading order, which read naturally on six real changes (DT-008 (#65)), but its only readable output is dense terminal text. Without a better view, bugs are found later, when they cost more.
+AI tools write code faster than people can understand it, so engineers end up judging risky changes that nobody has fully read. A raw diff in file order makes that slow and easy to wave through. DiffThread already works out a logical reading order, which read naturally on six real changes (DT-008 (#38)), but its only readable output is dense terminal text. Without a better view, bugs are found later, when they cost more.
 
 ## Current state
 
@@ -109,7 +109,7 @@ sequenceDiagram
 
 - **Options considered:** A — a separate table of uses, keyed by link; B — positions on `Edge`
 - **Chosen:** A
-- **Why:** several places merge edges by their key, so positions on `Edge` would overwrite each other. This is a `SCHEMA_VERSION` bump. DT-021 (#67), whose criteria leave templates out, was split rather than widened: DT-021 covers TypeScript code and DT-023 (#80) Angular templates.
+- **Why:** several places merge edges by their key, so positions on `Edge` would overwrite each other. This is a `SCHEMA_VERSION` bump. DT-021 (#40), whose criteria leave templates out, was split rather than widened: DT-021 covers TypeScript code and DT-023 (#48) Angular templates.
 - **Uses:** every use of a link and of a gap (an unresolved edge), with its side, start and end. All uses on head are listed; uses on base only for a link that has none on head, so the result never depends on what a run happened to walk. Uses are deduplicated by position and sorted.
 - **Ranges:** for each changed and context symbol, a list of spans with side, real file path, and start and end line. A symbol can have several spans, and a template's file differs from its class's.
 - **Templates:** a use in a template takes its position from the Angular syntax tree. Where an inline template's position can't be mapped exactly, it points to the whole template and says so; it is never guessed. The template parser treats a lone `\r` as a line break and the rest of the pipeline doesn't, so positions are converted to the `\n`-only rule.
@@ -195,14 +195,14 @@ sequenceDiagram
 | Code under review runs in the page                                                   | The page can be taken over                                  | Text-only rendering, content security policy, a fixture with hostile names and code                                                               |
 | Circles or callers past the limits are missing                                       | A path looks complete when it isn't                         | The page shows where loading stopped and how many callers are hidden                                                                              |
 | A link deleted inside a modified symbol is not recorded when its target still exists | The reviewer doesn't see that a call was removed            | The deleted line is still shown in the code; the page states the limit                                                                            |
-| Every use in the output makes the JSON large                                         | Slower page and `--json`                                    | Measure the growth in step 1. Large files outside the project are DT-020 (#63), a separate ticket; step 5 measures whether it is needed           |
+| Every use in the output makes the JSON large                                         | Slower page and `--json`                                    | Measure the growth in step 1. Large files outside the project are DT-020 (#37), a separate ticket; step 5 measures whether it is needed           |
 | Use positions are recorded twice or change story order                               | Wrong highlights, changed output                            | Deduplicate by position; a test that story order is unchanged on every fixture                                                                    |
 | Output depends on `Map` order or the machine                                         | Breaks determinism                                          | Explicit sorting; determinism lint rules extended to facts and layout; byte-identical tests on both systems                                       |
 | Line endings: CRLF, or a lone `\r`                                                   | Highlights on the wrong line                                | One `\n`-only rule everywhere, template positions converted to it, with fixtures                                                                  |
 | DiffThread reads one tsconfig per run                                                | Its own pull requests that touch core and web need two runs | Known limit, already on the roadmap                                                                                                               |
 | A busy card's path lights most of a large map (D4)                                   | The highlight says nothing                                  | Checked on the six real changes in step 7; D4 can be reopened                                                                                     |
 | Circle warnings are common on real code                                              | The warning stops standing out                              | Counted in step 2, before the page shows them                                                                                                     |
-| Blank-line changes (DT-022 (#68)) appear as odd pieces of code                       | The map and code panel look broken                          | Land DT-022 before step 5                                                                                                                         |
+| Blank-line changes (DT-022 (#41)) appear as odd pieces of code                       | The map and code panel look broken                          | Land DT-022 before step 5                                                                                                                         |
 
 ## Implementation steps
 
@@ -236,12 +236,12 @@ sequenceDiagram
 
 ## Change Log
 
-| Date       | Who                                       | Change                                                                                                                                                                                                                                                                                                                                                       |
-| ---------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Date       | Who                       | Change                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Created: approach A with a swappable host, React, separate code package, own layout and code view. All four nice-to-haves are in scope (user decision)                                                                                                                                                                                                       |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Implementation steps agreed; R10 and R11 changed (see Requirement changes)                                                                                                                                                                                                                                                                                   |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Epic critic review (no Critical, 4 High). Facts moved before the page, so the overview and map can show them; set-aside files get content to open; gaps get positions; the largest step is split into plans. Also made exact: the rules for circles, callers, tests and positions, template file paths, the browser-safe entry point, and the docs to update |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Opening the editor when the reviewer's file differs from the reviewed code: open it with a warning (user decision)                                                                                                                                                                                                                                           |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Clearer diagram labels for what "code" means. Signed off                                                                                                                                                                                                                                                                                                     |
-| 2026-12-15 | Jj Van Stone (jjvanstone) | Epic EP-002 (#73) created                                                                                                                                                                                                                                                                                                                                    |
+| 2026-12-15 | Jj Van Stone (jjvanstone) | Epic EP-002 (#44) created                                                                                                                                                                                                                                                                                                                                    |
 | 2026-12-20 | Jj Van Stone (jjvanstone) | Implementation steps matched to EP-002's Stories table: step 0 (the empty page, first half of step 4) and step 1b (Angular templates, split from step 1) added, steps 1 and 4 reworded, step 2 depends on 1b and step 4 on 0 and 3. TD3: DT-021 was split into DT-021 and DT-023, not widened                                                                |

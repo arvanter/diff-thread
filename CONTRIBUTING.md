@@ -37,9 +37,9 @@ needs an AI tool: the Claude Code part at the end is optional.
   Windows on Windows). The tests don't need a git identity, but your
   commits do: set `user.name` and `user.email` before you commit.
 - **Access:** the repo and its
-  [Project board](https://github.com/orgs/Stones-Projects/projects/1) are
+  [Project board](https://github.com/orgs/arvanter/projects/1) are
   private while DiffThread is being built. Ask the maintainers for access
-  to `Stones-Projects/diffthread`.
+  to `arvanter/diff-thread`.
 - **git signed in to GitHub:** a private repo needs credentials to clone,
   and GitHub doesn't accept your account password over HTTPS. Any one of
   these works: Git Credential Manager (comes with Git for Windows), the
@@ -51,12 +51,16 @@ Open a new terminal after installing anything, so it finds the new tools.
 ### 2. Clone the repo
 
 ```bash
-git clone https://github.com/Stones-Projects/diffthread.git
-cd diffthread
+git clone https://github.com/arvanter/diff-thread.git
+cd diff-thread
 ```
 
-With an SSH key, clone `git@github.com:Stones-Projects/diffthread.git`
+With an SSH key, clone `git@github.com:arvanter/diff-thread.git`
 instead.
+
+If your clone is from before the repo moved here, clone again instead of
+changing its address: its history is different, so never push its branches
+here.
 
 ### 3. Install dependencies
 
@@ -103,7 +107,7 @@ it on ubuntu.
 
 ### 6. Pick up work
 
-The [Project board](https://github.com/orgs/Stones-Projects/projects/1)
+The [Project board](https://github.com/orgs/arvanter/projects/1)
 shows what's open. [How work is tracked](#how-work-is-tracked),
 [Workflow](#workflow) and [Branching](#branching) below say how to pick up
 a ticket, which branch to create, how to write commits and what the review
@@ -117,31 +121,31 @@ plugin does.
 
 The shared steps (their own prerequisites, installing the `wf` plugin and
 the setup check) are in the dev-workflow README's
-[Getting started](https://github.com/Stones-Projects/dev-workflow#getting-started).
+[Getting started](https://github.com/arvanter/dev-workflow#getting-started).
 Follow it, with these DiffThread specifics:
 
 - You've already cloned: install its prerequisites, run `claude` in the
-  `diffthread` folder, and carry on from its step 3 (installing the `wf`
+  `diff-thread` folder, and carry on from its step 3 (installing the `wf`
   plugin).
 - dev-workflow is a private repo too: you need access to
-  `Stones-Projects/dev-workflow` to install the plugin.
+  `arvanter/dev-workflow` to install the plugin.
 - This repo's `.claude/settings.json` already adds the `dev-workflow`
   marketplace, but does not enable the plugin: install `wf@dev-workflow`
   at user scope.
-- This repo needs plugin 0.19.0 or later. Nothing warns when yours is
+- This repo needs plugin 0.22.0 or later. Nothing warns when yours is
   older: see the installed version under `/plugin` in Claude Code, and
   update with `claude plugin update wf@dev-workflow`.
 - Planning lives on GitHub (the Tracker section of `.claude/workflow.md`),
   so the setup check must end with
-  `GitHub tracker ready: Stones-Projects/diffthread, board Stones-Projects/1`.
+  `GitHub tracker ready: arvanter/diff-thread, board arvanter/1`.
   The check needs read access to the repo and board; the `/wf:` commands
   also need write access, to create issues and move them on the board.
 - Then run `/wf:next`.
 
 ## How work is tracked
 
-All planning lives in [GitHub Issues](https://github.com/Stones-Projects/diffthread/issues),
-on the [DiffThread Project board](https://github.com/orgs/Stones-Projects/projects/1).
+All planning lives in [GitHub Issues](https://github.com/arvanter/diff-thread/issues),
+on the [DiffThread Project board](https://github.com/orgs/arvanter/projects/1).
 Each issue body is a plain Markdown document with header fields
 (`**Status:**`, `**Type:**`, `**Priority:**`, `**Epic:**`) at the top:
 
@@ -153,7 +157,7 @@ Each issue body is a plain Markdown document with header fields
 | Plan     | `[DT-NNN] Plan: Title`   | `plan`                                    | its ticket, as a sub-issue |
 
 - **Templates** are the dev-workflow plugin's
-  [`templates/`](https://github.com/Stones-Projects/dev-workflow/tree/main/templates)
+  [`templates/`](https://github.com/arvanter/dev-workflow/tree/main/templates)
   (`design.md`, `epic.md`, `ticket.md`, `plan.md`). Copy one into a new
   issue and fill it in.
 - **Creating an issue by hand:** add the labels from the table above, add
@@ -182,9 +186,11 @@ Each issue body is a plain Markdown document with header fields
   `docs/decisions/`, and `docs/DECISIONS.md` is their index. Don't
   re-litigate one in a new ticket or plan without a good reason. When your
   work resolves something, add a new record and its line in the index, as
-  the index says. Never edit an accepted record except its status, and a
-  link's path when the record it points to is archived: a change is a new
-  record that names the part it supersedes.
+  the index says. Never edit an accepted record except its status list, a
+  link's path when the record it points to is archived, a private name
+  removed for privacy, and an issue number or link that a repository move
+  changed; the meaning stays the same. Any other change is a new record
+  that names the part it supersedes.
 
 ## Workflow
 
@@ -254,7 +260,7 @@ You don't need any AI tooling to contribute. The workflow above is the
 process, and every artefact is a plain Markdown issue.
 
 If you use [Claude Code](https://claude.com/claude-code), the repo enables
-the optional [dev-workflow](https://github.com/Stones-Projects/dev-workflow)
+the optional [dev-workflow](https://github.com/arvanter/dev-workflow)
 plugin, whose commands automate each stage: `/wf:design`, `/wf:architect` (epic),
 `/wf:ticket`, `/wf:plan`, `/wf:implement`, `/wf:review` (which runs the
 four review perspectives as parallel reviewers), `/wf:close` and
