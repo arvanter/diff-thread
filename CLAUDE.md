@@ -211,6 +211,9 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
     `packages/web/src` (`dangerouslySetInnerHTML`, `innerHTML`,
     `document.write` and the like; DECISIONS.md, "Local server for
     `diffthread view`").
+  - **Only core's types in the page:** `packages/web/src` imports core
+    through `@diffthread/core/types` and nothing else (DECISIONS.md, "The
+    page imports only core's types").
   - **Exceptions:** when a rule is wrong for a line, disable it there with
     a comment saying why. Don't loosen the config.
 - **One file per pipeline stage** (`packages/core/src/pipeline/`), **one

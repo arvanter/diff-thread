@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -1081,6 +1081,380 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/constants.ts",
+        "qualifiedName": "<module>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/constants.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "side": "head",
+          "filePath": "src/constants.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/constants.ts",
+        "qualifiedName": "B"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/constants.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "side": "head",
+          "filePath": "src/constants.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/constants.ts",
+        "qualifiedName": "RETRIES"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/constants.ts",
+          "startLine": 3,
+          "endLine": 4
+        },
+        {
+          "side": "head",
+          "filePath": "src/constants.ts",
+          "startLine": 3,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/default-export.ts",
+        "qualifiedName": "<module>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/default-export.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "side": "head",
+          "filePath": "src/default-export.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/default-export.ts",
+        "qualifiedName": "default"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/default-export.ts",
+          "startLine": 7,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/default-export.ts",
+          "startLine": 7,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/default-export.ts",
+        "qualifiedName": "helper"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/default-export.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/default-export.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/overloads.ts",
+        "qualifiedName": "parse"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/overloads.ts",
+          "startLine": 1,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/overloads.ts",
+          "startLine": 1,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "Base"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/shapes.ts",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/shapes.ts",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "Shape"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/shapes.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/shapes.ts",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "Square"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/shapes.ts",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/shapes.ts",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "describe"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/shapes.ts",
+          "startLine": 10,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shapes.ts",
+        "qualifiedName": "legacyArea"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/shapes.ts",
+          "startLine": 9,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/slicing.ts",
+        "qualifiedName": "first"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/slicing.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/slicing.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/slicing.ts",
+        "qualifiedName": "second"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/slicing.ts",
+          "startLine": 4,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/slicing.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/temperature.ts",
+        "qualifiedName": "Thermometer.celsius"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/temperature.ts",
+          "startLine": 2,
+          "endLine": 2
+        },
+        {
+          "side": "head",
+          "filePath": "src/temperature.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/temperature.ts",
+        "qualifiedName": "Thermometer.constructor"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/temperature.ts",
+          "startLine": 4,
+          "endLine": 4
+        },
+        {
+          "side": "head",
+          "filePath": "src/temperature.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/temperature.ts",
+        "qualifiedName": "Thermometer.fahrenheit"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/temperature.ts",
+          "startLine": 6,
+          "endLine": 8
+        },
+        {
+          "side": "base",
+          "filePath": "src/temperature.ts",
+          "startLine": 10,
+          "endLine": 12
+        },
+        {
+          "side": "head",
+          "filePath": "src/temperature.ts",
+          "startLine": 7,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/temperature.ts",
+          "startLine": 11,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/temperature.ts",
+        "qualifiedName": "Thermometer.label"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/temperature.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "0bbe426f10ca6b40eab521c5e5b6c165c3257cf1",

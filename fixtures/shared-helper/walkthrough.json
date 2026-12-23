@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -299,6 +299,71 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/calculate-total.ts",
+        "qualifiedName": "calculateTotal"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/calculate-total.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/calculate-total.ts",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/handle-order.ts",
+        "qualifiedName": "handleOrder"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/handle-order.ts",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/handle-order.ts",
+          "startLine": 3,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/handle-refund.ts",
+        "qualifiedName": "handleRefund"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/handle-refund.ts",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/handle-refund.ts",
+          "startLine": 3,
+          "endLine": 7
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "49fbb11fb866748fddfd3adb37749a8f90cb527d",

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -788,6 +788,197 @@
         "filePath": "src/user-service.ts",
         "qualifiedName": "UserService.users$"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/handler.ts",
+        "qualifiedName": "handler"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/handler.ts",
+          "startLine": 3,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/handler.ts",
+          "startLine": 3,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/rx.ts",
+        "qualifiedName": "Observable"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/rx.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/rx.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/rx.ts",
+        "qualifiedName": "map"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/rx.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/rx.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "User"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/store.ts",
+          "startLine": 3,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/store.ts",
+          "startLine": 3,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "createStore"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/store.ts",
+          "startLine": 9,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/store.ts",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.activeCount"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/user-service.ts",
+          "startLine": 9,
+          "endLine": 13
+        },
+        {
+          "side": "head",
+          "filePath": "src/user-service.ts",
+          "startLine": 9,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.store"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/user-service.ts",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/user-service.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/user-service.ts",
+        "qualifiedName": "UserService.users$"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/user-service.ts",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/user-service.ts",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/wrap.ts",
+        "qualifiedName": "wrap"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/wrap.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/wrap.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

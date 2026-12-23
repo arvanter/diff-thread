@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -367,6 +367,134 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/card.tsx",
+        "qualifiedName": "Card"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/card.tsx",
+          "startLine": 8,
+          "endLine": 15
+        },
+        {
+          "side": "head",
+          "filePath": "src/card.tsx",
+          "startLine": 8,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/card.tsx",
+        "qualifiedName": "CardProps"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/card.tsx",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/card.tsx",
+          "startLine": 3,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/layout.tsx",
+        "qualifiedName": "Layout"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/layout.tsx",
+          "startLine": 3,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/layout.tsx",
+          "startLine": 3,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/page.tsx",
+        "qualifiedName": "Page"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/page.tsx",
+          "startLine": 3,
+          "endLine": 12
+        },
+        {
+          "side": "head",
+          "filePath": "src/page.tsx",
+          "startLine": 3,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/panel.tsx",
+        "qualifiedName": "Panel"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/panel.tsx",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/panel.tsx",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/panel.tsx",
+        "qualifiedName": "PanelProps"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/panel.tsx",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/panel.tsx",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "d8b4807d84712dfc88815d998e15553ea73cd578",

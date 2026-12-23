@@ -3,7 +3,7 @@
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
   2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004, DT-005,
-  DT-006, DT-007a, DT-013, DT-021, DT-023 and DT-027 are IMPLEMENTED (schema 0.15.0); items badged with later tickets are still PROPOSED.
+  DT-006, DT-007a, DT-013, DT-021, DT-023, DT-027 and DT-028 are IMPLEMENTED (schema 0.16.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -393,8 +393,8 @@
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
           <b class="b new">DT-001</b>, DT-003, DT-004, DT-005, DT-006, DT-007a, DT-013, DT-021,
-          DT-023 and DT-027 are implemented (schema 0.15.0); later tickets are still proposals.
-          Select an entity to highlight what it references and what references it.
+          DT-023, DT-027 and DT-028 are implemented (schema 0.16.0); later tickets are still
+          proposals. Select an entity to highlight what it references and what references it.
         </p>
       </div>
 
@@ -444,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.15.0 · DT-027</b>
+                    ><b class="b chg">0.16.0 · DT-028</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -469,6 +469,11 @@
                   <li class="new" data-ref="Fact">
                     <code>facts</code><span class="t">Fact[] · about changed symbols</span
                     ><b class="b new">DT-027</b>
+                  </li>
+                  <li class="new" data-ref="SymbolRanges">
+                    <code>symbolRanges</code
+                    ><span class="t">SymbolRanges[] · one per changed or context symbol</span
+                    ><b class="b new">DT-028</b>
                   </li>
                   <li data-ref="SymbolChange">
                     <code>unclassifiedChanges</code><span class="t">SymbolChange[] · empty</span>
@@ -670,6 +675,55 @@
                   Lines break at <code>\n</code> only, so an LF and a CRLF checkout give the same
                   numbers. Story order has used positions counted this way since DT-005; DT-021 puts
                   them in the Walkthrough.
+                </div>
+              </article>
+
+              <article class="card is-new" data-entity="SymbolRanges" tabindex="0">
+                <header>
+                  <span class="name">SymbolRanges</span><span class="file">symbol-ranges.ts</span>
+                </header>
+                <ul>
+                  <li class="new" data-ref="SymbolId">
+                    <code>symbol</code><span class="t">SymbolId</span><b class="b new">DT-028</b>
+                  </li>
+                  <li class="new" data-ref="CodeRange">
+                    <code>ranges</code><span class="t">CodeRange[] · both sides</span
+                    ><b class="b new">DT-028</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  Every place one symbol's code is written: its declarations with their doc
+                  comments, or, for a template or styles symbol, all lines of each linked file. A
+                  side without a range doesn't have the symbol, or has it outside the project. Empty
+                  only when no line is known. Sorted by <code>symbol</code>.
+                </div>
+              </article>
+
+              <article class="card is-new" data-entity="CodeRange" tabindex="0">
+                <header>
+                  <span class="name">CodeRange</span><span class="file">symbol-ranges.ts</span>
+                </header>
+                <ul>
+                  <li class="new">
+                    <code>side</code><span class="t">Side · base, head</span
+                    ><b class="b new">DT-028</b>
+                  </li>
+                  <li class="new">
+                    <code>filePath</code><span class="t">string · on that side</span
+                    ><b class="b new">DT-028</b>
+                  </li>
+                  <li class="new">
+                    <code>startLine</code><span class="t">number · 1-based</span
+                    ><b class="b new">DT-028</b>
+                  </li>
+                  <li class="new">
+                    <code>endLine</code><span class="t">number · included</span
+                    ><b class="b new">DT-028</b>
+                  </li>
+                </ul>
+                <div class="note">
+                  Whole lines, ended by <code>\n</code> only. On base, a renamed file has its old
+                  path. Ranges in one file on one side neither overlap nor touch.
                 </div>
               </article>
             </div>
@@ -1036,6 +1090,102 @@
           </div>
 
           <div class="runtime">
+            <div class="runtime-label">
+              Review package: the Walkthrough with its code, beside the Walkthrough and never in it
+            </div>
+            <div class="cols">
+              <article class="card is-new" data-entity="ReviewPackage" tabindex="0">
+                <header>
+                  <span class="name">ReviewPackage</span
+                  ><span class="hb"
+                    ><b class="b new">DT-028</b><span class="file">review-package.ts</span></span
+                  >
+                </header>
+                <ul>
+                  <li data-ref="Walkthrough">
+                    <code>walkthrough</code><span class="t">Walkthrough</span>
+                  </li>
+                  <li data-ref="FileCode"><code>sources</code><span class="t">FileCode[]</span></li>
+                  <li data-ref="SetAsideFile">
+                    <code>setAside</code><span class="t">SetAsideFile[]</span>
+                  </li>
+                </ul>
+                <div class="note">
+                  From <code>buildReviewPackage()</code>, for a page. <code>sources</code> has the
+                  file of every symbol in <code>symbolRanges</code> and every file their ranges
+                  name, when it is in a checkout. Never saved, so it has no version of its own.
+                </div>
+              </article>
+              <article class="card is-new" data-entity="FileCode" tabindex="0">
+                <header>
+                  <span class="name">FileCode</span
+                  ><span class="hb"
+                    ><b class="b new">DT-028</b><span class="file">file-code.ts</span></span
+                  >
+                </header>
+                <ul>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li data-ref="SideCode"><code>base?</code><span class="t">SideCode</span></li>
+                  <li data-ref="SideCode"><code>head?</code><span class="t">SideCode</span></li>
+                </ul>
+                <div class="note">
+                  One file before and after. A side is there when the file exists on it; a renamed
+                  file pairs its old and new path.
+                </div>
+              </article>
+              <article class="card is-new" data-entity="SideCode" tabindex="0">
+                <header>
+                  <span class="name">SideCode</span
+                  ><span class="hb"
+                    ><b class="b new">DT-028</b><span class="file">file-code.ts · union</span></span
+                  >
+                </header>
+                <ul>
+                  <li><code>filePath</code><span class="t">string · on this side</span></li>
+                  <div class="variant">text can be shown</div>
+                  <li><code>text</code><span class="t">string · the whole file</span></li>
+                  <div class="variant">left out</div>
+                  <li><code>leftOut</code><span class="t">LeftOutReason</span></li>
+                </ul>
+                <div class="note">
+                  <code>LeftOutReason</code>: binary, too-large (over
+                  <code>MAX_CONTENT_BYTES</code>, 1,000,000) and not-utf-8; the first that holds.
+                  The text is as checked out, without a byte-order mark.
+                </div>
+              </article>
+              <article class="card is-new" data-entity="SetAsideFile" tabindex="0">
+                <header>
+                  <span class="name">SetAsideFile</span
+                  ><span class="hb"
+                    ><b class="b new">DT-028</b
+                    ><span class="file">set-aside-file.ts · union</span></span
+                  >
+                </header>
+                <ul>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li>
+                    <code>filePath</code><span class="t">string · base-side when deleted</span>
+                  </li>
+                  <li><code>oldFilePath?</code><span class="t">string · when renamed</span></li>
+                  <li>
+                    <code>status</code><span class="t">added | deleted | modified | renamed</span>
+                  </li>
+                  <div class="variant">diff can be shown</div>
+                  <li data-ref="DiffHunk">
+                    <code>hunks</code><span class="t">DiffHunk[] · the whole diff</span>
+                  </li>
+                  <div class="variant">left out</div>
+                  <li><code>leftOut</code><span class="t">LeftOutReason</span></li>
+                </ul>
+                <div class="note">
+                  A changed file whose changes the Walkthrough doesn't hold, or not all of them. A
+                  pure rename has no hunks: there is nothing to open.
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="runtime">
             <div class="runtime-label">Runtime only: never serialized into the Walkthrough</div>
             <div class="cols">
               <article class="card is-new" data-entity="VcsAdapter" tabindex="0">
@@ -1321,6 +1471,26 @@
               <li>
                 <code>FactKind</code> and <code>WIDELY_USED_THRESHOLD</code> are the only places the
                 kinds and the threshold are written. <code>SCHEMA_VERSION</code> goes to 0.15.0.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-028 · review package</h3>
+            <ul>
+              <li>
+                New required <code>Walkthrough.symbolRanges</code>: the lines each changed and
+                context symbol is on, on both sides, with the file's path on that side.
+                <code>SCHEMA_VERSION</code> goes to 0.16.0.
+              </li>
+              <li>
+                New <code>ReviewPackage</code>, from a second entry point,
+                <code>buildReviewPackage()</code>: the Walkthrough, the text of the files its
+                symbols are in, and the diffs of the files set aside. The Walkthrough itself still
+                holds no file text.
+              </li>
+              <li>
+                A page imports core's types, constants and helpers from
+                <code>@diffthread/core/types</code>, which needs no Node.
               </li>
             </ul>
           </section>

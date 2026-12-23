@@ -1,11 +1,14 @@
+import { compareCodePoints } from './compare-code-points.js';
 import { errorCode } from './error-code.js';
 
 export type ListDirectory = (dir: string) => readonly string[];
 
 const MISSING_CODES: readonly (string | undefined)[] = ['ENOENT', 'ENOTDIR'];
 
-function sameName(listed: string, wanted: string): boolean {
-  return listed.normalize('NFC') === wanted.normalize('NFC');
+function storedName(listed: readonly string[], wanted: string): string | undefined {
+  const forms = listed.filter((name) => name.normalize('NFC') === wanted.normalize('NFC'));
+
+  return forms.includes(wanted) ? wanted : forms.sort(compareCodePoints)[0];
 }
 
 function listOrMissing(dir: string, listDirectory: ListDirectory): readonly string[] | undefined {
@@ -28,15 +31,14 @@ export function findWithExactCase(
   const found: string[] = [];
 
   for (const segment of relativePath.split('/')) {
-    const listed = listOrMissing([root, ...found].join('/'), listDirectory)?.find((name) =>
-      sameName(name, segment),
-    );
+    const listed = listOrMissing([root, ...found].join('/'), listDirectory) ?? [];
+    const stored = storedName(listed, segment);
 
-    if (listed === undefined) {
+    if (stored === undefined) {
       return undefined;
     }
 
-    found.push(listed);
+    found.push(stored);
   }
 
   return found.join('/');

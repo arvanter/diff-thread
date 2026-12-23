@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -146,6 +146,29 @@
         "filePath": "src/order-service.ts",
         "qualifiedName": "OrderService.placeOrder"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/order-service.ts",
+        "qualifiedName": "OrderService.placeOrder"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/order-service.ts",
+          "startLine": 6,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/order-service.ts",
+          "startLine": 6,
+          "endLine": 11
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

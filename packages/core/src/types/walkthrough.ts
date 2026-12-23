@@ -6,6 +6,7 @@ import type { EdgeUses } from './edge-uses.js';
 import type { Fact } from './fact.js';
 import type { MechanicalChange } from './mechanical-change.js';
 import type { Story } from './story.js';
+import type { SymbolRanges } from './symbol-ranges.js';
 import type { TestChange } from './test-change.js';
 
 export interface AnalysisMetadata {
@@ -56,6 +57,11 @@ export interface Walkthrough {
    * code past the context limits is not found.
    */
   facts: Fact[];
+  /**
+   * The lines each changed symbol and each symbol of `context` is on: one
+   * entry per symbol, sorted by `symbolIdToKey`, by code point.
+   */
+  symbolRanges: SymbolRanges[];
   /** Changes that fit no story or bucket. Non-empty means a pipeline gap. */
   unclassifiedChanges: SymbolChange[];
   metadata: AnalysisMetadata;

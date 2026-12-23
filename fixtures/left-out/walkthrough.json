@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "0.16.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/prices.ts",
+        "qualifiedName": "rounded"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/prices.ts",
+                "qualifiedName": "rounded"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/prices.ts",
+                  "oldStart": 5,
+                  "oldLines": 5,
+                  "newStart": 5,
+                  "newLines": 5,
+                  "lines": [
+                    " }",
+                    " ",
+                    " export function rounded(amount: number): number {",
+                    "-  return Math.round(amount);",
+                    "+  return Math.floor(amount);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function rounded(amount: number): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": ".prettierrc",
+      "reason": "config"
+    }
+  ],
+  "testChanges": [
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "src/prices.test.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/prices.ts",
+        "qualifiedName": "rounded"
+      }
+    }
+  ],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "edgeUses": [],
+  "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/prices.ts",
+        "qualifiedName": "rounded"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/prices.ts",
+          "startLine": 7,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/prices.ts",
+          "startLine": 7,
+          "endLine": 9
+        }
+      ]
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "9f594557383af4d3122195a3e82b61ce7deab793",
+    "headRef": "fbd72f0944269ed77ce9bcb691bc201544893c1b",
+    "baseCommit": "9f594557383af4d3122195a3e82b61ce7deab793",
+    "headCommit": "fbd72f0944269ed77ce9bcb691bc201544893c1b",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

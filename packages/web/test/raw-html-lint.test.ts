@@ -1,45 +1,11 @@
-import path from 'node:path';
-import { ESLint, Linter } from 'eslint';
-import tseslint from 'typescript-eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { pageLint } from './helpers/page-lint.js';
 
-const RULE = 'no-restricted-syntax';
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
-const PAGE_FILE = 'packages/web/src/page.tsx';
-
-let rule: Linter.RuleEntry = 'off';
+let ruleHits: (code: string) => number;
 
 beforeAll(async () => {
-  const eslint = new ESLint({ cwd: REPO_ROOT });
-  const config = (await eslint.calculateConfigForFile(PAGE_FILE)) as Linter.Config;
-
-  rule = config.rules?.[RULE] ?? 'off';
+  ruleHits = await pageLint('no-restricted-syntax');
 }, 120_000);
-
-function ruleHits(code: string): number {
-  const messages = new Linter({ configType: 'flat' }).verify(
-    code,
-    [
-      {
-        files: ['**/*.tsx'],
-        languageOptions: {
-          parser: tseslint.parser,
-          parserOptions: { ecmaFeatures: { jsx: true } },
-        },
-        rules: { [RULE]: rule },
-      },
-    ],
-    'page.tsx',
-  );
-
-  const otherProblems = messages.filter((message) => message.ruleId !== RULE);
-
-  if (otherProblems.length > 0) {
-    throw new Error(`${code}: ${otherProblems.map((message) => message.message).join('; ')}`);
-  }
-
-  return messages.length;
-}
 
 const BANNED = [
   'const a = <div dangerouslySetInnerHTML={{ __html: code }} />;',

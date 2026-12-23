@@ -40,7 +40,9 @@ export class TargetSide {
   }
 
   sourceFile(path: string): ts.SourceFile | undefined {
-    return this.program.getSourceFile(`${this.loaded.root}/${path}`);
+    const file = this.program.getSourceFile(`${this.loaded.root}/${path}`);
+
+    return file !== undefined && this.repoPath(file) === path ? file : undefined;
   }
 
   index(file: ts.SourceFile): FileIndex {

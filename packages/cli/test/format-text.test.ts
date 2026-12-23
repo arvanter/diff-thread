@@ -75,6 +75,7 @@ function walkthrough(parts: Partial<Walkthrough> = {}): Walkthrough {
     unresolvedEdges: [],
     edgeUses: [],
     facts: [],
+    symbolRanges: [],
     unclassifiedChanges: [],
     metadata: {
       baseRef: 'main',

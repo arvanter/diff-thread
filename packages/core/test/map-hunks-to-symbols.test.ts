@@ -1295,6 +1295,17 @@ describe('mapHunksToSymbols for linked template and style files', () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it('owns a changed template by the class that links it under another Unicode form of its name', async () => {
+    const card = component('Card', "templateUrl: './caf\u00e9.html'");
+    const result = await run({
+      base: { 'src/card.ts': card, 'src/cafe\u0301.html': '<p>one</p>\n' },
+      head: { 'src/card.ts': card, 'src/cafe\u0301.html': '<p>two</p>\n' },
+    });
+
+    expect(brief(result.changes)).toEqual(['src/card.ts#Card.<template> template modified']);
+    expect(result.unattributedHunks).toEqual([]);
+  });
+
   it('slices a template that moved from one class to another within one hunk', async () => {
     const result = await run({
       base: {

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -462,6 +462,134 @@
         "filePath": "src/routes.ts",
         "qualifiedName": "<module>"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/router.ts",
+        "qualifiedName": "Request"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/router.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/router.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/router.ts",
+        "qualifiedName": "Response"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/router.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/router.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/router.ts",
+        "qualifiedName": "router"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/router.ts",
+          "startLine": 9,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/router.ts",
+          "startLine": 9,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/routes.ts",
+        "qualifiedName": "<module>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/routes.ts",
+          "startLine": 4,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/routes.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/users.ts",
+        "qualifiedName": "countUsers"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/users.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/users.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/users.ts",
+        "qualifiedName": "listUsers"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/users.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/users.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

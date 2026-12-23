@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -279,6 +279,29 @@
         "filePath": "src/report.ts",
         "qualifiedName": "report"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "report"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/report.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/report.ts",
+          "startLine": 5,
+          "endLine": 9
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

@@ -263,14 +263,18 @@ describe('readAngularResourceLinks', () => {
     ]);
   });
 
-  it('finds a file whose name is stored in another Unicode form, keeping the path as written', async () => {
-    const result = await read({
-      'src/a.ts': `${ANGULAR}@Component({ templateUrl: './café.html' })\nexport class A {}\n`,
-      'src/café.html': '',
+  it('links a file by its stored name when the link writes it in another Unicode form', async () => {
+    const card = `${ANGULAR}@Component({ templateUrl: './caf\u00e9.html' })\nexport class A {}\n`;
+    const stored = await read({ 'src/a.ts': card, 'src/cafe\u0301.html': '' });
+    const both = await read({
+      'src/a.ts': card,
+      'src/cafe\u0301.html': '',
+      'src/caf\u00e9.html': '',
     });
 
-    expect(brief(result)).toEqual(['src/a.ts#A template src/café.html']);
-    expect(result.gaps).toEqual([]);
+    expect(brief(stored)).toEqual(['src/a.ts#A template src/cafe\u0301.html']);
+    expect(stored.gaps).toEqual([]);
+    expect(brief(both)).toEqual(['src/a.ts#A template src/caf\u00e9.html']);
   });
 
   it('links the same path once per class and role', async () => {

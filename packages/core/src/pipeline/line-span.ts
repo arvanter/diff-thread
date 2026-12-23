@@ -15,6 +15,12 @@ export function textLineStarts(text: string): number[] {
   return starts;
 }
 
+export function lastLineOf(text: string): number {
+  const lines = textLineStarts(text).length;
+
+  return text.endsWith('\n') ? lines - 1 : lines;
+}
+
 export function positionAtOffset(starts: readonly number[], offset: number): SourcePosition {
   let low = 0;
   let high = starts.length - 1;

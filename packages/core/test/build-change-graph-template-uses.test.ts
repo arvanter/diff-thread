@@ -305,6 +305,19 @@ describe('buildChangeGraph: uses in Angular templates', { timeout: TIMEOUT }, ()
     );
   });
 
+  it('counts a template file’s columns without its byte-order mark', async () => {
+    const html = (label: string): string => `<b (click)="save()">${label}</b>\n`;
+    const card = component('Card', "templateUrl: './card.html'", 'save(): void {}');
+    const graph = await graphOf({
+      base: { 'src/card.ts': card, 'src/card.html': `\uFEFF${html('1')}` },
+      head: { 'src/card.ts': card, 'src/card.html': `\uFEFF${html('2')}` },
+    });
+
+    expect(usesFrom(graph, 'Card.<template>')).toContain(
+      `src/card.ts#Card.<template> call Card.save: head src/card.html ${where(html('2'), '"', 'save')}`,
+    );
+  });
+
   it('sorts template uses by start, then end, whatever order Angular visits them in', async () => {
     const card = component('Card', "templateUrl: './card.html'", 'count = 0;');
     const html = lines('<p (click)="count = 1" [title]="count"></p>');

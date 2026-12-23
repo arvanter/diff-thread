@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -371,6 +371,107 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "Cart.add"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/cart.ts",
+          "startLine": 8,
+          "endLine": 10
+        },
+        {
+          "side": "head",
+          "filePath": "src/cart.ts",
+          "startLine": 8,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "Cart.items"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/cart.ts",
+          "startLine": 6,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/cart.ts",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "total"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/cart.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/cart.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/checkout.ts",
+        "qualifiedName": "checkout"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/checkout.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/checkout.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "legacy"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/legacy.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "f2b9a05830088090ded8c7b99e95dd4a59c21350",

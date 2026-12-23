@@ -544,7 +544,8 @@ export class TemplateLinks {
     const bindings = this.guarded(side.headPathOf(resource.path), (path) => {
       text = side.loaded.project
         .getFileSystem()
-        .readFileSync(`${side.loaded.root}/${resource.path}`);
+        .readFileSync(`${side.loaded.root}/${resource.path}`)
+        .replace(/^\uFEFF/u, '');
 
       return this.support.readBindings(text, path);
     });

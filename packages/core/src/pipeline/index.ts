@@ -7,3 +7,4 @@ export * from './find-entry-points.js';
 export * from './order-stories.js';
 export * from './find-facts.js';
 export * from './bucket-mechanical.js';
+export * from './collect-code.js';

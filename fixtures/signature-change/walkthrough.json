@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -936,6 +936,281 @@
         "filePath": "src/price.ts",
         "qualifiedName": "price"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/audit.ts",
+        "qualifiedName": "audit"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/audit.ts",
+          "startLine": 4,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/audit.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/checkout.ts",
+        "qualifiedName": "checkout"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/checkout.ts",
+          "startLine": 4,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/checkout.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/describe.ts",
+        "qualifiedName": "describe"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/describe.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/describe.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/format.ts",
+        "qualifiedName": "format"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/format.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/format.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/log.ts",
+        "qualifiedName": "log"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/log.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/log.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/price.ts",
+        "qualifiedName": "Money"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/price.ts",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/price.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/price.ts",
+        "qualifiedName": "price"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/price.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/price.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/print-all.ts",
+        "qualifiedName": "printAll"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/print-all.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/print-all.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/quote.ts",
+        "qualifiedName": "quote"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/quote.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/quote.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/round.ts",
+        "qualifiedName": "round"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/round.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/round.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/start.ts",
+        "qualifiedName": "start"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/start.ts",
+          "startLine": 4,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/start.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/submit.ts",
+        "qualifiedName": "submit"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/submit.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/submit.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/via-quote.ts",
+        "qualifiedName": "viaQuote"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/via-quote.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/via-quote.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

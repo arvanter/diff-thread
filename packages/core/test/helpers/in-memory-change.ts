@@ -1,8 +1,8 @@
 import { structuredPatch } from 'diff';
-import { Project, ts } from 'ts-morph';
+import { InMemoryFileSystemHost, Project, ts } from 'ts-morph';
 import type { LoadedProjects, LoadedSide } from '../../src/pipeline/index.js';
 import { isScriptFile } from '../../src/pipeline/file-rules.js';
-import type { DiffHunk, FileDiff, FileDiffStatus } from '../../src/types/index.js';
+import { FileDiffStatus, type DiffHunk, type FileDiff } from '../../src/types/index.js';
 import { compareCodePoints } from '../../src/util/index.js';
 
 export type Files = Readonly<Record<string, string>>;
@@ -16,11 +16,42 @@ export interface InMemoryChange {
   outsideProject?: readonly string[];
   /** Added to `strict: true` on both sides. */
   compilerOptions?: ts.CompilerOptions;
+  /** Looks source files up whatever the case of their letters, as on macOS and Windows. */
+  ignoresCase?: boolean;
 }
+
+/** A file whose text starts with this is there, and fails with `EACCES` when read. */
+export const UNREADABLE = '\u0000unreadable\u0000';
 
 interface SideOptions {
   outside: readonly string[];
   compilerOptions: ts.CompilerOptions;
+  ignoresCase: boolean;
+}
+
+class FileSystem extends InMemoryFileSystemHost {
+  readonly #ignoresCase: boolean;
+
+  constructor(ignoresCase: boolean) {
+    super();
+    this.#ignoresCase = ignoresCase;
+  }
+
+  override isCaseSensitive(): boolean {
+    return !this.#ignoresCase;
+  }
+
+  override readFileSync(path: string, encoding?: string): string {
+    const text = super.readFileSync(path, encoding);
+
+    if (text.startsWith(UNREADABLE)) {
+      throw Object.assign(new Error(`EACCES: permission denied, open '${path}'`), {
+        code: 'EACCES',
+      });
+    }
+
+    return text;
+  }
 }
 
 const NO_NEWLINE = '\\ No newline at end of file';
@@ -28,7 +59,7 @@ const NO_NEWLINE = '\\ No newline at end of file';
 function loadSide(root: string, files: Files, options: SideOptions): LoadedSide {
   const { outside } = options;
   const project = new Project({
-    useInMemoryFileSystem: true,
+    fileSystem: new FileSystem(options.ignoresCase),
     compilerOptions: { strict: true, ...options.compilerOptions },
   });
 
@@ -94,27 +125,64 @@ function statusOf(pair: {
   after: string | undefined;
 }): FileDiffStatus {
   if (pair.before === undefined) {
-    return 'added';
+    return FileDiffStatus.added;
   }
 
   if (pair.after === undefined) {
-    return 'deleted';
+    return FileDiffStatus.deleted;
   }
 
-  return pair.oldPath === pair.newPath ? 'modified' : 'renamed';
+  return pair.oldPath === pair.newPath ? FileDiffStatus.modified : FileDiffStatus.renamed;
 }
 
-function fileDiff(oldPath: string, newPath: string, change: InMemoryChange): FileDiff | undefined {
-  const before = change.base[oldPath];
-  const after = change.head[newPath];
-  const status = statusOf({ oldPath, newPath, before, after });
-  const hunks = hunksOf(status === 'deleted' ? oldPath : newPath, before ?? '', after ?? '');
+interface PathPair {
+  oldPath: string;
+  newPath: string;
+  isNew: boolean;
+  /** Deleted, though another file was renamed to its path. */
+  isReplaced: boolean;
+}
 
-  if (hunks.length === 0 && status !== 'renamed') {
+function fileDiff(
+  { oldPath, newPath, isNew, isReplaced }: PathPair,
+  change: Pick<InMemoryChange, 'base' | 'head'>,
+): FileDiff | undefined {
+  const before = isNew ? undefined : change.base[oldPath];
+  const after = isReplaced ? undefined : change.head[newPath];
+  const status = statusOf({ oldPath, newPath, before, after });
+  const path = status === FileDiffStatus.deleted ? oldPath : newPath;
+  const hunks = hunksOf(path, before ?? '', after ?? '');
+
+  if (hunks.length === 0 && status !== FileDiffStatus.renamed) {
     return undefined;
   }
 
   return { repoId: 'repo', oldPath, newPath, status, binary: false, hunks };
+}
+
+/** The diff between two sides held in memory. */
+export function changedFiles(
+  change: Pick<InMemoryChange, 'base' | 'head' | 'renames'>,
+): FileDiff[] {
+  const renames = change.renames ?? {};
+  const renamedTo = new Set(Object.values(renames));
+  const isRenamedAway = (path: string): boolean => renames[path] !== undefined;
+  const pairs: PathPair[] = [
+    ...Object.keys(change.base).map((path) => ({
+      oldPath: path,
+      newPath: renames[path] ?? path,
+      isNew: false,
+      isReplaced: !isRenamedAway(path) && renamedTo.has(path),
+    })),
+    ...Object.keys(change.head)
+      .filter((path) => !renamedTo.has(path))
+      .filter((path) => change.base[path] === undefined || isRenamedAway(path))
+      .map((path) => ({ oldPath: path, newPath: path, isNew: true, isReplaced: false })),
+  ];
+
+  return pairs
+    .sort((left, right) => compareCodePoints(left.oldPath, right.oldPath))
+    .flatMap((pair) => fileDiff(pair, change) ?? []);
 }
 
 /** Base and head programs held in memory, and the diff between them, for stage tests without git. */
@@ -122,17 +190,10 @@ export function inMemoryChange(change: InMemoryChange): {
   projects: LoadedProjects;
   files: FileDiff[];
 } {
-  const renames = change.renames ?? {};
-  const renamedTo = new Set(Object.values(renames));
-  const pairs: [string, string][] = [
-    ...Object.keys(change.base).map((path): [string, string] => [path, renames[path] ?? path]),
-    ...Object.keys(change.head)
-      .filter((path) => change.base[path] === undefined && !renamedTo.has(path))
-      .map((path): [string, string] => [path, path]),
-  ];
   const sideOptions = {
     outside: change.outsideProject ?? [],
     compilerOptions: change.compilerOptions ?? {},
+    ignoresCase: change.ignoresCase ?? false,
   };
 
   return {
@@ -142,8 +203,6 @@ export function inMemoryChange(change: InMemoryChange): {
       head: loadSide('/head', change.head, sideOptions),
       warnings: [],
     },
-    files: pairs
-      .sort(([leftPath], [rightPath]) => compareCodePoints(leftPath, rightPath))
-      .flatMap(([oldPath, newPath]) => fileDiff(oldPath, newPath, change) ?? []),
+    files: changedFiles(change),
   };
 }

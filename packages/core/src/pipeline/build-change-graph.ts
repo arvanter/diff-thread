@@ -7,6 +7,7 @@ import {
   type EdgeUses,
   type FileDiff,
   type SymbolChange,
+  type SymbolRanges,
 } from '../types/index.js';
 import { readInlineTemplate } from './angular-resource-links.js';
 import { readTemplateBindings } from './angular-template-bindings.js';
@@ -29,6 +30,7 @@ import {
   type CallSite,
   type DeclarationPosition,
 } from './graph-positions.js';
+import { symbolRanges } from './symbol-ranges.js';
 import { isTemplate, walkSymbol, type Located } from './symbol-walk.js';
 import { TemplateLinks, type TemplateSupport } from './template-edges.js';
 import { sideWarnings } from './unresolved-imports.js';
@@ -61,7 +63,7 @@ export interface ChangeGraph {
   context: ContextGraph;
   /** One entry per change, in the order of `changes`. */
   typeInfo: ChangeTypeInfo[];
-  /** Changed templates that could not be read, and the pipes and elements they use but don't link, labelled with their side. Sorted by code point. */
+  /** Linked files that could not be read, and the pipes and elements changed templates use but don't link, labelled with their side. Sorted by code point. */
   warnings: string[];
   /**
    * Runtime only, never in the Walkthrough. Where each changed symbol is
@@ -96,6 +98,12 @@ export interface ChangeGraph {
    * link back to a class. Sorted as `edges`.
    */
   edgeUses: EdgeUses[];
+  /**
+   * Goes into the Walkthrough as `symbolRanges`. The lines each changed
+   * symbol and each symbol of `context` is on, on both sides. Sorted by
+   * `symbolIdToKey`.
+   */
+  symbolRanges: SymbolRanges[];
 }
 
 const CHUNK_SIZE = 25;
@@ -223,6 +231,10 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
     templates,
     ...(signal !== undefined ? { signal } : {}),
   });
+  const ranges = symbolRanges(
+    [...changes, ...expanded.symbols].map(({ symbol }) => symbol),
+    { sides, linkedResources, files },
+  );
   const touchesChange = (edge: Edge): boolean =>
     context.changedKeys.has(symbolIdToKey(edge.from)) ||
     (edge.resolved && context.changedKeys.has(symbolIdToKey(edge.to)));
@@ -235,10 +247,14 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
       frontier: expanded.frontier,
     },
     typeInfo,
-    warnings: sideWarnings(context.warnings.base, context.warnings.head),
+    warnings: sideWarnings(
+      [...context.warnings.base, ...ranges.warnings.base],
+      [...context.warnings.head, ...ranges.warnings.head],
+    ),
     declarations: declarationPositions([...context.seeds.values()], sides, templates),
     callSites: callSites(expanded.edges, sides),
     directCallers: expanded.directCallers,
     edgeUses: edgeUsesOf(expanded.edges, sides, templates),
+    symbolRanges: ranges.table,
   };
 }

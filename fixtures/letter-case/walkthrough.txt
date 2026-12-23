@@ -1,0 +1,27 @@
+DiffThread walkthrough of repo
+Base: 9fe45300a598ed95f39dddfa1c257da17547f0db (merge-base 9fe45300a598ed95f39dddfa1c257da17547f0db)
+Head: 522b08711b5438fcb6d93da4dbee36db554cf68a (522b08711b5438fcb6d93da4dbee36db554cf68a)
+Tsconfig: tsconfig.json
+
+Stories (2)
+
+Story 1: invoice
+  invoice (function, added) src/Invoice.ts:9
+    row (function, added) src/Invoice.ts:5
+    total (function, modified) src/Basket.ts:2
+    SEPARATOR (variable, added) src/Invoice.ts:3
+
+Story 2: invoice
+  invoice (function, removed) src/invoice.ts:3 in the old code
+    total: shown in story 1
+
+Mechanical changes (3)
+  src/Invoice.ts lines 1-2: outside-declarations (the rest of this file is in story 1)
+  src/invoice.ts old lines 1-2: outside-declarations (the rest of this file is in story 2)
+  src/shop.ts line 1; old line 1: outside-declarations
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -889,6 +889,260 @@
   "unresolvedEdges": [],
   "edgeUses": [],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/added.ts",
+          "startLine": 1,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added.one"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/added.ts",
+          "startLine": 2,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added.three"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/added.ts",
+          "startLine": 10,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/added.ts",
+        "qualifiedName": "Added.two"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/added.ts",
+          "startLine": 6,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/fields.ts",
+        "qualifiedName": "Settings.alpha"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/fields.ts",
+          "startLine": 2,
+          "endLine": 2
+        },
+        {
+          "side": "head",
+          "filePath": "src/fields.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/fields.ts",
+        "qualifiedName": "Settings.omega"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/fields.ts",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/fields.ts",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/functions.ts",
+        "qualifiedName": "end"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/functions.ts",
+          "startLine": 9,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/functions.ts",
+        "qualifiedName": "middle"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/functions.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/middle.ts",
+        "qualifiedName": "Middle.second"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/middle.ts",
+          "startLine": 6,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/middle.ts",
+        "qualifiedName": "Middle.third"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/middle.ts",
+          "startLine": 10,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/removed.ts",
+        "qualifiedName": "Gone"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/removed.ts",
+          "startLine": 3,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/removed.ts",
+        "qualifiedName": "Gone.one"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/removed.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/removed.ts",
+        "qualifiedName": "Gone.two"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/removed.ts",
+          "startLine": 8,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/replaced.ts",
+        "qualifiedName": "goes"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/replaced.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shrinking.ts",
+        "qualifiedName": "Shrinking.dropOne"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/shrinking.ts",
+          "startLine": 6,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shrinking.ts",
+        "qualifiedName": "Shrinking.dropTwo"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/shrinking.ts",
+          "startLine": 10,
+          "endLine": 12
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "27fe3b5cf30f5f1706ef1339c3a23b08a5e3b5e0",

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -1371,6 +1371,413 @@
         "filePath": "src/limits.ts",
         "qualifiedName": "timeoutMs"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/checks.ts",
+        "qualifiedName": "checkEmail"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/checks.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/checks.ts",
+        "qualifiedName": "checkName"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/checks.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/checks.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/checks.ts",
+        "qualifiedName": "checkPhone"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/checks.ts",
+          "startLine": 11,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/client.ts",
+        "qualifiedName": "connect"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/client.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/client.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/limits.ts",
+        "qualifiedName": "retries"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/limits.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "side": "head",
+          "filePath": "src/limits.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/limits.ts",
+        "qualifiedName": "timeoutMs"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/limits.ts",
+          "startLine": 2,
+          "endLine": 2
+        },
+        {
+          "side": "head",
+          "filePath": "src/limits.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/register.ts",
+        "qualifiedName": "register"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/register.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/register.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "oldReport"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/report.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/report.ts",
+        "qualifiedName": "retired"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/report.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/store.ts",
+          "startLine": 1,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache.clear"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/store.ts",
+          "startLine": 12,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache.values"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/store.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Cache.write"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/store.ts",
+          "startLine": 8,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Store"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/store.ts",
+          "startLine": 1,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Store.clear"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/store.ts",
+          "startLine": 12,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/store.ts",
+        "qualifiedName": "Store.values"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/store.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Reader"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/streams.ts",
+          "startLine": 1,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/streams.ts",
+          "startLine": 1,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Reader.flush"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/streams.ts",
+          "startLine": 6,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Writer"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/streams.ts",
+          "startLine": 7,
+          "endLine": 18
+        },
+        {
+          "side": "head",
+          "filePath": "src/streams.ts",
+          "startLine": 14,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/streams.ts",
+        "qualifiedName": "Writer.flush"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/streams.ts",
+          "startLine": 8,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/wiring.ts",
+        "qualifiedName": "<module>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/wiring.ts",
+          "startLine": 7,
+          "endLine": 8
+        },
+        {
+          "side": "head",
+          "filePath": "src/wiring.ts",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/wiring.ts",
+        "qualifiedName": "handlers"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/wiring.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "side": "head",
+          "filePath": "src/wiring.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/wiring.ts",
+        "qualifiedName": "use"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/wiring.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/wiring.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

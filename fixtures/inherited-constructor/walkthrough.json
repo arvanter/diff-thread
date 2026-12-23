@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -965,6 +965,242 @@
         "qualifiedName": "AppError.constructor"
       },
       "users": 4
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "AppError"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/errors.ts",
+          "startLine": 1,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/errors.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "AppError.constructor"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/errors.ts",
+          "startLine": 2,
+          "endLine": 4
+        },
+        {
+          "side": "head",
+          "filePath": "src/errors.ts",
+          "startLine": 2,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "Conflict"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/errors.ts",
+          "startLine": 19,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "EmailFormat"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/errors.ts",
+          "startLine": 17,
+          "endLine": 17
+        },
+        {
+          "side": "head",
+          "filePath": "src/errors.ts",
+          "startLine": 17,
+          "endLine": 17
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "MissingUser"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/errors.ts",
+          "startLine": 9,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/errors.ts",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "NotFound"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/errors.ts",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/errors.ts",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "Validation.constructor"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/errors.ts",
+          "startLine": 12,
+          "endLine": 14
+        },
+        {
+          "side": "head",
+          "filePath": "src/errors.ts",
+          "startLine": 12,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "LegacyBase"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/legacy.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "LegacyError"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/legacy.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/save.ts",
+        "qualifiedName": "save"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/save.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/save.ts",
+          "startLine": 3,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/users.ts",
+        "qualifiedName": "findUser"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/users.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/users.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/users.ts",
+        "qualifiedName": "loadProfile"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/users.ts",
+          "startLine": 7,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/users.ts",
+          "startLine": 7,
+          "endLine": 9
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

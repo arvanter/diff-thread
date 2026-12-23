@@ -244,6 +244,28 @@ describe('buildChangeGraph: edge uses', () => {
     ]);
   });
 
+  it('lists a removed symbol’s uses in the old code though a new file differs only in letter case, where the file system ignores case', async () => {
+    const target = (...above: string[]): string =>
+      lines(
+        "import { keep } from './lib';",
+        ...above,
+        'export function target(): void {',
+        '  keep();',
+        '}',
+      );
+    const lib = { 'src/lib.ts': lines('export function keep(): void {}') };
+    const graph = await graphOf({
+      base: { ...lib, 'src/target.ts': target() },
+      head: { ...lib, 'src/Target.ts': target('', '') },
+      ignoresCase: true,
+    });
+
+    expect(usesFrom(graph, 'target')).toEqual([
+      'src/Target.ts#target call keep: head 5:2-5:6',
+      'src/target.ts#target call keep: base 3:2-3:6',
+    ]);
+  });
+
   it('lets the hunks alone show that a link’s use is on an unchanged line, and still lists the link', async () => {
     const lib = lines('export function b(): number {', '  return 1;', '}');
     const main = (value: number): string =>

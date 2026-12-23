@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -375,6 +375,92 @@
         "filePath": "src/dispatch.ts",
         "qualifiedName": "dispatch"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/dispatch.ts",
+        "qualifiedName": "HandlerName"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/dispatch.ts",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/dispatch.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/dispatch.ts",
+        "qualifiedName": "dispatch"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/dispatch.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/dispatch.ts",
+          "startLine": 5,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/dispatch.ts",
+        "qualifiedName": "saveNow"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/dispatch.ts",
+          "startLine": 9,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/dispatch.ts",
+          "startLine": 11,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/handlers.ts",
+        "qualifiedName": "handlers"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/handlers.ts",
+          "startLine": 1,
+          "endLine": 8
+        },
+        {
+          "side": "head",
+          "filePath": "src/handlers.ts",
+          "startLine": 1,
+          "endLine": 8
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

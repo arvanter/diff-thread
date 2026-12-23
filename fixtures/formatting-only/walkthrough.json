@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -152,6 +152,50 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/math.ts",
+        "qualifiedName": "average"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/math.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/math.ts",
+          "startLine": 8,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/math.ts",
+        "qualifiedName": "sum"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/math.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/math.ts",
+          "startLine": 1,
+          "endLine": 6
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "b5c5996bb4ebfb0dfacf9810670d0123b4e2eb67",

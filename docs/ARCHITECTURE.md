@@ -110,6 +110,17 @@ rendering raw HTML in `packages/web/src`. See DECISIONS.md, "Local server
 for `diffthread view`", "The page ships inside the CLI package", "Page
 tools on Node 20" and "Opening the browser".
 
+### What the page may import from core {#core-types}
+
+Core has two entry points. The root one, `@diffthread/core`, holds
+everything, so it loads ts-morph and Node modules. The second,
+`@diffthread/core/types`, is `packages/core/src/types/`: types, constants
+and pure helpers, with no import from outside that folder. The page imports
+core through the second only. Lint reports any other import of core in
+`packages/web/src`, and `core-types-bundle.test.ts` bundles the whole entry
+point with Vite and fails when anything else comes with it. See
+DECISIONS.md, "The page imports only core's types".
+
 ## Data flow
 
 ```
@@ -138,11 +149,13 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |
         v
   [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings,
-        |                           declarations, callSites, directCallers, edgeUses }
+        |                           declarations, callSites, directCallers, edgeUses,
+        |                           symbolRanges }
         |                         (context: ContextGraph { symbols, edges, frontier };
         |                          declarations, callSites: run-only positions;
         |                          directCallers: run-only, past the caller cap too;
-        |                          edgeUses: where each edge is made, into the Walkthrough)
+        |                          edgeUses: where each edge is made, into the Walkthrough;
+        |                          symbolRanges: the lines each symbol is on, also into it)
         |
         v
   [core]   findEntryPoints ------> SymbolId[]
@@ -155,6 +168,12 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |
         v
   assembled into a single Walkthrough (analyze() in packages/core/src/analyze.ts)
+        |
+        v  only in buildReviewPackage(), before the checkouts are removed
+  [core]   collectCode ----------> { sources: FileCode[], setAside: SetAsideFile[] }
+        |
+        v
+  ReviewPackage { walkthrough, sources, setAside }
 ```
 
 Each arrow is a pipeline stage in `packages/core/src/pipeline/`, one file
@@ -162,9 +181,16 @@ per stage, matching the brief's six stages (`resolve-revisions` covers
 stage 1, `parse-diff` is the stage 1b split described below, and
 `bucket-mechanical` is stage 6, run before the graph so that the graph,
 `findEntryPoints`, `orderStories` and `findFacts` all get its
-`storyChanges`; `find-facts` came later, for the web UI).
-`analyze()` is the only function that calls all of them in order; nothing
-else in `core` or `cli` calls an individual stage directly.
+`storyChanges`; `find-facts` and `collect-code` came later, for the web
+UI). `packages/core/src/analyze.ts` is the only file that calls them, in
+order: `analyze()` gives the Walkthrough, and `buildReviewPackage()` runs
+the same stages and then `collect-code`. Nothing else in `core` or `cli`
+calls an individual stage directly.
+
+`parse-diff` shares one internal file, not exported from the pipeline
+barrel, with `map-hunks-to-symbols`, `bucket-mechanical` and
+`collect-code`: `file-diffs` (the path a changed file goes by, the order of
+changed files, and one key per changed line).
 
 `load-projects` loads the base and head ts-morph Projects from the same
 tsconfig. Three internal files support it and are not exported from the
@@ -198,8 +224,8 @@ declared at),
 `line-span` (a line's text extent and which symbol spans hold it, shared
 by the index and line ownership, and a position's line counted as git
 counts it, in a source file or in plain text, used by `lineless-symbols`
-and by `build-change-graph`'s `symbol-walk`, `graph-positions` and
-`template-edges` helpers), `hunk-slices` (the owner of each changed
+and by `build-change-graph`'s `symbol-walk`, `graph-positions`,
+`template-edges` and `symbol-ranges` helpers), `hunk-slices` (the owner of each changed
 line, and slicing a hunk per owner, with changed blank lines kept with the
 code they touch), `signature-text` (a symbol's printed declaration without its body),
 `own-tokens` (a symbol's own tokens and the symbols nested in it, for
@@ -238,7 +264,9 @@ caller of each changed symbol, those past the caller cap too
 (`declarations`, `callSites`, `directCallers`), and every place in
 TypeScript code and in
 Angular templates where each edge is made (`edgeUses`, which goes into the
-Walkthrough, one entry per edge). Twelve internal files support it and are
+Walkthrough, one entry per edge), and the lines each changed and context
+symbol is on (`symbolRanges`, which goes there too). Thirteen internal
+files support it and are
 not exported from the pipeline barrel: `template-edges` (template symbols
 as graph nodes: their bindings, links and callers, every place each
 template edge is made, and the warnings of changed templates; it knows no
@@ -269,13 +297,18 @@ found it),
 line, and holds the order of two declarations, which the stages after this
 one share), `injection-token`
 (the dependency-injection checks: a constructor parameter decorated with
-`@Inject(token)`, a property initialised with `inject(token)`) and
+`@Inject(token)`, a property initialised with `inject(token)`),
+`symbol-ranges` (the runs of lines a symbol's code is on, on both sides:
+its spans in `symbol-index`, or every line of the files a template or
+styles symbol stands for; it joins runs that touch in one pass, relying on
+`symbol-index` giving a symbol's spans in file order) and
 `type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
 through the stage). It shares `angular-resource-links` (a component's
-inline template, as text and as the literal it was read from) and `resource-owners` (the linked-file types and their `path#name` key) with
+inline template, as text and as the literal it was read from) and `resource-owners` (the linked-file types, their `path#name` key and
+whether a linked file is the same symbol on both sides) with
 `map-hunks-to-symbols`; it shares `symbol-index` (to name a target's symbol and find a change's declarations, and `Span` and `compareSpans`, which `angular-template-bindings` and `template-edges` use for places too)
 and `signature-text` (its printer, for type annotations) with
-`map-hunks-to-symbols`, `line-span` (a node's start and end line and column, or an offset's in a template's text, counted as git counts lines) with
+`map-hunks-to-symbols`, `line-span` (a node's start and end line and column, an offset's in a template's text, or a text's last line, counted as git counts lines) with
 the index and line ownership, and `next-turn`
 with the loader and mapper: it
 yields between chunks of changes and between the searches and walks of the
@@ -284,7 +317,8 @@ DECISIONS.md, "Change graph edges: what is repo code, and how a target is
 classified", "Step type info: annotations as written", "Context expansion:
 how the graph grows around a change", "Affected by a signature change",
 "Bundled Angular compiler", "Angular template edges", "Uses: where each
-link and gap sits" and "Uses in Angular templates". It reads
+link and gap sits", "Uses in Angular templates" and "Symbol ranges: the
+lines each symbol is on". It reads
 `LoadedSide.resolvedImport`, the loader's own record of the file each
 import resolved to, so an import the checker gives no symbol is told apart
 from one that resolved to no file. `util/` holds `slashed` (backslashes to
@@ -298,12 +332,13 @@ loader's `resolveModule` and the checker). It shares `file-rules` (the
 lockfile, generated, config and test-file name rules, and `isScriptFile`,
 which the mapper's files also use) with `build-change-graph`, whose
 `edge-targets` treats a test file as external (DECISIONS.md, "Test files
-are outside the graph"), and `head-paths` (a renamed file's head path)
-with `build-change-graph` and `resource-changes`. It names a test's
-imports with `edge-targets`' `TargetSide`, and counts changed lines with
-`changedLineNumbers`, which sits beside `DiffHunk` in `types/diff.ts` and
-is exported from core so the CLI and its end-to-end test number lines the
-same way.
+are outside the graph"), and `head-paths` (a renamed file's head path, and
+its base path from that) with `build-change-graph`, `resource-changes` and
+`collect-code`. It names a test's
+imports with `edge-targets`' `TargetSide`, and counts changed lines through
+`file-diffs`, with `changedLineNumbers`, which sits beside `DiffHunk` in
+`types/diff.ts` and is exported from core so the CLI and its end-to-end
+test number lines the same way.
 
 `find-entry-points` and `order-stories` share one internal file, not
 exported from the pipeline barrel: `story-links` (the links between changed
@@ -322,9 +357,9 @@ shared by three or more stories, depth first in children order. Both use
 
 `find-facts` works out what a reviewer can check about the changed symbols
 (`Walkthrough.facts`): callers that were not updated, circular
-dependencies, gaps and wide use. It runs last and searches no code: it
-reads the changes, the graph with its run-only `directCallers`, the
-stories and the mechanical changes. One internal file is private to it, not
+dependencies, gaps and wide use. It is the last stage that makes the
+Walkthrough, and searches no code: it reads the changes, the graph with its
+run-only `directCallers`, the stories and the mechanical changes. One internal file is private to it, not
 exported from the pipeline barrel: `circles` (which links close a circle,
 and the shortest way round, given the links as pairs of keys, the changed
 symbols in the order the stories show them and the order that breaks ties).
@@ -333,6 +368,16 @@ outside the barrel, with `order-stories`: each checks that no change is
 missing from the stories. An unchanged symbol counts as declared at
 `line-span`'s start of a line.
 See DECISIONS.md, "Review facts: what each one means".
+
+`collect-code` runs only for a review package, and is the one stage that
+reads the finished Walkthrough. From the two checkout folders it reads the
+text of every file `symbolRanges` points at, on each side, and it gathers
+the diff of every changed file whose changed lines are not all in a story
+step or a mechanical entry, and of one without changed lines that no entry
+with hunks stands for, such as a pure rename. It leaves out what is binary,
+too large or not UTF-8, says why, and checks the abort signal before each
+file and at the end. See
+DECISIONS.md, "Review package: the Walkthrough with its code".
 
 ### The VCS boundary {#vcs-boundary}
 
@@ -361,12 +406,13 @@ runtime `ResolvedRevisions`, never in the Walkthrough JSON.
 Defined in `packages/core/src/types/`, one file per concept
 (`repo.ts`, `symbol.ts`, `diff.ts`, `file-diff.ts`, `side.ts`,
 `source-position.ts`, `edge.ts`, `edge-uses.ts`, `unresolved-reason.ts`,
-`context-symbol.ts`, `frontier.ts`, `context-graph.ts`, `step.ts`,
-`story.ts`, `mechanical-change.ts`, `test-change.ts`, `fact.ts`,
-`walkthrough.ts`, and
-the runtime-only `vcs-adapter.ts`). Treated as a versioned public contract — see
-`SCHEMA_VERSION` in `schema-version.ts`; bump it on any breaking change to
-these types.
+`symbol-ranges.ts`, `context-symbol.ts`, `frontier.ts`, `context-graph.ts`,
+`step.ts`, `story.ts`, `mechanical-change.ts`, `test-change.ts`, `fact.ts`,
+`walkthrough.ts`, the review package's `left-out-reason.ts`,
+`file-code.ts`, `set-aside-file.ts` and `review-package.ts`, and
+the runtime-only `vcs-adapter.ts`). The Walkthrough is treated as a versioned
+public contract — see `SCHEMA_VERSION` in `schema-version.ts`; bump it on
+any breaking change to a type it reaches.
 
 Key design points (see inline doc comments on each type for full detail):
 
@@ -388,6 +434,16 @@ Key design points (see inline doc comments on each type for full detail):
   is one sorted list of a union on `kind`, because a symbol can have two
   steps and a circular dependency belongs to a link. See DECISIONS.md,
   "Review facts: what each one means".
+- **So are the lines each symbol is on** — `Walkthrough.symbolRanges` has
+  one entry per changed and context symbol, each with every run of lines on
+  both sides, because overloads and accessors are written in several places
+  and a template's file is not its class's. See DECISIONS.md, "Symbol
+  ranges: the lines each symbol is on".
+- **File text is beside the Walkthrough, never in it** — `ReviewPackage`
+  holds the Walkthrough, the text of the files its symbols are in and the
+  diffs of the files set aside, so `analyze --json` holds no more code than
+  its hunks. A file it can't show is listed with a `LeftOutReason`. See DECISIONS.md,
+  "Review package: the Walkthrough with its code".
 - **A symbol shared across stories renders once** — `Story.steps` is
   `StoryStep[]`, a union of `{ type: 'full', step }` and
   `{ type: 'shared-ref', symbol, renderedInStoryIndex }`, each with its
@@ -406,12 +462,15 @@ rather than a mock. Its commit identity and dates are fixed, so a fixture
 always gets the same commit hashes.
 
 `packages/cli/test/fixture-walkthroughs.test.ts` is the end-to-end test:
-for every fixture it runs the real `analyze()` with the real git adapter
-twice, formats both results as JSON and text exactly as the CLI does, and
+for every fixture it runs the real `analyze()` once and
+`buildReviewPackage()` twice with the real git adapter, formats the
+Walkthroughs as JSON and text exactly as the CLI does, and
 compares them with `fixtures/<name>/walkthrough.json` and
 `walkthrough.txt`. It also checks that every changed line of the diff is
 in exactly one story step or entry, and that every use and every fact
-agrees with the rest of the Walkthrough, read from the output alone. The
+agrees with the rest of the Walkthrough, read from the output alone.
+`helpers/package-checks.ts` judges the review package the same way, from
+its output, the diff and the fixture's `base/` and `head/` folders. The
 CLI test imports core's `build-fixture-repo.ts` by relative path, so
 `packages/cli/tsconfig.test.json` sets `rootDir` to the repo root; it
 runs against the built core package, so build before updating the
