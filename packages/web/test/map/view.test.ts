@@ -8,6 +8,7 @@ import {
   firstView,
   isOutOfSight,
   lowestZoom,
+  moveIntoView,
   placeAfter,
   wholeMap,
   type MapPlace,
@@ -109,6 +110,28 @@ describe('a box that is brought into view', () => {
     const wide = { ...box, width: 5000 };
 
     expect(onScreen(wide, bringIntoView({ x: 0, y: -1800, zoom: 1 }, wide, WINDOW))[0]).toBe(24);
+  });
+});
+
+describe('a box that the map follows', () => {
+  const box = { x: 1200, y: 100, width: 200, height: 40 };
+
+  it('comes into view at the zoom the map has, however small that is', () => {
+    const moved = moveIntoView({ x: 0, y: 0, zoom: 1 }, box, WINDOW);
+
+    expect(moved).toEqual({ x: -376, y: 0, zoom: 1 });
+    expect(onScreen(box, moved)).toEqual([824, 100, 1024, 140]);
+    expect(moveIntoView({ x: 0, y: -90, zoom: 0.25 }, box, WINDOW)).toEqual({
+      x: 0,
+      y: -1,
+      zoom: 0.25,
+    });
+  });
+
+  it('stays where it is when it is in view', () => {
+    const place = { x: -300, y: 10, zoom: 0.5 };
+
+    expect(moveIntoView(place, box, WINDOW)).toEqual(place);
   });
 });
 

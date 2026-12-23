@@ -1,0 +1,48 @@
+import { useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import type { CodePlace } from './code/code-place.js';
+import { FIRST_PANEL_STATE, type PanelState } from './code/panel-state.js';
+import { Columns } from './code/table-rows.js';
+import type { Review } from './model/review.js';
+import { firstMapState, type MapState } from './map/map-state.js';
+import type { MapPlace } from './map/view.js';
+
+/** What lasts while the page is open, also when the reviewer goes to another section. */
+export interface PageMemory {
+  state: MapState;
+  change: Dispatch<SetStateAction<MapState>>;
+  /** Where the map was moved to; empty until it is first drawn. */
+  placeRef: RefObject<MapPlace | undefined>;
+  /** What is open in the code panel beside the map. */
+  panel: PanelState;
+  changePanel: Dispatch<SetStateAction<PanelState>>;
+  /** Of the code panel, in percent of the map and the panel together. */
+  panelWidthRef: RefObject<number>;
+  /** Where the reviewer is in the list of the panel; empty until it is first drawn. */
+  orderPlaceRef: RefObject<CodePlace | undefined>;
+  /** Of code that opens in the lists of other sections. */
+  listColumns: Columns;
+  changeListColumns: Dispatch<SetStateAction<Columns>>;
+}
+
+const FIRST_PANEL_WIDTH = 40;
+
+export function usePageMemory(review: Review): PageMemory {
+  const [state, change] = useState(() => firstMapState(review));
+  const placeRef = useRef<MapPlace>(undefined);
+  const [panel, changePanel] = useState(FIRST_PANEL_STATE);
+  const panelWidthRef = useRef(FIRST_PANEL_WIDTH);
+  const orderPlaceRef = useRef<CodePlace>(undefined);
+  const [listColumns, changeListColumns] = useState<Columns>(Columns.one);
+
+  return {
+    state,
+    change,
+    placeRef,
+    panel,
+    changePanel,
+    panelWidthRef,
+    orderPlaceRef,
+    listColumns,
+    changeListColumns,
+  };
+}

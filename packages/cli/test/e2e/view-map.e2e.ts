@@ -1,73 +1,25 @@
 /// <reference lib="dom" />
-import path from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { ReviewPackage } from '@diffthread/core/types';
-import { buildFixtureRepo } from '../../../core/test/helpers/build-fixture-repo.js';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { modified, packageOf, story, symbolAt } from '../../../web/test/helpers/review-package.js';
-import { startView, stopView } from './helpers/installed-command.js';
+import {
+  boxOf,
+  button,
+  closeChanges,
+  mapOf,
+  openChange,
+  showMap,
+  showMapOf,
+  type OpenChange,
+} from './helpers/open-change.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
-
-const FIXTURES = path.resolve(import.meta.dirname, '../../../../fixtures');
-
-interface OpenChange {
-  address: string;
-}
-
-const cleanUps: (() => Promise<void>)[] = [];
 
 /** Has every kind of fact, a circle and names that hold HTML. */
 let hostileText: OpenChange;
 /** Has three stories, unchanged code on the way and a tag. */
 let signatureChange: OpenChange;
-
-async function openChange(fixture: string, installed?: string): Promise<OpenChange> {
-  const repo = await buildFixtureRepo(
-    path.join(FIXTURES, fixture),
-    installed === undefined ? {} : { installed },
-  );
-
-  cleanUps.push(async () => repo.cleanup());
-
-  const view = startView(repo.repoRoot, { base: repo.baseRef, head: repo.headRef });
-
-  cleanUps.push(async () => stopView(view));
-
-  return { address: await view.printed };
-}
-
-async function showMap(page: Page, { address }: OpenChange): Promise<void> {
-  await page.goto(`${address}#map`);
-  await expect(mapOf(page)).toBeVisible();
-}
-
-/** The page of a real change, with the data of another one. */
-async function showMapOf(page: Page, reviewPackage: ReviewPackage): Promise<void> {
-  await page.route('**/review-package.json', async (route) =>
-    route.fulfill({ json: reviewPackage }),
-  );
-  await showMap(page, signatureChange);
-}
-
-function mapOf(page: Page): Locator {
-  return page.getByRole('application', { name: 'Map' });
-}
-
-function button(page: Page, name: string | RegExp): Locator {
-  return page.getByRole('button', { name });
-}
-
-async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number }> {
-  const box = await locator.boundingBox();
-
-  if (box === null) {
-    throw new Error('not on the screen');
-  }
-
-  return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) };
-}
 
 /** Whether nothing hides the card that has the focus, or the name in a story's title. */
 function isFocusInSight(page: Page): Promise<boolean> {
@@ -98,11 +50,7 @@ test.beforeAll(async () => {
   signatureChange = await openChange('signature-change');
 });
 
-test.afterAll(async () => {
-  for (const cleanUp of cleanUps.reverse()) {
-    await cleanUp();
-  }
-});
+test.afterAll(closeChanges);
 
 test('Tab goes through the map in reading order, and brings each stop into sight', async ({
   page,
@@ -168,7 +116,9 @@ test('dragging and scrolling move the map, and Ctrl with scrolling zooms it', as
   ).toEqual([0, 0, 1]);
 });
 
-test('a click gives a card the focus, and moves nothing', async ({ page }) => {
+test('a card has the focus while it is pressed, and nothing moves until its code opens', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 560, height: 520 });
   await showMap(page, signatureChange);
 
@@ -182,11 +132,15 @@ test('a click gives a card the focus, and moves nothing', async ({ page }) => {
   const place = await boxOf(title);
   const { x, y, width } = await boxOf(card);
 
-  await page.mouse.click(x + width - 40, y + 20);
+  await page.mouse.move(x + width - 40, y + 20);
+  await page.mouse.down();
 
   await expect(card).toBeFocused();
   await expect(card).toHaveCSS('outline-style', 'solid');
   expect(await boxOf(title)).toEqual(place);
+
+  await page.mouse.up();
+  await expect(page.getByRole('region', { name: 'Code panel' })).toBeVisible();
 });
 
 test('a double click on the map doesn’t zoom it', async ({ page }) => {
@@ -233,7 +187,7 @@ test('a tag goes to the card it stands for', async ({ page }) => {
   await button(page, 'Whole map').click();
   await button(page, /^price, in story 2/).click();
 
-  const card = page.getByRole('group', { name: 'price, Callers not updated, read from quote' });
+  const card = button(page, 'price, Callers not updated, read from quote');
 
   await expect(card).toBeFocused();
   await expect(card).toHaveCSS('outline-style', 'solid');
@@ -289,7 +243,7 @@ test('a theme with forced colors still tells apart what is pressed, picked and c
 test('every text fits its place, a long name too, on closed stories and on both kinds of card', async ({
   page,
 }) => {
-  await showMapOf(page, bigChange());
+  await showMapOf(page, signatureChange, bigChange());
 
   for (const { press, cards } of [
     { press: 'Close all', cards: 0 },
@@ -306,7 +260,7 @@ test('every text fits its place, a long name too, on closed stories and on both 
 });
 
 test('every kind of row fits its card, with large numbers and long texts', async ({ page }) => {
-  await showMapOf(page, everyKind());
+  await showMapOf(page, signatureChange, everyKind());
   await button(page, 'Detailed').click();
 
   for (const words of [
@@ -314,8 +268,8 @@ test('every kind of row fits its card, with large numbers and long texts', async
     'Callers not updated',
     '2 circular dependencies',
     'and 2 more gaps',
-    'Widely used: 1234 pieces use it',
-    '1234 more callers were not loaded',
+    'Widely used: 1,234 pieces use it',
+    '1,234 more callers were not loaded',
     'Loading stopped here',
     'in the old code',
   ]) {
@@ -330,7 +284,11 @@ test('a name that is cut on a closed story is whole when the mouse points at it'
 }) => {
   const name = 'x'.repeat(300);
 
-  await showMapOf(page, packageOf({ stories: [story(modified(symbolAt('src/a.ts', name)))] }));
+  await showMapOf(
+    page,
+    signatureChange,
+    packageOf({ stories: [story(modified(symbolAt('src/a.ts', name)))] }),
+  );
   await button(page, 'Close all').click();
 
   const { x, y } = await boxOf(page.locator('.story-box .name-line').first());
@@ -349,7 +307,7 @@ test('the map stays where it is when a fact is picked, and leaves room to scroll
   const picked = button(page, /^Callers not updated/);
   const status = page.locator('[role="status"].note');
 
-  await showMapOf(page, everyKind());
+  await showMapOf(page, signatureChange, everyKind());
 
   for (const width of [1280, 560]) {
     await page.setViewportSize({ width, height: 380 });
@@ -368,7 +326,7 @@ test('the map stays where it is when a fact is picked, and leaves room to scroll
 });
 
 test('a line and a card look like what they stand for', async ({ page }) => {
-  await showMapOf(page, everyKind());
+  await showMapOf(page, signatureChange, everyKind());
   await button(page, /^Other links/).click();
 
   const box = page.locator('.story-box').first();

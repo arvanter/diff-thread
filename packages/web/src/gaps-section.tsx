@@ -1,37 +1,52 @@
 import type { JSX, ReactNode } from 'react';
 import { amountOfLines } from './amounts.js';
+import { ListedCode } from './code/listed-code.js';
+import { codeOpener, type CodeOpener } from './code/panel-actions.js';
+import { CodeLink } from './code-link.js';
 import { CodeName, PlaceText } from './code-text.js';
-import type { Gap, GapGroup, GapPlace } from './model/gaps.js';
-import type { UnplacedChange } from './model/review.js';
+import { linesInWords } from './code-words.js';
+import type { Gap, GapGroup } from './model/gaps.js';
+import type { UnplacedChange } from './model/unplaced-change.js';
+import { OpenableEntry } from './openable-entry.js';
 import type { SectionProps } from './section.js';
 import { SourceText } from './source-text.js';
 import { CHANGE_WORDS, EDGE_WORDS, GAP_WORDS, SYMBOL_WORDS } from './words.js';
 
-function whereIn({ lines, isOldCode, isPartlyUnknown }: GapPlace): string {
-  const known =
-    lines.length === 0 ? [] : [`${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')}`];
-  const unknown = isPartlyUnknown ? ['somewhere in the template'] : [];
-
-  return `${[...known, ...unknown].join(' and ')}${isOldCode ? ' in the old code' : ''}`;
+interface GapItemProps {
+  gap: Gap;
+  /** Absent in a change without a map. */
+  onOpen: CodeOpener | undefined;
 }
 
-const GapItem = ({ gap: { code, kind, places, text } }: { gap: Gap }): JSX.Element => (
-  <li>
-    <div className="code-name">
-      <SourceText>{text}</SourceText>
-    </div>{' '}
-    {EDGE_WORDS[kind]} in <CodeName symbol={code.symbol} />
-    {code.piece === undefined ? null : `, story ${String(code.piece.storyNumber)}`}.
-    {places.map((place) => (
-      <span key={place.filePath} className="place">
-        {' '}
-        <SourceText>{place.filePath}</SourceText>, {whereIn(place)}
-      </span>
-    ))}
-  </li>
-);
+const GapItem = ({
+  gap: { code, kind, places, spots, text },
+  onOpen,
+}: GapItemProps): JSX.Element => {
+  const [spot] = spots;
 
-const GapReason = ({ group: { gaps, reason } }: { group: GapGroup }): JSX.Element => {
+  return (
+    <li>
+      <div className="code-name">
+        <SourceText>{text}</SourceText>
+      </div>{' '}
+      {EDGE_WORDS[kind]} in{' '}
+      <CodeLink code={code} onOpen={onOpen} {...(spot === undefined ? {} : { spot })} />
+      {code.piece === undefined ? null : `, story ${String(code.piece.storyNumber)}`}.
+      {places.map((place) => (
+        <span key={place.filePath} className="place">
+          {' '}
+          <SourceText>{place.filePath}</SourceText>, {linesInWords(place)}
+        </span>
+      ))}
+    </li>
+  );
+};
+
+interface GapReasonProps extends Pick<GapItemProps, 'onOpen'> {
+  group: GapGroup;
+}
+
+const GapReason = ({ group: { gaps, reason }, onOpen }: GapReasonProps): JSX.Element => {
   const { title, meaning } = GAP_WORDS[reason];
 
   return (
@@ -42,19 +57,31 @@ const GapReason = ({ group: { gaps, reason } }: { group: GapGroup }): JSX.Elemen
       <p className="note">{meaning}</p>
       <ul className="entries">
         {gaps.map((gap, index) => (
-          <GapItem key={index} gap={gap} />
+          <GapItem key={index} gap={gap} onOpen={onOpen} />
         ))}
       </ul>
     </section>
   );
 };
 
-const UnplacedItem = ({ change, place, lines }: UnplacedChange): JSX.Element => (
-  <li>
-    <CodeName symbol={change.symbol} /> {SYMBOL_WORDS[change.kind]}, {CHANGE_WORDS[change.change]}{' '}
-    <PlaceText place={place} />, {amountOfLines(lines)}
-  </li>
-);
+interface UnplacedItemProps extends Pick<SectionProps, 'review' | 'memory'> {
+  entry: UnplacedChange;
+}
+
+const UnplacedItem = ({ entry, review, memory }: UnplacedItemProps): JSX.Element => {
+  const { change, place, lines } = entry;
+
+  return (
+    <OpenableEntry
+      name={<CodeName symbol={change.symbol} />}
+      code={<ListedCode review={review} memory={memory} owner={entry} filePath={place.filePath} />}
+    >
+      {' '}
+      {SYMBOL_WORDS[change.kind]}, {CHANGE_WORDS[change.change]} <PlaceText place={place} />,{' '}
+      {amountOfLines(lines)}
+    </OpenableEntry>
+  );
+};
 
 interface PartProps {
   title: string;
@@ -72,8 +99,9 @@ const Part = ({ title, note, isEmpty, emptyText, children }: PartProps): JSX.Ele
   </section>
 );
 
-export const GapsSection = ({ review, headingRef }: SectionProps): JSX.Element => {
-  const { gaps, runWarnings, unplaced } = review;
+export const GapsSection = ({ review, headingRef, memory }: SectionProps): JSX.Element => {
+  const { gaps, runWarnings, stories, unplaced } = review;
+  const onOpen = stories.length === 0 ? undefined : codeOpener(review, memory);
 
   return (
     <main className="column">
@@ -89,7 +117,7 @@ export const GapsSection = ({ review, headingRef }: SectionProps): JSX.Element =
         <p>This is a bug in DiffThread, not in the change. Check these by hand.</p>
         <ul className="entries">
           {unplaced.map((entry, index) => (
-            <UnplacedItem key={index} {...entry} />
+            <UnplacedItem key={index} entry={entry} review={review} memory={memory} />
           ))}
         </ul>
       </Part>
@@ -109,7 +137,7 @@ export const GapsSection = ({ review, headingRef }: SectionProps): JSX.Element =
         emptyText="None in the changed code."
       >
         {gaps.map((group) => (
-          <GapReason key={group.reason} group={group} />
+          <GapReason key={group.reason} group={group} onOpen={onOpen} />
         ))}
       </Part>
     </main>

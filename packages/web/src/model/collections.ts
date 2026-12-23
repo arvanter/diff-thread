@@ -15,6 +15,11 @@ export function lookupBy<T, K>(
   return (key) => groups.get(key) ?? [];
 }
 
+/** The same order in every browser and language. */
+export function compareTexts(left: string, right: string): number {
+  return Number(left > right) - Number(left < right);
+}
+
 export function uniqueBy<T>(items: readonly T[], keyOf: (item: T) => unknown): T[] {
   const seen = new Set<unknown>();
 

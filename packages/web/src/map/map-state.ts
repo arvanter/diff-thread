@@ -1,4 +1,5 @@
 import type { FactKind } from '@diffthread/core/types';
+import { codeKey, type CodeRef } from '../model/code-refs.js';
 import type { Review } from '../model/review.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
 import { MapNodeKind, type StoryTree } from '../model/story-tree.js';
@@ -18,6 +19,18 @@ export function elementIdOf({ story, card }: MapSpot): string {
   return `map-${card ?? String(story)}`;
 }
 
+/** How the map goes to a spot. */
+export const Arrival = {
+  /** Large enough to read, with the focus. */
+  visit: 'visit',
+  /** With the focus, at the zoom it has. */
+  comeBack: 'come-back',
+  /** Without the focus, at the zoom it has. */
+  follow: 'follow',
+} as const;
+
+export type Arrival = (typeof Arrival)[keyof typeof Arrival];
+
 export interface MapState {
   openStories: ReadonlySet<number>;
   mode: CardMode;
@@ -26,6 +39,7 @@ export interface MapState {
   areOthersShown: boolean;
   /** Where the map still has to go. */
   target?: MapSpot;
+  arrival?: Arrival;
 }
 
 const MOST_PIECES_OPENED = 20;
@@ -86,10 +100,49 @@ export function spotOf(trees: readonly StoryTree[], piece: Piece): MapSpot {
   return { story: piece.storyNumber, ...(card === undefined ? {} : { card: card.id }) };
 }
 
-export function goTo(state: MapState, target: MapSpot): MapState {
-  return { ...state, openStories: new Set([...state.openStories, target.story]), target };
+/** The card for this code, in the story `near` if it has one there. */
+export function cardOf(
+  trees: readonly StoryTree[],
+  code: CodeRef,
+  near?: number,
+): MapSpot | undefined {
+  if (code.piece !== undefined) {
+    return spotOf(trees, code.piece);
+  }
+
+  const key = codeKey(code);
+  const cards = trees.flatMap(({ story, nodes }) =>
+    nodes
+      .filter((node) => codeKey(node.code) === key)
+      .map(({ id }) => ({ story: story.number, card: id })),
+  );
+
+  return cards.find(({ story }) => story === near) ?? cards[0];
 }
 
-export function arrive({ target: _, ...state }: MapState): MapState {
+function moveTo(state: MapState, target: MapSpot, arrival: Arrival): MapState {
+  return {
+    ...state,
+    openStories: new Set([...state.openStories, target.story]),
+    target,
+    arrival,
+  };
+}
+
+export function goTo(state: MapState, target: MapSpot): MapState {
+  return moveTo(state, target, Arrival.visit);
+}
+
+/** Keeps the card of the open code in sight. */
+export function follow(state: MapState, card: MapSpot): MapState {
+  return moveTo(state, card, Arrival.follow);
+}
+
+/** To a card, or to the title of its story if that was closed. */
+export function comeBack(state: MapState, card: MapSpot): MapState {
+  return { ...state, target: card, arrival: Arrival.comeBack };
+}
+
+export function arrive({ target: _target, arrival: _arrival, ...state }: MapState): MapState {
   return state;
 }

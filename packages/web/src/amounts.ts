@@ -1,11 +1,22 @@
 import type { ChangedLines } from './model/changed-lines.js';
 
+const NUMBERS = new Intl.NumberFormat('en-US');
+
+/** `1,990`. Not for the number of a line. */
+export function numberInWords(count: number): string {
+  return NUMBERS.format(count);
+}
+
 export function amount(count: number, one: string, many = `${one}s`): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
+  return `${numberInWords(count)} ${count === 1 ? one : many}`;
 }
 
 export function amountOfPieces(count: number): string {
   return amount(count, 'piece of code', 'pieces of code');
+}
+
+export function callersNotLoaded(count: number): string {
+  return `${amount(count, 'more caller was', 'more callers were')} not loaded`;
 }
 
 /** `a`, `a and b`, or `a, b and c`. */
@@ -21,7 +32,7 @@ export function storyNumbers(numbers: readonly number[]): string {
 
 export function amountOfLines({ added, removed }: ChangedLines, none = 'no changed line'): string {
   if (added > 0 && removed > 0) {
-    return `${amount(added, 'line')} added, ${String(removed)} removed`;
+    return `${amount(added, 'line')} added, ${numberInWords(removed)} removed`;
   }
 
   if (added > 0) {

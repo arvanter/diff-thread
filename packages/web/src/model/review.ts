@@ -1,13 +1,19 @@
-import type { ReviewPackage, SymbolChange } from '@diffthread/core/types';
-import { cardNotes } from './card-notes.js';
+import type { ReviewPackage } from '@diffthread/core/types';
+import { cardNotes, type CardNotes } from './card-notes.js';
 import { countChangedLines, sumLines, type ChangedLines } from './changed-lines.js';
+import { codeFiles, type CodeFile } from './code-files.js';
+import { codeParts, type CodeParts } from './code-parts.js';
+import type { CodeRef } from './code-refs.js';
+import { codeUses, type CodeUses } from './code-uses.js';
 import { factGroups, type FactGroup } from './facts.js';
+import { gapMarks, type GapMark } from './gap-marks.js';
 import { gapGroups, type GapGroup } from './gaps.js';
 import { mapFacts, type MapFact } from './map-facts.js';
-import { placeOf, type Place } from './places.js';
+import { placeOf } from './places.js';
 import { setAsideGroups, type SetAsideGroup } from './set-aside.js';
 import { storiesOf, type ReviewStory } from './stories.js';
 import { storyTrees, type StoryTree } from './story-tree.js';
+import type { UnplacedChange } from './unplaced-change.js';
 
 export interface Revision {
   /** As it was given to the command. */
@@ -15,10 +21,11 @@ export interface Revision {
   commit: string;
 }
 
-export interface UnplacedChange {
-  change: SymbolChange;
-  place: Place;
-  lines: ChangedLines;
+/** Looks up what the page shows of code that the reviewer opens. */
+interface CodeDetails extends CodeParts {
+  gapsIn: (file: CodeFile) => GapMark[];
+  notesOn: (code: CodeRef) => CardNotes;
+  linksOf: (code: CodeRef) => CodeUses;
 }
 
 export interface Review {
@@ -37,9 +44,9 @@ export interface Review {
   trees: StoryTree[];
   mapFacts: MapFact[];
   runWarnings: string[];
-  /** Changes that are in no story and in no set-aside group. */
   unplaced: UnplacedChange[];
   setAside: SetAsideGroup[];
+  details: CodeDetails;
 }
 
 export function reviewOf(reviewPackage: ReviewPackage): Review {
@@ -49,7 +56,13 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
   const facts = factGroups(walkthrough, stories);
   const gaps = gapGroups(walkthrough, stories);
   const { frontier } = walkthrough.context;
-  const trees = storyTrees(walkthrough, stories, cardNotes({ facts, gaps, frontier }));
+  const notesOn = cardNotes({ facts, gaps, frontier });
+  const trees = storyTrees(walkthrough, stories, notesOn);
+  const unplaced = walkthrough.unclassifiedChanges.map((change) => ({
+    change,
+    place: placeOf(change),
+    lines: countChangedLines(change.hunks),
+  }));
 
   return {
     base: { ref: metadata.baseRef, commit: metadata.baseCommit },
@@ -64,11 +77,13 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
     trees,
     mapFacts: mapFacts(facts, trees),
     runWarnings: metadata.warnings,
-    unplaced: walkthrough.unclassifiedChanges.map((change) => ({
-      change,
-      place: placeOf(change),
-      lines: countChangedLines(change.hunks),
-    })),
+    unplaced,
     setAside: setAsideGroups(reviewPackage, stories),
+    details: {
+      ...codeParts(walkthrough, codeFiles(reviewPackage, { stories, unplaced })),
+      gapsIn: gapMarks(gaps),
+      notesOn,
+      linksOf: codeUses(walkthrough, stories),
+    },
   };
 }

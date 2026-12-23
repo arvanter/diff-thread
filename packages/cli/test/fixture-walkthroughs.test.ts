@@ -43,6 +43,9 @@ import {
   pathOf,
   symbolChanges,
 } from './helpers/package-checks.js';
+import { pageCodeProblems } from './helpers/page-code-checks.js';
+import { pagePartProblems } from './helpers/page-parts-checks.js';
+import { pageTableProblems } from './helpers/page-table-checks.js';
 
 const FIXTURES_ROOT = fileURLToPath(new URL('../../../fixtures/', import.meta.url));
 const FIXTURE_TIMEOUT = 120_000;
@@ -767,6 +770,24 @@ describe('fixture walkthroughs', () => {
       ).toEqual([]);
       expect(leftOutOf({ walkthrough, ...code })).toEqual(fixture.leftOut ?? []);
       expect(leakedRoots(reviewPackage ?? '', roots)).toEqual([]);
+    });
+
+    it('gives the page both versions of every file line by line, with whose each changed line is', () => {
+      const [reviewPackage] = runs.packages;
+
+      expect(reviewPackage && pageCodeProblems(reviewPackage)).toEqual([]);
+    });
+
+    it('gives the page the lines of every piece, of the unchanged code around it, of each set-aside file and of each gap', () => {
+      const [reviewPackage] = runs.packages;
+
+      expect(reviewPackage && pagePartProblems(reviewPackage)).toEqual([]);
+    });
+
+    it('gives the page tables that hold every line once, whose it is and each gap, with some code at first', () => {
+      const [reviewPackage] = runs.packages;
+
+      expect(reviewPackage && pageTableProblems(reviewPackage)).toEqual([]);
     });
   });
 });

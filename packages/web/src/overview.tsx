@@ -1,14 +1,16 @@
 import type { FactKind } from '@diffthread/core/types';
 import type { JSX } from 'react';
-import { amount, amountOfPieces } from './amounts.js';
-import { FactDetails } from './fact-details.js';
+import { amount, amountOfPieces, numberInWords } from './amounts.js';
+import { codeOpener } from './code/panel-actions.js';
+import { leaveFull } from './code/panel-state.js';
+import { FactDetails, type FactLinks } from './fact-details.js';
 import { MapLink } from './map-link.js';
 import { goTo, showFact } from './map/map-state.js';
 import { WARNING_KINDS } from './model/facts.js';
 import { countGaps } from './model/gaps.js';
 import type { Review } from './model/review.js';
 import { countCodeNotInProject, countSetAsideFiles, countUnnamedFiles } from './model/set-aside.js';
-import { Section, addressOf, type SectionWithMapProps } from './section.js';
+import { Section, addressOf, type SectionProps } from './section.js';
 import { SourceText } from './source-text.js';
 import { StoryList } from './story-list.js';
 import { whyNoStories } from './why-no-stories.js';
@@ -27,16 +29,15 @@ function sizeOf(review: Review): string {
 
   return [
     `${amountOfPieces(pieceCount)} changed, in ${amount(stories.length, 'story', 'stories')}.`,
-    `${subject} ${add} ${amount(lines.added, 'line')} and ${remove} ${String(lines.removed)}.`,
+    `${subject} ${add} ${amount(lines.added, 'line')} and ${remove} ${numberInWords(lines.removed)}.`,
   ].join(' ');
 }
 
 interface FactsProps extends Pick<Review, 'facts'> {
-  /** Shows only one kind on the map; not there without a map. */
-  onShow: ((kind: FactKind) => void) | undefined;
+  links: FactLinks | undefined;
 }
 
-const Warnings = ({ facts, onShow }: FactsProps): JSX.Element => {
+const Warnings = ({ facts, links }: FactsProps): JSX.Element => {
   const warnings = facts.filter(({ kind }) => WARNING_KINDS.includes(kind));
 
   return (
@@ -50,19 +51,19 @@ const Warnings = ({ facts, onShow }: FactsProps): JSX.Element => {
         <p>None of these were found in this change.</p>
       ) : null}
       {warnings.map((group) => (
-        <FactDetails key={group.kind} group={group} onShow={onShow} />
+        <FactDetails key={group.kind} group={group} links={links} />
       ))}
     </section>
   );
 };
 
-const OtherFacts = ({ facts, onShow }: FactsProps): JSX.Element => (
+const OtherFacts = ({ facts, links }: FactsProps): JSX.Element => (
   <section>
     <h2>Also worth knowing</h2>
     {facts
       .filter(({ kind }) => !WARNING_KINDS.includes(kind))
       .map((group) => (
-        <FactDetails key={group.kind} group={group} onShow={onShow} />
+        <FactDetails key={group.kind} group={group} links={links} />
       ))}
   </section>
 );
@@ -116,17 +117,25 @@ const NotInStories = ({ review }: { review: Review }): JSX.Element => (
   </section>
 );
 
-export const Overview = ({ review, headingRef, map }: SectionWithMapProps): JSX.Element => {
+export const Overview = ({ review, headingRef, memory }: SectionProps): JSX.Element => {
   const { base, facts, head, project, repo, stories } = review;
   const hasMap = stories.length > 0;
 
+  const onOpen = (): void => {
+    memory.changePanel(leaveFull);
+  };
+
   const onShow = (kind: FactKind): void => {
-    map.change((state) => showFact(state, kind));
+    onOpen();
+    memory.change((state) => showFact(state, kind));
   };
 
   const onOpenStory = (story: number): void => {
-    map.change((state) => goTo(state, { story }));
+    onOpen();
+    memory.change((state) => goTo(state, { story }));
   };
+
+  const links = hasMap ? { onShow, onOpenCode: codeOpener(review, memory) } : undefined;
 
   return (
     <main className="overview">
@@ -141,9 +150,13 @@ export const Overview = ({ review, headingRef, map }: SectionWithMapProps): JSX.
           <SourceText>{base.commit.slice(0, COMMIT_LENGTH)}</SourceText>.
         </p>
         <p className="size">{sizeOf(review)}</p>
-        {hasMap ? <MapLink className="button">Open the map</MapLink> : null}
-        <Warnings facts={facts} onShow={hasMap ? onShow : undefined} />
-        <OtherFacts facts={facts} onShow={hasMap ? onShow : undefined} />
+        {hasMap ? (
+          <MapLink className="button" onOpen={onOpen}>
+            Open the map
+          </MapLink>
+        ) : null}
+        <Warnings facts={facts} links={links} />
+        <OtherFacts facts={facts} links={links} />
         <NotInStories review={review} />
       </div>
       <StoryList stories={stories} facts={facts} onOpen={onOpenStory} />

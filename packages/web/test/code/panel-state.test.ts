@@ -1,0 +1,224 @@
+import { describe, expect, it } from 'vitest';
+import {
+  FIRST_PANEL_STATE,
+  PanelLayout,
+  closePanel,
+  columnsIn,
+  followCode,
+  giveFocus,
+  goBack,
+  neighbours,
+  openCode,
+  openReadingOrder,
+  openStep,
+  showColumns,
+  showMore,
+  toggleFull,
+  type CodeGoal,
+  type PanelState,
+} from '../../src/code/panel-state.js';
+import { Columns } from '../../src/code/table-rows.js';
+import { reviewOf } from '../../src/model/review.js';
+import type { Piece } from '../../src/model/stories.js';
+import { fileOf, lines } from '../helpers/code-rows.js';
+import { gapIn } from '../helpers/gap-mark.js';
+import { fullStep, modified, packageOf, story, symbolAt } from '../helpers/review-package.js';
+
+const { beside, closed, full } = PanelLayout;
+
+const at = (name: string) => modified(symbolAt('src/pay.ts', name));
+
+const { stories } = reviewOf(
+  packageOf({ stories: [story(at('pay'), fullStep(at('log'), 1)), story(at('send'))] }),
+);
+const pieces = stories.flatMap((found) => found.pieces);
+
+function pieceNamed(name: string): Piece {
+  const found = pieces.find(({ change }) => change.symbol.qualifiedName === name);
+
+  if (found === undefined) {
+    throw new Error(`no piece is named ${name}`);
+  }
+
+  return found;
+}
+
+function goalOf(name: string): CodeGoal {
+  const piece = pieceNamed(name);
+
+  return { code: { symbol: piece.change.symbol, place: piece.place, piece } };
+}
+
+const UNCHANGED: CodeGoal = {
+  code: {
+    symbol: symbolAt('src/between.ts', 'between'),
+    place: { filePath: 'src/between.ts', line: 3, isOldCode: false },
+  },
+};
+
+const PAY = openCode(FIRST_PANEL_STATE, goalOf('pay'), beside);
+
+function namesIn({ trail }: PanelState): string[] {
+  return trail.map(({ code }) => code.symbol.qualifiedName);
+}
+
+describe('the code panel', () => {
+  it('is closed at first', () => {
+    expect(FIRST_PANEL_STATE.layout).toBe(closed);
+    expect(openStep(FIRST_PANEL_STATE)).toBeUndefined();
+  });
+
+  it('opens a piece of code beside the map, at a place in it and with its card', () => {
+    const goal = {
+      ...goalOf('pay'),
+      spot: gapIn({ row: 0 }).spot,
+      card: { story: 1, card: '1-0' },
+    };
+    const state = openCode(FIRST_PANEL_STATE, goal, beside);
+
+    expect(state.layout).toBe(beside);
+    expect(openStep(state)).toMatchObject({ ...goal, shown: new Map() });
+  });
+
+  it('starts a new way with code that is picked by itself, in the layout it has', () => {
+    const followed = followCode(PAY, goalOf('log'));
+
+    expect(namesIn(openCode(followed, goalOf('send')))).toEqual(['send']);
+    expect(openCode(followed, goalOf('send')).layout).toBe(beside);
+    expect(openCode(toggleFull(followed), goalOf('send')).layout).toBe(full);
+    expect(openCode(toggleFull(followed), goalOf('send'), beside).layout).toBe(beside);
+  });
+
+  it('goes back one step at a time along the uses that were followed', () => {
+    const followed = followCode(followCode(PAY, goalOf('log')), goalOf('send'));
+
+    expect(namesIn(followed)).toEqual(['pay', 'log', 'send']);
+    expect(namesIn(goBack(followed))).toEqual(['pay', 'log']);
+    expect(namesIn(goBack(goBack(followed)))).toEqual(['pay']);
+  });
+
+  it('shows the reading order in the layout it has, or beside the map when it was closed', () => {
+    const state = openReadingOrder(followCode(toggleFull(PAY), goalOf('log')));
+
+    expect(state.trail).toEqual([]);
+    expect(state.layout).toBe(full);
+    expect(openReadingOrder(FIRST_PANEL_STATE).layout).toBe(beside);
+  });
+
+  it('has nothing open once it is closed', () => {
+    const state = closePanel(toggleFull(PAY));
+
+    expect(state.layout).toBe(closed);
+    expect(openStep(state)).toBeUndefined();
+  });
+});
+
+describe('the layout of the code', () => {
+  it('goes to full screen and back, with the same code', () => {
+    expect(toggleFull(PAY).layout).toBe(full);
+    expect(toggleFull(PAY).trail).toBe(PAY.trail);
+    expect(toggleFull(toggleFull(PAY)).layout).toBe(beside);
+  });
+
+  it('is one column at first, and side by side in full screen', () => {
+    expect(columnsIn(PAY)).toBe(Columns.one);
+    expect(columnsIn(toggleFull(PAY))).toBe(Columns.two);
+  });
+
+  it('keeps what was picked beside the map and in full screen, each by itself', () => {
+    const besideInTwo = showColumns(PAY, Columns.two);
+    const fullInOne = showColumns(toggleFull(besideInTwo), Columns.one);
+    const later = openCode(closePanel(fullInOne), goalOf('send'), beside);
+
+    expect(columnsIn(fullInOne)).toBe(Columns.one);
+    expect(columnsIn(later)).toBe(Columns.two);
+    expect(columnsIn(toggleFull(later))).toBe(Columns.one);
+  });
+});
+
+describe('the rows that were opened', () => {
+  const [file, other] = [fileOf(...lines(9)), fileOf(...lines(9))];
+  const rows = [{ first: 0, last: 5 }];
+
+  it('are kept for each file of the open code, also on the way back to it', () => {
+    const state = showMore(showMore(PAY, file, rows), other, [{ first: 1, last: 1 }]);
+    const back = goBack(followCode(state, goalOf('log')));
+
+    expect(openStep(followCode(state, goalOf('log')))?.shown.size).toBe(0);
+    expect(openStep(goBack(showMore(followCode(PAY, goalOf('log')), file, rows)))).toEqual(
+      openStep(PAY),
+    );
+    expect([...(openStep(back)?.shown ?? [])]).toEqual([
+      [file, rows],
+      [other, [{ first: 1, last: 1 }]],
+    ]);
+  });
+
+  it('are forgotten when only the code itself is shown again', () => {
+    const state = showMore(showMore(showMore(PAY, file, rows), other, rows), file);
+
+    expect([...(openStep(state)?.shown.keys() ?? [])]).toEqual([other]);
+  });
+});
+
+describe('the focus', () => {
+  const settled = giveFocus(PAY);
+
+  it('is due to whatever the panel shows next, until it is given', () => {
+    const followed = followCode(settled, goalOf('log'));
+
+    expect(FIRST_PANEL_STATE.isFocusDue).toBe(false);
+    expect(settled).toEqual({ ...PAY, isFocusDue: false });
+    expect(
+      [PAY, followed, goBack(giveFocus(followed)), openReadingOrder(settled)].map(
+        ({ isFocusDue }) => isFocusDue,
+      ),
+    ).toEqual([true, true, true, true]);
+  });
+
+  it('stays where it is when only the look changes', () => {
+    const changed = [
+      toggleFull(settled),
+      showColumns(settled, Columns.two),
+      showMore(settled, fileOf(...lines(1)), []),
+    ];
+
+    expect(changed.map(({ isFocusDue }) => isFocusDue)).toEqual([false, false, false]);
+  });
+
+  it('is due to the button for the panel when code without a card is closed', () => {
+    const withCard = openCode(settled, { ...goalOf('pay'), card: { story: 1, card: '1-0' } });
+
+    expect(closePanel(settled).isFocusDue).toBe(true);
+    expect(closePanel(openReadingOrder(settled)).isFocusDue).toBe(true);
+    expect(closePanel(withCard).isFocusDue).toBe(false);
+  });
+});
+
+describe('the pieces before and after', () => {
+  const [pay, log, send] = ['pay', 'log', 'send'].map(pieceNamed);
+
+  it('are those of the reading order, across stories', () => {
+    expect(neighbours(stories, PAY)).toEqual({ next: log });
+    expect(neighbours(stories, openCode(PAY, goalOf('log')))).toEqual({
+      previous: pay,
+      next: send,
+    });
+    expect(neighbours(stories, openCode(PAY, goalOf('send')))).toEqual({ previous: log });
+  });
+
+  it('are those of the last changed piece while unchanged code is open', () => {
+    const followed = followCode(openCode(PAY, goalOf('log')), UNCHANGED);
+
+    expect(neighbours(stories, followed)).toEqual({ previous: pay, next: send });
+    expect(neighbours(stories, openCode(followed, UNCHANGED))).toEqual({
+      previous: pay,
+      next: send,
+    });
+    expect(neighbours(stories, openCode(FIRST_PANEL_STATE, UNCHANGED))).toEqual({ next: pay });
+  });
+
+  it('are those of the open piece after going back to it', () => {
+    expect(neighbours(stories, goBack(followCode(PAY, goalOf('send'))))).toEqual({ next: log });
+  });
+});

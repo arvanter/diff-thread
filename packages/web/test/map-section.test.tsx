@@ -479,9 +479,10 @@ describe('map: names and texts', () => {
 
     expect(
       within(movingMap())
-        .getAllByRole('group')
+        .getAllByRole('button')
+        .filter((button) => button.classList.contains('card'))
         .map((card) => card.getAttribute('aria-label')),
-    ).toEqual(stopNames().filter((name) => !/^Story|in story/.test(name)));
+    ).toEqual(stopNames().filter((name) => !name.startsWith('Story')));
     expect(
       [...movingMap().querySelectorAll('.card > *, .story-box > svg')].filter(
         (part) => part.getAttribute('aria-hidden') !== 'true',

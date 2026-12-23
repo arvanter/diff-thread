@@ -126,10 +126,11 @@ The page gets its data through one interface, `ReviewHost`
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
 by kind, the gaps by reason and the set-aside files by group. These are
-plain functions without React. They count, group and look up. Two things
+plain functions without React. They count, group and look up. Three things
 they work out themselves: which changed lines of the set-aside files are in
-no story and no group (`set-aside-files.ts`), and how the cards of a story
-hang together on the map (`story-tree.ts`). `app.tsx` loads
+no story and no group (`set-aside-files.ts`), how the cards of a story hang
+together on the map (`story-tree.ts`), and how the two sides of a file line
+up (`code-rows.ts`). `app.tsx` loads
 the package and shows one of two messages when that fails: nothing answers,
 or the page can't show the answer. `review-page.tsx` holds the sections
 (`overview.tsx`, `map/map-section.tsx`, `gaps-section.tsx`,
@@ -144,8 +145,24 @@ story has, `card-text.ts` which lines of text a card shows and so its size,
 `layout.ts` where each box, card and line stands, and `view.ts` where the
 map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `use-map-moves.ts`). What the reviewer chose, such as the open stories
-(`map-state.ts`), belongs to `review-page.tsx`, so it lasts while another
-section is open. See DECISIONS.md, "The map of the stories".
+(`map-state.ts`), is kept in `page-memory.ts`, which belongs to
+`review-page.tsx`, so it lasts while another section is open. See
+DECISIONS.md, "The map of the stories".
+
+`code/` shows code: beside the map in the code panel, and in the lists of
+the gaps and set-aside sections. Here too plain functions decide what is
+shown. In `model/`, `code-rows.ts` lines up the two sides of a file by its
+hunks, `line-owners.ts` says which piece or set-aside group each changed line
+belongs to, `code-parts.ts` which files and lines hold a piece's code,
+`gap-marks.ts` where the gaps of a file sit, and `code-uses.ts` what a piece
+uses and what uses it. In `code/`, `shown-rows.ts` says which lines are open,
+`table-rows.ts` which rows and labels the table has in one or two columns,
+and `line-text.ts` how a line is split and what is written out. The panel's
+state (`panel-state.ts`) holds the trail of opened code; it is kept next to
+the map's. The two meet in `panel-actions.ts`, where opening code also moves
+the map to its card, and in `map/map-and-panel.tsx`, which gives each its
+room. `code-place.ts` keeps what is read where it is on the screen. See
+DECISIONS.md, "The code panel".
 
 Three display rules are written twice, in `model/` and in the CLI's text
 output: the place that names a piece of code, the stories that hold the
@@ -154,8 +171,9 @@ import the CLI, and core's types hold no display rules. A test compares the
 two over every fixture.
 
 Text from the reviewed change (names, paths, refs, messages) is shown
-through `SourceText`, or `visible()` in a label. See DECISIONS.md, "How the
-page shows reviewed text".
+through `SourceText`, or `visible()` in a label, and a line of code through
+`segmentsOf` (`code/line-text.ts`). See DECISIONS.md, "How the page shows
+reviewed text" and "The code panel".
 
 ### What the page may import from core {#core-types}
 
@@ -518,6 +536,8 @@ in exactly one story step or entry, and that every use and every fact
 agrees with the rest of the Walkthrough, read from the output alone.
 `helpers/package-checks.ts` judges the review package the same way, from
 its output, the diff and the fixture's `base/` and `head/` folders. The
+`helpers/page-*-checks.ts` files do so for what the page makes of that
+package: the rows, the parts and the tables of code. The
 CLI test imports core's `build-fixture-repo.ts` by relative path, so
 `packages/cli/tsconfig.test.json` sets `rootDir` to the repo root; it
 runs against the built core package, so build before updating the
@@ -544,6 +564,10 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-map.e2e.ts` tests what only a browser can show of the map: moving
   it with the mouse and the keyboard, that what has the focus is in sight,
   that every text fits its place, and axe on each state in light and dark.
+- `view-code.e2e.ts` does the same for the code panel: that what is read
+  stays at its place whatever changes the size, the grip, small and low
+  windows, the focus by keyboard, and axe wherever code opens. Most of its
+  changes are made up in the test and answered in place of the server's.
 
 They run with `pnpm test:e2e` after `pnpm build`, and in CI only on ubuntu
 (the `browser` job); stopping on Windows is covered by the Node tests.

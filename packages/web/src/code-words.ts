@@ -1,7 +1,10 @@
 import type { SymbolId } from '@diffthread/core/types';
+import { isUnchanged, type CodeRef } from './model/code-refs.js';
+import type { SpotLines } from './model/code-spots.js';
 import { nameOf } from './model/names.js';
 import type { Place } from './model/places.js';
 import { visible } from './visible.js';
+import { SET_ASIDE_CODE_WORDS } from './words.js';
 
 export interface NameWords {
   /** Before the name, for a part of a file or a component: `template of`. */
@@ -24,6 +27,28 @@ export function nameInWords(symbol: SymbolId): string {
 
 export function pathAndLine({ filePath, line }: Place): string {
   return visible(line === undefined ? filePath : `${filePath}:${String(line)}`);
+}
+
+/** `lines 3, 8`, without the path of the file. */
+export function linesInWords({ lines, isOldCode, isPartlyUnknown }: SpotLines): string {
+  const known =
+    lines.length === 0 ? [] : [`${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')}`];
+  const unknown = isPartlyUnknown ? ['somewhere in the template'] : [];
+
+  return `${[...known, ...unknown].join(' and ')}${isOldCode ? ' in the old code' : ''}`;
+}
+
+/** What code is that isn't a piece of a story. */
+export function outsideInWords(code: Pick<CodeRef, 'place' | 'setAside'>): string {
+  if (code.setAside !== undefined) {
+    return SET_ASIDE_CODE_WORDS[code.setAside];
+  }
+
+  if (code.place.isOldCode) {
+    return 'not listed as removed';
+  }
+
+  return isUnchanged(code) ? 'unchanged code' : 'not in a story';
 }
 
 export function splitAfterDots(name: string): string[] {

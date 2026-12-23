@@ -53,6 +53,17 @@ export function modified(symbol: SymbolId, ...hunks: DiffHunk[]): SymbolChange {
   };
 }
 
+export function signatureChanged(symbol: SymbolId, ...hunks: DiffHunk[]): SymbolChange {
+  return {
+    symbol,
+    kind: SymbolKind.function,
+    change: ChangeKind.signatureChanged,
+    signatureBefore: 'before',
+    signatureAfter: 'after',
+    hunks,
+  };
+}
+
 export function added(symbol: SymbolId, ...hunks: DiffHunk[]): SymbolChange {
   return {
     symbol,

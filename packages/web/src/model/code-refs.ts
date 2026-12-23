@@ -6,6 +6,7 @@ import {
   type EdgeUse,
   type MechanicalChange,
   type SymbolId,
+  type SymbolRanges,
   type Walkthrough,
 } from '@diffthread/core/types';
 import { lookupBy } from './collections.js';
@@ -27,8 +28,10 @@ export interface CodeRef {
 export type RefTo = (symbol: SymbolId, options?: { isOldCode: boolean }) => CodeRef;
 
 /** The Walkthrough gives the line of the code around the change, and of no other code. */
-export function isUnchanged({ piece, place, setAside }: CodeRef): boolean {
-  return piece === undefined && setAside === undefined && place.line !== undefined;
+export function isUnchanged({ piece, place, setAside }: Omit<CodeRef, 'symbol'>): boolean {
+  return (
+    piece === undefined && setAside === undefined && place.line !== undefined && !place.isOldCode
+  );
 }
 
 export function isRemoved({ piece }: CodeRef): boolean {
@@ -40,7 +43,11 @@ export function codeKey({ symbol, piece }: CodeRef): Piece | string {
   return piece ?? symbolIdToKey(symbol);
 }
 
-export function areInOldCode(uses: readonly EdgeUse[]): boolean {
+export function codeOf(piece: Piece): CodeRef {
+  return { symbol: piece.change.symbol, place: piece.place, piece };
+}
+
+export function areInOldCode(uses: readonly Pick<EdgeUse, 'side'>[]): boolean {
   return uses.some(({ side }) => side === Side.base);
 }
 
@@ -56,13 +63,25 @@ function setAsideCode(changes: readonly MechanicalChange[]): ReadonlyMap<string,
   );
 }
 
+/** The old path of each name that only the old code has. */
+function onlyInOldCode(symbolRanges: readonly SymbolRanges[]): ReadonlyMap<string, string> {
+  return new Map(
+    symbolRanges.flatMap(({ symbol, ranges }) => {
+      const [first] = ranges;
+      const isOld = ranges.every(({ side }) => side === Side.base);
+
+      return first !== undefined && isOld ? [[symbolIdToKey(symbol), first.filePath]] : [];
+    }),
+  );
+}
+
 /**
  * Finds the code a `SymbolId` stands for. A name that was removed and added
  * again has two pieces: the added one, or the removed one for old code.
  */
 export function codeRefs(
   stories: readonly ReviewStory[],
-  { context, mechanicalChanges }: Walkthrough,
+  { context, mechanicalChanges, symbolRanges }: Walkthrough,
 ): RefTo {
   const piecesOf = lookupBy(
     stories.flatMap((story) => story.pieces),
@@ -70,6 +89,7 @@ export function codeRefs(
   );
   const lines = new Map(context.symbols.map(({ symbol, line }) => [symbolIdToKey(symbol), line]));
   const setAsideIn = setAsideCode(mechanicalChanges);
+  const oldPaths = onlyInOldCode(symbolRanges);
 
   return (symbol, { isOldCode } = NEW_CODE) => {
     const key = symbolIdToKey(symbol);
@@ -78,18 +98,19 @@ export function codeRefs(
       found.find(({ change }) => (change.change === ChangeKind.removed) === isOldCode) ?? found[0];
 
     if (piece !== undefined) {
-      return { symbol, place: piece.place, piece };
+      return codeOf(piece);
     }
 
     const line = lines.get(key);
     const setAside = setAsideIn.get(fileKey(symbol));
+    const oldPath = oldPaths.get(key);
 
     return {
       symbol,
       place: {
-        filePath: symbol.filePath,
+        filePath: oldPath ?? symbol.filePath,
         ...(line === undefined ? {} : { line }),
-        isOldCode: false,
+        isOldCode: oldPath !== undefined,
       },
       ...(setAside === undefined ? {} : { setAside }),
     };

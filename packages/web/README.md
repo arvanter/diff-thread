@@ -6,9 +6,10 @@ CLI's build copies the built page into the `diffthread` package, which
 serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
 page and the local server").
 
-Today it has an overview of the change, a map of its stories, its gaps,
-and what was set aside. The code panel comes with the later stories of the
-M2 epic,
+Today it has an overview of the change, a map of its stories with the code
+of each piece beside it, its gaps, and what was set aside. Following a path,
+marking what is reviewed and opening an editor come with the later stories
+of the M2 epic,
 [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 ## Where things are
@@ -22,6 +23,11 @@ M2 epic,
 - `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`
   and `view.ts` are plain functions; the components only draw what these
   say (see `docs/DECISIONS.md`, "The map of the stories").
+- `src/code/` shows code: `code-panel.tsx` beside the map, and
+  `listed-code.tsx` in the gaps and set-aside sections. Both draw a
+  `CodeView`. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and
+  `panel-state.ts` are plain functions (see `docs/DECISIONS.md`, "The code
+  panel").
 - `src/words.ts` holds what the page calls each kind of fact, gap and
   set-aside file.
 
@@ -50,8 +56,9 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
 - **Reviewed text goes through `SourceText`,** or `visible()` in a label:
   every name, path, ref, message and text of a gap. It writes out the
   characters that hide or reorder text (see `docs/DECISIONS.md`, "How the
-  page shows reviewed text"). A new place that shows some gets a field in
-  `test/hostile-text.test.tsx`.
+  page shows reviewed text"). A line of code goes through `segmentsOf()`
+  instead, which keeps its tabs and sets apart what it writes out. A new
+  place that shows some gets a field in `test/hostile-text.test.tsx`.
 - **Everything comes from the local server.** No outside scripts, styles,
   fonts or images, and nothing inline: the server's content security
   policy blocks them, and `packages/cli/test/built-page.test.ts` checks the
@@ -64,6 +71,10 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   bundled package is in it.
 - **React Flow only moves and zooms the map.** It gets no nodes and no
   edges, and nothing on the map is measured in the browser.
+- **The page keeps the reader's place in code itself** (`code-place.ts`). The
+  browser guesses the height of long code it hasn't drawn, so anything that
+  scrolls there goes through that file. Only `panel-focus.ts` measures too, to
+  give the focus to something in sight.
 - **`react-compiler-runtime` is React's own:** React Flow asks for that
   package, which only passes on what React 19 has itself, so
   `vite.config.js` points it at `react/compiler-runtime`.

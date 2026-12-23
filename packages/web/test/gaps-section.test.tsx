@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import {
   EdgeKind,
   Side,
@@ -8,7 +8,6 @@ import {
   type SymbolId,
   type Walkthrough,
 } from '@diffthread/core/types';
-import { createRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GapsSection } from '../src/gaps-section.js';
 import { reviewOf } from '../src/model/review.js';
@@ -22,6 +21,8 @@ import {
   symbolAt,
   useAt,
 } from './helpers/review-package.js';
+import { showSection } from './helpers/section-page.js';
+import { cells } from './helpers/shown-code.js';
 
 const refund = symbolAt('src/refund.ts', 'refund');
 const page = symbolAt('src/page.ts', 'Page.<template>');
@@ -32,9 +33,7 @@ afterEach(() => {
 });
 
 function show(parts: Partial<Walkthrough> = {}): HTMLElement {
-  render(<GapsSection review={reviewOf(packageOf(parts))} headingRef={createRef()} />);
-
-  return screen.getByRole('main');
+  return showSection(GapsSection, reviewOf(packageOf(parts)));
 }
 
 function found(from: SymbolId, uses: EdgeUse[], extra: Partial<Edge> = {}) {
@@ -92,6 +91,49 @@ describe('gaps section: links it couldn’t follow', () => {
       'send(...) A call in template of Page. src/page.html, somewhere in the template',
       'b(...) A call in template of Page. src/page.html, line 7 and somewhere in the template',
     ]);
+  });
+});
+
+describe('gaps section: to the code', () => {
+  const edgeUses = [found(refund, [useAt(41)]), found(page, [useAt(2)])];
+  const links = (): (string | null)[][] =>
+    screen.queryAllByRole('link').map((link) => [textOf(link), link.getAttribute('href')]);
+
+  it('links to the map from the piece that each gap is in', () => {
+    show({ stories: [story(modified(refund))], edgeUses });
+
+    expect(links()).toEqual([
+      ['refund', '#map'],
+      ['template of Page', '#map'],
+    ]);
+  });
+
+  it('has no such link in a change without stories, which has no map', () => {
+    show({ edgeUses });
+
+    expect(itemsOf(partNamed(FOLLOW))).toHaveLength(2);
+    expect(links()).toEqual([]);
+  });
+
+  it('opens the lines of a change that fits nowhere below it, and closes them again', () => {
+    show({ unclassifiedChanges: [modified(refund, hunkOf('src/refund.ts', 1, 1))] });
+
+    const button = screen.getByRole('button', { name: 'refund', expanded: false });
+
+    fireEvent.click(button);
+
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(cells(within(partNamed('Changes that fit nowhere')).getByRole('table'))).toEqual([
+      ['9 lines were left out here'],
+      ['10', '', '−removed', 'line 0'],
+      ['', '10', '+added', 'line 0'],
+      ['The file may go on here: the rest was left out'],
+    ]);
+
+    fireEvent.click(button);
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('table')).toBeNull();
   });
 });
 

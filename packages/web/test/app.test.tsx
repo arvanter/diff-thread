@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import {
   FactKind,
+  FileDiffStatus,
   MechanicalReason,
   UnresolvedReason,
   type ReviewPackage,
@@ -9,17 +10,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.js';
 import { NoAnswerError } from '../src/review-host.js';
 import { bigChange } from './helpers/big-change.js';
-import { onScreen, press, stopNamed, stopNames, tool, viewNow } from './helpers/map-page.js';
+import { onScreen, press, stopNamed, stopNames, stops, tool, viewNow } from './helpers/map-page.js';
+import { partNamed, textOf } from './helpers/page-text.js';
 import { standInForResizeObserver } from './helpers/resize-observer.js';
 import {
   REPO,
   gap,
+  hunkOf,
   modified,
   packageOf,
   story,
   symbolAt,
   useAt,
 } from './helpers/review-package.js';
+import { heads } from './helpers/shown-code.js';
+import { smallChange } from './helpers/small-change.js';
 
 const pay = symbolAt('src/pay.ts', 'pay');
 
@@ -69,6 +74,20 @@ async function openBroken(error: unknown): Promise<void> {
 
   answer.catch(() => undefined);
   await open(answer);
+}
+
+async function goToSection(link: string | HTMLElement, title: string): Promise<void> {
+  press(typeof link === 'string' ? screen.getByRole('link', { name: link }) : link);
+  await screen.findByRole('heading', { level: 1, name: title });
+}
+
+/** As if the reviewer opened it: nobody can press what is in a closed part. */
+function openPart(title: string | RegExp): HTMLElement {
+  const part = partNamed(title);
+
+  part.setAttribute('open', '');
+
+  return part;
 }
 
 describe('page: loading', () => {
@@ -242,11 +261,6 @@ describe('page: from the overview to the map, and back', () => {
     'Story 3: Story2Service.handle0',
   ];
 
-  async function goToSection(link: string | HTMLElement, title: string): Promise<void> {
-    press(typeof link === 'string' ? screen.getByRole('link', { name: link }) : link);
-    await screen.findByRole('heading', { level: 1, name: title });
-  }
-
   function linkToFact(title: string): HTMLElement {
     const summary = screen.getByText(title).closest('details');
 
@@ -326,6 +340,61 @@ describe('page: from the overview to the map, and back', () => {
     ).toEqual(['Detailed', 'Other links', 'Gap']);
   });
 
+  describe('with code open', () => {
+    const inPanel = (name: string): HTMLElement =>
+      within(screen.getByRole('region', { name: 'Code panel' })).getByRole('button', { name });
+
+    const grip = (): HTMLElement => screen.getByRole('separator');
+
+    async function openInFull(): Promise<void> {
+      await open(Promise.resolve(CHANGE));
+      await goToSection('Story 2 Story1Service.handle0', 'Map of the change');
+      press(stopNamed(/^Story1Service.handle0/));
+      fireEvent.keyDown(grip(), { key: 'End' });
+      press(inPanel('Full screen'));
+    }
+
+    it('comes back to it as it was, also in full screen, after a visit to another section', async () => {
+      await openInFull();
+      press(inPanel('Next: Story1Service.loadEverythingThatStep1Needs'));
+      await goToSection('Gaps (6)', 'What DiffThread couldn’t work out');
+      press(screen.getByRole('link', { name: 'Gaps (6)' }));
+      await goToSection('Map', 'Map of the change');
+
+      expect(screen.queryByRole('application')).toBeNull();
+      expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
+        'Story1Service.loadEverythingThatStep1Needs',
+      );
+      expect(document.activeElement).toBe(heading());
+
+      press(inPanel('Back to the map'));
+
+      expect(grip().getAttribute('aria-valuenow')).toBe('75');
+      expect(
+        stopNamed(/^Story1Service.loadEverythingThatStep1Needs/).getAttribute('aria-current'),
+      ).toBe('true');
+    });
+
+    it('shows the map for each link that leads to it, and beside it the code', async () => {
+      await openInFull();
+      press(screen.getByRole('link', { name: 'Map' }));
+
+      expect(screen.queryByRole('application')).not.toBeNull();
+
+      for (const link of [
+        (): string => 'Open the map',
+        (): string => 'Story 2 Story1Service.handle0',
+        (): HTMLElement => linkToFact('Callers not updated'),
+      ]) {
+        press(inPanel('Full screen'));
+        await goToSection('Overview', 'feat/order-refunds');
+        await goToSection(link(), 'Map of the change');
+
+        expect(screen.queryByRole('application')).not.toBeNull();
+      }
+    });
+  });
+
   it.each([{ altKey: true }, { ctrlKey: true }, { shiftKey: true }])(
     'opens the map as it is for a click that the browser has a use of its own for: %o',
     async (keys) => {
@@ -347,5 +416,162 @@ describe('page: from the overview to the map, and back', () => {
 
     expect(document.activeElement).toBe(heading());
     expect(stopNames()).toEqual(FIRST_STOPS);
+  });
+});
+
+describe('page: from a warning or a gap to its code', () => {
+  const MAP = 'Map of the change';
+  const GAPS = 'What DiffThread couldn’t work out';
+
+  const panel = (): HTMLElement => screen.getByRole('region', { name: 'Code panel' });
+  const title = (): HTMLElement => within(panel()).getByRole('heading', { level: 2 });
+
+  const linkIn = (part: string, name: string): HTMLElement =>
+    within(openPart(part)).getByRole('link', { name });
+
+  const markedCards = (): HTMLElement[] =>
+    stops().filter((stop) => stop.getAttribute('aria-current') === 'true');
+
+  const found = [
+    { fact: 'Callers not updated 1', name: 'pay', card: /^pay, Callers/ },
+    { fact: 'Circular dependency 1', name: 'tick', card: /^tick, Circular/ },
+    { fact: 'Circular dependency 1', name: 'now', card: /^now, unchanged/ },
+    { fact: 'Gap 1', name: 'pay', card: /^pay, Callers/ },
+    { fact: 'Widely used 1', name: 'log', card: /^log(,|$)/ },
+  ];
+
+  it.each(found)(
+    'opens the code beside the map, with the focus on its name: $fact, $name',
+    async ({ fact, name, card }) => {
+      await open(Promise.resolve(smallChange()));
+      await goToSection(linkIn(fact, name), MAP);
+
+      expect(textOf(title())).toBe(name);
+      expect(document.activeElement).toBe(title());
+      expect(markedCards()).toEqual([stopNamed(card)]);
+    },
+  );
+
+  it('opens the story of the code, and brings its card into view', async () => {
+    const { walkthrough, ...rest } = bigChange(15);
+    const [, , , entryPoint] = walkthrough.stories.map((entry) => entry.entryPoint);
+    const symbol = entryPoint ?? pay;
+
+    await open(
+      Promise.resolve({
+        ...rest,
+        walkthrough: { ...walkthrough, facts: [{ kind: FactKind.callersNotUpdated, symbol }] },
+      }),
+    );
+    await goToSection(linkIn('Callers not updated 1', symbol.qualifiedName), MAP);
+
+    const [card, ...others] = markedCards();
+    const [left = NaN, top = NaN, right = NaN, bottom = NaN] =
+      card === undefined ? [] : onScreen(card);
+
+    expect(others).toEqual([]);
+    expect(Math.min(left, top)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(right, bottom)).toBeLessThanOrEqual(500);
+  });
+
+  it('opens a gap at its line, with the focus on its label', async () => {
+    await open(Promise.resolve(smallChange()));
+    await goToSection('Gaps (1)', GAPS);
+    await goToSection('pay', MAP);
+
+    const { activeElement } = document;
+
+    expect(textOf(title())).toBe('pay');
+    expect(panel().contains(activeElement)).toBe(true);
+    expect(activeElement?.textContent).toMatch(/^Gap: gateway\.send\(\.\.\.\)\. Passed in/);
+    expect(activeElement?.previousElementSibling?.textContent).toContain('return gateway.send(');
+  });
+
+  it('opens a gap at the first of its lines when it has several', async () => {
+    const { walkthrough, ...rest } = smallChange();
+    const edgeUses = walkthrough.edgeUses.map((entry) =>
+      entry.edge.resolved ? entry : { ...entry, uses: [useAt(3), ...entry.uses] },
+    );
+
+    await open(Promise.resolve({ ...rest, walkthrough: { ...walkthrough, edgeUses } }));
+    await goToSection('Gaps (1)', GAPS);
+    await goToSection('pay', MAP);
+
+    const { activeElement } = document;
+
+    expect(activeElement?.textContent).toMatch(/^Gap: gateway\.send/);
+    expect(activeElement?.previousElementSibling?.textContent).toContain('log(amount)');
+  });
+
+  it('opens a gap at the name of its code when its line is not in the package', async () => {
+    await open();
+    await goToSection('Gaps (2)', GAPS);
+    press(screen.getAllByRole('link', { name: 'pay' })[1] ?? document.body);
+    await screen.findByRole('heading', { level: 1, name: MAP });
+
+    expect(textOf(title())).toBe('pay');
+    expect(document.activeElement).toBe(title());
+  });
+
+  it('is left with Escape in full screen too, right after another section', async () => {
+    await open(Promise.resolve(smallChange()));
+    await goToSection('Map', MAP);
+    press(stopNamed(/^pay, Callers/));
+    press(within(panel()).getByRole('button', { name: 'Full screen' }));
+    await goToSection('Gaps (1)', GAPS);
+    await goToSection('Map', MAP);
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+    expect(markedCards()).toEqual([stopNamed(/^pay, Callers/)]);
+  });
+
+  it('shows the map again after full screen, and has no way back to code from before', async () => {
+    const inPanel = (name: string): HTMLElement => within(panel()).getByRole('button', { name });
+
+    await open(Promise.resolve(smallChange()));
+    await goToSection('Map', MAP);
+    press(stopNamed(/^refund/));
+    press(inPanel('pay'));
+    press(inPanel('Full screen'));
+
+    expect(inPanel('Back to refund')).toBeDefined();
+
+    await goToSection('Overview', 'feat/order-refunds');
+    await goToSection(linkIn('Widely used 1', 'log'), MAP);
+
+    expect(screen.queryByRole('application')).not.toBeNull();
+    expect(textOf(title())).toBe('log');
+    expect(within(panel()).queryByRole('button', { name: /^Back to/ })).toBeNull();
+  });
+});
+
+describe('page: the code of set-aside files', () => {
+  it('is in as many columns as was picked, also after a visit to another section', async () => {
+    const filePath = 'package.json';
+    const setAside = [
+      {
+        repoId: REPO,
+        filePath,
+        status: FileDiffStatus.modified,
+        hunks: [hunkOf(filePath, 1, 1)],
+      },
+    ];
+    const reason = MechanicalReason.config;
+    const mechanicalChanges = [{ repoId: REPO, filePath, reason }];
+
+    const openFile = (): void => {
+      press(within(openPart('Configuration 1')).getByRole('button', { name: filePath }));
+    };
+
+    await open(Promise.resolve(packageOf({ mechanicalChanges }, { setAside })));
+    await goToSection('Set aside (1)', 'Set aside from the stories');
+    openFile();
+    press(screen.getByRole('button', { name: 'Side by side' }));
+    await goToSection('Overview', 'feat/order-refunds');
+    await goToSection('Set aside (1)', 'Set aside from the stories');
+    openFile();
+
+    expect(heads()).toHaveLength(6);
   });
 });

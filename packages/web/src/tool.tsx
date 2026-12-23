@@ -1,4 +1,4 @@
-import { useId, type JSX, type ReactNode } from 'react';
+import { useId, type JSX, type ReactNode, type Ref } from 'react';
 
 interface ToolsProps {
   title: string;
@@ -22,13 +22,24 @@ interface ToolProps {
   children: ReactNode;
   /** Its name, where the text on it doesn't say enough. */
   name?: string;
+  /** All of a text on it that can be cut off. */
+  title?: string;
   /** Only for a button that stays on or off. */
   isOn?: boolean;
   onPress: () => void;
+  ref?: Ref<HTMLButtonElement>;
 }
 
-export const Tool = ({ children, name, isOn, onPress }: ToolProps): JSX.Element => (
-  <button type="button" className="button" aria-label={name} aria-pressed={isOn} onClick={onPress}>
+export const Tool = ({ children, name, title, isOn, onPress, ref }: ToolProps): JSX.Element => (
+  <button
+    ref={ref}
+    type="button"
+    className="button"
+    aria-label={name}
+    title={title}
+    aria-pressed={isOn}
+    onClick={onPress}
+  >
     {children}
   </button>
 );

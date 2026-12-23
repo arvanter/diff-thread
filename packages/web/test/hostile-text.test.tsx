@@ -8,9 +8,11 @@ import {
 } from '@diffthread/core/types';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/app.js';
+import { markedFile } from './helpers/marked-file.js';
 import { standInForResizeObserver } from './helpers/resize-observer.js';
 import {
   REPO,
+  call,
   fullStep,
   gap,
   hunkOf,
@@ -53,6 +55,11 @@ const FIELDS = [
   'other story name',
   'name on the way',
   'path on the way',
+  'line of code',
+  'owner of a line',
+  'path of a use',
+  'line of an unplaced change',
+  'set-aside line',
 ] as const;
 
 type Field = (typeof FIELDS)[number];
@@ -68,15 +75,19 @@ function hostilePackage(): ReviewPackage {
   const unplaced = symbolAt(hostile('unplaced path'), hostile('unplaced name'));
   const other = symbolAt('other.ts', hostile('other story name'));
   const onTheWay = symbolAt(hostile('path on the way'), hostile('name on the way'));
+  const owner = symbolAt(piece.filePath, hostile('owner of a line'));
+  const code = markedFile(piece.filePath, [`+${hostile('line of code')}`, '+']);
+  const unplacedCode = markedFile(unplaced.filePath, [`+${hostile('line of an unplaced change')}`]);
+  const setAsideCode = markedFile(hostile('unnamed path'), [`+${hostile('set-aside line')}`]);
   const { metadata } = packageOf().walkthrough;
   const setAside = { repoId: REPO, status: FileDiffStatus.modified, hunks: [] };
 
   return packageOf(
     {
-      repos: [{ id: hostile('repo name') }],
+      repos: [{ id: REPO }, { id: hostile('repo name') }],
       stories: [
         story(
-          modified(piece, hunkOf(piece.filePath, 1, 0)),
+          modified(piece, code.hunk(0, 0)),
           {
             ...fullStep(
               { ...removed(gone, hunkOf('new.ts', 0, 1)), oldFilePath: hostile('old path') },
@@ -85,6 +96,7 @@ function hostilePackage(): ReviewPackage {
             via: [onTheWay],
           },
           sharedStep(other, 1),
+          fullStep(modified(owner, code.hunk(1, 1)), 1),
         ),
         story(modified(other)),
       ],
@@ -108,6 +120,10 @@ function hostilePackage(): ReviewPackage {
           edge: gap(piece, hostile('gap text'), UnresolvedReason.noSymbol),
           uses: [useAt(3, { filePath: hostile('gap path') })],
         },
+        {
+          edge: call(piece, between),
+          uses: [useAt(3, { filePath: hostile('path of a use') })],
+        },
       ],
       testChanges: [
         {
@@ -125,7 +141,7 @@ function hostilePackage(): ReviewPackage {
           reason: MechanicalReason.renameOrMove,
         },
       ],
-      unclassifiedChanges: [modified(unplaced)],
+      unclassifiedChanges: [modified(unplaced, unplacedCode.hunk())],
       metadata: {
         ...metadata,
         baseRef: hostile('base ref'),
@@ -135,6 +151,7 @@ function hostilePackage(): ReviewPackage {
       },
     },
     {
+      sources: [code.source],
       setAside: [
         {
           ...setAside,
@@ -144,7 +161,7 @@ function hostilePackage(): ReviewPackage {
         {
           ...setAside,
           filePath: hostile('unnamed path'),
-          hunks: [hunkOf(hostile('unnamed path'), 1, 0)],
+          hunks: [setAsideCode.hunk()],
         },
       ],
     },
@@ -168,6 +185,11 @@ function attributeValues(): string[] {
   );
 }
 
+/** In one piece: what stands out in a line is an element of its own. */
+function linesOfCode(): string[] {
+  return [...document.body.querySelectorAll('.line-text')].map(({ textContent }) => textContent);
+}
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
   standInForResizeObserver();
@@ -177,17 +199,38 @@ afterEach(() => {
   cleanup();
 });
 
-/** Each section as it opens, and the map once more with all there is to say on its cards. */
+/** Each section as it opens, then the map with all there is to say on its cards, and all code. */
 async function* views(): AsyncGenerator<string> {
   for (const link of screen.getAllByRole('link', { name: /^(Overview|Map|Gaps|Set aside) ?/ })) {
     fireEvent.click(link);
     await screen.findByRole('link', { name: link.textContent, current: 'page' });
     yield link.textContent;
+
+    if (link.textContent !== 'Map') {
+      for (const entry of screen.queryAllByRole('button', { expanded: false, hidden: true })) {
+        fireEvent.click(entry);
+      }
+
+      yield `${link.textContent}, opened`;
+    }
   }
 
   fireEvent.click(screen.getByRole('link', { name: 'Map' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Detailed' }));
   yield 'Map, detailed';
+
+  for (const card of document.body.querySelectorAll('.card')) {
+    fireEvent.click(card);
+
+    for (const button of screen.queryAllByRole('button', { name: 'Show the whole file' })) {
+      fireEvent.click(button);
+    }
+
+    yield `Code of ${card.id}`;
+  }
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reading order' }));
+  yield 'Reading order';
 }
 
 describe('hostile text on the page', () => {
@@ -200,7 +243,7 @@ describe('hostile text on the page', () => {
 
     for await (const _view of views()) {
       const texts = textNodes().map(({ data }) => data);
-      const page = [...texts, ...attributeValues()].join('\n');
+      const page = [...texts, ...attributeValues(), ...linesOfCode()].join('\n');
 
       expect([...texts, ...attributeValues()].filter((text) => HIDDEN.test(text))).toEqual([]);
       expect(document.body.querySelectorAll('img, script, b[onfocus], [onerror]')).toHaveLength(0);

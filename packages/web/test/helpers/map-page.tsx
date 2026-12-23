@@ -1,24 +1,16 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ReviewPackage } from '@diffthread/core/types';
-import { createRef, type JSX } from 'react';
-import { useMapMemory } from '../../src/map/map-memory.js';
 import { MapSection } from '../../src/map/map-section.js';
-import { reviewOf, type Review } from '../../src/model/review.js';
+import { reviewOf } from '../../src/model/review.js';
 import { textOf } from './page-text.js';
 import { standInForResizeObserver } from './resize-observer.js';
-
-const heading = createRef<HTMLHeadingElement>();
-
-const SectionWithMemory = ({ review }: { review: Review }): JSX.Element => (
-  <MapSection review={review} headingRef={heading} map={useMapMemory(review)} />
-);
+import { showSection } from './section-page.js';
 
 /** Draws the section by itself, as on the first visit. */
 export function showMap(reviewPackage: ReviewPackage): HTMLElement {
   standInForResizeObserver();
-  render(<SectionWithMemory review={reviewOf(reviewPackage)} />);
 
-  return screen.getByRole('main');
+  return showSection(MapSection, reviewOf(reviewPackage));
 }
 
 /** The part of the map that moves. */

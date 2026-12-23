@@ -23,7 +23,7 @@ The M1 epic, [EP-001](https://github.com/arvanter/diff-thread/issues/1),
 has a few stories left. The local web page of M2
 ([EP-002](https://github.com/arvanter/diff-thread/issues/44)) has
 started: `diffthread view` shows an overview of a change, a map of its
-stories, its gaps and what was set aside. The code comes next. See
+stories, the code beside it, its gaps and what was set aside. See
 `docs/ROADMAP.md` for the milestone plan.
 
 ## Principles
@@ -174,8 +174,7 @@ npx diffthread view --base main
 doing. Then it prints the page's address on stdout and serves it until you
 press Ctrl-C.
 
-The page has four sections. The code before and after comes with the next
-M2 story.
+The page has four sections, and a panel for the code beside the map:
 
 - **Overview:** how much changed, the warnings (callers not updated,
   circular dependencies and gaps) with where each one is, and the stories
@@ -188,10 +187,17 @@ M2 story.
   not updated or widely used code, and draw the links that are not part of
   the reading order. A change of more than 20 pieces starts with its
   stories closed.
+- **Code, beside the map:** a card opens its code before and after the
+  change, in one column or side by side, with each gap labeled where it is.
+  From there you can open more of the file, go to what the code uses and what
+  uses it, or step through the change in reading order. The panel can be
+  made wider and opened full screen.
 - **Gaps:** the calls and uses DiffThread couldn't follow and why, the
-  limits on this run, and any change that fits nowhere.
+  limits on this run, and any change that fits nowhere. A gap opens the code
+  at its line.
 - **Set aside:** the changed files and lines that no story shows, such as
-  tests, imports, configuration and formatting.
+  tests, imports, configuration and formatting. Each opens its changed lines,
+  or says why there are none to show, such as for a binary file.
 
 About the command:
 
