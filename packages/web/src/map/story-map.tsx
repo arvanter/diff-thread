@@ -1,6 +1,6 @@
 import { memo, useId, useMemo, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
-import { useOpenCard } from '../code/panel-actions.js';
+import { useOpenCard, useOpenLine } from '../code/panel-actions.js';
 import { PanelLayout, openStep } from '../code/panel-state.js';
 import { storyWarnings, type FactGroup } from '../model/facts.js';
 import type { Review } from '../model/review.js';
@@ -10,9 +10,10 @@ import { layoutOf, type MapSizes } from './layout.js';
 import { MapAndPanel } from './map-and-panel.js';
 import { MapLegend } from './map-legend.js';
 import type { PageMemory } from '../page-memory.js';
-import type { MapState } from './map-state.js';
+import type { MapSpot, MapState } from './map-state.js';
 import { MapToolbar } from './map-toolbar.js';
 import { MapView } from './map-view.js';
+import { useShownPath } from './shown-path.js';
 import { StoriesOnMap, type StoriesOnMapProps } from './stories-on-map.js';
 
 function sizesFor(
@@ -27,15 +28,18 @@ function sizesFor(
 }
 
 interface MapOfStoriesProps extends StoriesOnMapProps {
+  /** The card to keep in sight. */
+  openedSpot: MapSpot | undefined;
   helpId: string;
 }
 
 /** Drawn again only for what is on the map, and not for every change in the panel. */
-const MapOfStories = memo(({ helpId, ...props }: MapOfStoriesProps): JSX.Element => (
+const MapOfStories = memo(({ helpId, openedSpot, ...props }: MapOfStoriesProps): JSX.Element => (
   <MapView
     layout={props.layout}
     placeRef={props.placeRef}
-    openedSpot={props.openedSpot}
+    openedSpot={openedSpot}
+    change={props.change}
     helpId={helpId}
   >
     <StoriesOnMap {...props} />
@@ -56,13 +60,16 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
     () => layoutOf(trees, sizesFor(facts, { openStories, mode })),
     [facts, trees, openStories, mode],
   );
-  const openedSpot = openStep(panel)?.card;
+  const shownPath = useShownPath(review, state, layout);
+  const step = openStep(panel);
+  const openedCard = step?.circle === undefined ? step?.card : undefined;
   const onOpen = useOpenCard(memory);
+  const onOpenLine = useOpenLine(review, memory);
   const isFull = panel.layout === PanelLayout.full;
 
   return (
     <>
-      {isFull ? null : <MapToolbar review={review} memory={memory} />}
+      {isFull ? null : <MapToolbar review={review} memory={memory} shownPath={shownPath} />}
       <MapAndPanel
         panelWidthRef={memory.panelWidthRef}
         map={
@@ -73,8 +80,11 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
               change={change}
               placeRef={placeRef}
               layout={layout}
-              openedSpot={openedSpot}
+              path={shownPath?.onMap}
+              openedSpot={step?.card}
+              openedCard={openedCard}
               onOpen={onOpen}
+              onOpenLine={onOpenLine}
               helpId={helpId}
             />
           )
@@ -92,7 +102,12 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
         }
       />
       {isFull ? null : (
-        <MapLegend trees={trees} hasOpenedCard={openedSpot !== undefined} helpId={helpId} />
+        <MapLegend
+          trees={trees}
+          shownPath={shownPath}
+          hasOpenedCard={openedCard !== undefined}
+          helpId={helpId}
+        />
       )}
     </>
   );

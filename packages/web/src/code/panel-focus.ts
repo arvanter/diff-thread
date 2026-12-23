@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from 'react';
 import type { PageMemory } from '../page-memory.js';
 import { SPOT_ID } from './code-place.js';
 import { giveFocus, openStep } from './panel-state.js';
@@ -26,6 +26,19 @@ function titleOrPanel(title: HTMLElement, panel: HTMLElement): HTMLElement {
   return isWithin(title, top, bottom) ? title : panel;
 }
 
+/**
+ * When the title and the code don't fit the panel together, it shows the place of a link with the
+ * bar above it, and otherwise the title. In a window where all of the panel scrolls, that has a
+ * place of its own.
+ */
+function showCode(panel: HTMLElement, { isAtPlace }: { isAtPlace: boolean }): void {
+  const body = panel.querySelector('.panel-body');
+
+  if (body !== null && getComputedStyle(body).overflowY === 'auto') {
+    panel.scrollTop = isAtPlace ? panel.scrollHeight : 0;
+  }
+}
+
 interface PanelFocus {
   panelRef: RefObject<HTMLElement | null>;
   titleRef: RefObject<HTMLHeadingElement | null>;
@@ -40,6 +53,13 @@ export function usePanelFocus({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const step = openStep(panel);
   const isForSpot = step?.spot !== undefined && step.placeRef.current === undefined;
+  const { code, link, spot } = step ?? {};
+
+  useLayoutEffect(() => {
+    if (panelRef.current !== null) {
+      showCode(panelRef.current, { isAtPlace: link !== undefined && spot !== undefined });
+    }
+  }, [code, link, spot]);
 
   useEffect(() => {
     if (panel.isFocusDue && panelRef.current !== null && titleRef.current !== null) {

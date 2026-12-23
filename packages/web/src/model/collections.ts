@@ -15,6 +15,11 @@ export function lookupBy<T, K>(
   return (key) => groups.get(key) ?? [];
 }
 
+/** So many steps on from an item, or back with a negative number, and round after the last one. */
+export function itemAfter<T>(items: readonly T[], index: number, steps: number): T | undefined {
+  return items[(index + steps + items.length) % items.length];
+}
+
 /** The same order in every browser and language. */
 export function compareTexts(left: string, right: string): number {
   return Number(left > right) - Number(left < right);

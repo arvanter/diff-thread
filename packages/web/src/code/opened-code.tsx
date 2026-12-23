@@ -9,7 +9,7 @@ import type { PanelActions } from './panel-actions.js';
 import { columnsIn, showMore, showWholeLine, type PanelStep } from './panel-state.js';
 import type { OpenedPart } from './shown-rows.js';
 
-interface OpenedCodeProps {
+export interface OpenedCodeProps {
   review: Review;
   step: PanelStep;
   parts: readonly OpenedPart[];
@@ -25,7 +25,7 @@ export const OpenedCode = ({
   actions,
 }: OpenedCodeProps): JSX.Element => (
   <>
-    <CodeNotes review={review} code={code} parts={parts} />
+    <CodeNotes review={review} code={code} parts={parts} onOpenCircle={actions.followCircle} />
     <CodeView
       parts={parts}
       namedPath={code.place.filePath}
@@ -46,6 +46,11 @@ export const OpenedCode = ({
       }}
       {...(spot === undefined ? {} : { spot })}
     />
-    <CodeLinks review={review} code={code} onOpen={actions.follow} />
+    <CodeLinks
+      review={review}
+      code={code}
+      onOpen={actions.follow}
+      onOpenLink={actions.followLink}
+    />
   </>
 );

@@ -1,20 +1,34 @@
-import { useRef, type FocusEvent, type JSX } from 'react';
+import type { JSX } from 'react';
+import type { LineOpener } from '../code/panel-actions.js';
 import type { Review } from '../model/review.js';
-import type { Piece } from '../model/stories.js';
+import type { Piece, ReviewStory } from '../model/stories.js';
 import type { CardActions } from './card.js';
 import type { MapLayout } from './layout.js';
 import type { PageMemory } from '../page-memory.js';
-import { Arrival, goTo, spotOf, toggleStory, type MapSpot } from './map-state.js';
+import {
+  ON_PATH_ID,
+  goTo,
+  isStoryPicked,
+  spotOf,
+  togglePath,
+  toggleStory,
+  type MapSpot,
+} from './map-state.js';
+import { PathOnTop } from './path-lines.js';
+import type { PathOnMap } from './path-on-map.js';
 import { StoryBox } from './story-box.js';
-import { useShowBox, useSteadyMap, useTarget } from './use-map-moves.js';
-import { boxInFocus } from './view.js';
+import { useShowFocused, useSteadyMap, useTarget } from './use-map-moves.js';
+import { boxInFocus, boxOfPathButton } from './view.js';
 
 export interface StoriesOnMapProps
   extends Pick<PageMemory, 'state' | 'change' | 'placeRef'>, Pick<CardActions, 'onOpen'> {
   review: Review;
   layout: MapLayout;
+  /** Absent while nothing is followed. */
+  path: PathOnMap | undefined;
   /** The card whose code is open beside the map. */
-  openedSpot: MapSpot | undefined;
+  openedCard: MapSpot | undefined;
+  onOpenLine: LineOpener;
 }
 
 export const StoriesOnMap = ({
@@ -23,12 +37,12 @@ export const StoriesOnMap = ({
   change,
   placeRef,
   layout,
-  openedSpot,
-  onOpen,
+  path,
+  openedCard,
+  ...openers
 }: StoriesOnMapProps): JSX.Element => {
-  const show = useShowBox();
   const keptRef = useSteadyMap(layout, placeRef);
-  const focusedWhenAwayRef = useRef<Element>(undefined);
+  const { onBlur, showFocused } = useShowFocused(state);
 
   useTarget(layout, { state, change });
 
@@ -37,39 +51,44 @@ export const StoriesOnMap = ({
     change((before) => toggleStory(before, story));
   };
 
+  const onTogglePath = (story: ReviewStory): void => {
+    if (!state.openStories.has(story.number) && !isStoryPicked(state, story)) {
+      keptRef.current = { story: story.number };
+    }
+
+    change((before) => togglePath(before, story));
+  };
+
   const onGoTo = (piece: Piece): void => {
     change((before) => goTo(before, spotOf(trees, piece)));
   };
 
-  const onBlur = ({ target }: FocusEvent): void => {
-    const isWindowLeft = target === document.activeElement;
-
-    focusedWhenAwayRef.current = isWindowLeft ? target : undefined;
-  };
-
-  const onFocus = (spot: MapSpot, element: Element): void => {
-    const isBack = element === focusedWhenAwayRef.current || state.arrival === Arrival.comeBack;
-
-    if (!isBack && element.matches(':focus-visible')) {
-      show(boxInFocus(layout, spot));
-    }
-  };
-
   return (
-    <div onBlur={onBlur}>
+    <div className="stories" data-picked={state.picked?.kind} onBlur={onBlur}>
+      <span id={ON_PATH_ID} hidden>
+        On the path
+      </span>
       {layout.stories.map((story) => (
         <StoryBox
           key={story.tree.story.number}
           story={story}
           facts={facts}
           state={state}
-          openedCard={openedSpot?.card}
+          path={path}
+          openedCard={openedCard?.card}
           onToggle={onToggle}
+          onTogglePath={onTogglePath}
           onGoTo={onGoTo}
-          onOpen={onOpen}
-          onFocus={onFocus}
+          {...openers}
+          onFocus={(spot, element) => {
+            showFocused(element, boxInFocus(layout, spot));
+          }}
+          onFocusPath={(element) => {
+            showFocused(element, boxOfPathButton(story));
+          }}
         />
       ))}
+      {path === undefined ? null : <PathOnTop lines={path.lines} size={layout} />}
     </div>
   );
 };

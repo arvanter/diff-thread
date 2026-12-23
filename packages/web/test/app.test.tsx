@@ -452,6 +452,22 @@ describe('page: from a warning or a gap to its code', () => {
     },
   );
 
+  it('opens a circle beside the map, with the focus on its title', async () => {
+    await open(Promise.resolve(smallChange()));
+    await goToSection(
+      within(openPart('Circular dependency 1')).getByRole('button', {
+        name: 'Follow this circle on the map',
+      }),
+      MAP,
+    );
+
+    expect(textOf(title())).toBe('Circular dependency');
+    expect(document.activeElement).toBe(title());
+    expect(screen.getAllByRole('status').map(textOf).join(' ')).toContain(
+      'Circular dependency tick → now → tick:',
+    );
+  });
+
   it('opens the story of the code, and brings its card into view', async () => {
     const { walkthrough, ...rest } = bigChange(15);
     const [, , , entryPoint] = walkthrough.stories.map((entry) => entry.entryPoint);

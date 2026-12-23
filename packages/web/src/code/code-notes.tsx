@@ -77,6 +77,7 @@ interface CodeNotesProps {
   review: Review;
   code: CodeRef;
   parts: readonly OpenedPart[];
+  onOpenCircle: (circle: readonly CodeRef[]) => void;
 }
 
 function byPlace(left: Gap, right: Gap): number {
@@ -89,7 +90,7 @@ function byPlace(left: Gap, right: Gap): number {
   return order || compareTexts(left.text, right.text);
 }
 
-function gapsWithoutLabel({ review, code, parts }: CodeNotesProps): Gap[] {
+function gapsWithoutLabel({ review, code, parts }: Omit<CodeNotesProps, 'onOpenCircle'>): Gap[] {
   const labeled = new Set(parts.flatMap(({ gaps }) => gaps.map(({ gap }) => gap)));
 
   return review.gaps
@@ -116,13 +117,21 @@ const OtherGaps = (props: CodeNotesProps): JSX.Element | null => {
   );
 };
 
-const Circles = ({ review, code }: CodeNotesProps): JSX.Element[] =>
-  review.facts
-    .flatMap(({ found }) => found)
-    .filter((fact) => codeKey(fact.code) === codeKey(code))
-    .flatMap(({ circle }, index) =>
-      circle === undefined ? [] : [<Circle key={index} circle={circle} />],
-    );
+const Circles = ({ review, code, onOpenCircle }: CodeNotesProps): JSX.Element[] =>
+  (review.details.notesOn(code).circles ?? []).map((circle, index) => (
+    <Fragment key={index}>
+      <Circle circle={circle} />
+      <button
+        type="button"
+        className="text-link"
+        onClick={() => {
+          onOpenCircle(circle);
+        }}
+      >
+        Follow this circle
+      </button>
+    </Fragment>
+  ));
 
 interface FactNoteProps extends CodeNotesProps {
   fact: CardFact;

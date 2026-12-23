@@ -4,6 +4,7 @@ import { bigChange } from './helpers/big-change.js';
 import {
   movingMap,
   onScreen,
+  pathButton,
   press,
   showMap,
   stopNamed,
@@ -239,6 +240,40 @@ describe('map: what stays where it is on the screen', () => {
     press(title);
 
     expect(onScreen(title).slice(0, 2)).toEqual([left, top]);
+  });
+
+  it('is the title of any closed story that is opened to follow its path', () => {
+    for (const number of [1, 2, 3]) {
+      showMap(WIDE);
+      press(tool('Stories', 'Close all'));
+
+      const title = stopNamed(new RegExp(`^Story ${String(number)}:`, 'u'));
+      const before = onScreen(title).slice(0, 2);
+
+      press(pathButton(number));
+
+      expect(title.getAttribute('aria-expanded')).toBe('true');
+      expect(onScreen(title).slice(0, 2)).toEqual(before);
+      cleanup();
+    }
+  });
+
+  it('is the same after the path of an open story was picked, which moves nothing', () => {
+    const viewAfter = (picked: readonly number[]): ReturnType<typeof viewNow> => {
+      cleanup();
+      showMap(WIDE);
+      fireEvent.keyDown(movingMap(), { key: 'ArrowDown' });
+      picked.forEach((number) => {
+        press(pathButton(number));
+      });
+      press(tool('Cards', 'Detailed'));
+
+      return viewNow();
+    };
+
+    const view = viewAfter([]);
+
+    expect([1, 2, 3].map((number) => viewAfter([number]))).toEqual([view, view, view]);
   });
 
   it('is the card nearest the middle of the window when all cards change', () => {

@@ -1,16 +1,23 @@
 import { useId, type JSX } from 'react';
 import { DotLegend } from '../dot-legend.js';
 import { LineCounts } from '../line-counts.js';
+import { isUnchanged } from '../model/code-refs.js';
 import { isSharedFile } from '../model/names.js';
+import { PickedKind } from '../model/paths.js';
 import { MapNodeKind, type MapLink, type StoryTree } from '../model/story-tree.js';
-import { LineKind, Lines } from './story-lines.js';
-
-const LINE_SAMPLE = { line: 'M1 7H24', head: 'M32 7l-9 -5v10z' };
+import { PathMarks } from './path-marks.js';
+import type { ShownPath } from './shown-path.js';
+import { LINE_SAMPLE, LineKind, Lines } from './story-lines.js';
 
 const LINE_WORDS: Readonly<Record<LineKind, string>> = {
   [LineKind.read]: 'Read next: the first piece uses the second',
   [LineKind.other]: 'Other uses, drawn with the button “Other links”',
 };
+
+/** A path draws those that are on it, with a line of its own. */
+const LINKS_WITHOUT_PATH = 'links through unchanged code to a piece that was already read, ';
+const LINKS_OFF_PATH =
+  ' Off the path, links through unchanged code to a piece that was already read aren’t drawn either.';
 
 const CARD_WORDS: Readonly<Record<MapNodeKind, string | undefined>> = {
   [MapNodeKind.changed]: undefined,
@@ -57,15 +64,69 @@ const CardMarks = ({ hasOpenedCard }: Pick<MapLegendProps, 'hasOpenedCard'>): JS
   </>
 );
 
+/** Not a link between two changed pieces, or a circle: they hold no more than their own code. */
+function canBeLonger({ picked }: ShownPath): boolean {
+  switch (picked.kind) {
+    case PickedKind.story:
+    case PickedKind.code:
+      return true;
+    case PickedKind.link:
+      return isUnchanged(picked.from) || isUnchanged(picked.to);
+    case PickedKind.circle:
+      return false;
+  }
+}
+
+interface LinkNotesProps extends Pick<MapLegendProps, 'shownPath'> {
+  links: ReturnType<typeof linksOn>;
+}
+
+const LinkNotes = ({ links, shownPath }: LinkNotesProps): JSX.Element => (
+  <>
+    <p className="note">
+      Under “Show only”, a card that has what you picked gets a thick frame. A tag never does: look
+      at the card it leads to.
+    </p>
+    {links.some(({ from }) => isSharedFile(from.code.symbol)) ? (
+      <p className="note">
+        From a template or styles file that components share, an arrow means the opposite: the
+        second piece uses the first.
+      </p>
+    ) : null}
+    <p className="note">
+      Not on the map: {shownPath === undefined ? LINKS_WITHOUT_PATH : null}links the change removed,
+      and uses in unchanged code around the change. Links to and from removed code are there all the
+      same. Unchanged code has a card only on the way from one changed piece to the next.
+      {shownPath === undefined ? null : LINKS_OFF_PATH}
+    </p>
+    {shownPath !== undefined && canBeLonger(shownPath) ? (
+      <p className="note">
+        A path can be longer than what is lit: for unchanged code, the analysis doesn’t list the
+        uses it couldn’t follow.
+      </p>
+    ) : null}
+    <p className="note">
+      Code past the limits of the analysis may be missing: a detailed card says where loading
+      stopped. Loading may also have stopped at code that has no card.
+    </p>
+  </>
+);
+
 interface MapLegendProps {
   trees: readonly StoryTree[];
+  shownPath: ShownPath | undefined;
   /** Whether the code of a card is open beside the map. */
   hasOpenedCard: boolean;
   /** The id for the text that says how to move and zoom. */
   helpId: string;
 }
 
-export const MapLegend = ({ trees, hasOpenedCard, helpId }: MapLegendProps): JSX.Element => {
+export const MapLegend = ({
+  trees,
+  shownPath,
+  hasOpenedCard,
+  helpId,
+}: MapLegendProps): JSX.Element => {
   const titleId = useId();
   const links = linksOn(trees);
 
@@ -95,27 +156,9 @@ export const MapLegend = ({ trees, hasOpenedCard, helpId }: MapLegendProps): JSX
           <span aria-hidden="true" className="card-sample" data-has-fact={false} /> Doesn’t have
           what you picked under “Show only”
         </li>
+        {shownPath === undefined ? null : <PathMarks shownPath={shownPath} />}
       </ul>
-      <p className="note">
-        Under “Show only”, a card that has what you picked gets a thick frame. A tag never does:
-        look at the card it leads to.
-      </p>
-      {links.some(({ from }) => isSharedFile(from.code.symbol)) ? (
-        <p className="note">
-          From a template or styles file that components share, an arrow means the opposite: the
-          second piece uses the first.
-        </p>
-      ) : null}
-      <p className="note">
-        Not on the map: links through unchanged code to a piece that was already read, links the
-        change removed, and uses in unchanged code around the change. Links to and from removed code
-        are there all the same. Unchanged code has a card only on the way from one changed piece to
-        the next.
-      </p>
-      <p className="note">
-        Code past the limits of the analysis may be missing: a detailed card says where loading
-        stopped. Loading may also have stopped at code that has no card.
-      </p>
+      <LinkNotes links={links} shownPath={shownPath} />
     </section>
   );
 };

@@ -4,6 +4,9 @@ import type { CodeFile } from '../model/code-files.js';
 import type { CodeRef } from '../model/code-refs.js';
 import type { CodeRow } from '../model/code-rows.js';
 import type { CodeSpot } from '../model/code-spots.js';
+import { itemAfter } from '../model/collections.js';
+import type { Connection } from '../model/connections.js';
+import { PickedKind, type Picked } from '../model/paths.js';
 import type { RowRun } from '../model/row-runs.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
 import type { CodePlace } from './code-place.js';
@@ -22,9 +25,18 @@ export type PanelLayout = (typeof PanelLayout)[keyof typeof PanelLayout];
 
 type OpenLayout = Exclude<PanelLayout, typeof PanelLayout.closed>;
 
+/** To another place of a link, or another circle. */
+export const Turn = { next: 1, previous: -1 } as const;
+
+export type Turn = (typeof Turn)[keyof typeof Turn];
+
 /** What the reviewer wants to see. */
 export interface CodeGoal {
   code: CodeRef;
+  /** How it uses other code, when it is opened for that. */
+  link?: Connection;
+  /** The circle that is shown in place of `code`, where it closes. */
+  circle?: readonly CodeRef[];
   /** The place in the code to go to, such as a gap. */
   spot?: CodeSpot;
   /** Absent when the map has no card for it. */
@@ -59,6 +71,17 @@ export const FIRST_PANEL_STATE: PanelState = {
 
 export function openStep({ trail }: PanelState): PanelStep | undefined {
   return trail.at(-1);
+}
+
+/** What stands out on the map while it is open. */
+export function pickedIn({ code, link, circle }: CodeGoal): Picked {
+  if (circle !== undefined) {
+    return { kind: PickedKind.circle, circle };
+  }
+
+  return link === undefined
+    ? { kind: PickedKind.code, code }
+    : { kind: PickedKind.link, from: link.from, to: link.to };
 }
 
 function openLayout({ layout }: PanelState): OpenLayout {
@@ -149,6 +172,27 @@ export function showWholeLine(state: PanelState, line: CodeRow): PanelState {
     ...step,
     wholeLines: new Set([...step.wholeLines, line]),
   }));
+}
+
+/** Goes on or back to another place of the link that is open, and round after the last one. */
+export function nextPlace(state: PanelState, turn: Turn): PanelState {
+  const { link, spot } = openStep(state) ?? {};
+  const places = link?.places ?? [];
+  const index = places.findIndex((place) => place.spot === spot);
+  const next = itemAfter(places, index, turn);
+
+  return next === undefined
+    ? state
+    : withOpenStep(state, (step) => ({
+        ...step,
+        spot: next.spot,
+        placeRef: { current: undefined },
+      }));
+}
+
+/** In place of the circle that is open. */
+export function showCircle(state: PanelState, circle: readonly CodeRef[]): PanelState {
+  return withOpenStep(state, (step) => ({ ...step, circle, placeRef: { current: undefined } }));
 }
 
 export function giveFocus(state: PanelState): PanelState {

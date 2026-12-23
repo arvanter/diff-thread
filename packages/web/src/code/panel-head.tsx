@@ -1,11 +1,12 @@
+import { FactKind } from '@diffthread/core/types';
 import type { JSX, Ref } from 'react';
 import { amountOfLines } from '../amounts.js';
-import { CodeName, PlaceText } from '../code-text.js';
+import { CodeLine, CodeName, PlaceText } from '../code-text.js';
 import { nameInWords, outsideInWords } from '../code-words.js';
-import type { CodeRef } from '../model/code-refs.js';
+import { codeKey, type CodeRef } from '../model/code-refs.js';
 import type { Review } from '../model/review.js';
 import { Tool } from '../tool.js';
-import { CHANGE_WORDS, SYMBOL_WORDS } from '../words.js';
+import { CHANGE_WORDS, FACT_WORDS, SYMBOL_WORDS } from '../words.js';
 import { ColumnTools } from './code-view.js';
 import type { PanelActions } from './panel-actions.js';
 import { PanelLayout, columnsIn, neighbours, openStep, type PanelState } from './panel-state.js';
@@ -26,7 +27,7 @@ function whatItIs({ piece, ...code }: CodeRef): string {
 }
 
 interface PanelHeadProps {
-  stories: Review['stories'];
+  review: Review;
   panel: PanelState;
   /** Of the open code. */
   parts: readonly OpenedPart[];
@@ -36,7 +37,7 @@ interface PanelHeadProps {
 }
 
 const CodeTools = ({
-  stories,
+  review: { stories },
   panel,
   parts,
   actions: { open, showColumns },
@@ -70,11 +71,50 @@ const CodeTools = ({
   );
 };
 
-/** What is open and where to go from there. It stays in sight while the code scrolls. */
+const BackTool = ({
+  panel,
+  actions,
+}: Pick<PanelHeadProps, 'panel' | 'actions'>): JSX.Element | null => {
+  const before = panel.trail.at(-2);
+  const step = openStep(panel);
+
+  if (before === undefined) {
+    return null;
+  }
+
+  if (before.circle !== undefined) {
+    return <Tool onPress={actions.back}>Back to the circle</Tool>;
+  }
+
+  const isSameCode = step !== undefined && codeKey(step.code) === codeKey(before.code);
+
+  if (isSameCode && before.link !== undefined) {
+    return <Tool onPress={actions.back}>Back to the link before</Tool>;
+  }
+
+  return (
+    <Tool title={nameInWords(before.code.symbol)} onPress={actions.back}>
+      Back to <CodeName symbol={before.code.symbol} />
+      {isSameCode && step.link !== undefined ? ' as a whole' : null}
+    </Tool>
+  );
+};
+
+const WhereAndWhat = ({ code }: { code: CodeRef }): JSX.Element => (
+  <>
+    <p className="note">
+      <PlaceText place={code.place} />
+      {code.piece === undefined ? null : `, story ${String(code.piece.storyNumber)}`}
+    </p>{' '}
+    <p className="note">{whatItIs(code)}</p>
+  </>
+);
+
+/** What is open and where to go from there. */
 export const PanelHead = ({ titleRef, ...props }: PanelHeadProps): JSX.Element => {
   const { panel, actions } = props;
-  const code = openStep(panel)?.code;
-  const before = panel.trail.at(-2)?.code;
+  const step = openStep(panel);
+  const code = step?.code;
 
   return (
     <div className="panel-head">
@@ -86,11 +126,7 @@ export const PanelHead = ({ titleRef, ...props }: PanelHeadProps): JSX.Element =
         ) : (
           <Tool onPress={actions.showOrder}>Reading order</Tool>
         )}
-        {before === undefined ? null : (
-          <Tool title={nameInWords(before.symbol)} onPress={actions.back}>
-            Back to <CodeName symbol={before.symbol} />
-          </Tool>
-        )}
+        <BackTool {...props} />
         <Tool onPress={actions.toggleFull}>
           {panel.layout === PanelLayout.full ? 'Back to the map' : 'Full screen'}
         </Tool>
@@ -101,13 +137,19 @@ export const PanelHead = ({ titleRef, ...props }: PanelHeadProps): JSX.Element =
       ) : (
         <>
           <h2 ref={titleRef} tabIndex={-1}>
-            <CodeName symbol={code.symbol} />
+            {step?.circle === undefined ? (
+              <CodeName symbol={code.symbol} />
+            ) : (
+              FACT_WORDS[FactKind.circularDependency].title
+            )}
           </h2>{' '}
-          <p className="note">
-            <PlaceText place={code.place} />
-            {code.piece === undefined ? null : `, story ${String(code.piece.storyNumber)}`}
-          </p>{' '}
-          <p className="note">{whatItIs(code)}</p>
+          {step?.circle === undefined ? (
+            <WhereAndWhat code={code} />
+          ) : (
+            <p className="note">
+              It closes at <CodeLine code={code} />
+            </p>
+          )}
           <CodeTools {...props} />
         </>
       )}

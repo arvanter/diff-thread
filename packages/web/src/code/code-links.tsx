@@ -1,20 +1,21 @@
 import { EdgeKind } from '@diffthread/core/types';
 import { Fragment, type JSX, type ReactNode } from 'react';
-import { callersNotLoaded, listOf } from '../amounts.js';
-import { CodeLine, CodeName } from '../code-text.js';
-import { linesInWords, outsideInWords } from '../code-words.js';
+import { callersNotLoaded, capitalized, listOf } from '../amounts.js';
+import { CodeLine, CodeName, LinesText } from '../code-text.js';
+import {
+  UNKNOWN_PLACE,
+  linesIn,
+  linkInWords,
+  outsideInWords,
+  plainWords,
+  usedHere,
+} from '../code-words.js';
 import type { CardNotes } from '../model/card-notes.js';
 import { isUnchanged, type CodeRef } from '../model/code-refs.js';
 import { linesOfSpots } from '../model/code-spots.js';
 import type { LinkedCode } from '../model/code-uses.js';
+import type { Connection } from '../model/connections.js';
 import type { Review } from '../model/review.js';
-import { SourceText } from '../source-text.js';
-
-const USED: Readonly<Record<EdgeKind, string>> = {
-  [EdgeKind.call]: 'called',
-  [EdgeKind.reference]: 'used',
-  [EdgeKind.typeUsage]: 'used as a type',
-};
 
 const USES: Readonly<Record<EdgeKind, string>> = {
   [EdgeKind.call]: 'calls it',
@@ -28,64 +29,87 @@ const GROUPS: readonly { title: string; holds: (code: CodeRef) => boolean }[] = 
   { title: 'Other code', holds: (code) => code.piece === undefined && !isUnchanged(code) },
 ];
 
-function sentenceOf(verbs: readonly string[]): string {
-  const words = listOf(verbs);
+type Use = Pick<Connection, 'from' | 'to' | 'isOldUse'>;
 
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+interface LinesOfUseProps {
+  use: Use;
+  spots: LinkedCode['spots'];
+  onOpen: (from: CodeRef, to: CodeRef) => void;
 }
+
+/** Where the one uses the other, which opens there. */
+const LinesOfUse = ({ use, spots, onOpen }: LinesOfUseProps): JSX.Element => {
+  const { from, to } = use;
+  const { filePath } = from.place;
+  const found = linesOfSpots(spots);
+  const words =
+    found.length === 0 ? UNKNOWN_PLACE : found.map((lines) => linesIn(filePath, lines)).join(', ');
+
+  return (
+    <button
+      type="button"
+      className="text-link"
+      aria-label={`${words}: ${plainWords(linkInWords(use))}`}
+      onClick={() => {
+        onOpen(from, to);
+      }}
+    >
+      {found.length === 0 ? UNKNOWN_PLACE : null}
+      {found.map((lines, index) => (
+        <Fragment key={index}>
+          {index === 0 ? null : ', '}
+          <LinesText lines={lines} filePath={filePath} />
+        </Fragment>
+      ))}
+    </button>
+  );
+};
 
 interface LinkProps {
   linked: LinkedCode;
+  use: Use;
   /** How the one uses the other. */
   how: string;
-  /** The file of the code that uses the other, which the page already names. */
-  filePath: string;
   onOpen: (code: CodeRef) => void;
+  onOpenLink: LinesOfUseProps['onOpen'];
 }
 
-const Link = ({ linked: { code, spots }, how, filePath, onOpen }: LinkProps): JSX.Element => (
-  <li>
-    <CodeLine
-      code={code}
-      name={
-        <button
-          type="button"
-          className="text-link"
-          onClick={() => {
-            onOpen(code);
-          }}
-        >
-          <CodeName symbol={code.symbol} />
-        </button>
-      }
-    />
-    {code.piece === undefined && !isUnchanged(code) ? `, ${outsideInWords(code)}` : null}. {how}
-    {linesOfSpots(spots).map((lines, index) => (
-      <Fragment key={index}>
-        ,{' '}
-        {lines.filePath === filePath ? null : (
-          <>
-            <SourceText>{lines.filePath}</SourceText>,{' '}
-          </>
-        )}
-        {linesInWords(lines)}
-      </Fragment>
-    ))}
-    {spots.length === 0 ? ', at a place that isn’t known' : null}.
-  </li>
-);
+const Link = ({ linked, use, how, onOpen, onOpenLink }: LinkProps): JSX.Element => {
+  const { code, spots } = linked;
 
-interface LinkListProps extends Pick<LinkProps, 'onOpen'> {
+  return (
+    <li>
+      <CodeLine
+        code={code}
+        name={
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => {
+              onOpen(code);
+            }}
+          >
+            <CodeName symbol={code.symbol} />
+          </button>
+        }
+      />
+      {code.piece === undefined && !isUnchanged(code) ? `, ${outsideInWords(code)}` : null}. {how},{' '}
+      <LinesOfUse use={use} spots={spots} onOpen={onOpenLink} />.
+    </li>
+  );
+};
+
+interface LinkListProps extends Pick<LinkProps, 'onOpen' | 'onOpenLink'> {
   title: string;
   links: readonly LinkedCode[];
   howOf: (linked: LinkedCode) => LinkProps['how'];
-  fileOf: (linked: LinkedCode) => LinkProps['filePath'];
+  useOf: (linked: LinkedCode) => Use;
   /** What the list misses. */
   children: ReactNode;
 }
 
 const LinkList = (props: LinkListProps): JSX.Element => {
-  const { title, links, howOf, fileOf, onOpen, children } = props;
+  const { title, links, howOf, useOf, onOpen, onOpenLink, children } = props;
 
   return (
     <section className="code-links">
@@ -102,9 +126,10 @@ const LinkList = (props: LinkListProps): JSX.Element => {
                 <Link
                   key={index}
                   linked={linked}
+                  use={useOf(linked)}
                   how={howOf(linked)}
-                  filePath={fileOf(linked)}
                   onOpen={onOpen}
+                  onOpenLink={onOpenLink}
                 />
               ))}
             </ul>
@@ -134,13 +159,16 @@ const HiddenCallers = ({ stop }: CardNotes): JSX.Element | null =>
     </p>
   );
 
-interface CodeLinksProps {
+interface CodeLinksProps extends Pick<LinkProps, 'onOpen' | 'onOpenLink'> {
   review: Review;
   code: CodeRef;
-  onOpen: (code: CodeRef) => void;
 }
 
-export const CodeLinks = ({ review: { details }, code, onOpen }: CodeLinksProps): JSX.Element => {
+export const CodeLinks = ({
+  review: { details },
+  code,
+  ...actions
+}: CodeLinksProps): JSX.Element => {
   const { uses, usedBy } = details.linksOf(code);
   const notes = details.notesOn(code);
 
@@ -149,9 +177,9 @@ export const CodeLinks = ({ review: { details }, code, onOpen }: CodeLinksProps)
       <LinkList
         title="Uses"
         links={uses}
-        howOf={({ kinds }) => `${sentenceOf(kinds.map((kind) => USED[kind]))} here`}
-        fileOf={() => code.place.filePath}
-        onOpen={onOpen}
+        howOf={({ kinds }) => usedHere(kinds)}
+        useOf={({ code: to, isOldUse }) => ({ from: code, to, isOldUse })}
+        {...actions}
       >
         {notes.gaps.length === 0 ? null : (
           <p className="note">What a gap leads to isn’t known, so it isn’t listed.</p>
@@ -160,9 +188,9 @@ export const CodeLinks = ({ review: { details }, code, onOpen }: CodeLinksProps)
       <LinkList
         title="Used by"
         links={usedBy}
-        howOf={({ kinds }) => sentenceOf(kinds.map((kind) => USES[kind]))}
-        fileOf={(linked) => linked.code.place.filePath}
-        onOpen={onOpen}
+        howOf={({ kinds }) => capitalized(listOf(kinds.map((kind) => USES[kind])))}
+        useOf={({ code: from, isOldUse }) => ({ from, to: code, isOldUse })}
+        {...actions}
       >
         <HiddenCallers {...notes} />
       </LinkList>

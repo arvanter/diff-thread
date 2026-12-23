@@ -1,15 +1,17 @@
 import { Side } from '@diffthread/core/types';
 import type { JSX, ReactNode } from 'react';
-import { amount, numberInWords } from '../amounts.js';
+import { amount, capitalized, numberInWords } from '../amounts.js';
 import { CodeName } from '../code-text.js';
+import { usedHere } from '../code-words.js';
 import type { CodeRow } from '../model/code-rows.js';
 import type { LineOwner } from '../model/line-owners.js';
+import type { PlaceMark } from '../model/place-marks.js';
 import { rowsInRun, type RowRun } from '../model/row-runs.js';
 import type { Piece } from '../model/stories.js';
 import { SourceText } from '../source-text.js';
 import { GAP_WORDS, SET_ASIDE_WORDS } from '../words.js';
 import { lineName } from './line-cells.js';
-import type { GapRow, HiddenRow, MissingRow } from './table-rows.js';
+import type { GapRow, HiddenRow, MissingRow, PlaceRow } from './table-rows.js';
 
 interface OwnerLabelProps {
   owner: LineOwner;
@@ -53,6 +55,8 @@ export const OwnerLabel = ({ owner, isOwn, onOpen }: OwnerLabelProps): JSX.Eleme
   );
 };
 
+const NOT_EXACT = 'It is somewhere in this template: the exact place isn’t known.';
+
 export const GapLabel = ({ row: { mark } }: { row: GapRow }): JSX.Element => {
   const { gap, reason, spot } = mark;
   const { title, meaning } = GAP_WORDS[reason];
@@ -64,10 +68,45 @@ export const GapLabel = ({ row: { mark } }: { row: GapRow }): JSX.Element => {
         <SourceText>{gap.text}</SourceText>
       </span>
       . {title}. {meaning}
-      {spot.isExact ? null : ' It is somewhere in this template: the exact place isn’t known.'}
+      {spot.isExact ? null : ` ${NOT_EXACT}`}
     </>
   );
 };
+
+function lineInWords({ place: { spot }, isChanged }: PlaceMark): string {
+  const isOneLine = spot.start.line === spot.end.line;
+
+  if (isChanged === true) {
+    return isOneLine ? 'on a line that changed' : 'on lines of which at least one changed';
+  }
+
+  return `on ${isOneLine ? 'a line' : 'lines'} that didn’t change`;
+}
+
+/** Which place it is when there are several, and what is known of its line. */
+function aboutPlace(mark: PlaceMark, count: number): string {
+  const { start, end, isExact } = mark.place.spot;
+  const which = count === 1 ? [] : [`Place ${String(mark.number)} of ${String(count)}`];
+
+  if (isExact && mark.isChanged !== undefined) {
+    return `${capitalized([...which, lineInWords(mark)].join(', '))}.`;
+  }
+
+  const lines = start.line === end.line ? 'this line' : 'these lines';
+  const unknown = isExact ? `It isn’t known whether ${lines} changed.` : NOT_EXACT;
+
+  return [...which.map((words) => `${words}.`), unknown].join(' ');
+}
+
+export const PlaceLabel = ({ row: { mark, connection } }: { row: PlaceRow }): JSX.Element => (
+  <>
+    <b>
+      {usedHere(mark.place.kinds)}
+      {mark.place.spot.side === Side.base ? ' in the old code' : null}
+    </b>
+    : <CodeName symbol={connection.to.symbol} />. {aboutPlace(mark, connection.places.length)}
+  </>
+);
 
 export const MissingLabel = ({ row: { lines } }: { row: MissingRow }): JSX.Element => (
   <>

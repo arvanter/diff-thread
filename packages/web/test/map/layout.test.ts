@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { closedSize } from '../../src/map/box-text.js';
 import { CardMode, cardSize, cardText } from '../../src/map/card-text.js';
 import {
+  drawAcross,
   layoutOf,
   type Box,
   type MapLayout,
@@ -211,6 +212,26 @@ function layoutIn(
     ofClosed: ({ story: closed }) => closedSize(closed, storyWarnings(closed, facts).length),
   });
 }
+
+describe('a line across the map', () => {
+  const box = (x: number, y: number): Box => ({ x, y, width: 200, height: 40 });
+
+  it.each([
+    { what: 'to the next box', to: box(256, 0) },
+    { what: 'past a box at the same height', to: box(900, 0) },
+    { what: 'to a box lower down', to: box(900, 400) },
+    { what: 'back', to: box(-600, 0) },
+  ])('has its middle halfway on the line: $what', ({ to }) => {
+    const { line, middle } = drawAcross(box(0, 0), to);
+    const [x1, y1, x2, y2, x3, y3, x4, y4] = (line.match(/-?[\d.]+/gu) ?? []).map(Number) as [
+      ...[number, number, number, number],
+      ...[number, number, number, number],
+    ];
+
+    expect(middle.x).toBeCloseTo((x1 + 3 * x2 + 3 * x3 + x4) / 8);
+    expect(middle.y).toBeCloseTo((y1 + 3 * y2 + 3 * y3 + y4) / 8);
+  });
+});
 
 describe('the map of a change', () => {
   it.each(FIXTURE_NAMES)('keeps the cards and stories of %s apart, inside and in order', (name) => {

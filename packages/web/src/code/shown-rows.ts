@@ -1,8 +1,10 @@
 import type { CodeFile } from '../model/code-files.js';
 import type { CodePart } from '../model/code-parts.js';
 import { isInFile, type CodeSpot } from '../model/code-spots.js';
+import type { Connection } from '../model/connections.js';
 import type { GapMark } from '../model/gap-marks.js';
 import { rowsOwnedBy, type LineOwner } from '../model/line-owners.js';
+import { placeMarks, type PlaceMark } from '../model/place-marks.js';
 import type { Review } from '../model/review.js';
 import { isInRun, mergeRuns, rowsInRun, rowsInRuns, type RowRun } from '../model/row-runs.js';
 
@@ -11,6 +13,14 @@ export interface OpenedPart extends CodePart {
   owner?: LineOwner;
   /** Of the whole file. */
   gaps: readonly GapMark[];
+  /** Of the link that the code was opened for. */
+  link?: OpenedLink;
+}
+
+interface OpenedLink {
+  connection: Connection;
+  /** Its places in this file. */
+  marks: readonly PlaceMark[];
 }
 
 export function openedParts(
@@ -22,6 +32,13 @@ export function openedParts(
     ...part,
     ...(owner === undefined ? {} : { owner }),
     gaps: gapsIn(part.file),
+  }));
+}
+
+export function withLink(parts: readonly OpenedPart[], connection: Connection): OpenedPart[] {
+  return parts.map((part) => ({
+    ...part,
+    link: { connection, marks: placeMarks(connection.places, part.file) },
   }));
 }
 
@@ -96,10 +113,10 @@ function folded(run: RowRun, keptRows: readonly number[]): RowRun[] {
   return withoutSmallOpenings(mergeRuns(near), run, LEAST_FOLDED);
 }
 
-function rowsToKeep({ file, owner, gaps }: OpenedPart): number[] {
+function rowsToKeep({ file, owner, gaps, link }: OpenedPart): number[] {
   const own = owner === undefined ? [] : rowsOwnedBy(owner, file.rows);
 
-  return [...own, ...gaps.map(({ row }) => row)];
+  return [...own, ...[...gaps, ...(link?.marks ?? [])].map(({ row }) => row)];
 }
 
 function wholeOf(rowCount: number): RowRun {
@@ -133,9 +150,9 @@ function rowsAround(spot: CodeSpot | undefined, file: CodeFile): RowRun[] {
   });
 }
 
-/** What is shown of a file before the reviewer opens more of it, always with the place it was opened for. */
+/** What is shown of a file before the reviewer opens more of it, always with each place it was opened for. */
 export function firstRows(part: OpenedPart, spot?: CodeSpot): RowRun[] {
-  const { file, runs } = part;
+  const { file, runs, link } = part;
   const rowCount = file.rows.length;
   const kept = rowsToKeep(part).filter((row) => runs.some((run) => isInRun(row, run)));
   const count = rowsInRuns(runs);
@@ -145,7 +162,13 @@ export function firstRows(part: OpenedPart, spot?: CodeSpot): RowRun[] {
 
   const closed = showRows(first, [], rowCount);
 
-  return showRows(firstOf(closed, FIRST_ROWS), rowsAround(spot, file), rowCount);
+  const spots = [spot, ...(link?.marks ?? []).map(({ place }) => place.spot)];
+
+  return showRows(
+    firstOf(closed, FIRST_ROWS),
+    spots.flatMap((opened) => rowsAround(opened, file)),
+    rowCount,
+  );
 }
 
 export function moreRows(hidden: RowRun, rowCount: number): MoreRows {

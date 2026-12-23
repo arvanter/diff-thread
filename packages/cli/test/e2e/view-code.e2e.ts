@@ -28,7 +28,9 @@ import {
   button,
   closeChanges,
   mapOf,
+  nextFrames,
   openChange,
+  panelOf,
   showMap,
   showMapOf,
   type OpenChange,
@@ -49,10 +51,6 @@ test.afterAll(closeChanges);
 
 function codeOf(page: Page): Locator {
   return page.getByRole('group', { name: 'Code and its links' });
-}
-
-function panelOf(page: Page): Locator {
-  return page.getByRole('region', { name: 'Code panel' });
 }
 
 function titleOf(page: Page): Locator {
@@ -153,16 +151,6 @@ async function belowEdge(page: Page, link: Locator): Promise<number> {
   const topOf = (element: Element): number => element.getBoundingClientRect().top;
 
   return Math.round((await link.evaluate(topOf)) - (await (await boxOfCode(page)).evaluate(topOf)));
-}
-
-/** Waits until the page has drawn what was done last. */
-async function nextFrames(page: Page): Promise<void> {
-  await page.evaluate(
-    async () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      }),
-  );
 }
 
 async function dragGrip(
@@ -745,7 +733,7 @@ async function openAllIn(page: Page, link: RegExp): Promise<void> {
 }
 
 const PLACES_OF_CODE = [
-  { place: 'code with a gap', go: (page: Page) => button(page, /, Gap/).first().click() },
+  { place: 'code with a gap', go: (page: Page) => button(page, /, Gap/).first().press('Enter') },
   { place: 'two columns', go: (page: Page) => pressAll(page, 'Side by side') },
   { place: 'the next piece', go: (page: Page) => button(page, /^Next: /).click() },
   { place: 'full screen', go: (page: Page) => pressAll(page, 'Full screen') },

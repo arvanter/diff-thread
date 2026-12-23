@@ -8,9 +8,12 @@ import {
   giveFocus,
   goBack,
   neighbours,
+  nextPlace,
   openCode,
   openReadingOrder,
   openStep,
+  pickedIn,
+  showCircle,
   showColumns,
   showMore,
   toggleFull,
@@ -18,10 +21,12 @@ import {
   type PanelState,
 } from '../../src/code/panel-state.js';
 import { Columns } from '../../src/code/table-rows.js';
+import { PickedKind } from '../../src/model/paths.js';
 import { reviewOf } from '../../src/model/review.js';
 import type { Piece } from '../../src/model/stories.js';
-import { fileOf, lines } from '../helpers/code-rows.js';
+import { fileOf, lines, run } from '../helpers/code-rows.js';
 import { gapIn } from '../helpers/gap-mark.js';
+import { linkAt, placeAt } from '../helpers/link-places.js';
 import { fullStep, modified, packageOf, story, symbolAt } from '../helpers/review-package.js';
 
 const { beside, closed, full } = PanelLayout;
@@ -195,6 +200,59 @@ describe('the focus', () => {
   });
 });
 
+describe('a link that is open', () => {
+  const [first, second, third] = [2, 3, 5].map((line) => placeAt([line, 0], [line, 4]));
+  const link = linkAt(...[first, second, third].flatMap((place) => place ?? []));
+  const goal = { ...goalOf('pay'), link, ...(first === undefined ? {} : { spot: first.spot }) };
+  const settled = giveFocus(openCode(FIRST_PANEL_STATE, goal));
+  const lineIn = (state: PanelState): number | undefined => openStep(state)?.spot?.start.line;
+
+  it('goes to its other places in turn, and round after the last one', () => {
+    const on = nextPlace(settled, 1);
+    const last = nextPlace(on, 1);
+
+    expect([settled, on, last, nextPlace(last, 1)].map(lineIn)).toEqual([2, 3, 5, 2]);
+    expect([settled, last].map((state) => lineIn(nextPlace(state, -1)))).toEqual([5, 3]);
+  });
+
+  it('stays the same step, whose place on the screen is a new one, and keeps the focus where it is', () => {
+    const followed = followCode(settled, goal);
+    const state = nextPlace(followed, 1);
+    const [before, after] = [openStep(followed), openStep(state)];
+
+    expect(state.trail).toHaveLength(2);
+    expect(state.trail[0]).toBe(settled.trail[0]);
+    expect(after?.placeRef).not.toBe(before?.placeRef);
+    expect(after?.placeRef.current).toBeUndefined();
+    expect(nextPlace(settled, 1).isFocusDue).toBe(false);
+  });
+
+  it('keeps its place and the rows that were opened, for the way back', () => {
+    const file = fileOf(...lines(4));
+    const opened = nextPlace(showMore(settled, file, [run(0, 1)]), 1);
+    const back = goBack(followCode(opened, goalOf('log')));
+
+    expect(openStep(back)).toBe(openStep(opened));
+    expect(lineIn(back)).toBe(3);
+    expect(openStep(back)?.shown.get(file)).toEqual([run(0, 1)]);
+  });
+
+  it('has nowhere to go without a place, and neither has code by itself', () => {
+    const { spot: _spot, ...withoutPlace } = { ...goal, link: linkAt() };
+    const states = [openCode(FIRST_PANEL_STATE, withoutPlace), PAY];
+
+    expect(states.map((state) => nextPlace(state, 1))).toEqual(states);
+  });
+
+  it('is what stands out on the map, instead of its code', () => {
+    expect(pickedIn(goal)).toEqual({ kind: PickedKind.link, from: link.from, to: link.to });
+    expect(pickedIn(goalOf('pay'))).toEqual({
+      kind: PickedKind.code,
+      code: goalOf('pay').code,
+    });
+  });
+});
+
 describe('the pieces before and after', () => {
   const [pay, log, send] = ['pay', 'log', 'send'].map(pieceNamed);
 
@@ -220,5 +278,37 @@ describe('the pieces before and after', () => {
 
   it('are those of the open piece after going back to it', () => {
     expect(neighbours(stories, goBack(followCode(PAY, goalOf('send'))))).toEqual({ next: log });
+  });
+});
+
+describe('a circle that is open', () => {
+  const [pay, log] = [goalOf('pay').code, goalOf('log').code];
+  const [circle, other] = [
+    [pay, log, pay],
+    [pay, pay],
+  ];
+  const opened = giveFocus(openCode(FIRST_PANEL_STATE, { code: pay, circle }));
+
+  it('is what stands out on the map, instead of the code where it closes', () => {
+    expect(pickedIn({ code: pay, circle })).toEqual({ kind: PickedKind.circle, circle });
+  });
+
+  it('gives way to another one in the same step, and the focus stays where it is', () => {
+    const state = showCircle(opened, other);
+
+    expect(state.trail).toHaveLength(1);
+    expect(openStep(state)?.circle).toBe(other);
+    expect(openStep(state)?.placeRef).not.toBe(openStep(opened)?.placeRef);
+    expect(state.isFocusDue).toBe(false);
+  });
+
+  it('is there again on the way back from its code', () => {
+    const back = goBack(followCode(showCircle(opened, other), goalOf('log')));
+
+    expect(openStep(back)?.circle).toBe(other);
+  });
+
+  it('counts as a visit to the piece where it closes', () => {
+    expect(neighbours(stories, opened).next).toBe(pieceNamed('log'));
   });
 });

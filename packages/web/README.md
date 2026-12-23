@@ -7,9 +7,9 @@ serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
 page and the local server").
 
 Today it has an overview of the change, a map of its stories with the code
-of each piece beside it, its gaps, and what was set aside. Following a path,
-marking what is reviewed and opening an editor come with the later stories
-of the M2 epic,
+of each piece beside it, its gaps, and what was set aside. A path can be
+followed through the map and the code. Marking what is reviewed and opening
+an editor come with the later stories of the M2 epic,
 [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 ## Where things are
@@ -20,9 +20,10 @@ of the M2 epic,
   functions, no React.
 - `src/app.tsx` loads and handles failures, `src/review-page.tsx` holds the
   sections, and each section has a file of its own.
-- `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`
-  and `view.ts` are plain functions; the components only draw what these
-  say (see `docs/DECISIONS.md`, "The map of the stories").
+- `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`,
+  `path-on-map.ts` and `view.ts` are plain functions; the components only draw
+  what these say (see `docs/DECISIONS.md`, "The map of the stories" and
+  "Following a path").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and
   `listed-code.tsx` in the gaps and set-aside sections. Both draw a
   `CodeView`. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and

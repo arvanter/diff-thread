@@ -1,27 +1,36 @@
 import { useCallback } from 'react';
 import type { CardActions } from '../map/card.js';
 import type { PageMemory } from '../page-memory.js';
-import { cardOf, comeBack, follow, type MapSpot } from '../map/map-state.js';
+import { cardOf, comeBack, follow, pick } from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { CodeSpot } from '../model/code-spots.js';
+import { itemAfter } from '../model/collections.js';
+import type { Connection } from '../model/connections.js';
+import { PickedKind } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { Piece } from '../model/stories.js';
+import type { MapLink } from '../model/story-tree.js';
 import {
   PanelLayout,
   closePanel,
   followCode,
   goBack,
+  nextPlace,
   openCode,
   openReadingOrder,
   openStep,
+  pickedIn,
+  showCircle,
   showColumns,
   toggleFull,
   type CodeGoal,
+  type Turn,
 } from './panel-state.js';
 import type { Columns } from './table-rows.js';
 
 type Memory = Pick<PageMemory, 'panel' | 'change' | 'changePanel'>;
 type Trees = Pick<Review, 'trees'>;
+type TreesAndLinks = Pick<Review, 'trees' | 'details'>;
 
 function goalOf({ trees }: Trees, code: CodeRef, nearStory?: number): CodeGoal {
   const card = cardOf(trees, code, nearStory);
@@ -29,32 +38,86 @@ function goalOf({ trees }: Trees, code: CodeRef, nearStory?: number): CodeGoal {
   return { code, ...(card === undefined ? {} : { card }) };
 }
 
-function goAlong(change: PageMemory['change'], card: MapSpot | undefined): void {
-  if (card !== undefined) {
-    change((state) => follow(state, card));
+/** The code that uses the other, at the first place where it does or at another one. */
+function goalOfLink(
+  trees: Trees,
+  link: Connection,
+  { nearStory, spot = link.places[0]?.spot }: { nearStory?: number; spot?: CodeSpot },
+): CodeGoal {
+  return {
+    ...goalOf(trees, link.from, nearStory),
+    link,
+    ...(spot === undefined ? {} : { spot }),
+  };
+}
+
+/** The path on the map is always that of the code that opened last. */
+function goAlong(change: PageMemory['change'], step: CodeGoal | undefined): void {
+  if (step !== undefined) {
+    change((state) => {
+      const picked = pick(state, pickedIn(step));
+
+      return step.card === undefined ? picked : follow(picked, step.card);
+    });
   }
 }
 
 /** The same function for as long as the page is open, so that the map isn't drawn again for it. */
 export function useOpenCard({ change, changePanel }: Memory): CardActions['onOpen'] {
   return useCallback(
-    (code, card) => {
-      changePanel((panel) => openCode(panel, { code, card }));
-      change((state) => follow(state, card));
+    (code, card, circle) => {
+      const goal = { code, card, ...(circle === undefined ? {} : { circle }) };
+
+      changePanel((panel) => openCode(panel, goal));
+      goAlong(change, goal);
     },
     [change, changePanel],
+  );
+}
+
+/** What opens the use behind a line of the map, which leads the other way from a shared template. */
+export type LineOpener = (line: MapLink, storyNumber: number) => void;
+
+/** The same function for as long as the page is open, as for a card. */
+export function useOpenLine(
+  { trees, details }: TreesAndLinks,
+  { change, changePanel }: Memory,
+): LineOpener {
+  return useCallback(
+    ({ from: { code: from }, to: { code: to } }, storyNumber) => {
+      const link = details.connection(from, to) ?? details.connection(to, from);
+
+      if (link !== undefined) {
+        const goal = goalOfLink({ trees }, link, { nearStory: storyNumber });
+
+        changePanel((panel) => openCode(panel, goal));
+        goAlong(change, goal);
+      }
+    },
+    [trees, details, change, changePanel],
   );
 }
 
 /** For links in other sections: the code opens beside the map, at that place in it. */
 export type CodeOpener = (code: CodeRef, spot?: CodeSpot) => void;
 
-export function codeOpener(trees: Trees, { change, changePanel }: Memory): CodeOpener {
-  return (code, spot) => {
-    const goal = { ...goalOf(trees, code), ...(spot === undefined ? {} : { spot }) };
+function openBeside({ change, changePanel }: Memory, goal: CodeGoal): void {
+  changePanel((before) => openCode(before, goal, PanelLayout.beside));
+  goAlong(change, goal);
+}
 
-    changePanel((before) => openCode(before, goal, PanelLayout.beside));
-    goAlong(change, goal.card);
+export function codeOpener(trees: Trees, memory: Memory): CodeOpener {
+  return (code, spot) => {
+    openBeside(memory, { ...goalOf(trees, code), ...(spot === undefined ? {} : { spot }) });
+  };
+}
+
+/** For a circle in another section, which closes at this code. */
+export type CircleOpener = (code: CodeRef, circle: readonly CodeRef[]) => void;
+
+export function circleOpener(trees: Trees, memory: Memory): CircleOpener {
+  return (code, circle) => {
+    openBeside(memory, { ...goalOf(trees, code), circle });
   };
 }
 
@@ -63,6 +126,14 @@ export interface PanelActions {
   open: (piece: Piece) => void;
   /** Opens code that the open code leads to. */
   follow: (code: CodeRef) => void;
+  /** Opens the use of one piece of code by another, at its first place unless another is given. */
+  followLink: (from: CodeRef, to: CodeRef, spot?: CodeSpot) => void;
+  /** Opens a circle that closes at the open code. */
+  followCircle: (circle: readonly CodeRef[]) => void;
+  /** To the next place of the link that is open, or back to the one before. */
+  goToPlace: (turn: Turn) => void;
+  /** To the next circle that closes at the same code, or back to the one before. */
+  goToCircle: (turn: Turn) => void;
   back: () => void;
   showOrder: () => void;
   /** To full screen, and back to the place next to the map. */
@@ -71,25 +142,87 @@ export interface PanelActions {
   close: () => void;
 }
 
-export function panelActions(trees: Trees, { panel, change, changePanel }: Memory): PanelActions {
-  const openedCard = openStep(panel)?.card;
+/** Round after the last one. */
+function circleAfter(
+  { details }: TreesAndLinks,
+  { code, circle }: CodeGoal,
+  turn: Turn,
+): readonly CodeRef[] | undefined {
+  const circles = details.notesOn(code).circles ?? [];
+  const index = circles.findIndex((other) => other === circle);
+
+  return itemAfter(circles, index, turn);
+}
+
+type Followers = Pick<PanelActions, 'follow' | 'followLink' | 'followCircle'>;
+
+/** To what the open code leads to. */
+function followers(review: TreesAndLinks, { panel, change, changePanel }: Memory): Followers {
+  const step = openStep(panel);
+  const openedCard = step?.card;
+
+  const goOn = (goal: CodeGoal): void => {
+    changePanel((before) => followCode(before, goal));
+    goAlong(change, goal);
+  };
 
   return {
+    follow: (code) => {
+      goOn(goalOf(review, code, openedCard?.story));
+    },
+    followLink: (from, to, spot) => {
+      const link = review.details.connection(from, to);
+
+      if (link !== undefined) {
+        goOn(
+          goalOfLink(review, link, {
+            ...(openedCard === undefined ? {} : { nearStory: openedCard.story }),
+            ...(spot === undefined ? {} : { spot }),
+          }),
+        );
+      }
+    },
+    followCircle: (circle) => {
+      if (step !== undefined) {
+        const { code, card } = step;
+
+        goOn({ code, circle, ...(card === undefined ? {} : { card }) });
+      }
+    },
+  };
+}
+
+export function panelActions(review: TreesAndLinks, memory: Memory): PanelActions {
+  const { panel, change, changePanel } = memory;
+  const step = openStep(panel);
+  const openedCard = step?.card;
+
+  return {
+    ...followers(review, memory),
     open: (piece) => {
-      const goal = goalOf(trees, codeOf(piece));
+      const goal = goalOf(review, codeOf(piece));
 
       changePanel((before) => openCode(before, goal));
-      goAlong(change, goal.card);
+      goAlong(change, goal);
     },
-    follow: (code) => {
-      const goal = goalOf(trees, code, openedCard?.story);
+    goToPlace: (turn) => {
+      changePanel((before) => nextPlace(before, turn));
 
-      changePanel((before) => followCode(before, goal));
-      goAlong(change, goal.card);
+      if (step !== undefined) {
+        change((state) => pick(state, pickedIn(step)));
+      }
+    },
+    goToCircle: (turn) => {
+      const circle = step && circleAfter(review, step, turn);
+
+      if (circle !== undefined) {
+        changePanel((before) => showCircle(before, circle));
+        change((state) => pick(state, { kind: PickedKind.circle, circle }));
+      }
     },
     back: () => {
       changePanel(goBack);
-      goAlong(change, panel.trail.at(-2)?.card);
+      goAlong(change, panel.trail.at(-2));
     },
     showOrder: () => {
       changePanel(openReadingOrder);

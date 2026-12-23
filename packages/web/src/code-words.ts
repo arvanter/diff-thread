@@ -1,6 +1,8 @@
-import type { SymbolId } from '@diffthread/core/types';
+import { EdgeKind, type SymbolId } from '@diffthread/core/types';
+import { capitalized, listOf } from './amounts.js';
 import { isUnchanged, type CodeRef } from './model/code-refs.js';
 import type { SpotLines } from './model/code-spots.js';
+import type { Connection } from './model/connections.js';
 import { nameOf } from './model/names.js';
 import type { Place } from './model/places.js';
 import { visible } from './visible.js';
@@ -25,6 +27,36 @@ export function nameInWords(symbol: SymbolId): string {
   return part === undefined ? name : `${part} ${name}`;
 }
 
+/** Words with names in them, which the page has to set off from its own words. */
+export type WordsAndNames = readonly (string | SymbolId)[];
+
+/** `pay uses send`. */
+export function linkInWords({
+  from,
+  to,
+  isOldUse,
+}: Pick<Connection, 'from' | 'to' | 'isOldUse'>): WordsAndNames {
+  return [from.symbol, isOldUse ? ' used ' : ' uses ', to.symbol];
+}
+
+/** `pay → log → pay`. */
+export function circlePath(circle: readonly CodeRef[]): WordsAndNames {
+  return circle.flatMap(({ symbol }, index) => (index === 0 ? [symbol] : [' → ', symbol]));
+}
+
+/** `pay uses log, which uses pay again`. */
+export function circleInWords(circle: readonly CodeRef[]): WordsAndNames {
+  const between = (index: number): string[] =>
+    index === 0 ? [] : [index === 1 ? ' uses ' : ', which uses '];
+
+  return [...circle.flatMap(({ symbol }, index) => [...between(index), symbol]), ' again'];
+}
+
+/** For an attribute, as `nameInWords`. */
+export function plainWords(words: WordsAndNames): string {
+  return words.map((part) => (typeof part === 'string' ? part : nameInWords(part))).join('');
+}
+
 export function pathAndLine({ filePath, line }: Place): string {
   return visible(line === undefined ? filePath : `${filePath}:${String(line)}`);
 }
@@ -37,6 +69,26 @@ export function linesInWords({ lines, isOldCode, isPartlyUnknown }: SpotLines): 
 
   return `${[...known, ...unknown].join(' and ')}${isOldCode ? ' in the old code' : ''}`;
 }
+
+const USED: Readonly<Record<EdgeKind, string>> = {
+  [EdgeKind.call]: 'called',
+  [EdgeKind.reference]: 'used',
+  [EdgeKind.typeUsage]: 'used as a type',
+};
+
+/** `Called and used as a type here`. */
+export function usedHere(kinds: readonly EdgeKind[]): string {
+  return `${capitalized(listOf(kinds.map((kind) => USED[kind])))} here`;
+}
+
+/** The same, after the path of the file unless that is the one the reader is in. */
+export function linesIn(filePath: string, lines: SpotLines): string {
+  const words = linesInWords(lines);
+
+  return lines.filePath === filePath ? words : `${visible(lines.filePath)}, ${words}`;
+}
+
+export const UNKNOWN_PLACE = 'at a place that isn’t known';
 
 /** What code is that isn't a piece of a story. */
 export function outsideInWords(code: Pick<CodeRef, 'place' | 'setAside'>): string {

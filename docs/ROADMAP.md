@@ -30,8 +30,11 @@ work is the M2 epic,
 Status: started while M1 is still open. `diffthread view` analyses a
 change and serves a page with its overview, a map of its stories, the code
 of each piece beside it, its gaps and what was set aside (`packages/web`,
-Vite and React, with React Flow to move and zoom the map). Following a path
-through the map and the code comes next (story 7).
+Vite and React, with React Flow to move and zoom the map). A story, a piece
+of code, a link or a circle can be followed through the map and the code.
+Still to come: judging the page on real changes (story 8), marking what is
+reviewed and opening an editor (story 9), and the changes no changed test
+imports with a view by folder (story 10).
 
 The page shows only what one run of the analysis collected. Exploring past
 the context frontier M1 marks is not in this version (see the technical

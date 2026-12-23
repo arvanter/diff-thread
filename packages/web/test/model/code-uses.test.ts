@@ -7,6 +7,7 @@ import {
   type Walkthrough,
 } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
+import { codeLinks } from '../../src/model/code-links.js';
 import { codeRefs, type CodeRef } from '../../src/model/code-refs.js';
 import { codeUses, type CodeUses, type LinkedCode } from '../../src/model/code-uses.js';
 import { storiesOf } from '../../src/model/stories.js';
@@ -44,7 +45,7 @@ function usesIn(parts: Partial<Walkthrough>): {
 
   return {
     refTo: (symbol, isOldCode = false) => refTo(symbol, { isOldCode }),
-    usesOf: codeUses(walkthrough, stories),
+    usesOf: codeUses(codeLinks(walkthrough, stories), stories),
   };
 }
 

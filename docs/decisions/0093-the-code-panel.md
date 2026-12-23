@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-23 (DT-031).
 - Supersedes part of [0091 How the page shows reviewed text](0091-how-the-page-shows-reviewed-text.md): in code shown as lines, unusual spaces are written out too, a carriage return only in a file whose lines end in two ways, and what is written out looks different from the code
+- Partly superseded by [0094 Following a path](0094-following-a-path.md): a link's hidden lines open around each of its places whatever the length of the code, the focus also goes to a link's place or a circle's title, and a line of the map or a circle opens the panel too
 
 ## Context and Problem Statement
 

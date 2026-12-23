@@ -1,10 +1,17 @@
-import { FactKind, FrontierReason, type Walkthrough } from '@diffthread/core/types';
+import {
+  FactKind,
+  FrontierReason,
+  type Fact,
+  type SymbolId,
+  type Walkthrough,
+} from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
 import {
   CardMode,
   RowKind,
   cardSize,
   cardText,
+  circlePlace,
   type CardRow,
   type CardText,
 } from '../../src/map/card-text.js';
@@ -221,5 +228,132 @@ describe('the size of a card', () => {
       [280, 100],
       [280, 124],
     ]);
+  });
+});
+
+describe('a circular dependency on a card', () => {
+  const circleOf = (...path: SymbolId[]): Fact => ({
+    kind: FactKind.circularDependency,
+    from: path.at(-2) ?? pay,
+    to: path[0] ?? pay,
+    path,
+  });
+
+  function circleLines({ rows }: CardText): string[] {
+    return rows.flatMap((row) =>
+      row.kind === RowKind.warning
+        ? (row.circle ?? []).map((line) =>
+            'words' in line ? line.words : `${line.isStart ? '' : '→ '}${line.name.shown}`,
+          )
+        : [],
+    );
+  }
+
+  it.each([{ mode: CardMode.compact }, { mode: CardMode.detailed }])(
+    'is written out below its chip, only where it closes: $mode',
+    ({ mode }) => {
+      const cards = cardsIn(mode, { facts: [circleOf(pay, helper, money, pay)] });
+
+      expect(cards.map(circleLines)).toEqual([
+        ['PayService.pay', '→ helper', '→ Money', '→ PayService.pay'],
+        [],
+        [],
+        [],
+      ]);
+      expect(cards.map((card) => linesOf(card).includes('! Circular dependency'))).toEqual([
+        true,
+        false,
+        false,
+        false,
+      ]);
+    },
+  );
+
+  it('is on the card of unchanged code as well, below the word that says so', () => {
+    const cards = cardsIn(CardMode.compact, { facts: [circleOf(helper, pay, helper)] });
+
+    expect(cards.map(circleLines)[1]).toEqual(['helper', '→ PayService.pay', '→ helper']);
+    expect(cards.map(linesOf)[1]).toEqual(['helper', 'unchanged', '! Circular dependency']);
+  });
+
+  it('names the first four and the last of a long one, and how many are left out', () => {
+    const many = Array.from({ length: 8 }, (_, index) => symbolAt('src/a.ts', `a${String(index)}`));
+    const linesWith = (count: number): string[] =>
+      cardsIn(CardMode.compact, {
+        facts: [circleOf(pay, ...many.slice(0, count), pay)],
+      }).flatMap(circleLines);
+
+    expect(linesWith(4)).toEqual([
+      ...['PayService.pay', '→ a0', '→ a1', '→ a2', '→ a3', '→ PayService.pay'],
+    ]);
+    expect(linesWith(5)).toEqual([
+      ...['PayService.pay', '→ a0', '→ a1', '→ a2', '→ 2 more', '→ PayService.pay'],
+    ]);
+    expect(linesWith(8).at(-2)).toBe('→ 5 more');
+  });
+
+  it('writes out two that close at one card, and says how many more there are', () => {
+    const circles = [circleOf(pay, helper, pay), circleOf(pay, money, pay), circleOf(pay, pay)];
+    const linesWith = (count: number): string[] =>
+      cardsIn(CardMode.compact, { facts: circles.slice(0, count) }).flatMap(circleLines);
+    const both = ['PayService.pay', '→ helper', '→ PayService.pay', 'PayService.pay', '→ Money'];
+
+    expect(linesWith(2)).toEqual([...both, '→ PayService.pay']);
+    expect(linesWith(3)).toEqual([...both, '→ PayService.pay', 'and 1 more']);
+  });
+
+  it('cuts a long name, and keeps the whole of it, with the words for a part', () => {
+    const long = symbolAt('src/a.ts', `${'Everything'.repeat(5)}.<template>`);
+    const [card] = cardsIn(CardMode.compact, { facts: [circleOf(pay, long, pay)] });
+    const row = card?.rows.find(({ kind }) => kind === RowKind.warning);
+
+    expect(row).toMatchObject({
+      circle: [
+        { isStart: true, name: { shown: 'PayService.pay', whole: 'PayService.pay' } },
+        {
+          isStart: false,
+          name: {
+            shown: 'template of Everything…',
+            whole: `template of ${'Everything'.repeat(5)}`,
+          },
+        },
+        { isStart: false },
+      ],
+    });
+  });
+
+  it('keeps the end of a long name with a dot, so that two methods of one class read apart', () => {
+    const owner = 'SubscriptionRenewalReminderService';
+    const [charge, refund] = ['chargeAgain', 'refundAll'].map((name) =>
+      symbolAt('src/a.ts', `${owner}.${name}`),
+    );
+
+    if (charge === undefined || refund === undefined) {
+      throw new Error('There is no name.');
+    }
+
+    const shown = cardsIn(CardMode.compact, { facts: [circleOf(pay, charge, refund, pay)] })
+      .flatMap(circleLines)
+      .slice(1, 3);
+
+    expect(shown).toEqual(['→ …derService.chargeAgain', '→ …inderService.refundAll']);
+  });
+
+  it('makes the card as much higher as it needs, and has a place below the name', () => {
+    const facts = [circleOf(pay, helper, pay)];
+    const [compact] = cardsIn(CardMode.compact, { facts });
+    const [detailed] = cardsIn(CardMode.detailed, { facts });
+    const [without] = cardsIn(CardMode.compact);
+
+    if (compact === undefined || detailed === undefined || without === undefined) {
+      throw new Error('There is no card.');
+    }
+
+    expect(cardSize(without, CardMode.compact)).toEqual({ width: 216, height: 48 });
+    expect(circlePlace(without, CardMode.compact)).toBeUndefined();
+    expect(cardSize(compact, CardMode.compact)).toEqual({ width: 216, height: 102 });
+    expect(circlePlace(compact, CardMode.compact)).toEqual({ top: 24, height: 72 });
+    expect(cardSize(detailed, CardMode.detailed)).toEqual({ width: 280, height: 148 });
+    expect(circlePlace(detailed, CardMode.detailed)).toEqual({ top: 66, height: 72 });
   });
 });

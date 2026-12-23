@@ -51,6 +51,18 @@ export function areInOldCode(uses: readonly Pick<EdgeUse, 'side'>[]): boolean {
   return uses.some(({ side }) => side === Side.base);
 }
 
+function isOnlyInOldCode(code: CodeRef): boolean {
+  return isRemoved(code) || (code.piece === undefined && code.place.isOldCode);
+}
+
+/** Whether only the old code had it; a use without a place is as old as the code at its ends. */
+export function isOldUse(
+  ends: readonly CodeRef[],
+  uses: readonly Pick<EdgeUse, 'side'>[],
+): boolean {
+  return uses.length === 0 ? ends.some(isOnlyInOldCode) : areInOldCode(uses);
+}
+
 const NEW_CODE = { isOldCode: false };
 
 function setAsideCode(changes: readonly MechanicalChange[]): ReadonlyMap<string, SetAsideCode> {

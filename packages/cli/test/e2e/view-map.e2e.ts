@@ -15,6 +15,7 @@ import {
   type OpenChange,
 } from './helpers/open-change.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
+import { textsTooLarge } from './helpers/texts-too-large.js';
 
 /** Has every kind of fact, a circle and names that hold HTML. */
 let hostileText: OpenChange;
@@ -30,19 +31,6 @@ function isFocusInSight(page: Page): Promise<boolean> {
 
     return corners.every(([x = 0, y = 0]) => focused.contains(document.elementFromPoint(x, y)));
   });
-}
-
-function textsTooLarge(page: Page): Promise<(string | null)[]> {
-  return page
-    .locator('.story-box, .story-box :not(svg, svg *, .visually-hidden)')
-    .evaluateAll((all) =>
-      all
-        .filter(
-          ({ clientHeight, clientWidth, scrollHeight, scrollWidth }) =>
-            clientWidth > 0 && (scrollWidth > clientWidth + 2 || scrollHeight > clientHeight + 2),
-        )
-        .map(({ textContent }) => textContent),
-    );
 }
 
 test.beforeAll(async () => {
@@ -64,6 +52,11 @@ test('Tab goes through the map in reading order, and brings each stop into sight
 
   for (let count = await stops.count(); count > 0; count -= 1) {
     await page.keyboard.press('Tab');
+
+    if ((await page.locator('.path-button:focus').count()) > 0) {
+      await page.keyboard.press('Tab');
+    }
+
     names.push((await page.locator(':focus').getAttribute('aria-label')) ?? '');
     await expect(page.locator(':focus')).toHaveCSS('outline-style', 'solid');
     await expect.poll(() => isFocusInSight(page), names.at(-1)).toBe(true);
@@ -305,7 +298,7 @@ test('the map stays where it is when a fact is picked, and leaves room to scroll
   page,
 }) => {
   const picked = button(page, /^Callers not updated/);
-  const status = page.locator('[role="status"].note');
+  const status = page.locator('.map-status [role="status"]');
 
   await showMapOf(page, signatureChange, everyKind());
 

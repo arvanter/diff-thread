@@ -2,9 +2,10 @@ import type { FactKind } from '@diffthread/core/types';
 import { amount } from '../amounts.js';
 import { nameWords } from '../code-words.js';
 import type { ReviewStory } from '../model/stories.js';
+import type { StoryTree } from '../model/story-tree.js';
 import { FACT_WORDS } from '../words.js';
 import type { Size } from './card-text.js';
-import { cutEnd, nameLines, roomFor } from './fit-text.js';
+import { cutEnd, nameLines, roomFor, widthOf } from './fit-text.js';
 
 export interface TitleText {
   /** Before the name, for a part of a file or a component: `template of`. */
@@ -16,6 +17,11 @@ export interface TitleText {
 export const TITLE_LINE_HEIGHT = 20;
 export const SIZE_LINE_HEIGHT = 20;
 export const WARNING_LINE_HEIGHT = 24;
+
+/** What the button for the path of a story takes from the room for its title. */
+export const PATH_BUTTON_ROOM = 56;
+
+export const PATH_BUTTON_SIZE: Size = { width: 48, height: 24 };
 
 export const CLOSED_WIDTH = 340;
 
@@ -52,13 +58,43 @@ export function cardsWith(kind: FactKind, count: number): string {
   return `${FACT_WORDS[kind].title}: on ${count === 0 ? 'no card' : amount(count, 'card')}`;
 }
 
-export function closedSize(story: ReviewStory, warningKinds: number): Size {
-  const { part, lines } = closedTitle(story);
-  const titleHeight = (lines.length + (part === undefined ? 0 : 1)) * TITLE_LINE_HEIGHT;
+/** `1 of 2 pieces on the path`; without a count, only code between the pieces is on it. */
+export function whatIsOnPath(count: number | undefined, { story, nodes }: StoryTree): string {
+  if (count !== undefined) {
+    return `${String(count)} of ${amount(story.pieces.length, 'piece')} on the path`;
+  }
 
+  return nodes.some(({ code }) => code.setAside !== undefined)
+    ? 'Other code on the path'
+    : 'Unchanged code on the path';
+}
+
+/** Where the button for the path of a story is in its box: beside its title, or its size when closed. */
+export function pathButtonPlace(
+  story: ReviewStory,
+  { width, isOpen }: { width: number; isOpen: boolean },
+): { left: number; top: number } {
+  const atEdge = width - PATH_BUTTON_ROOM;
+  const { part, whole } = openTitle(story, width);
+  const title = part === undefined ? whole : `${part} ${whole}`;
+
+  return {
+    left: isOpen ? Math.min(atEdge, SIDES_AND_NUMBER + widthOf(title, TITLE_FONT_SIZE)) : atEdge,
+    top: isOpen ? CLOSED_PADDING - 2 : CLOSED_PADDING + titleHeight(closedTitle(story)) - 2,
+  };
+}
+
+function titleHeight({ part, lines }: TitleText): number {
+  return (lines.length + (part === undefined ? 0 : 1)) * TITLE_LINE_HEIGHT;
+}
+
+export function closedSize(story: ReviewStory, warningKinds: number): Size {
   return {
     width: CLOSED_WIDTH,
     height:
-      titleHeight + SIZE_LINE_HEIGHT + warningKinds * WARNING_LINE_HEIGHT + 2 * CLOSED_PADDING,
+      titleHeight(closedTitle(story)) +
+      SIZE_LINE_HEIGHT +
+      warningKinds * WARNING_LINE_HEIGHT +
+      2 * CLOSED_PADDING,
   };
 }

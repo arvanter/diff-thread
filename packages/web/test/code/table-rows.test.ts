@@ -1,12 +1,19 @@
 import { Side } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
-import type { OpenedPart } from '../../src/code/shown-rows.js';
-import { Columns, TableRowKind, tableRows, type TableRow } from '../../src/code/table-rows.js';
+import { withLink, type OpenedPart } from '../../src/code/shown-rows.js';
+import {
+  Columns,
+  TableRowKind,
+  tableRows,
+  type LineRow,
+  type TableRow,
+} from '../../src/code/table-rows.js';
 import { LimitKind } from '../../src/model/file-limits.js';
 import type { LineOwner } from '../../src/model/line-owners.js';
 import { SetAsideKind } from '../../src/model/set-aside.js';
 import { fileOf, lines, partOf as fullPartOf, run, type MarkedLine } from '../helpers/code-rows.js';
 import { gapIn } from '../helpers/gap-mark.js';
+import { linkAt, placeAt } from '../helpers/link-places.js';
 
 const own = SetAsideKind.tests;
 const a = SetAsideKind.config;
@@ -16,15 +23,21 @@ function ownerName(owner: LineOwner): string {
   return typeof owner === 'string' ? owner : 'a piece';
 }
 
+function lineInWords({ old, now }: LineRow): string {
+  return [old, now].map((index) => String(index ?? '')).join('|');
+}
+
 /** One word for each row: the two sides of a line, or what a label says. */
 function inWords(row: TableRow): string {
   switch (row.kind) {
     case TableRowKind.line:
-      return `${String(row.old ?? '')}|${String(row.now ?? '')}`;
+      return lineInWords(row);
     case TableRowKind.owner:
       return [`of ${ownerName(row.owner)}`, row.side ?? []].flat().join(', ');
     case TableRowKind.gap:
       return `gap ${row.mark.gap.text}`;
+    case TableRowKind.place:
+      return `place ${String(row.mark.number)}`;
     case TableRowKind.hidden:
       return `hidden ${String(row.run.first)} to ${String(row.run.last)}`;
     case TableRowKind.missing:
@@ -101,6 +114,26 @@ describe('table rows in one column', () => {
       'gap x',
       'gap y',
       '1|1',
+      'hidden 2 to 2',
+    ]);
+  });
+
+  it('has each place of a link under the line it ends in, above the gaps there', () => {
+    const link = linkAt(
+      placeAt([1, 0], [1, 2]),
+      placeAt([1, 4], [1, 6]),
+      placeAt([1, 8], [2, 2]),
+      placeAt([3, 0], [3, 2]),
+    );
+    const [part = partOf([])] = withLink([partOf(lines(3), { gaps: [gapIn({ row: 0 })] })], link);
+
+    expect(shownIn(Columns.one, part, [run(0, 1)])).toEqual([
+      '0|0',
+      'place 1',
+      'place 2',
+      'gap x.log(...)',
+      '1|1',
+      'place 3',
       'hidden 2 to 2',
     ]);
   });
@@ -186,6 +219,18 @@ describe('table rows in two columns', () => {
     const part = partOf([...change, ...lines(1), ...lines(1, '-', own)]);
 
     expect(shownIn(Columns.two, part)).toEqual([`of ${a}, base`, '0|1', '2|2', `of ${own}`, '3|']);
+  });
+
+  it('has the places of a link under the line of either side', () => {
+    const link = linkAt(
+      placeAt([1, 0], [1, 2]),
+      placeAt([1, 0], [1, 2], { side: Side.base }),
+      placeAt([2, 0], [2, 2]),
+    );
+    const change = [...lines(1, '-', own), ...lines(1, '+', own), ...lines(1)];
+    const [part = partOf([])] = withLink([partOf(change)], link);
+
+    expect(shownIn(Columns.two, part)).toEqual(['0|1', 'place 2', 'place 1', '2|2', 'place 3']);
   });
 
   it('has the gaps of both lines under them, those of the old code first', () => {
