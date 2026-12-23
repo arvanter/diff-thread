@@ -7,7 +7,7 @@ import {
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { CallSite, ChangeGraph } from './build-change-graph.js';
-import { symbolPairKey } from './graph-positions.js';
+import { compareDeclarations, symbolPairKey } from './graph-positions.js';
 import { compareSourcePositions, FILE_START } from './line-span.js';
 
 export interface StoryNode {
@@ -191,14 +191,9 @@ function symbolComparator(
       return compareCodePoints(leftKey, rightKey);
     }
 
-    return (
-      compareCodePoints(left.repoId, right.repoId) ||
-      compareCodePoints(left.filePath, right.filePath) ||
-      compareSourcePositions(
-        declared.get(leftKey) ?? FILE_START,
-        declared.get(rightKey) ?? FILE_START,
-      ) ||
-      compareCodePoints(left.qualifiedName, right.qualifiedName)
+    return compareDeclarations(
+      declared.get(leftKey) ?? { symbol: left, ...FILE_START },
+      declared.get(rightKey) ?? { symbol: right, ...FILE_START },
     );
   };
 }

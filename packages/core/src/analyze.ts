@@ -1,5 +1,6 @@
 import {
   SCHEMA_VERSION,
+  type Fact,
   type ResolvedRevisions,
   type Story,
   type VcsAdapter,
@@ -13,6 +14,7 @@ import {
   buildChangeGraph,
   findEntryPoints,
   orderStories,
+  findFacts,
   bucketMechanical,
   loadProjects,
   type LoadedProjects,
@@ -31,6 +33,7 @@ export const AnalysisStage = {
   buildChangeGraph: 'build-change-graph',
   findEntryPoints: 'find-entry-points',
   orderStories: 'order-stories',
+  findFacts: 'find-facts',
   cleanup: 'cleanup',
 } as const;
 
@@ -152,6 +155,7 @@ interface StageResults {
   buckets: BucketMechanicalResult;
   graph: ChangeGraph;
   stories: Story[];
+  facts: Fact[];
 }
 
 async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promise<Walkthrough> {
@@ -203,13 +207,21 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
   enter(AnalysisStage.orderStories, options);
   const stories = orderStories({ entryPoints, changes: buckets.storyChanges, graph });
 
-  return assemble(resolved, options, { projects, warnings, buckets, graph, stories });
+  enter(AnalysisStage.findFacts, options);
+  const facts = findFacts({
+    changes: buckets.storyChanges,
+    graph,
+    stories,
+    mechanicalChanges: buckets.mechanicalChanges,
+  });
+
+  return assemble(resolved, options, { projects, warnings, buckets, graph, stories, facts });
 }
 
 function assemble(
   resolved: ResolvedRepo,
   options: AnalyzeOptions,
-  { projects, warnings, buckets, graph, stories }: StageResults,
+  { projects, warnings, buckets, graph, stories, facts }: StageResults,
 ): Walkthrough {
   const { revisions } = resolved;
 
@@ -222,6 +234,7 @@ function assemble(
     context: graph.context,
     unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
     edgeUses: graph.edgeUses,
+    facts,
     unclassifiedChanges: [],
     metadata: {
       baseRef: options.baseRef,

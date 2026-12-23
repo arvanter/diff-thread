@@ -1,0 +1,27 @@
+DiffThread walkthrough of repo
+Base: bd5fade1098f44d637fd70cf2f72881bc870af08 (merge-base bd5fade1098f44d637fd70cf2f72881bc870af08)
+Head: b9efb1b90b001b1916948aee080bb1b60d99d2bd (b9efb1b90b001b1916948aee080bb1b60d99d2bd)
+Tsconfig: tsconfig.json
+
+Stories (4)
+
+Story 1: countdown
+  countdown (function, modified) src/countdown.ts:4
+
+Story 2: Folder
+  Folder (interface, signature-changed) src/folders.ts:2
+    Document (interface, signature-changed) src/folders.ts:7
+
+Story 3: orders
+  orders (function, modified) src/orders.ts:4
+
+Story 4: planTrip
+  planTrip (function, modified) src/trip.ts:2
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

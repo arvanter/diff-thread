@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.14.0",
+  "schemaVersion": "0.15.0",
   "repos": [
     {
       "id": "repo"
@@ -250,6 +250,7 @@
       ]
     }
   ],
+  "facts": [],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "6fd5da6ec8b584107dfbe5ba76e19d820c5daa3d",

@@ -117,6 +117,7 @@ How decisions are kept is itself a decision:
 - [0058 Stage timings: core reports, the CLI times](decisions/0058-stage-timings-core-reports-the-cli-times.md): `analyze()` reports each stage through `onStage`, and the CLI's `--timings` reads the clock; core never reads one, and the CLI formatter files get the same determinism rules as core.
 - [0060 Story ordering: confirmed on real changes](decisions/0060-story-ordering-confirmed-on-real-changes.md): The story order stays as DT-005 built it, judged on six real changes, and locale strings stay unlinked for now.
 - [0082 Text output: a step with no changed line of its own](decisions/0082-text-output-a-step-with-no-changed-line-of-its-own.md): A step with no hunks shows the line its symbol is declared at, then `no changed line of its own`, and "the rest of this file is in story" finds such a step by its symbol's file.
+- [0086 Review facts: what each one means](decisions/0086-review-facts-what-each-one-means.md): The last stage, `findFacts`, lists four facts about changed symbols in `Walkthrough.facts` (`callers-not-updated`, `circular-dependency`, `gap`, `widely-used`); a circle closes at the link back to the first of its changed symbols the stories show, and each such link is listed once, with its shortest circle.
 
 ## The web UI
 

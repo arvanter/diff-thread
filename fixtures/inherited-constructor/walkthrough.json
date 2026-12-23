@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.14.0",
+  "schemaVersion": "0.15.0",
   "repos": [
     {
       "id": "repo"
@@ -938,6 +938,33 @@
           }
         }
       ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "callers-not-updated",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "AppError.constructor"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "LegacyError"
+      }
+    },
+    {
+      "kind": "widely-used",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "AppError.constructor"
+      },
+      "users": 4
     }
   ],
   "unclassifiedChanges": [],

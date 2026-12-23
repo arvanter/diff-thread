@@ -3,6 +3,7 @@ import type { SymbolChange } from './diff.js';
 import type { ContextGraph } from './context-graph.js';
 import type { Edge } from './edge.js';
 import type { EdgeUses } from './edge-uses.js';
+import type { Fact } from './fact.js';
 import type { MechanicalChange } from './mechanical-change.js';
 import type { Story } from './story.js';
 import type { TestChange } from './test-change.js';
@@ -48,6 +49,13 @@ export interface Walkthrough {
    * unresolved, then `to` or `toHint`, then kind, then reason).
    */
   edgeUses: EdgeUses[];
+  /**
+   * What a reviewer may want to check, about changed symbols only. Sorted by
+   * `kind`, then by `symbolIdToKey` of `symbol`, or of `to` and then `from`
+   * for a circular dependency, by code point. A circle that runs through
+   * code past the context limits is not found.
+   */
+  facts: Fact[];
   /** Changes that fit no story or bucket. Non-empty means a pipeline gap. */
   unclassifiedChanges: SymbolChange[];
   metadata: AnalysisMetadata;

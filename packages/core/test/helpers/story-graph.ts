@@ -1,11 +1,15 @@
-import type { ChangeGraph } from '../../src/pipeline/index.js';
+import type { ChangeGraph, DirectCallers } from '../../src/pipeline/index.js';
 import {
   ChangeKind,
   Side,
   EdgeKind,
+  FrontierReason,
   SymbolKind,
+  UnresolvedReason,
   symbolIdToKey,
   type Edge,
+  type EdgeUses,
+  type FrontierEntry,
   StoryStepType,
   type Story,
   type SymbolChange,
@@ -28,10 +32,17 @@ export interface StoryGraphSpec {
   changed: readonly (string | ChangedSpec)[];
   /**
    * Resolved edges as `from -> to`, optionally followed by `@line:column`
-   * (a call site, on head unless `base` follows) and an edge kind
-   * (`call` by default). A symbol not in `changed` is unchanged context.
+   * (a call site, on head unless `base` follows), an edge kind (`call` by
+   * default) and `no-use`, for a link that no place in the code makes. A
+   * symbol not in `changed` is unchanged context.
    */
   edges?: readonly string[];
+  /** Unchanged callers past the caller cap, as `from -> to`: no edge, only counted. */
+  hiddenCallers?: readonly string[];
+  /** Lines unchanged symbols are declared on, by name; 1 by default. */
+  unchangedLines?: Readonly<Record<string, number>>;
+  /** Unresolved calls, as `from ? hint`. */
+  gaps?: readonly string[];
 }
 
 export interface StoryGraph {
@@ -88,6 +99,8 @@ function changeOf(symbol: SymbolId, change: ChangeKind): SymbolChange {
 
 interface ParsedEdge {
   edge: Edge & { resolved: true };
+  side: Side;
+  hasUse: boolean;
   at?: { line: number; column: number; side: Side };
 }
 
@@ -98,21 +111,67 @@ function parseEdge(text: string): ParsedEdge {
   const kind =
     Object.values(EdgeKind).find((candidate) => options.includes(candidate)) ?? EdgeKind.call;
   const edge = { resolved: true as const, from: symbolOf(from), to: symbolOf(to), kind };
+  const side = options.includes(Side.base) ? Side.base : Side.head;
+  const hasUse = !options.includes('no-use');
 
   if (position === undefined) {
-    return { edge };
+    return { edge, side, hasUse };
   }
 
   const [line = '1', column = '0'] = position.slice(1).split(':');
 
+  return { edge, side, hasUse, at: { line: Number(line), column: Number(column), side } };
+}
+
+function parseGap(text: string): Edge {
+  const [from = '', toHint = ''] = text.split(' ? ');
+
   return {
-    edge,
-    at: {
-      line: Number(line),
-      column: Number(column),
-      side: options.includes(Side.base) ? Side.base : Side.head,
-    },
+    resolved: false,
+    from: symbolOf(from),
+    toHint,
+    kind: EdgeKind.call,
+    reason: UnresolvedReason.dynamicPropertyAccess,
   };
+}
+
+function usesOf({ edge, side, hasUse }: { edge: Edge; side: Side; hasUse: boolean }): EdgeUses {
+  const use = { side, start: { line: 1, column: 0 }, end: { line: 1, column: 1 } };
+
+  return { edge, uses: hasUse ? [use] : [] };
+}
+
+function directCallersOf(
+  changed: readonly SymbolId[],
+  links: readonly { from: SymbolId; to: SymbolId }[],
+): DirectCallers[] {
+  return [...changed].sort(compareSymbols).map((symbol) => {
+    const key = symbolIdToKey(symbol);
+    const callers = new Map(
+      links
+        .filter((link) => symbolIdToKey(link.to) === key && symbolIdToKey(link.from) !== key)
+        .map(({ from }) => [symbolIdToKey(from), from]),
+    );
+
+    return { symbol, callers: [...callers.values()].sort(compareSymbols) };
+  });
+}
+
+function hiddenCallerEntries(hidden: readonly ParsedEdge[]): FrontierEntry[] {
+  const targets = new Map(hidden.map(({ edge }) => [symbolIdToKey(edge.to), edge.to]));
+
+  return [...targets.entries()]
+    .sort(([left], [right]) => compareCodePoints(left, right))
+    .map(([key, symbol]) => ({
+      symbol,
+      reasons: [FrontierReason.callerCap],
+      line: 1,
+      hiddenCallers: hidden.filter(({ edge }) => symbolIdToKey(edge.to) === key).length,
+    }));
+}
+
+function compareSymbols(left: SymbolId, right: SymbolId): number {
+  return compareCodePoints(symbolIdToKey(left), symbolIdToKey(right));
 }
 
 function changedSpecs(spec: StoryGraphSpec): ChangedSpec[] {
@@ -128,6 +187,8 @@ export function storyGraph(spec: StoryGraphSpec): StoryGraph {
   const changed = changedSpecs(spec);
   const changedKeys = new Set(changed.map((entry) => symbolIdToKey(symbolOf(entry.name))));
   const parsed = (spec.edges ?? []).map(parseEdge);
+  const gaps = (spec.gaps ?? []).map(parseGap);
+  const hidden = (spec.hiddenCallers ?? []).map(parseEdge);
   const isChanged = (symbol: SymbolId): boolean => changedKeys.has(symbolIdToKey(symbol));
   const changes = changed.flatMap((entry) =>
     (entry.changes ?? [ChangeKind.modified]).map((kind) => changeOf(symbolOf(entry.name), kind)),
@@ -143,17 +204,24 @@ export function storyGraph(spec: StoryGraphSpec): StoryGraph {
   return {
     changes,
     graph: {
-      edges: parsed
-        .filter(({ edge }) => isChanged(edge.from) || isChanged(edge.to))
-        .map(({ edge }) => edge),
+      edges: [
+        ...parsed
+          .filter(({ edge }) => isChanged(edge.from) || isChanged(edge.to))
+          .map(({ edge }) => edge),
+        ...gaps,
+      ],
       context: {
         symbols: [...unchanged.entries()]
           .sort(([left], [right]) => compareCodePoints(left, right))
-          .map(([, symbol]) => ({ symbol, line: 1, affectedBySignatureChange: false })),
+          .map(([, symbol]) => ({
+            symbol,
+            line: spec.unchangedLines?.[nameOf(symbol)] ?? 1,
+            affectedBySignatureChange: false,
+          })),
         edges: parsed
           .filter(({ edge }) => !isChanged(edge.from) && !isChanged(edge.to))
           .map(({ edge }) => edge),
-        frontier: [],
+        frontier: hiddenCallerEntries(hidden),
       },
       typeInfo: changes.map((change) => ({
         symbol: change.symbol,
@@ -171,18 +239,33 @@ export function storyGraph(spec: StoryGraphSpec): StoryGraph {
       callSites: parsed.flatMap(({ edge, at }) =>
         at === undefined ? [] : [{ from: edge.from, to: edge.to, ...at }],
       ),
-      edgeUses: [],
+      directCallers: directCallersOf(
+        changed.map((entry) => symbolOf(entry.name)),
+        [...parsed, ...hidden].map(({ edge }) => edge),
+      ),
+      edgeUses: [...parsed, ...gaps.map((edge) => ({ edge, side: Side.head, hasUse: true }))].map(
+        usesOf,
+      ),
     },
   };
 }
 
-/** The same graph with its edge lists reversed, to show that output never follows input order. */
+/** The same graph with every list reversed, to show that output never follows input order. */
 export function reversedEdges(graph: ChangeGraph): ChangeGraph {
   return {
     ...graph,
     edges: [...graph.edges].reverse(),
-    context: { ...graph.context, edges: [...graph.context.edges].reverse() },
+    context: {
+      symbols: [...graph.context.symbols].reverse(),
+      edges: [...graph.context.edges].reverse(),
+      frontier: [...graph.context.frontier].reverse(),
+    },
+    declarations: [...graph.declarations].reverse(),
     callSites: [...graph.callSites].reverse(),
+    directCallers: graph.directCallers
+      .map(({ symbol, callers }) => ({ symbol, callers: [...callers].reverse() }))
+      .reverse(),
+    edgeUses: [...graph.edgeUses].reverse(),
   };
 }
 

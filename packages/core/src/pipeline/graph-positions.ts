@@ -68,6 +68,15 @@ export function homeOf(homed: HomedSymbol, sides: PositionSides): Located | unde
   return homed.located.find((located) => located.side === sides.head) ?? homed.located[0];
 }
 
+export function compareDeclarations(left: DeclarationPosition, right: DeclarationPosition): number {
+  return (
+    compareCodePoints(left.symbol.repoId, right.symbol.repoId) ||
+    compareCodePoints(left.symbol.filePath, right.symbol.filePath) ||
+    compareSourcePositions(left, right) ||
+    compareCodePoints(left.symbol.qualifiedName, right.symbol.qualifiedName)
+  );
+}
+
 export function declarationPositions(
   changed: readonly HomedSymbol[],
   sides: PositionSides,

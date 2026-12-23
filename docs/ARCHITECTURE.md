@@ -138,9 +138,10 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |
         v
   [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings,
-        |                           declarations, callSites, edgeUses }
+        |                           declarations, callSites, directCallers, edgeUses }
         |                         (context: ContextGraph { symbols, edges, frontier };
         |                          declarations, callSites: run-only positions;
+        |                          directCallers: run-only, past the caller cap too;
         |                          edgeUses: where each edge is made, into the Walkthrough)
         |
         v
@@ -150,6 +151,9 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
   [core]   orderStories ---------> Story[]
         |
         v
+  [core]   findFacts ------------> Fact[]
+        |
+        v
   assembled into a single Walkthrough (analyze() in packages/core/src/analyze.ts)
 ```
 
@@ -157,7 +161,8 @@ Each arrow is a pipeline stage in `packages/core/src/pipeline/`, one file
 per stage, matching the brief's six stages (`resolve-revisions` covers
 stage 1, `parse-diff` is the stage 1b split described below, and
 `bucket-mechanical` is stage 6, run before the graph so that the graph,
-`findEntryPoints` and `orderStories` all get its `storyChanges`).
+`findEntryPoints`, `orderStories` and `findFacts` all get its
+`storyChanges`; `find-facts` came later, for the web UI).
 `analyze()` is the only function that calls all of them in order; nothing
 else in `core` or `cli` calls an individual stage directly.
 
@@ -193,8 +198,8 @@ declared at),
 `line-span` (a line's text extent and which symbol spans hold it, shared
 by the index and line ownership, and a position's line counted as git
 counts it, in a source file or in plain text, used by `lineless-symbols`
-and by `build-change-graph`'s `context-expansion` and `template-edges`
-helpers), `hunk-slices` (the owner of each changed
+and by `build-change-graph`'s `symbol-walk`, `graph-positions` and
+`template-edges` helpers), `hunk-slices` (the owner of each changed
 line, and slicing a hunk per owner, with changed blank lines kept with the
 code they touch), `signature-text` (a symbol's printed declaration without its body),
 `own-tokens` (a symbol's own tokens and the symbols nested in it, for
@@ -228,8 +233,10 @@ changed line of their own".
 type checker and returns its outgoing edges, the unchanged context around
 the changes (callers and callees, with their frontier), and each change's
 parameter and return annotations, and, for the run only, where each changed
-symbol is declared and where each resolved edge's call sits
-(`declarations`, `callSites`), and every place in TypeScript code and in
+symbol is declared, where each resolved edge's call sits and every direct
+caller of each changed symbol, those past the caller cap too
+(`declarations`, `callSites`, `directCallers`), and every place in
+TypeScript code and in
 Angular templates where each edge is made (`edgeUses`, which goes into the
 Walkthrough, one entry per edge). Twelve internal files support it and are
 not exported from the pipeline barrel: `template-edges` (template symbols
@@ -258,8 +265,9 @@ in a fixed order, names a target's symbol and remembers where each side
 found it),
 `edge-hints` (the `toHint` text of an unresolved edge), `graph-positions`
 (turns the walks' positions into `declarations`, `callSites` and
-`edgeUses`, template uses included, and gives `context-expansion` a
-symbol's line), `injection-token`
+`edgeUses`, template uses included, gives `context-expansion` a symbol's
+line, and holds the order of two declarations, which the stages after this
+one share), `injection-token`
 (the dependency-injection checks: a constructor parameter decorated with
 `@Inject(token)`, a property initialised with `inject(token)`) and
 `type-info` (a change's annotations; the barrel re-exports `ChangeTypeInfo`
@@ -306,10 +314,25 @@ symbol order and the children order), built once per stage call from
 and gives one entry point per component no other component reaches.
 `orderStories` walks from each entry point, and first from each symbol
 shared by three or more stories, depth first in children order. Both use
-`line-span`'s position order and `graph-positions`' key for a
-`(from, to)` pair, and `orderStories` sorts each step's edges with
+`line-span`'s position order, and `graph-positions`' key for a
+`(from, to)` pair and order of two declarations (the symbol order, which
+`find-facts` uses too), and `orderStories` sorts each step's edges with
 `symbol-walk`'s edge order, the one `ChangeGraph.edges` is sorted by. See DECISIONS.md, "Story ordering: cycles",
 "Story ordering: entry points, steps and via" and "Shared-symbol ownership".
+
+`find-facts` works out what a reviewer can check about the changed symbols
+(`Walkthrough.facts`): callers that were not updated, circular
+dependencies, gaps and wide use. It runs last and searches no code: it
+reads the changes, the graph with its run-only `directCallers`, the
+stories and the mechanical changes. One internal file is private to it, not
+exported from the pipeline barrel: `circles` (which links close a circle,
+and the shortest way round, given the links as pairs of keys, the changed
+symbols in the order the stories show them and the order that breaks ties).
+It shares `full-steps` (the symbols that steps show in full, in order), also
+outside the barrel, with `order-stories`: each checks that no change is
+missing from the stories. An unchanged symbol counts as declared at
+`line-span`'s start of a line.
+See DECISIONS.md, "Review facts: what each one means".
 
 ### The VCS boundary {#vcs-boundary}
 
@@ -339,7 +362,8 @@ Defined in `packages/core/src/types/`, one file per concept
 (`repo.ts`, `symbol.ts`, `diff.ts`, `file-diff.ts`, `side.ts`,
 `source-position.ts`, `edge.ts`, `edge-uses.ts`, `unresolved-reason.ts`,
 `context-symbol.ts`, `frontier.ts`, `context-graph.ts`, `step.ts`,
-`story.ts`, `mechanical-change.ts`, `test-change.ts`, `walkthrough.ts`, and
+`story.ts`, `mechanical-change.ts`, `test-change.ts`, `fact.ts`,
+`walkthrough.ts`, and
 the runtime-only `vcs-adapter.ts`). Treated as a versioned public contract — see
 `SCHEMA_VERSION` in `schema-version.ts`; bump it on any breaking change to
 these types.
@@ -360,6 +384,10 @@ Key design points (see inline doc comments on each type for full detail):
   by key and positions on `Edge` would overwrite each other. See
   DECISIONS.md, "Uses: where each link and gap sits" and "Uses in Angular
   templates".
+- **Facts are a table too, not fields on `Step`** — `Walkthrough.facts`
+  is one sorted list of a union on `kind`, because a symbol can have two
+  steps and a circular dependency belongs to a link. See DECISIONS.md,
+  "Review facts: what each one means".
 - **A symbol shared across stories renders once** — `Story.steps` is
   `StoryStep[]`, a union of `{ type: 'full', step }` and
   `{ type: 'shared-ref', symbol, renderedInStoryIndex }`, each with its
@@ -382,7 +410,8 @@ for every fixture it runs the real `analyze()` with the real git adapter
 twice, formats both results as JSON and text exactly as the CLI does, and
 compares them with `fixtures/<name>/walkthrough.json` and
 `walkthrough.txt`. It also checks that every changed line of the diff is
-in exactly one story step or entry, read from the output alone. The
+in exactly one story step or entry, and that every use and every fact
+agrees with the rest of the Walkthrough, read from the output alone. The
 CLI test imports core's `build-fixture-repo.ts` by relative path, so
 `packages/cli/tsconfig.test.json` sets `rootDir` to the repo root; it
 runs against the built core package, so build before updating the

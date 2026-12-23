@@ -1,0 +1,23 @@
+DiffThread walkthrough of repo
+Base: 8e5981f9e3109a96aa43305bb70cc1b71b26318f (merge-base 8e5981f9e3109a96aa43305bb70cc1b71b26318f)
+Head: bf57c3cac7d6d89411925d35bc0d4af91d5f1242 (bf57c3cac7d6d89411925d35bc0d4af91d5f1242)
+Tsconfig: tsconfig.json
+
+Stories (3)
+
+Story 1: formatMoney
+  formatMoney (function, modified) src/format-money.ts:4
+
+Story 2: Money
+  Money (interface, signature-changed) src/money.ts:3
+
+Story 3: pad
+  pad (function, modified) src/pad.ts:2
+
+Mechanical changes: none
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

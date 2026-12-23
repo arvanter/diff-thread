@@ -16,7 +16,12 @@ import { headPaths } from './head-paths.js';
 import type { LoadedProjects } from './load-projects.js';
 import type { LinkedResources } from './resource-owners.js';
 import { nextTurn } from './next-turn.js';
-import { expandContext, type ExpansionSides, type Seed } from './context-expansion.js';
+import {
+  expandContext,
+  type DirectCallers,
+  type ExpansionSides,
+  type Seed,
+} from './context-expansion.js';
 import {
   callSites,
   declarationPositions,
@@ -31,6 +36,7 @@ import { typeInfoOf, type ChangeTypeInfo } from './type-info.js';
 
 export type { ChangeTypeInfo } from './type-info.js';
 export type { CallSite, DeclarationPosition } from './graph-positions.js';
+export type { DirectCallers } from './context-expansion.js';
 
 export interface BuildChangeGraphOptions {
   projects: LoadedProjects;
@@ -75,12 +81,19 @@ export interface ChangeGraph {
    */
   callSites: CallSite[];
   /**
-   * Goes into the Walkthrough as `edgeUses`, unlike `declarations` and
-   * `callSites`. Where each edge of `edges` and `context.edges` is made, in
-   * TypeScript code and in templates: every use in `from`'s head code, or in
-   * its base code when head has none. One entry per edge; its uses are empty
-   * only for a shared template or styles file's link back to a class.
-   * Sorted as `edges`.
+   * Runtime only, never in the Walkthrough. One entry per changed symbol:
+   * every caller its search finds, changed or not, including those the
+   * caller cap keeps out of `edges`. A symbol is never its own caller.
+   * Entries and callers are sorted by `symbolIdToKey`.
+   */
+  directCallers: DirectCallers[];
+  /**
+   * Goes into the Walkthrough as `edgeUses`, unlike `declarations`,
+   * `callSites` and `directCallers`. Where each edge of `edges` and
+   * `context.edges` is made, in TypeScript code and in templates: every use
+   * in `from`'s head code, or in its base code when head has none. One entry
+   * per edge; its uses are empty only for a shared template or styles file's
+   * link back to a class. Sorted as `edges`.
    */
   edgeUses: EdgeUses[];
 }
@@ -225,6 +238,7 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
     warnings: sideWarnings(context.warnings.base, context.warnings.head),
     declarations: declarationPositions([...context.seeds.values()], sides, templates),
     callSites: callSites(expanded.edges, sides),
+    directCallers: expanded.directCallers,
     edgeUses: edgeUsesOf(expanded.edges, sides, templates),
   };
 }

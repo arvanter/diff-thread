@@ -3,17 +3,24 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import {
+  ChangeKind,
   EdgeKind,
+  FactKind,
   FileDiffStatus,
+  MechanicalReason,
   Side,
   StoryStepType,
   SymbolKind,
+  WIDELY_USED_THRESHOLD,
   analyze,
   changedLineNumbers,
   parseDiff,
+  symbolIdToKey,
   type DiffHunk,
   type Edge,
   type EdgeUse,
+  type EdgeUses,
+  type Fact,
   type FileDiff,
   type SourcePosition,
   type SymbolChange,
@@ -45,8 +52,10 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['anonymous-callback', {}],
   ['blank-lines', {}],
   ['broken-import', { repo: INSTALLED }],
+  ['callers-not-updated', {}],
   ['chain-through-unchanged', {}],
   ['changed-interface', {}],
+  ['circular-dependency', {}],
   ['cycle', {}],
   ['dependency-injection', {}],
   ['dynamic-access', {}],
@@ -71,6 +80,7 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['symbol-shapes', {}],
   ['test-attachment', {}],
   ['union-order', {}],
+  ['widely-used', {}],
 ];
 
 function byCodePoint(left: string, right: string): number {
@@ -531,6 +541,146 @@ function edgesWithoutEntry(walkthrough: Walkthrough): string[] {
   return [...new Set(missing.map(edgeName))];
 }
 
+function factName(fact: Fact): string {
+  return fact.kind === FactKind.circularDependency
+    ? `${fact.kind} ${symbolIdToKey(fact.to)} from ${symbolIdToKey(fact.from)}`
+    : `${fact.kind} ${symbolIdToKey(fact.symbol)}`;
+}
+
+function keysOfFacts(walkthrough: Walkthrough, kind: FactKind): string[] {
+  return walkthrough.facts.flatMap((fact) =>
+    fact.kind === kind && 'symbol' in fact ? [symbolIdToKey(fact.symbol)] : [],
+  );
+}
+
+function linksInto(walkthrough: Walkthrough, key: string): EdgeUses[] {
+  return walkthrough.edgeUses.filter(({ edge }) => edge.resolved && symbolIdToKey(edge.to) === key);
+}
+
+function hiddenCallers(walkthrough: Walkthrough, key: string): number {
+  const entry = walkthrough.context.frontier.find(({ symbol }) => symbolIdToKey(symbol) === key);
+
+  return entry?.hiddenCallers ?? 0;
+}
+
+function changedKeys(walkthrough: Walkthrough): string[] {
+  return [
+    ...new Set(symbolChanges(walkthrough).map((change) => symbolIdToKey(change.symbol))),
+  ].sort(byCodePoint);
+}
+
+function expectedWidelyUsed(walkthrough: Walkthrough): string[] {
+  const inNewCode = new Set(
+    symbolChanges(walkthrough)
+      .filter((change) => change.change !== ChangeKind.removed)
+      .map((change) => symbolIdToKey(change.symbol)),
+  );
+
+  return changedKeys(walkthrough).flatMap((key) => {
+    const side = inNewCode.has(key) ? Side.head : Side.base;
+    const linked = linksInto(walkthrough, key).filter(({ uses }) =>
+      uses.some((use) => use.side === side),
+    );
+    const users = new Set(linked.map(({ edge }) => symbolIdToKey(edge.from))).size;
+    const total = users + hiddenCallers(walkthrough, key);
+
+    return total < WIDELY_USED_THRESHOLD ? [] : [`${key} ${String(total)}`];
+  });
+}
+
+function widelyUsed(walkthrough: Walkthrough): string[] {
+  return walkthrough.facts.flatMap((fact) =>
+    fact.kind === FactKind.widelyUsed
+      ? [`${symbolIdToKey(fact.symbol)} ${String(fact.users)}`]
+      : [],
+  );
+}
+
+function callersNotUpdatedProblems(walkthrough: Walkthrough): string[] {
+  const changed = new Set(changedKeys(walkthrough));
+  const signatureChanged = new Set(
+    symbolChanges(walkthrough)
+      .filter((change) => change.change === ChangeKind.signatureChanged)
+      .map((change) => symbolIdToKey(change.symbol)),
+  );
+  const setAside = walkthrough.mechanicalChanges
+    .filter(
+      ({ reason }) => reason === MechanicalReason.generated || reason === MechanicalReason.config,
+    )
+    .map(({ filePath }) => filePath);
+  const listed = new Set(keysOfFacts(walkthrough, FactKind.callersNotUpdated));
+  const showsNotUpdated = (key: string): boolean =>
+    linksInto(walkthrough, key).some(
+      ({ edge: { from } }) =>
+        !changed.has(symbolIdToKey(from)) && !setAside.includes(from.filePath),
+    );
+
+  return [
+    ...[...listed]
+      .filter(
+        (key) =>
+          !signatureChanged.has(key) ||
+          !(showsNotUpdated(key) || hiddenCallers(walkthrough, key) > 0),
+      )
+      .map((key) => `${key} is listed with no caller left behind`),
+    ...[...signatureChanged]
+      .filter((key) => !listed.has(key) && showsNotUpdated(key))
+      .map((key) => `${key} is not listed`),
+  ];
+}
+
+function linksInNewCode(walkthrough: Walkthrough): Set<string> {
+  return new Set(
+    walkthrough.edgeUses.flatMap(({ edge, uses }) =>
+      edge.resolved &&
+      edge.kind !== EdgeKind.typeUsage &&
+      uses.some((use) => use.side === Side.head)
+        ? [`${symbolIdToKey(edge.from)} -> ${symbolIdToKey(edge.to)}`]
+        : [],
+    ),
+  );
+}
+
+function circleProblems(walkthrough: Walkthrough): string[] {
+  const links = linksInNewCode(walkthrough);
+  const shown = symbolChanges(walkthrough).map((change) => symbolIdToKey(change.symbol));
+  const changed = new Set(shown);
+
+  return walkthrough.facts.flatMap((fact) => {
+    if (fact.kind !== FactKind.circularDependency) {
+      return [];
+    }
+
+    const path = fact.path.map(symbolIdToKey);
+    const steps = path.slice(1).map((key, index) => `${path[index] ?? ''} -> ${key}`);
+    const problems = [
+      ...(path[0] === symbolIdToKey(fact.to) ? [] : ['does not start where it closes']),
+      ...(steps.at(-1) === `${symbolIdToKey(fact.from)} -> ${symbolIdToKey(fact.to)}`
+        ? []
+        : ['does not end with its closing link']),
+      ...(new Set(path).size === path.length - 1 && steps.length > 1 ? [] : ['not one round']),
+      ...(steps.every((step) => links.has(step)) ? [] : ['a step with no link in the new code']),
+      ...(changed.has(symbolIdToKey(fact.to)) ? [] : ['closes at an unchanged symbol']),
+      ...(shown.find((key) => path.includes(key)) === symbolIdToKey(fact.to)
+        ? []
+        : ['does not close at the first changed symbol the stories show']),
+    ];
+
+    return problems.map((problem) => `${factName(fact)}: ${problem}`);
+  });
+}
+
+function factsBreakingRules(walkthrough: Walkthrough): string[] {
+  const names = walkthrough.facts.map(factName);
+  const gaps = walkthrough.unresolvedEdges.map(({ from }) => symbolIdToKey(from));
+
+  expect(names).toEqual([...new Set(names)].sort(byCodePoint));
+  expect(keysOfFacts(walkthrough, FactKind.gap)).toEqual([...new Set(gaps)].sort(byCodePoint));
+  expect(widelyUsed(walkthrough)).toEqual(expectedWidelyUsed(walkthrough));
+
+  return [...callersNotUpdatedProblems(walkthrough), ...circleProblems(walkthrough)];
+}
+
 function leakedPaths(output: string, roots: readonly string[]): string[] {
   const forms = roots.flatMap((root) => [
     root,
@@ -584,6 +734,7 @@ describe('fixture walkthroughs', () => {
         expect(edgeUsesBreakingRules(parsed)).toEqual([]);
         expect(edgesWithoutEntry(parsed)).toEqual([]);
         expect(usesNotMatchingCode(name, parsed)).toEqual([]);
+        expect(factsBreakingRules(parsed)).toEqual([]);
 
         expect(text).not.toContain('\r');
         expect(text).not.toContain('\u001b');
