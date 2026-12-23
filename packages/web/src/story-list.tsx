@@ -1,10 +1,11 @@
 import type { JSX } from 'react';
-import { amountOfLines, amountOfPieces, storyNumbers } from './amounts.js';
+import { amountOfLines, amountOfPieces, amountReviewed, storyNumbers } from './amounts.js';
 import { CodeName, PlaceText } from './code-text.js';
 import { DotLegend } from './dot-legend.js';
 import { Dot } from './dot.js';
 import { MapLink } from './map-link.js';
 import { storyWarnings, type FactGroup } from './model/facts.js';
+import { countReviewed, type Reviewed } from './model/reviewed.js';
 import type { Piece, ReviewStory } from './model/stories.js';
 import { StoryWarnings } from './story-warnings.js';
 
@@ -46,11 +47,12 @@ function sizeOf({ pieces, lines }: ReviewStory): string {
 interface StoryItemProps {
   story: ReviewStory;
   facts: readonly FactGroup[];
+  reviewed: Reviewed;
   /** Goes to a story on the map. */
   onOpen: (storyNumber: number) => void;
 }
 
-const StoryItem = ({ story, facts, onOpen }: StoryItemProps): JSX.Element => {
+const StoryItem = ({ story, facts, reviewed, onOpen }: StoryItemProps): JSX.Element => {
   const { first, leadsInto, number, pieces, usedBy } = story;
   const warnings = storyWarnings(story, facts);
   const dots = { pieces, warned: warnings.flatMap((warning) => warning.pieces) };
@@ -72,6 +74,7 @@ const StoryItem = ({ story, facts, onOpen }: StoryItemProps): JSX.Element => {
         {sizeOf(story)}
         {leadsInto.length === 0 ? null : ` Leads into ${storyNumbers(leadsInto)}.`}
         {usedBy.length === 0 ? null : ` Its code is used by ${storyNumbers(usedBy)}.`}
+        {reviewed.size === 0 ? null : ` ${amountReviewed(countReviewed(pieces, reviewed))}.`}
       </p>
       {warnings.length === 0 ? null : (
         <ul aria-label="Warnings in this story" className="chips">
@@ -83,11 +86,11 @@ const StoryItem = ({ story, facts, onOpen }: StoryItemProps): JSX.Element => {
   );
 };
 
-interface StoryListProps extends Pick<StoryItemProps, 'facts' | 'onOpen'> {
+interface StoryListProps extends Pick<StoryItemProps, 'facts' | 'reviewed' | 'onOpen'> {
   stories: readonly ReviewStory[];
 }
 
-export const StoryList = ({ stories, facts, onOpen }: StoryListProps): JSX.Element => (
+export const StoryList = ({ stories, facts, reviewed, onOpen }: StoryListProps): JSX.Element => (
   <section className="story-list">
     <h2>Stories, in reading order</h2>
     {stories.length === 0 ? (
@@ -100,7 +103,13 @@ export const StoryList = ({ stories, facts, onOpen }: StoryListProps): JSX.Eleme
         </ul>
         <ol className="stories">
           {stories.map((story) => (
-            <StoryItem key={story.number} story={story} facts={facts} onOpen={onOpen} />
+            <StoryItem
+              key={story.number}
+              story={story}
+              facts={facts}
+              reviewed={reviewed}
+              onOpen={onOpen}
+            />
           ))}
         </ol>
       </>

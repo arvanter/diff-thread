@@ -47,15 +47,23 @@ function bodyName(step: PanelStep | undefined): string {
   return step.circle === undefined ? 'Code and its links' : 'The circle, step by step';
 }
 
-interface PanelContentProps extends Omit<OpenedCodeProps, 'step'> {
+type PanelMemory = Pick<
+  PageMemory,
+  'panel' | 'change' | 'changePanel' | 'reviewed' | 'changeReviewed'
+>;
+
+interface PanelContentProps extends Omit<OpenedCodeProps, 'step' | 'memory'> {
   step: PanelStep | undefined;
+  memory: PanelMemory;
 }
 
 const PanelContent = ({ step, ...props }: PanelContentProps): JSX.Element => {
   const { review, memory, actions } = props;
 
   if (step === undefined) {
-    return <ReadingOrder stories={review.stories} onOpen={actions.open} />;
+    return (
+      <ReadingOrder stories={review.stories} reviewed={memory.reviewed} onOpen={actions.open} />
+    );
   }
 
   return step.circle === undefined ? (
@@ -102,10 +110,7 @@ const OpenedBar = ({
   );
 };
 
-interface CodePanelProps extends Pick<
-  PageMemory,
-  'panel' | 'change' | 'changePanel' | 'orderPlaceRef'
-> {
+interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> {
   review: Review;
 }
 
@@ -138,6 +143,7 @@ export const CodePanel = memo(
           panel={panel}
           parts={parts}
           actions={actions}
+          marks={memory}
           titleRef={titleRef}
         />
         <div className="bar-and-body">

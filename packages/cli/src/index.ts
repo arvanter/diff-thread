@@ -9,12 +9,16 @@ import {
 } from '@diffthread/core';
 import * as git from '@diffthread/vcs-git';
 import { openBrowser } from './open-browser.js';
+import { editorProcessFor, openInEditor } from './open-in-editor.js';
 import { run } from './program.js';
+import { rememberRoot } from './remember-root.js';
 
-const vcs: VcsAdapter = {
+const gitAdapter: VcsAdapter = {
   resolveRevisions: git.resolveRevisions,
   getUnifiedDiff: git.getUnifiedDiff,
 };
+
+const adapter = rememberRoot(gitAdapter);
 
 /* eslint-disable @typescript-eslint/no-unnecessary-type-parameters -- comparing two generic signatures is how TypeScript checks type identity */
 type Equals<A, B> =
@@ -31,7 +35,7 @@ export type _VcsGitMatchesCore = [
 void run(process.argv, {
   analyze,
   buildReviewPackage,
-  vcs,
+  ...adapter,
   cwd: () => process.cwd(),
   now: () => performance.now(),
   stdout: (text) => process.stdout.write(text),
@@ -46,4 +50,5 @@ void run(process.argv, {
   },
   pageFolder: fileURLToPath(new URL('page/', import.meta.url)),
   openBrowser: async (url) => openBrowser(url),
+  openInEditor: async (place) => openInEditor(place, editorProcessFor(adapter.repoRoot())),
 });

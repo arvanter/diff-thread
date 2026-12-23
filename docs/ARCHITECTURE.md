@@ -99,10 +99,16 @@ The server trusts only its own page:
   exactly `127.0.0.1:{port}`, `Origin` is absent or the page's own, and
   the first path part is the key, compared in constant time. Anything else
   is a 403 with no detail.
-- Then only GET and HEAD are answered (else 405), and a name is looked up
+- Then GET and HEAD are answered (else 405), and a name is looked up
   exactly in the list of files read at start, with `review-package.json`,
-  this run's package, added to it (else 404), so no request can reach
+  this run's package, added to it (else 404), so no request can read
   another file.
+- Two names are about the reviewer's editor (`editor-requests.ts`).
+  `GET editor` says for each file of the package whether the copy on disk
+  is the same, differs, is missing or leads outside the repository
+  (`files-to-open.ts`). `POST editor/{number}/{line}` opens one, by its
+  number in the package; it is the only POST that is answered, and only
+  with the page's own `Origin`.
 - Every answer carries a content security policy that allows only the
   page's own scripts, styles, fonts, images and connections, plus
   `no-store`, `nosniff` and `Referrer-Policy: same-origin`, and no
@@ -110,18 +116,29 @@ The server trusts only its own page:
 - Stopping closes open connections itself, so a browser left open can't
   keep the command running.
 
+The editor is started by a small Node process of its own
+(`editor-process.ts`, through the `launch-editor` package), so that its
+output, and on macOS and Linux Ctrl-C, stay apart from the command's.
+`open-in-editor.ts` starts that process, with a `PATH` that leads to no
+program in the reviewed repository (`programs-outside.ts`), and gets back
+how it went, with the reason when it failed. The adapter says which folder is
+the top of the repository, and `remember-root.ts` keeps it for the command:
+no answer and no file of the page holds it.
+
 Reviewed code is only ever shown as text: lint bans every way of
 rendering raw HTML in `packages/web/src`. See DECISIONS.md, "Local server
 for `diffthread view`", "The page ships inside the CLI package", "Page
-tools on Node 20", "Opening the browser" and "`diffthread view` analyses,
-then serves one review package".
+tools on Node 20", "Opening the browser", "`diffthread view` analyses,
+then serves one review package" and "Reviewed marks and opening the
+editor".
 
 ### Inside the page
 
 The page gets its data through one interface, `ReviewHost`
-(`review-host.ts`), with one method so far: `loadPackage()`.
-`local-host.ts` implements it for `diffthread view`, by fetching
-`review-package.json` from next to the page.
+(`review-host.ts`): `loadPackage()`, `lookAtFiles()`, which says what the
+reviewer's own copies of the files are, and `openInEditor()`.
+`local-host.ts` implements it for `diffthread view`, by requests to
+addresses next to the page.
 
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
@@ -159,6 +176,14 @@ each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
+What is reviewed is a set of pieces in `page-memory.ts`, so it lasts until
+the page is loaded again; `model/reviewed.ts` marks and counts them.
+`editor.ts` asks for the state of the files, again on coming back to the page
+while one can't be opened, and hands it, with the way to open one, to the
+button in the code panel, and `model/editor-target.ts`
+says which file and line belong to a piece of code, or why there is none.
+See DECISIONS.md, "Reviewed marks and opening the editor".
+
 `code/` shows code: beside the map in the code panel, and in the lists of
 the gaps and set-aside sections. Here too plain functions decide what is
 shown. In `model/`, `code-rows.ts` lines up the two sides of a file by its
@@ -179,7 +204,9 @@ Three display rules are written twice, in `model/` and in the CLI's text
 output: the place that names a piece of code, the stories that hold the
 rest of a set-aside file, and the code a test file tests. The page can't
 import the CLI, and core's types hold no display rules. A test compares the
-two over every fixture.
+two over every fixture. The words of the answers about the editor are written
+twice too, in `review-host.ts` and in the command's `files-to-open.ts` and
+`editor-requests.ts`; a test compares those as well.
 
 Text from the reviewed change (names, paths, refs, messages) is shown
 through `SourceText`, or `visible()` in a label, and a line of code through
@@ -583,6 +610,11 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-path.e2e.ts` follows a story, a card, a link and a circle: by
   keyboard alone, by a press on a line of the map, with forced colors, and
   with axe on each state in light and dark.
+- `view-marks.e2e.ts` marks code as reviewed and opens it in a stand-in
+  editor, whose arguments it reads: also after the file was changed and
+  removed, by keyboard alone and with forced colors. It runs axe with a mark
+  on the map, in the reading order and in the overview, and with each answer
+  about the editor except the reasons why a button is off from the start.
 
 They run with `pnpm test:e2e` after `pnpm build`, and in CI only on ubuntu
 (the `browser` job); stopping on Windows is covered by the Node tests.

@@ -21,7 +21,9 @@ import { useShowFocused, useSteadyMap, useTarget } from './use-map-moves.js';
 import { boxInFocus, boxOfPathButton } from './view.js';
 
 export interface StoriesOnMapProps
-  extends Pick<PageMemory, 'state' | 'change' | 'placeRef'>, Pick<CardActions, 'onOpen'> {
+  extends
+    Pick<PageMemory, 'state' | 'change' | 'placeRef' | 'reviewed'>,
+    Pick<CardActions, 'onOpen'> {
   review: Review;
   layout: MapLayout;
   /** Absent while nothing is followed. */
@@ -36,6 +38,7 @@ export const StoriesOnMap = ({
   state,
   change,
   placeRef,
+  reviewed,
   layout,
   path,
   openedCard,
@@ -75,6 +78,7 @@ export const StoriesOnMap = ({
           facts={facts}
           state={state}
           path={path}
+          reviewed={reviewed}
           openedCard={openedCard?.card}
           onToggle={onToggle}
           onTogglePath={onTogglePath}

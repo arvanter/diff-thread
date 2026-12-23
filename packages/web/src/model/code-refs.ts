@@ -51,7 +51,8 @@ export function areInOldCode(uses: readonly Pick<EdgeUse, 'side'>[]): boolean {
   return uses.some(({ side }) => side === Side.base);
 }
 
-function isOnlyInOldCode(code: CodeRef): boolean {
+/** The change removed it, or the analysis found it in the old code only. */
+export function isOnlyInOldCode(code: CodeRef): boolean {
   return isRemoved(code) || (code.piece === undefined && code.place.isOldCode);
 }
 

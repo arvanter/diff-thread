@@ -74,7 +74,11 @@ export interface Refs {
   head: string;
 }
 
-export function startView(repoRoot: string, { base, head }: Refs): RunningView {
+export function startView(
+  repoRoot: string,
+  { base, head }: Refs,
+  env: NodeJS.ProcessEnv = {},
+): RunningView {
   const installed = installedFolder();
   const manifest = JSON.parse(readFileSync(path.join(installed, 'package.json'), 'utf8')) as {
     bin: Record<string, string>;
@@ -83,7 +87,7 @@ export function startView(repoRoot: string, { base, head }: Refs): RunningView {
   const child = spawn(
     process.execPath,
     [bin, 'view', '--base', base, '--head', head, '--no-open'],
-    { cwd: repoRoot, stdio: ['ignore', 'pipe', 'pipe'] },
+    { cwd: repoRoot, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] },
   );
   const exit = new Promise<Exit>((resolve) => {
     child.once('exit', (code, signal) => resolve({ code, signal }));

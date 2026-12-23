@@ -1,12 +1,13 @@
 import type { FactKind } from '@diffthread/core/types';
 import { useId, type JSX } from 'react';
-import { amount, amountOfLines } from '../amounts.js';
+import { amount, amountOfLines, amountReviewed } from '../amounts.js';
 import type { LineOpener } from '../code/panel-actions.js';
 import { nameInWords } from '../code-words.js';
 import { LineCounts } from '../line-counts.js';
 import { lookupBy } from '../model/collections.js';
 import { storyWarnings, type FactGroup } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
+import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import type { ReviewStory } from '../model/stories.js';
 import { SourceText } from '../source-text.js';
 import { StoryWarnings } from '../story-warnings.js';
@@ -25,7 +26,7 @@ import type { PlacedStory } from './layout.js';
 import { elementIdOf, factMark, isStoryPicked, type MapSpot, type MapState } from './map-state.js';
 import { NameLines } from './name-lines.js';
 import type { PathOnMap } from './path-on-map.js';
-import { isSecondPress } from './second-press.js';
+import { isSecondPress } from '../second-press.js';
 import { StoryLines } from './story-lines.js';
 
 interface StoryProps {
@@ -33,6 +34,7 @@ interface StoryProps {
   state: MapState;
   /** Absent while nothing is followed. */
   path: PathOnMap | undefined;
+  reviewed: Reviewed;
 }
 
 function countCards({ tree }: PlacedStory, kind: FactKind): number {
@@ -53,13 +55,13 @@ const OpenTitle = ({ story: { tree, width } }: Pick<StoryProps, 'story'>): JSX.E
 
 interface StoryTitleProps {
   story: PlacedStory;
-  /** The id of what a closed story says below its title. */
-  aboutId: string;
+  /** The ids of what else the box says of the story. */
+  aboutIds: readonly string[];
   onToggle: (storyNumber: number) => void;
   onFocus: (spot: MapSpot, element: Element) => void;
 }
 
-const StoryTitle = ({ story, aboutId, onToggle, onFocus }: StoryTitleProps): JSX.Element => {
+const StoryTitle = ({ story, aboutIds, onToggle, onFocus }: StoryTitleProps): JSX.Element => {
   const { tree, isOpen } = story;
   const { number } = tree.story;
   const spot = { story: number };
@@ -72,7 +74,7 @@ const StoryTitle = ({ story, aboutId, onToggle, onFocus }: StoryTitleProps): JSX
         id={elementIdOf(spot)}
         aria-expanded={isOpen}
         aria-label={`Story ${String(number)}: ${nameInWords(tree.story.first.change.symbol)}`}
-        aria-describedby={isOpen ? undefined : aboutId}
+        aria-describedby={aboutIds.length === 0 ? undefined : aboutIds.join(' ')}
         onClick={(event) => {
           if (!isSecondPress(event)) {
             onToggle(number);
@@ -122,11 +124,15 @@ const PathButton = ({ story, state, onFocusPath, onTogglePath }: PathButtonProps
   );
 };
 
-interface ClosedStoryProps extends StoryProps {
+interface ClosedStoryProps extends Omit<StoryProps, 'reviewed'> {
   facts: readonly FactGroup[];
 }
 
-const StorySize = ({ story, state: { shownFact }, path }: StoryProps): JSX.Element => {
+const StorySize = ({
+  story,
+  state: { shownFact },
+  path,
+}: Omit<StoryProps, 'reviewed'>): JSX.Element => {
   const { number, pieces, lines } = story.tree.story;
 
   if (path?.closedStories.has(number) === true) {
@@ -167,7 +173,7 @@ interface OpenStoryProps extends StoryProps, CardActions {
 }
 
 const OpenStory = (props: OpenStoryProps): JSX.Element => {
-  const { story, state, path, openedCard, onOpenLine, ...actions } = props;
+  const { story, state, path, reviewed, openedCard, onOpenLine, ...actions } = props;
   const { cards, others, tree } = story;
   const { areOthersShown } = state;
   const linksFrom = lookupBy(areOthersShown ? others : [], ({ from }) => from);
@@ -183,6 +189,7 @@ const OpenStory = (props: OpenStoryProps): JSX.Element => {
           state={state}
           isOnPath={path?.cards.has(card.node.id)}
           isOpened={card.node.id === openedCard}
+          isReviewed={isReviewed(card.node.code, reviewed)}
           otherLinks={linksFrom(card.node)}
           {...actions}
         />
@@ -203,11 +210,12 @@ export const StoryBox = ({
   onFocusPath,
   ...props
 }: StoryBoxProps): JSX.Element => {
-  const { story, state, path, onFocus } = props;
+  const { story, state, path, reviewed, onFocus } = props;
   const { isOpen, x, y, width, height, tree } = story;
   const { shownFact } = state;
   const hasShownFact = shownFact !== undefined && countCards(story, shownFact) > 0;
-  const aboutId = useId();
+  const [sizeId, countId] = [useId(), useId()];
+  const hasCount = reviewed.size > 0;
 
   return (
     <div
@@ -217,7 +225,17 @@ export const StoryBox = ({
       data-is-on-path={isOpen ? undefined : path?.closedStories.has(tree.story.number)}
       style={{ left: x, top: y, width, height }}
     >
-      <StoryTitle story={story} aboutId={aboutId} onToggle={onToggle} onFocus={onFocus} />
+      <StoryTitle
+        story={story}
+        aboutIds={[...(isOpen ? [] : [sizeId]), ...(hasCount ? [countId] : [])]}
+        onToggle={onToggle}
+        onFocus={onFocus}
+      />
+      {hasCount ? (
+        <p id={countId} className="reviewed-count">
+          {amountReviewed(countReviewed(tree.story.pieces, reviewed))}
+        </p>
+      ) : null}
       <PathButton
         story={story}
         state={state}
@@ -227,7 +245,7 @@ export const StoryBox = ({
       {isOpen ? (
         <OpenStory {...props} />
       ) : (
-        <div id={aboutId}>
+        <div id={sizeId}>
           <ClosedStory story={story} state={state} path={path} facts={facts} />
         </div>
       )}

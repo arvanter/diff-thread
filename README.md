@@ -23,8 +23,9 @@ The M1 epic, [EP-001](https://github.com/arvanter/diff-thread/issues/1),
 has a few stories left. The local web page of M2
 ([EP-002](https://github.com/arvanter/diff-thread/issues/44)) has
 started: `diffthread view` shows an overview of a change, a map of its
-stories, the code beside it, its gaps and what was set aside. See
-`docs/ROADMAP.md` for the milestone plan.
+stories, the code beside it, its gaps and what was set aside. You can mark
+code as reviewed there and open it in your editor. See `docs/ROADMAP.md`
+for the milestone plan.
 
 ## Principles
 
@@ -197,6 +198,10 @@ The page has four sections, and a panel for the code beside the map:
   uses it, or step through the change in reading order. A link opens at the
   exact place where the one uses the other, with every other place a press
   away. The panel can be made wider and opened full screen.
+- **Marks:** "Mark as reviewed" in the panel puts a check mark on the card.
+  From the first mark on, each story and the whole change say how much is
+  reviewed. Marks last until you close the page or load it again; nothing is
+  saved.
 - **Gaps:** the calls and uses DiffThread couldn't follow and why, the
   limits on this run, and any change that fits nowhere. A gap opens the code
   at its line.
@@ -214,6 +219,31 @@ About the command:
   the port over SSH, use the same port number on both ends.
 - Everything the page needs ships inside the `diffthread` package, so it
   works offline.
+
+"Open in editor" in the code panel opens the file in your copy of the
+repository, at the line the panel shows. For removed lines in code that is
+still there, that is the line that follows them.
+
+- It takes the editor that is running, else the one in `VISUAL` or `EDITOR`.
+  `LAUNCH_EDITOR` goes before all of them:
+
+  ```bash
+  LAUNCH_EDITOR=code npx diffthread view --base main
+  ```
+
+- If `code` isn't found, run "Shell Command: Install 'code' command in PATH"
+  in VS Code, or give the full path of the program.
+- An editor that runs in a terminal, such as `vim`, can't be opened this way.
+- An editor that DiffThread doesn't know gets the file, the line and the
+  column as three arguments when it comes from `LAUNCH_EDITOR`. From `VISUAL`
+  or `EDITOR` it gets only the file, and the page says at which line to look.
+- If your copy of the file is not the code under review, it opens all the
+  same, and the page says that the line may be off.
+- The button is off, and says why, for removed code, for a file whose text
+  is not part of the review, for a file that is not in your copy, and for a
+  link that leads out of the repository.
+- On Windows, a file on a network drive or with a `%` in its path can't be
+  opened.
 
 ## Contributing
 

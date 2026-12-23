@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readPageFiles } from '../src/page-files.js';
 import { startViewServer, type ViewServer } from '../src/view-server.js';
-import { getLocal } from './helpers/local-server.js';
+import { getLocal, NO_EDITOR } from './helpers/local-server.js';
 
 const PAGE_FOLDER = path.resolve(import.meta.dirname, '../dist/page');
 const WEB_PACKAGE_JSON = path.resolve(import.meta.dirname, '../../web/package.json');
@@ -110,7 +110,7 @@ describe('built page', () => {
       throw new Error(`no built page in ${PAGE_FOLDER}: run pnpm build first`);
     }
 
-    server = await startViewServer(await readPageFiles(PAGE_FOLDER));
+    server = await startViewServer(await readPageFiles(PAGE_FOLDER), NO_EDITOR);
   });
 
   afterAll(async () => {

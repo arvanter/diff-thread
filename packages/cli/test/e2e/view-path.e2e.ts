@@ -15,6 +15,7 @@ import {
 } from '../../../web/test/helpers/review-package.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';
 import {
+  HIGH,
   boxOf,
   button,
   closeChanges,
@@ -27,6 +28,7 @@ import {
   type OpenChange,
 } from './helpers/open-change.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
+import { tabTo } from './helpers/tab-to.js';
 import { textsTooLarge } from './helpers/texts-too-large.js';
 
 /** Has a circle, and names and code that hold HTML. */
@@ -34,13 +36,11 @@ let hostileText: OpenChange;
 let signatureChange: OpenChange;
 
 test.beforeAll(async () => {
-  hostileText = await openChange('hostile-text', 'installed');
+  hostileText = await openChange('hostile-text', { installed: 'installed' });
   signatureChange = await openChange('signature-change');
 });
 
 test.afterAll(closeChanges);
-
-const HIGH = { width: 1320, height: 900 };
 
 function statusOf(page: Page): Locator {
   return page.getByRole('main').getByRole('status');
@@ -48,23 +48,6 @@ function statusOf(page: Page): Locator {
 
 function litCards(page: Page): Locator {
   return page.locator('.card[data-is-on-path="true"]');
-}
-
-/** More than the page has in any of these tests. */
-const MOST_STOPS = 100;
-
-/** Presses Tab until the element has the focus, or Shift and Tab when it is before the open one. */
-async function tabTo(page: Page, element: Locator, key = 'Tab'): Promise<void> {
-  const hasFocus = (): Promise<boolean> =>
-    element.evaluateAll((found) => found.some((each) => each === document.activeElement));
-
-  for (let presses = 0; presses < MOST_STOPS && !(await hasFocus()); presses += 1) {
-    await page.keyboard.press(key);
-  }
-
-  await expect(element).toBeFocused();
-  await expect(element).toHaveCSS('outline-style', 'solid');
-  await expect(element).toBeInViewport();
 }
 
 /** The middle of the first of its lines that can be pressed, on the screen. */

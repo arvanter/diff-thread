@@ -8,8 +8,10 @@ import type { Review } from '../model/review.js';
 import { Tool } from '../tool.js';
 import { CHANGE_WORDS, FACT_WORDS, SYMBOL_WORDS } from '../words.js';
 import { ColumnTools } from './code-view.js';
+import { EditorTool } from './editor-tool.js';
 import type { PanelActions } from './panel-actions.js';
 import { PanelLayout, columnsIn, neighbours, openStep, type PanelState } from './panel-state.js';
+import { ReviewedTool, type Marks } from './reviewed-tool.js';
 import type { OpenedPart } from './shown-rows.js';
 
 function whatItIs({ piece, ...code }: CodeRef): string {
@@ -32,20 +34,40 @@ interface PanelHeadProps {
   /** Of the open code. */
   parts: readonly OpenedPart[];
   actions: PanelActions;
+  marks: Marks;
   /** Of the heading, which gets the focus when something else opens. */
   titleRef: Ref<HTMLHeadingElement>;
 }
 
+const ToolsForCode = ({
+  review,
+  panel,
+  marks,
+}: Pick<PanelHeadProps, 'review' | 'panel' | 'marks'>): JSX.Element | null => {
+  const { code, circle, spot } = openStep(panel) ?? {};
+
+  return code === undefined || circle !== undefined ? null : (
+    <>
+      {code.piece === undefined ? null : (
+        <ReviewedTool review={review} piece={code.piece} marks={marks} />
+      )}
+      <EditorTool toOpen={review.details.toOpen(code, spot)} />
+    </>
+  );
+};
+
 const CodeTools = ({
-  review: { stories },
+  review,
   panel,
   parts,
+  marks,
   actions: { open, showColumns },
 }: Omit<PanelHeadProps, 'titleRef'>): JSX.Element => {
-  const { previous, next } = neighbours(stories, panel);
+  const { previous, next } = neighbours(review.stories, panel);
 
   return (
     <div className="code-tools">
+      <ToolsForCode review={review} panel={panel} marks={marks} />
       {previous === undefined ? null : (
         <Tool
           title={nameInWords(previous.change.symbol)}

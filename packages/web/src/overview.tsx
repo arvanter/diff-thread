@@ -1,6 +1,6 @@
 import type { FactKind } from '@diffthread/core/types';
 import type { JSX } from 'react';
-import { amount, amountOfPieces, numberInWords } from './amounts.js';
+import { amount, amountOfPieces, numberInWords, piecesReviewed } from './amounts.js';
 import { circleOpener, codeOpener } from './code/panel-actions.js';
 import { leaveFull } from './code/panel-state.js';
 import { FactDetails, type FactLinks } from './fact-details.js';
@@ -9,6 +9,7 @@ import { goTo, showFact } from './map/map-state.js';
 import { WARNING_KINDS } from './model/facts.js';
 import { countGaps } from './model/gaps.js';
 import type { Review } from './model/review.js';
+import { countInChange } from './model/reviewed.js';
 import { countCodeNotInProject, countSetAsideFiles, countUnnamedFiles } from './model/set-aside.js';
 import { Section, addressOf, type SectionProps } from './section.js';
 import { SourceText } from './source-text.js';
@@ -119,6 +120,7 @@ const NotInStories = ({ review }: { review: Review }): JSX.Element => (
 
 export const Overview = ({ review, headingRef, memory }: SectionProps): JSX.Element => {
   const { base, facts, head, project, repo, stories } = review;
+  const { reviewed } = memory;
   const hasMap = stories.length > 0;
 
   const onOpen = (): void => {
@@ -156,6 +158,7 @@ export const Overview = ({ review, headingRef, memory }: SectionProps): JSX.Elem
           <SourceText>{base.commit.slice(0, COMMIT_LENGTH)}</SourceText>.
         </p>
         <p className="size">{sizeOf(review)}</p>
+        {reviewed.size === 0 ? null : <p>{piecesReviewed(countInChange(review, reviewed))}.</p>}
         {hasMap ? (
           <MapLink className="button" onOpen={onOpen}>
             Open the map
@@ -165,7 +168,7 @@ export const Overview = ({ review, headingRef, memory }: SectionProps): JSX.Elem
         <OtherFacts facts={facts} links={links} />
         <NotInStories review={review} />
       </div>
-      <StoryList stories={stories} facts={facts} onOpen={onOpenStory} />
+      <StoryList stories={stories} facts={facts} reviewed={reviewed} onOpen={onOpenStory} />
     </main>
   );
 };

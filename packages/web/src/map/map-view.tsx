@@ -3,7 +3,7 @@ import type { JSX, KeyboardEvent, ReactNode } from 'react';
 import type { MapLayout } from './layout.js';
 import type { PageMemory } from '../page-memory.js';
 import { MAP_ID, clearPicked, type MapSpot } from './map-state.js';
-import { isSecondPress } from './second-press.js';
+import { isSecondPress } from '../second-press.js';
 import { useKeptInSight, useMapKeys, useMapWindow, useSafariPinch } from './use-map-moves.js';
 import { HIGHEST_ZOOM, isTooSmallToRead, lowestZoom } from './view.js';
 import { ZoomTools } from './zoom-tools.js';

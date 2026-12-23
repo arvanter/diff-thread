@@ -23,6 +23,7 @@ import {
 } from '../../../web/test/helpers/review-package.js';
 import { pay, smallChange } from '../../../web/test/helpers/small-change.js';
 import {
+  HIGH,
   answerWith,
   boxOf,
   button,
@@ -44,7 +45,7 @@ let hostileText: OpenChange;
 
 test.beforeAll(async () => {
   signatureChange = await openChange('signature-change');
-  hostileText = await openChange('hostile-text', 'installed');
+  hostileText = await openChange('hostile-text', { installed: 'installed' });
 });
 
 test.afterAll(closeChanges);
@@ -192,7 +193,6 @@ const OTHER_SECTION: ChangeOfSize = {
   },
 };
 
-const HIGH = { width: 1320, height: 900 };
 const LOW = { width: 1320, height: 560 };
 /** As a page of 1,320 by 900 pixels that is shown at one and a half times its size. */
 const ZOOMED = { width: 880, height: 600 };

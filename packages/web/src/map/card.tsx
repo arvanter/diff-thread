@@ -6,6 +6,7 @@ import { WARNING_KINDS } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
 import type { Piece } from '../model/stories.js';
 import { MapNodeKind, type MapLink, type MapNode } from '../model/story-tree.js';
+import { ReviewedSign } from '../reviewed-sign.js';
 import { cardLabel } from './card-label.js';
 import {
   NAME_LINE_HEIGHT,
@@ -50,12 +51,19 @@ const RowContent = ({ row }: { row: CardRow }): JSX.Element => {
   }
 };
 
-const CardFace = ({ node, text }: { node: MapNode; text: CardText }): JSX.Element => {
+interface CardFaceProps {
+  node: MapNode;
+  text: CardText;
+  isReviewed: boolean;
+}
+
+const CardFace = ({ node, text, isReviewed }: CardFaceProps): JSX.Element => {
   const { part, name, rows } = text;
   const isWarned = WARNING_KINDS.some((kind) => hasFact(node, kind));
 
   return (
     <span aria-hidden="true" className="card-face">
+      {isReviewed ? <ReviewedSign /> : null}
       <span className="card-top">
         <NameLines part={part} {...name} lineHeight={NAME_LINE_HEIGHT} />
         {node.kind === MapNodeKind.changed || isWarned ? (
@@ -91,6 +99,7 @@ interface CardProps extends CardActions {
   isOnPath: boolean | undefined;
   /** Whether its code is the one that is open beside the map. */
   isOpened: boolean;
+  isReviewed: boolean;
   otherLinks: readonly MapLink[];
 }
 
@@ -143,6 +152,7 @@ const CardButton = ({
   state,
   isOnPath,
   isOpened,
+  isReviewed,
   otherLinks,
   onGoTo,
   onOpen,
@@ -159,7 +169,7 @@ const CardButton = ({
       id={elementIdOf(spot)}
       className="card"
       style={{ left: x, top: y, width, height }}
-      aria-label={cardLabel(node, { mode, shownFact, otherLinks })}
+      aria-label={cardLabel(node, { mode, shownFact, isReviewed, otherLinks })}
       aria-describedby={isOnPath === true ? ON_PATH_ID : undefined}
       aria-current={isOpened ? true : undefined}
       data-kind={kind}
@@ -176,7 +186,7 @@ const CardButton = ({
         onFocus(spot, currentTarget);
       }}
     >
-      <CardFace node={node} text={text} />
+      <CardFace node={node} text={text} isReviewed={isReviewed} />
     </button>
   );
 };

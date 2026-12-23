@@ -51,9 +51,25 @@ interface StoryMapProps {
   memory: PageMemory;
 }
 
+const OpenedPanel = ({ review, memory }: StoryMapProps): JSX.Element => {
+  const { panel, change, changePanel, orderPlaceRef, reviewed, changeReviewed } = memory;
+
+  return (
+    <CodePanel
+      review={review}
+      panel={panel}
+      change={change}
+      changePanel={changePanel}
+      orderPlaceRef={orderPlaceRef}
+      reviewed={reviewed}
+      changeReviewed={changeReviewed}
+    />
+  );
+};
+
 export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const { facts, trees } = review;
-  const { state, change, placeRef, panel, changePanel, orderPlaceRef } = memory;
+  const { state, change, placeRef, panel, reviewed } = memory;
   const { openStories, mode } = state;
   const helpId = useId();
   const layout = useMemo(
@@ -78,6 +94,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
               review={review}
               state={state}
               change={change}
+              reviewed={reviewed}
               placeRef={placeRef}
               layout={layout}
               path={shownPath?.onMap}
@@ -91,13 +108,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
         }
         panel={
           panel.layout === PanelLayout.closed ? null : (
-            <CodePanel
-              review={review}
-              panel={panel}
-              change={change}
-              changePanel={changePanel}
-              orderPlaceRef={orderPlaceRef}
-            />
+            <OpenedPanel review={review} memory={memory} />
           )
         }
       />
@@ -106,6 +117,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
           trees={trees}
           shownPath={shownPath}
           hasOpenedCard={openedCard !== undefined}
+          hasReviewed={reviewed.size > 0}
           helpId={helpId}
         />
       )}

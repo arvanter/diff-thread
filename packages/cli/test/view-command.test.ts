@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -7,8 +7,11 @@ import {
   AnalysisStage,
   type AnalyzeOptions,
   type ReviewPackage,
+  type VcsAdapter,
 } from '@diffthread/core';
-import { HandledSignal } from '../src/cli-deps.js';
+import { HandledSignal, type CliDeps } from '../src/cli-deps.js';
+import { EditorAnswer } from '../src/editor-requests.js';
+import { EditorOutcome } from '../src/open-in-editor.js';
 import { run } from '../src/program.js';
 import { harness } from './helpers/cli-harness.js';
 import { EMPTY_PACKAGE } from './helpers/empty-review.js';
@@ -342,5 +345,129 @@ describe('diffthread view: the review package', () => {
     } finally {
       await rm(pageFolder, { recursive: true, force: true });
     }
+  });
+});
+
+describe('diffthread view: opening the editor', () => {
+  let repo: string;
+
+  beforeAll(async () => {
+    repo = await realpath(await mkdtemp(path.join(os.tmpdir(), 'diffthread-reviewed-')));
+    await mkdir(path.join(repo, 'src'));
+    await mkdir(path.join(repo, 'docs'));
+    await writeFile(path.join(repo, 'src', 'a.ts'), 'one\ntwo\n');
+  });
+
+  afterAll(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  const reviewed: ReviewPackage = {
+    ...EMPTY_PACKAGE,
+    sources: [{ repoId: 'my-repo', head: { filePath: 'src/a.ts', text: 'one\ntwo\n' } }],
+  };
+
+  /** Like git, finds the top of the repository from a folder inside it. */
+  function vcsOf(): VcsAdapter {
+    return {
+      resolveRevisions: async () =>
+        Promise.resolve({
+          repoRoot: repo,
+          headRef: 'HEAD',
+          baseCommit: 'a',
+          headCommit: 'b',
+          basePath: '/checkout/base',
+          headPath: '/checkout/head',
+          hasUncommittedChanges: false,
+          cleanup: async () => Promise.resolve(),
+        }),
+      getUnifiedDiff: async () => Promise.resolve(''),
+    };
+  }
+
+  function editorHarness(open: CliDeps['openInEditor']) {
+    return harness(unusedAnalyze, [], {
+      pageFolder: folder,
+      openInEditor: open,
+      vcs: vcsOf(),
+      cwd: () => path.join(repo, 'docs'),
+      buildReviewPackage: async ({ vcs, repoRoot, baseRef }) => {
+        await vcs.resolveRevisions({ repoRoot, baseRef });
+
+        return reviewed;
+      },
+    });
+  }
+
+  async function press(address: string): Promise<string> {
+    const { origin } = new URL(address);
+
+    return (await readLocal(`${address}editor/0/2`, { Origin: origin }, 'POST')).body;
+  }
+
+  it('opens a file of the repository that was analysed, also from a folder inside it', async () => {
+    const cli = editorHarness(async () => Promise.resolve(EditorOutcome.opened));
+    const done = run(argv('--no-open'), cli.deps);
+
+    await waitUntil(() => cli.out.stdout !== '', 'the address');
+
+    expect(await press(cli.out.stdout.slice(0, -1))).toBe(JSON.stringify(EditorAnswer.opened));
+    expect(cli.openInEditor.mock.calls).toEqual([
+      [{ path: path.join(repo, 'src', 'a.ts'), line: 2 }],
+    ]);
+
+    cli.send(HandledSignal.interrupt);
+    await done;
+  });
+
+  it('goes on after an editor that fails, with only the address on stdout', async () => {
+    const cli = editorHarness(async () => Promise.reject(new Error('broken')));
+    const done = run(argv('--no-open'), cli.deps);
+
+    await waitUntil(() => cli.out.stdout !== '', 'the address');
+    const address = cli.out.stdout.slice(0, -1);
+
+    expect(await press(address)).toBe(JSON.stringify(EditorAnswer.failed));
+    expect(await statusOf(address)).toBe(200);
+    expect(cli.out.stdout).toBe(`${address}\n`);
+
+    cli.send(HandledSignal.interrupt);
+    await done;
+
+    expect(cli.out.exitCode).toBeUndefined();
+  });
+
+  it('ends on Ctrl-C while an editor is still being started', async () => {
+    const cli = editorHarness(async () => new Promise(() => undefined));
+    const done = run(argv('--no-open'), cli.deps);
+
+    await waitUntil(() => cli.out.stdout !== '', 'the address');
+    const pressed = press(cli.out.stdout.slice(0, -1)).catch(() => 'closed');
+
+    await waitUntil(() => cli.openInEditor.mock.calls.length > 0, 'the editor');
+    cli.send(HandledSignal.interrupt);
+    await done;
+
+    expect(await pressed).toBe('closed');
+    expect(cli.listeners()).toBe(0);
+  });
+
+  it('says in no answer where the repository is', async () => {
+    const cli = editorHarness(async () => Promise.resolve(EditorOutcome.opened));
+    const done = run(argv('--no-open'), cli.deps);
+
+    await waitUntil(() => cli.out.stdout !== '', 'the address');
+    const address = cli.out.stdout.slice(0, -1);
+
+    for (const name of ['', 'review-package.json', 'editor', 'editor/9']) {
+      const answer = await readLocal(`${address}${name}`);
+
+      expect(JSON.stringify(answer)).not.toContain(path.basename(repo));
+    }
+
+    expect(await press(address)).not.toContain(path.basename(repo));
+
+    cli.send(HandledSignal.interrupt);
+    await done;
   });
 });

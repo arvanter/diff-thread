@@ -8,6 +8,7 @@ import type { CodeRef } from './code-refs.js';
 import { codeUses, type CodeUses } from './code-uses.js';
 import { lookupBy } from './collections.js';
 import { connectionKey, connectionsOf, type Connection } from './connections.js';
+import { editorTargets, type ToOpen } from './editor-target.js';
 import { factGroups, type FactGroup } from './facts.js';
 import { followedCode } from './followed-code.js';
 import { gapMarks, type GapMark } from './gap-marks.js';
@@ -33,6 +34,7 @@ interface CodeDetails extends CodeParts {
   linksOf: (code: CodeRef) => CodeUses;
   /** How the one uses the other. */
   connection: (from: CodeRef, to: CodeRef) => Connection | undefined;
+  toOpen: ToOpen;
 }
 
 export interface Review {
@@ -74,6 +76,7 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
     place: placeOf(change),
     lines: countChangedLines(change.hunks),
   }));
+  const files = codeFiles(reviewPackage, { stories, unplaced });
 
   return {
     base: { ref: metadata.baseRef, commit: metadata.baseCommit },
@@ -97,11 +100,12 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
     unplaced,
     setAside: setAsideGroups(reviewPackage, stories),
     details: {
-      ...codeParts(walkthrough, codeFiles(reviewPackage, { stories, unplaced })),
+      ...codeParts(walkthrough, files),
       gapsIn: gapMarks(gaps),
       notesOn,
       linksOf: codeUses(links, stories),
       connection: (from, to) => connectionOf(connectionKey({ from, to }))[0],
+      toOpen: editorTargets(reviewPackage, files),
     },
   };
 }

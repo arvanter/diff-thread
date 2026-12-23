@@ -518,6 +518,13 @@ li:last-child > .dot-cell::before {
   color: var(--bg);
 }
 
+.button[aria-disabled='true'] {
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--mute);
+  cursor: not-allowed;
+}
+
 .line-counts {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 12px;
@@ -541,6 +548,18 @@ li:last-child > .dot-cell::before {
 
 .map-section h1 {
   font-size: 22px;
+}
+
+.map-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+
+/* No higher than the title, so that the first mark doesn't move the map. */
+.map-title .note {
+  line-height: 1;
 }
 
 .map-toolbar,
@@ -701,6 +720,57 @@ li:last-child > .dot-cell::before {
   border-color: var(--path);
   background: var(--path);
   color: var(--bg);
+}
+
+/* Over the edge of the box, where no text or button of the story is. */
+.reviewed-count {
+  position: absolute;
+  z-index: 2;
+  top: -14px;
+  left: 12px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.reviewed-sign {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.button .reviewed-sign {
+  vertical-align: text-bottom;
+}
+
+/* An empty circle, as wide as the sign, so that a press moves nothing. */
+.button[aria-pressed='false'] .reviewed-sign {
+  overflow: hidden;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--mute);
+  text-indent: 100%;
+}
+
+.button[aria-pressed='true'] .reviewed-sign {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.card .reviewed-sign {
+  position: absolute;
+  top: -7px;
+  left: -18px;
 }
 
 .name-line,
@@ -1123,6 +1193,15 @@ li:last-child > .dot-cell::before {
   margin-left: auto;
 }
 
+.tool-words {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.tool-words:empty {
+  position: absolute;
+}
+
 .bar-and-body {
   display: flex;
   flex: 1;
@@ -1414,7 +1493,7 @@ mark[data-place][data-gap] {
 }
 
 /** The title of the section has the focus then, and can't be seen. */
-h1.visually-hidden:focus-visible + .map-and-panel .code-panel {
+.visually-hidden:has(> h1:focus-visible) + .map-and-panel .code-panel {
   outline: 3px solid var(--path);
 }
 
@@ -1472,6 +1551,32 @@ h1.visually-hidden:focus-visible + .map-and-panel .code-panel {
   }
 }
 
+/* A low window leaves little room for the code, so what stands above it takes less. */
+@media (max-height: 800px) {
+  .panel-head {
+    padding-block: 8px 6px;
+  }
+
+  .panel-head .button {
+    min-height: 28px;
+    padding-block: 2px;
+  }
+
+  .panel-head > .note {
+    display: inline;
+    margin-right: 12px;
+  }
+
+  .panel-tools + *,
+  .code-tools {
+    margin-top: 6px;
+  }
+
+  .code-tools {
+    row-gap: 4px;
+  }
+}
+
 @media (forced-colors: active) {
   .button[aria-pressed='true'],
   .section-links a[aria-current] {
@@ -1479,6 +1584,11 @@ h1.visually-hidden:focus-visible + .map-and-panel .code-panel {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
+  }
+
+  .button[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
   }
 
   .dot,
@@ -1577,6 +1687,10 @@ h1.visually-hidden:focus-visible + .map-and-panel .code-panel {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
+  }
+
+  .reviewed-sign {
+    outline: 1px solid CanvasText;
   }
 
   .escape {

@@ -5,6 +5,7 @@ import { isUnchanged } from '../model/code-refs.js';
 import { isSharedFile } from '../model/names.js';
 import { PickedKind } from '../model/paths.js';
 import { MapNodeKind, type MapLink, type StoryTree } from '../model/story-tree.js';
+import { ReviewedSign } from '../reviewed-sign.js';
 import { PathMarks } from './path-marks.js';
 import type { ShownPath } from './shown-path.js';
 import { LINE_SAMPLE, LineKind, Lines } from './story-lines.js';
@@ -47,7 +48,10 @@ function linksOn(trees: readonly StoryTree[]): Pick<MapLink, 'from' | 'isOldUse'
   ]);
 }
 
-const CardMarks = ({ hasOpenedCard }: Pick<MapLegendProps, 'hasOpenedCard'>): JSX.Element => (
+const CardMarks = ({
+  hasOpenedCard,
+  hasReviewed,
+}: Pick<MapLegendProps, 'hasOpenedCard' | 'hasReviewed'>): JSX.Element => (
   <>
     {Object.values(MapNodeKind).map((kind) =>
       CARD_WORDS[kind] === undefined ? null : (
@@ -59,6 +63,11 @@ const CardMarks = ({ hasOpenedCard }: Pick<MapLegendProps, 'hasOpenedCard'>): JS
     {hasOpenedCard ? (
       <li>
         <span aria-hidden="true" className="card-sample" data-is-open /> The code that is open
+      </li>
+    ) : null}
+    {hasReviewed ? (
+      <li>
+        <ReviewedSign /> You marked this code as reviewed
       </li>
     ) : null}
   </>
@@ -117,6 +126,8 @@ interface MapLegendProps {
   shownPath: ShownPath | undefined;
   /** Whether the code of a card is open beside the map. */
   hasOpenedCard: boolean;
+  /** Whether some code is marked as reviewed. */
+  hasReviewed: boolean;
   /** The id for the text that says how to move and zoom. */
   helpId: string;
 }
@@ -125,6 +136,7 @@ export const MapLegend = ({
   trees,
   shownPath,
   hasOpenedCard,
+  hasReviewed,
   helpId,
 }: MapLegendProps): JSX.Element => {
   const titleId = useId();
@@ -142,7 +154,7 @@ export const MapLegend = ({
       </p>
       <ul className="legend">
         <DotLegend />
-        <CardMarks hasOpenedCard={hasOpenedCard} />
+        <CardMarks hasOpenedCard={hasOpenedCard} hasReviewed={hasReviewed} />
         {Object.values(LineKind).map((kind) => (
           <LineMark key={kind} kind={kind} words={LINE_WORDS[kind]} />
         ))}

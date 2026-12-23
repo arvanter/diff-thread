@@ -4,6 +4,7 @@
 - **Date:** 2026-12-23 (DT-029).
 - Supersedes part of [0065 Local server for `diffthread view`](0065-local-server-for-diffthread-view.md): the names that get an answer
 - Supersedes part of [0068 Opening the browser](0068-opening-the-browser.md): the exit code of a signal during the analysis
+- Partly superseded by [0095 Reviewed marks and opening the editor](0095-reviewed-marks-and-opening-the-editor.md): what the reviewer's own copies of the files are gets an answer too
 
 ## Context and Problem Statement
 

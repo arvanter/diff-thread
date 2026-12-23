@@ -78,11 +78,10 @@ export async function readPageFiles(folder: string): Promise<PageFiles> {
   return files;
 }
 
-export function withReviewPackage(files: PageFiles, reviewPackage: ReviewPackage): PageFiles {
-  const entry = {
-    body: Buffer.from(JSON.stringify(reviewPackage)),
-    contentType: JSON_CONTENT_TYPE,
-  };
+export function jsonFile(content: ReviewPackage | string | readonly (string | null)[]): PageFile {
+  return { body: Buffer.from(JSON.stringify(content)), contentType: JSON_CONTENT_TYPE };
+}
 
-  return new Map([...files, [PACKAGE_ENTRY, entry]]);
+export function withReviewPackage(files: PageFiles, reviewPackage: ReviewPackage): PageFiles {
+  return new Map([...files, [PACKAGE_ENTRY, jsonFile(reviewPackage)]]);
 }
