@@ -134,6 +134,7 @@ async function goToTheEnd(page: Page): Promise<Locator> {
 
   await expect(async () => {
     await link.scrollIntoViewIfNeeded();
+    await nextFrames(page);
     await expect(link).toBeInViewport({ timeout: 100 });
   }).toPass();
 
