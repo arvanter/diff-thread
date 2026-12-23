@@ -2,7 +2,7 @@
 
 **ID:** `DS-001`
 **Status:** `Signed Off`
-**Epic:** EP-002 (#73)
+**Epic:** EP-002 (#44)
 **Earlier epics:** None
 **Technical design:** `docs/designs/DS-001-web-ui-for-understanding-a-change-technical.md`
 **Docs copy:** `docs/designs/DS-001-web-ui-for-understanding-a-change.md`
@@ -28,7 +28,7 @@ The page never says whether the change is good. It shows the facts and the conne
 
 ### The problem
 
-AI tools now write code faster than people can understand it. When a change is flagged as risky, an engineer has to judge code that possibly no person wrote or has fully read. Pull requests carry a lot of noise, and a wall of diffs in file order makes them slow to understand and easy to wave through. DiffThread already works out a logical reading order, which read naturally on six real changes (DT-008 (#65)), but its only readable output is dense terminal text.
+AI tools now write code faster than people can understand it. When a change is flagged as risky, an engineer has to judge code that possibly no person wrote or has fully read. Pull requests carry a lot of noise, and a wall of diffs in file order makes them slow to understand and easy to wave through. DiffThread already works out a logical reading order, which read naturally on six real changes (DT-008 (#38)), but its only readable output is dense terminal text.
 
 ### Who it's for
 
@@ -106,7 +106,7 @@ The look is calm and code-first: mostly neutral, with color used only where it m
 
 - **Options considered:** A — must-have, including jumping to the exact lines; B — highlighting on the map is a must-have, jumping to the exact lines a nice-to-have; C — all nice-to-have
 - **Chosen:** A
-- **Why:** following the important paths is a main goal. The exact lines need DT-021 (#67), which records where each link sits in the code.
+- **Why:** following the important paths is a main goal. The exact lines need DT-021 (#40), which records where each link sits in the code.
 
 ### D3 — The visual concept starts fresh
 
@@ -148,17 +148,17 @@ The look is calm and code-first: mostly neutral, with color used only where it m
 
 | Risk or unknown                                                                                  | Impact                                                                                                | Mitigation, or how we'll find out                                                                                                |
 | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| The map is too crowded on a big change: the mockup has 12 cards, the largest real change had 110 | Skimming, the main goal, fails where it matters most                                                  | Stories start closed on a big change (D8); try the map on the six real changes from DT-008 (#65) before building the rest        |
+| The map is too crowded on a big change: the mockup has 12 cards, the largest real change had 110 | Skimming, the main goal, fails where it matters most                                                  | Stories start closed on a big change (D8); try the map on the six real changes from DT-008 (#38) before building the rest        |
 | A busy card's full path lights most of a large map (D4)                                          | The highlight stops telling the reviewer anything                                                     | Check it on the same six changes; D4 can be reopened with that evidence                                                          |
 | A reviewer reads "no warning" as "safe"                                                          | A real bug is waved through                                                                           | The page says that warnings are facts, not a verdict, that code without one can still have bugs, and it never shows an all-clear |
 | Warnings are more common on real changes than in the mockup                                      | The mark stops standing out                                                                           | Count all five facts on the six real changes before settling D7                                                                  |
-| Links are missing from the map (gaps, or reads not linked yet, DT-015 (#43))                     | A path looks complete when it isn't                                                                   | Gaps are shown with reasons (R8); DT-015 lands before the UI is judged                                                           |
+| Links are missing from the map (gaps, or reads not linked yet, DT-015 (#24))                     | A path looks complete when it isn't                                                                   | Gaps are shown with reasons (R8); DT-015 lands before the UI is judged                                                           |
 | The page shows code from a change nobody has checked yet                                         | Text in that code could run in the page, or another website could read the code from the local server | Treat all code as plain text, and only answer requests from the page itself                                                      |
 | It works on our own pull requests but not on AI-written ones, which may be larger or messier     | The main use case isn't met                                                                           | Judge it on real pull requests written with AI tools, as the success signals say                                                 |
 
 ## Feasibility worries
 
-- **R6, exact lines:** these positions are not in the Walkthrough yet. DT-021 (#67) adds them, but links from Angular templates have no position.
+- **R6, exact lines:** these positions are not in the Walkthrough yet. DT-021 (#40) adds them, but links from Angular templates have no position.
 - **R7, surrounding code:** the Walkthrough holds changed lines and the location of unchanged code, not its text, and the checkouts used for the analysis are temporary.
 - **R2, drawing the map:** placing 100 or more cards with few crossing lines, and the same way every time, may be hard.
 - **R4 and R7, callers:** the analysis limits how many callers and how many steps away it loads, so "used by" lists can be incomplete and must say so.
@@ -190,11 +190,11 @@ Signed off by the user, not by Claude. When every item is ticked and signed off,
 
 ## Change Log
 
-| Date       | Who                                       | Change                                                                                                                                                                                                                            |
-| ---------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date       | Who                       | Change                                                                                                                                                                                                                            |
+| ---------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Created                                                                                                                                                                                                                           |
-| 2026-12-15 | Jj Van Stone (jjvanstone) | Signed off, with the visual concept. Requirement numbers are now fixed. Four open questions remain, none blocking the technical design. The docs copy waits until DT-015 (#43) is merged                                          |
-| 2026-12-15 | Jj Van Stone (jjvanstone) | Technical design started (draft) and docs copy written, now that DT-015 (#43) is merged                                                                                                                                           |
+| 2026-12-15 | Jj Van Stone (jjvanstone) | Signed off, with the visual concept. Requirement numbers are now fixed. Four open questions remain, none blocking the technical design. The docs copy waits until DT-015 (#24) is merged                                          |
+| 2026-12-15 | Jj Van Stone (jjvanstone) | Technical design started (draft) and docs copy written, now that DT-015 (#24) is merged                                                                                                                                           |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | From the technical design: R10 marks last only while the page is open, because DiffThread writes only to temporary folders, and R11 is worded by what a test imports. Open questions 2 to 5 settled. Waiting for the new sign-off |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Signed off again with the R10 and R11 changes                                                                                                                                                                                     |
-| 2026-12-15 | Jj Van Stone (jjvanstone) | Epic EP-002 (#73) created                                                                                                                                                                                                         |
+| 2026-12-15 | Jj Van Stone (jjvanstone) | Epic EP-002 (#44) created                                                                                                                                                                                                         |

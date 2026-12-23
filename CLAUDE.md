@@ -79,7 +79,7 @@ docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md (the index of decisions
 ```
 
 Epics, tickets and plans are GitHub issues on the
-[DiffThread Project board](https://github.com/orgs/Stones-Projects/projects/1),
+[DiffThread Project board](https://github.com/orgs/arvanter/projects/1),
 not files in the repo.
 
 See `docs/ARCHITECTURE.md` for how the packages depend on each other and
@@ -262,6 +262,10 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
   `node_modules`. Every fixture also holds its `walkthrough.json` and
   `walkthrough.txt` end-to-end snapshots; a new fixture needs both and an
   entry in `packages/cli/test/fixture-walkthroughs.test.ts`.
+
+- **Never name the private repos the tool is measured on**, or give
+  anything that identifies them, in a file, an issue, a PR or a commit
+  message. Call them "repo A", "repo B" and so on.
 
 - **Working files go in `.ai/scratch/`**, never in a system temp
   directory. This covers check results, pulled issue bodies, review

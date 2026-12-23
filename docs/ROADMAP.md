@@ -15,7 +15,7 @@ on real PRs, not just fixtures.
 Status: the pipeline, the text and `--json` output, and the fixture
 snapshots are implemented, and the story order was judged on real pull
 requests (DT-008). The M1 epic,
-[EP-001](https://github.com/Stones-Projects/diffthread/issues/15), stays
+[EP-001](https://github.com/arvanter/diff-thread/issues/1), stays
 open for its remaining stories.
 
 ## M2 — Local web UI
@@ -23,9 +23,9 @@ open for its remaining stories.
 `diffthread view` serves a local page from the reviewer's own machine: an
 overview of the change, a map of its stories, and the code before and
 after for what is selected. The design is
-[DS-001](https://github.com/Stones-Projects/diffthread/issues/70), the
+[DS-001](https://github.com/arvanter/diff-thread/issues/42), the
 work is the M2 epic,
-[EP-002](https://github.com/Stones-Projects/diffthread/issues/73).
+[EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 Status: started while M1 is still open. Story 0 (DT-024) added the
 command, the protected local server and an empty page built with Vite and
@@ -61,12 +61,10 @@ visibility:
       (see DECISIONS.md, "Planning lives in GitHub Issues"; it replaces the
       earlier Trello plan).
 - [ ] **Make the Project board public** when the repo goes public.
-- [ ] **Decide what happens to git history.** Untracking `.ai/` only
-      affects future commits; every earlier commit still contains the
-      internal tickets and plans. Either squash or rewrite the history
-      before publishing, or accept that it stays visible. Either way, check
-      it for internal repo names first; the DT-002 spike's findings are
-      meant to be anonymised.
+- [x] **Decide what happens to git history.** The history was rewritten
+      once, and the repo moved to a new one that starts from it (see
+      DECISIONS.md, "The repo moved to `arvanter/diff-thread` with a
+      rewritten history").
 - [ ] Review `docs/DECISIONS.md`, the decision records in `docs/decisions/`
       and the fixtures for anything internal.
 
@@ -139,7 +137,7 @@ M1 implementation, not after:
    not yet fully specified.
 
 **Status (2026-11-21):** the M1 epic
-([EP-001](https://github.com/Stones-Projects/diffthread/issues/15)) assigns each question to a
+([EP-001](https://github.com/arvanter/diff-thread/issues/1)) assigns each question to a
 story and records a proposed default — Q1/Q2 in DT-005, Q3 in the DT-002
 feasibility spike, Q4 in DT-004. Q4's "one hop out" baseline has since
 changed: context depth is 3 hops outgoing / 2 incoming (see

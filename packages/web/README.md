@@ -8,7 +8,7 @@ page and the local server").
 
 Today it shows the DiffThread name and an empty main area. The overview,
 the map and the code panel come with the later stories of the M2 epic,
-[EP-002](https://github.com/Stones-Projects/diffthread/issues/73).
+[EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 ## Build and test
 

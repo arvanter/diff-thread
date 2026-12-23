@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-21 (DT-011).
+- Partly superseded by [0085 The repo moved to `arvanter/diff-thread` with a rewritten history](0085-the-repo-moved-to-arvanter-diff-thread-with-a-rewritten-history.md): an accepted record may also be edited to remove a private name, or to correct an issue number or link that a repository move changed
 
 ## Context and Problem Statement
 
