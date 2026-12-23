@@ -1,10 +1,19 @@
 import type { Command } from 'commander';
+import type { ReviewPackage } from '@diffthread/core';
+import { addAnalysisFlags, analysisOptions, type AnalysisFlags } from './analysis-options.js';
 import { HandledSignal, type CliDeps, type SignalHost } from './cli-deps.js';
-import { readPageFiles } from './page-files.js';
+import { readPageFiles, withReviewPackage, type PageFiles } from './page-files.js';
+import { progressPrinter } from './progress.js';
+import { runAnalysis } from './run-analysis.js';
 import { startViewServer, type ViewServer } from './view-server.js';
 
-interface ViewFlags {
+interface ViewFlags extends AnalysisFlags {
   open: boolean;
+}
+
+interface Review {
+  page: PageFiles;
+  reviewPackage: ReviewPackage;
 }
 
 interface StopRequest {
@@ -73,21 +82,28 @@ function openInBrowser(url: string, deps: CliDeps, stop: StopRequest): () => boo
   return () => running;
 }
 
-async function serveUntilStopped(
-  opts: ViewFlags,
+async function prepareReview(
+  flags: ViewFlags,
   deps: CliDeps,
-  stop: StopRequest,
+  signal: AbortSignal,
+): Promise<Review> {
+  const page = await readPageFiles(deps.pageFolder);
+  const reviewPackage = await deps.buildReviewPackage(
+    analysisOptions(flags, deps, { signal, onStage: progressPrinter(deps.stderr) }),
+  );
+
+  return { page, reviewPackage };
+}
+
+async function serveUntilStopped(
+  { page, reviewPackage }: Review,
+  deps: CliDeps,
+  { stop, open }: { stop: StopRequest; open: boolean },
 ): Promise<() => boolean> {
   let server: ViewServer | undefined;
 
   try {
-    const files = await readPageFiles(deps.pageFolder);
-
-    if (stop.requested()) {
-      return noOpener;
-    }
-
-    server = await startViewServer(files);
+    server = await startViewServer(withReviewPackage(page, reviewPackage));
 
     if (stop.requested()) {
       return noOpener;
@@ -96,7 +112,7 @@ async function serveUntilStopped(
     deps.stdout(`${server.url}\n`);
     deps.stderr('diffthread: serving the review page; press Ctrl-C to stop\n');
 
-    const openerRunning = opts.open ? openInBrowser(server.url, deps, stop) : noOpener;
+    const openerRunning = open ? openInBrowser(server.url, deps, stop) : noOpener;
 
     await stop.reached;
 
@@ -107,16 +123,26 @@ async function serveUntilStopped(
 }
 
 export function addViewCommand(program: Command, deps: CliDeps): void {
-  program
+  const command = program
     .command('view')
-    .description('Serve the review page from this machine and open it in a browser, until Ctrl-C')
+    .description(
+      'Analyze the diff between a base and head revision and show the review page in a browser, until Ctrl-C',
+    );
+
+  addAnalysisFlags(command)
     .option('--no-open', 'only print the address; do not open a browser')
-    .action(async (opts: ViewFlags) => {
+    .action(async (flags: ViewFlags) => {
+      const review = await runAnalysis(deps, async (signal) => prepareReview(flags, deps, signal));
+
+      if (review === undefined) {
+        return;
+      }
+
       const stop = listenForStop(deps.signals);
       let openerRunning = noOpener;
 
       try {
-        openerRunning = await serveUntilStopped(opts, deps, stop);
+        openerRunning = await serveUntilStopped(review, deps, { stop, open: flags.open });
       } finally {
         stop.dispose();
       }

@@ -1,26 +1,14 @@
 import { inspect } from 'node:util';
 import { Command, CommanderError } from 'commander';
-import {
-  AnalysisAbortedError,
-  type AnalysisStage,
-  type AnalyzeOptions,
-  type Walkthrough,
-} from '@diffthread/core';
-import { HandledSignal, type CliDeps, type SignalHost } from './cli-deps.js';
+import type { AnalysisStage } from '@diffthread/core';
+import { addAnalysisFlags, analysisOptions, type AnalysisFlags } from './analysis-options.js';
+import type { CliDeps } from './cli-deps.js';
 import { formatAsJson } from './format-json.js';
 import { formatAsText } from './format-text.js';
+import { runAnalysis } from './run-analysis.js';
 import { addViewCommand } from './view-command.js';
 
-const SIGNAL_EXIT_CODES: Readonly<Record<HandledSignal, number>> = {
-  [HandledSignal.interrupt]: 130,
-  [HandledSignal.terminate]: 143,
-};
-
-interface AnalyzeFlags {
-  base: string;
-  head?: string;
-  repoId?: string;
-  project?: string;
+interface AnalyzeFlags extends AnalysisFlags {
   json: boolean;
   timings: boolean;
 }
@@ -49,58 +37,6 @@ function stageTimer(now: () => number): StageTimer {
   };
 }
 
-function analyzeOptions(
-  opts: AnalyzeFlags,
-  deps: CliDeps,
-  extra: { signal: AbortSignal; timer: StageTimer | undefined },
-): AnalyzeOptions {
-  return {
-    vcs: deps.vcs,
-    repoRoot: deps.cwd(),
-    baseRef: opts.base,
-    ...(opts.head !== undefined ? { headRef: opts.head } : {}),
-    ...(opts.repoId !== undefined ? { repoId: opts.repoId } : {}),
-    ...(opts.project !== undefined ? { project: opts.project } : {}),
-    signal: extra.signal,
-    onDiagnostic: (message) => deps.stderr(`diffthread: ${message}\n`),
-    ...(extra.timer !== undefined ? { onStage: extra.timer.onStage } : {}),
-  };
-}
-
-function installSignalHandlers(
-  controller: AbortController,
-  host: SignalHost,
-  stderr: (text: string) => void,
-): { received: () => HandledSignal | undefined; dispose: () => void } {
-  let received: HandledSignal | undefined;
-
-  const handle = (signal: HandledSignal): void => {
-    if (received !== undefined) {
-      host.exit(SIGNAL_EXIT_CODES[signal]);
-
-      return;
-    }
-
-    received = signal;
-    stderr(`diffthread: ${signal} received, cleaning up (send it again to exit immediately)\n`);
-    controller.abort();
-  };
-
-  const onInt = (): void => handle(HandledSignal.interrupt);
-  const onTerm = (): void => handle(HandledSignal.terminate);
-
-  host.on(HandledSignal.interrupt, onInt);
-  host.on(HandledSignal.terminate, onTerm);
-
-  return {
-    received: () => received,
-    dispose: () => {
-      host.off(HandledSignal.interrupt, onInt);
-      host.off(HandledSignal.terminate, onTerm);
-    },
-  };
-}
-
 function describeValue(value: unknown): string {
   return typeof value === 'string' ? value : inspect(value);
 }
@@ -117,6 +53,36 @@ export function describeError(error: unknown): string {
   return parts.join(' (caused by: ') + ')'.repeat(parts.length - 1);
 }
 
+function addAnalyzeCommand(program: Command, deps: CliDeps): void {
+  const command = program
+    .command('analyze')
+    .description(
+      'Analyze the diff between a base and head revision and produce a review walkthrough',
+    );
+
+  addAnalysisFlags(command)
+    .option('--json', 'output as JSON instead of readable text', false)
+    .option('--timings', 'print how long each analysis stage took to stderr', false)
+    .action(async (flags: AnalyzeFlags) => {
+      const timer = flags.timings ? stageTimer(deps.now) : undefined;
+      const walkthrough = await runAnalysis(deps, async (signal) =>
+        deps.analyze(analysisOptions(flags, deps, { signal, onStage: timer?.onStage })),
+      );
+
+      if (walkthrough === undefined) {
+        return;
+      }
+
+      const output = flags.json ? formatAsJson(walkthrough) : formatAsText(walkthrough);
+
+      for (const line of timer?.lines() ?? []) {
+        deps.stderr(line);
+      }
+
+      deps.stdout(output);
+    });
+}
+
 export function createProgram(deps: CliDeps): Command {
   const program = new Command();
 
@@ -126,61 +92,7 @@ export function createProgram(deps: CliDeps): Command {
     .version('0.1.0')
     .exitOverride();
 
-  program
-    .command('analyze')
-    .description(
-      'Analyze the diff between a base and head revision and produce a review walkthrough',
-    )
-    .requiredOption('--base <ref>', 'base ref; compared from its merge-base with head')
-    .option('--head <ref>', 'head ref (defaults to HEAD; uncommitted changes are not included)')
-    .option(
-      '--repo-id <id>',
-      'repo id in the output (defaults to the origin remote, then the directory name)',
-    )
-    .option(
-      '--project <path>',
-      'tsconfig to analyse, relative to the repository root (defaults to tsconfig.json)',
-    )
-    .option('--json', 'output as JSON instead of readable text', false)
-    .option('--timings', 'print how long each analysis stage took to stderr', false)
-    .action(async (opts: AnalyzeFlags) => {
-      const controller = new AbortController();
-      const handlers = installSignalHandlers(controller, deps.signals, deps.stderr);
-      const timer = opts.timings ? stageTimer(deps.now) : undefined;
-
-      let walkthrough: Walkthrough;
-
-      try {
-        walkthrough = await deps.analyze(
-          analyzeOptions(opts, deps, { signal: controller.signal, timer }),
-        );
-
-        if (controller.signal.aborted) {
-          throw new AnalysisAbortedError();
-        }
-      } catch (error) {
-        const signal = handlers.received();
-
-        if (error instanceof AnalysisAbortedError && signal !== undefined) {
-          deps.setExitCode(SIGNAL_EXIT_CODES[signal]);
-
-          return;
-        }
-
-        throw error;
-      } finally {
-        handlers.dispose();
-      }
-
-      const output = opts.json ? formatAsJson(walkthrough) : formatAsText(walkthrough);
-
-      for (const line of timer?.lines() ?? []) {
-        deps.stderr(line);
-      }
-
-      deps.stdout(output);
-    });
-
+  addAnalyzeCommand(program, deps);
   addViewCommand(program, deps);
 
   return program;

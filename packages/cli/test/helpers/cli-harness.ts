@@ -1,12 +1,16 @@
 import { EventEmitter } from 'node:events';
 import { vi } from 'vitest';
-import type { AnalyzeOptions, Walkthrough } from '@diffthread/core';
+import type { AnalyzeOptions, ReviewPackage, Walkthrough } from '@diffthread/core';
 import { HandledSignal, type CliDeps } from '../../src/cli-deps.js';
+
+type Overrides = Partial<Pick<CliDeps, 'pageFolder' | 'openBrowser' | 'buildReviewPackage'>>;
+
+const unusedPackage = async (): Promise<ReviewPackage> => Promise.reject(new Error('unused'));
 
 export function harness(
   analyzeImpl: (options: AnalyzeOptions) => Promise<Walkthrough>,
   times: number[] = [],
-  overrides: Partial<Pick<CliDeps, 'pageFolder' | 'openBrowser'>> = {},
+  overrides: Overrides = {},
 ) {
   const emitter = new EventEmitter();
   const out = {
@@ -14,11 +18,14 @@ export function harness(
     stderr: '',
     exitCode: undefined as number | undefined,
     exits: [] as number[],
+    printed: [] as string[],
   };
   const analyze = vi.fn(analyzeImpl);
+  const buildReviewPackage = vi.fn(overrides.buildReviewPackage ?? unusedPackage);
   const openBrowser = vi.fn(overrides.openBrowser ?? (async () => undefined));
   const deps: CliDeps = {
     analyze,
+    buildReviewPackage,
     vcs: {
       resolveRevisions: async () => Promise.reject(new Error('unused')),
       getUnifiedDiff: async () => Promise.reject(new Error('unused')),
@@ -27,9 +34,11 @@ export function harness(
     now: () => times.shift() ?? 0,
     stdout: (text) => {
       out.stdout += text;
+      out.printed.push(`stdout: ${text}`);
     },
     stderr: (text) => {
       out.stderr += text;
+      out.printed.push(`stderr: ${text}`);
     },
     signals: {
       on: (signal, listener) => emitter.on(signal, listener),
@@ -55,5 +64,5 @@ export function harness(
       0,
     );
 
-  return { deps, out, analyze, openBrowser, send, listeners };
+  return { deps, out, analyze, buildReviewPackage, openBrowser, send, listeners };
 }

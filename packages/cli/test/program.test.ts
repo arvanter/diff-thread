@@ -10,28 +10,7 @@ import { formatAsJson } from '../src/format-json.js';
 import { formatAsText } from '../src/format-text.js';
 import { describeError, run } from '../src/program.js';
 import { harness } from './helpers/cli-harness.js';
-
-const WALKTHROUGH: Walkthrough = {
-  schemaVersion: '0.12.0',
-  repos: [{ id: 'my-repo' }],
-  stories: [],
-  mechanicalChanges: [],
-  testChanges: [],
-  context: { symbols: [], edges: [], frontier: [] },
-  unresolvedEdges: [],
-  edgeUses: [],
-  facts: [],
-  symbolRanges: [],
-  unclassifiedChanges: [],
-  metadata: {
-    baseRef: 'main',
-    headRef: 'HEAD',
-    baseCommit: 'a',
-    headCommit: 'b',
-    project: 'tsconfig.json',
-    warnings: [],
-  },
-};
+import { EMPTY_WALKTHROUGH as WALKTHROUGH } from './helpers/empty-review.js';
 
 const argv = (...args: string[]): string[] => ['node', 'diffthread', 'analyze', ...args];
 

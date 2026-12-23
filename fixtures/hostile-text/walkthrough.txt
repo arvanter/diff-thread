@@ -1,0 +1,28 @@
+DiffThread walkthrough of repo
+Base: cce700dc4d425eeebb6049c282233e6fbbe32253 (merge-base cce700dc4d425eeebb6049c282233e6fbbe32253)
+Head: a386c99c13cfe7e5b0a28671c9ca4eaa3d649df7 (a386c99c13cfe7e5b0a28671c9ca4eaa3d649df7)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: Message.'</script><script>hacked=2</script>'
+  Message.'</script><script>hacked=2</script>' (method, signature-changed) src/&lt;b&gt;'onload='.ts:11
+    Handlers (type-alias, added) src/&lt;b&gt;'onload='.ts:4
+    Message.'"><svg/onload=hacked=3>' (method, modified) src/&lt;b&gt;'onload='.ts:19
+      Message.'<img src=x onerror=hacked=1>' (method, signature-changed) src/&lt;b&gt;'onload='.ts:7
+
+Mechanical changes (4)
+  &lt;marquee&gt;.md lines 2-3: not-in-project
+  src/&amp;'new'.ts: rename-or-move, from src/&amp;'old'.ts
+  src/&lt;b&gt;'onload='.ts lines 1-3: outside-declarations (the rest of this file is in story 1)
+  tsconfig.json: config
+
+Test changes (1)
+  src/&quot;&gt;.test.ts tests Message.'"><svg/onload=hacked=3>' (src/&lt;b&gt;'onload='.ts), Message.'</script><script>hacked=2</script>' (src/&lt;b&gt;'onload='.ts), Message.'<img src=x onerror=hacked=1>' (src/&lt;b&gt;'onload='.ts)
+
+Unresolved references (2)
+  Message.'</script><script>hacked=2</script>' (src/&lt;b&gt;'onload='.ts) calls handlers['<iframe srcdoc="<script>parent.hacked=4</script>">' + name](...): dynamic-property-access
+  Message.'<img src=x onerror=hacked=1>' (src/&lt;b&gt;'onload='.ts) calls post(...): unresolved-import
+
+Warnings (1)
+  package import `<u>not-installed<` did not resolve from the checkout (head)

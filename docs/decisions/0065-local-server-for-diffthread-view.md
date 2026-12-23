@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-20 (DT-024).
+- Partly superseded by [0090 `diffthread view` analyses, then serves one review package](0090-diffthread-view-analyses-then-serves-one-review-package.md): the names that get an answer
 
 ## Context and Problem Statement
 

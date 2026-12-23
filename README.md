@@ -22,7 +22,8 @@ change in a TypeScript repository and prints its stories as text or JSON.
 The M1 epic, [EP-001](https://github.com/arvanter/diff-thread/issues/1),
 has a few stories left. The local web page of M2
 ([EP-002](https://github.com/arvanter/diff-thread/issues/44)) has
-started: `diffthread view` serves an empty page for now. See
+started: `diffthread view` shows an overview of a change, its gaps and
+what was set aside. The map and the code come next. See
 `docs/ROADMAP.md` for the milestone plan.
 
 ## Principles
@@ -160,16 +161,32 @@ feedback.
 
 ## The web page (in progress)
 
-`diffthread view` starts a small server on your machine and opens its
-page in your default browser:
+`diffthread view` analyses a change as `diffthread analyze` does, then
+starts a small server on your machine and opens its page in your default
+browser:
 
 ```bash
-npx diffthread view
+npx diffthread view --base main
 ```
 
-For now the page shows only the DiffThread name; the overview, the map
-and the code come with the next M2 stories. The command prints the page's
-address on stdout and serves it until you press Ctrl-C.
+`--base`, `--head`, `--repo-id` and `--project` mean what they mean for
+`analyze`. While the analysis runs, the command says on stderr what it is
+doing. Then it prints the page's address on stdout and serves it until you
+press Ctrl-C.
+
+The page has three sections. The map of the stories and the code before
+and after come with the next M2 stories.
+
+- **Overview:** how much changed, the warnings (callers not updated,
+  circular dependencies and gaps) with where each one is, and the stories
+  in reading order. Warnings are facts from the code, not a verdict: code
+  without one can still have bugs.
+- **Gaps:** the calls and uses DiffThread couldn't follow and why, the
+  limits on this run, and any change that fits nowhere.
+- **Set aside:** the changed files and lines that no story shows, such as
+  tests, imports, configuration and formatting.
+
+About the command:
 
 - It listens on `127.0.0.1` only, on a free port, and answers only its
   own page: the address holds a key made new for each run, and requests

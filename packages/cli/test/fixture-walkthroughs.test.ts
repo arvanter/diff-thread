@@ -71,6 +71,7 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['dynamic-access', {}],
   ['file-lifecycle', {}],
   ['formatting-only', {}],
+  ['hostile-text', { repo: INSTALLED }],
   ['inherited-constructor', {}],
   [
     'left-out',
