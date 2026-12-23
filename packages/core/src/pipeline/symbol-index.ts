@@ -12,6 +12,10 @@ export interface Span {
   end: number;
 }
 
+export function compareSpans(left: Span, right: Span): number {
+  return left.start - right.start || left.end - right.end;
+}
+
 export interface SymbolEntry {
   qualifiedName: string;
   kind: SymbolKind;

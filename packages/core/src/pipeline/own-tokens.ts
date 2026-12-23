@@ -1,5 +1,5 @@
 import { ts } from 'ts-morph';
-import type { Span, SymbolEntry } from './symbol-index.js';
+import { compareSpans, type Span, type SymbolEntry } from './symbol-index.js';
 
 export interface Token {
   start: number;
@@ -77,9 +77,7 @@ function inSpans(position: number, spans: readonly Span[]): boolean {
 function mergeSpans(spans: readonly Span[]): Span[] {
   const merged: Span[] = [];
 
-  for (const span of [...spans].sort(
-    (left, right) => left.start - right.start || left.end - right.end,
-  )) {
+  for (const span of [...spans].sort(compareSpans)) {
     const last = merged[merged.length - 1];
 
     if (last !== undefined && span.start <= last.end) {

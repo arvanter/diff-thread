@@ -1,6 +1,6 @@
 import { ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
-import { lineOf } from '../src/pipeline/line-span.js';
+import { lineOf, positionAtOffset, textLineStarts } from '../src/pipeline/line-span.js';
 
 function sourceFile(text: string): ts.SourceFile {
   return ts.createSourceFile('sample.ts', text, ts.ScriptTarget.Latest, true);
@@ -32,5 +32,28 @@ describe('lineOf', () => {
     const file = sourceFile('a\nb\n');
 
     expect(lineOf(file, file.text.length)).toBe(3);
+  });
+});
+
+describe('textLineStarts and positionAtOffset', () => {
+  it('count lines in a text at \\n only, so a lone \\r and U+2028 stay on the line', () => {
+    const text = 'a\r\nb\rc\u2028d\ne';
+    const starts = textLineStarts(text);
+
+    const at = (needle: string): string => {
+      const { line, column } = positionAtOffset(starts, text.indexOf(needle));
+
+      return `${String(line)}:${String(column)}`;
+    };
+
+    expect(starts).toEqual([0, 3, 9]);
+    expect([at('a'), at('b'), at('c'), at('d'), at('e')]).toEqual([
+      '1:0',
+      '2:0',
+      '2:2',
+      '2:4',
+      '3:0',
+    ]);
+    expect(positionAtOffset(starts, text.length)).toEqual({ line: 3, column: 1 });
   });
 });

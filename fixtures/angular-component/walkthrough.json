@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.13.0",
+  "schemaVersion": "0.14.0",
   "repos": [
     {
       "id": "repo"
@@ -961,6 +961,393 @@
   },
   "unresolvedEdges": [],
   "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/added/added.component.ts",
+          "qualifiedName": "AddedComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/added/added.component.ts",
+          "qualifiedName": "AddedComponent.<template>"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 15
+          },
+          "end": {
+            "line": 5,
+            "column": 39
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/broken/broken.component.ts",
+          "qualifiedName": "BrokenComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/broken/broken.component.ts",
+          "qualifiedName": "BrokenComponent.<template>"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 15
+          },
+          "end": {
+            "line": 5,
+            "column": 40
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.<template>"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 15
+          },
+          "end": {
+            "line": 5,
+            "column": 40
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.<template>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent.orders"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.html",
+          "start": {
+            "line": 2,
+            "column": 27
+          },
+          "end": {
+            "line": 2,
+            "column": 33
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.<styles>"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 12
+          },
+          "end": {
+            "line": 6,
+            "column": 37
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.<template>"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 15
+          },
+          "end": {
+            "line": 5,
+            "column": 46
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.<template>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.email"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile-view.component.html",
+          "start": {
+            "line": 5,
+            "column": 11
+          },
+          "end": {
+            "line": 5,
+            "column": 16
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.<template>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/profile/profile.component.ts",
+          "qualifiedName": "ProfileComponent.phone"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile-view.component.html",
+          "start": {
+            "line": 7,
+            "column": 11
+          },
+          "end": {
+            "line": 7,
+            "column": 16
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/shared/table.css",
+          "qualifiedName": "<styles>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/orders/orders.component.ts",
+          "qualifiedName": "OrdersComponent"
+        },
+        "kind": "reference"
+      },
+      "uses": []
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/shared/table.css",
+          "qualifiedName": "<styles>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent"
+        },
+        "kind": "reference"
+      },
+      "uses": []
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.<styles>"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 14
+          },
+          "end": {
+            "line": 6,
+            "column": 41
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.<template>"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 15
+          },
+          "end": {
+            "line": 5,
+            "column": 43
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.<template>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.name"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "filePath": "src/app/user-card/user-card.component.html",
+          "start": {
+            "line": 2,
+            "column": 9
+          },
+          "end": {
+            "line": 2,
+            "column": 13
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.<template>"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "qualifiedName": "UserCardComponent.save"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "filePath": "src/app/user-card/user-card.component.html",
+          "start": {
+            "line": 3,
+            "column": 19
+          },
+          "end": {
+            "line": 3,
+            "column": 23
+          }
+        }
+      ]
+    },
     {
       "edge": {
         "resolved": true,

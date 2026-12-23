@@ -5,12 +5,16 @@ import {
   UnresolvedReason,
   symbolIdToKey,
   type Edge,
+  type EdgeUse,
   type SymbolId,
   type Side,
 } from '../types/index.js';
 import { compareCodePoints, errorCode, UNKNOWN_ERROR } from '../util/index.js';
 import { memberTarget, type TargetSide } from './edge-targets.js';
+import { FILE_START, positionAt, positionAtOffset, textLineStarts } from './line-span.js';
+import { literalOffsets } from './literal-offsets.js';
 import type { Caller } from './reference-search.js';
+import type { Span } from './symbol-index.js';
 import {
   nameKey,
   ResourceRole,
@@ -19,6 +23,7 @@ import {
   type ResourceSymbol,
 } from './resource-owners.js';
 import {
+  edgeKey,
   isTemplate,
   targetEdge,
   uniqueSortedEdges,
@@ -31,10 +36,17 @@ export const TemplateAccess = { call: 'call', read: 'read', write: 'write' } as 
 
 export type TemplateAccess = (typeof TemplateAccess)[keyof typeof TemplateAccess];
 
+export const WHOLE_TEMPLATE = 'whole-template';
+
+/** Offsets into the template text as given, or the whole template when the place could not be confirmed. */
+export type TemplatePlace = Span | typeof WHOLE_TEMPLATE;
+
 export interface TemplateFact {
   /** A member of the class using the template, named through the implicit or `this` receiver. */
   member: string;
   access: TemplateAccess;
+  /** Where the member's name is written: unique, the whole template first, then by start, then end. */
+  places: TemplatePlace[];
 }
 
 export interface TemplateBindings {
@@ -48,15 +60,46 @@ export interface TemplateBindings {
   warnings: string[];
 }
 
-export type InlineTemplate = { text: string } | { gap: string };
+export type InlineTemplate = { text: string; literal: ts.StringLiteralLike } | { gap: string };
 
 export interface TemplateSupport {
   readBindings: (text: string, path: string) => TemplateBindings;
   inlineTemplate: (declaration: ts.ClassDeclaration) => InlineTemplate | undefined;
 }
 
+/** A use without its side: in `filePath` when given, else in the file of the edge's `from`. */
+export type TemplateUse = Omit<EdgeUse, 'side'>;
+
+type PlaceReader = (fact: TemplateFact) => TemplateUse[];
+
+interface FactEdge {
+  edge: Edge;
+  fact: TemplateFact;
+}
+
+interface MadeEdge {
+  edge: Edge;
+  uses: readonly TemplateUse[];
+}
+
+interface TemplateWalk {
+  edges: readonly Edge[];
+  uses: ReadonlyMap<string, readonly TemplateUse[]>;
+}
+
+interface ParsedTemplate {
+  bindings: TemplateBindings;
+  text: string;
+  starts: number[];
+}
+
+interface InlineRead {
+  bindings: TemplateBindings;
+  literal?: ts.StringLiteralLike;
+}
+
 interface SideLinks {
-  bySymbol: Map<string, LinkedResource>;
+  bySymbol: Map<string, LinkedResource[]>;
   byUser: Map<string, LinkedResource[]>;
 }
 
@@ -66,9 +109,7 @@ function sideLinks(resources: readonly LinkedResource[]): SideLinks {
   for (const resource of resources) {
     const key = nameKey(resource.symbol);
 
-    if (!links.bySymbol.has(key)) {
-      links.bySymbol.set(key, resource);
-    }
+    links.bySymbol.set(key, [...(links.bySymbol.get(key) ?? []), resource]);
 
     for (const user of resource.users) {
       links.byUser.set(nameKey(user), [...(links.byUser.get(nameKey(user)) ?? []), resource]);
@@ -98,7 +139,11 @@ function instanceType(located: LocatedSymbol): ts.Type | undefined {
     : located.side.checker.getTypeAtLocation(declaration);
 }
 
-function factEdges(owner: LocatedSymbol, facts: readonly TemplateFact[], from: SymbolId): Edge[] {
+function factEdges(
+  owner: LocatedSymbol,
+  facts: readonly TemplateFact[],
+  from: SymbolId,
+): FactEdge[] {
   const type = instanceType(owner);
   const who =
     from.filePath === owner.symbol.filePath ? owner.symbol.qualifiedName : nameKey(owner.symbol);
@@ -112,10 +157,79 @@ function factEdges(owner: LocatedSymbol, facts: readonly TemplateFact[], from: S
       member === undefined
         ? { reason: UnresolvedReason.templateMember }
         : memberTarget(owner.side, member, { repoId: from.repoId, isCall });
-    const hint = `${who}: ${hintOf(fact)}`;
+    const edge = targetEdge(from, { kind, target, hint: `${who}: ${hintOf(fact)}` });
 
-    return targetEdge(from, { kind, target, hint }) ?? [];
+    return edge === undefined ? [] : [{ edge, fact }];
   });
+}
+
+function inFile(parsed: ParsedTemplate, filePath: string | undefined): PlaceReader {
+  const file = filePath === undefined ? {} : { filePath };
+  const at = (offset: number): TemplateUse['start'] => positionAtOffset(parsed.starts, offset);
+  const whole: TemplateUse = {
+    ...file,
+    start: FILE_START,
+    end: at(parsed.text.length),
+    exact: false,
+  };
+
+  return (fact) =>
+    fact.places.map((place) =>
+      place === WHOLE_TEMPLATE ? whole : { ...file, start: at(place.start), end: at(place.end) },
+    );
+}
+
+function inLiteral(literal: ts.StringLiteralLike): PlaceReader {
+  const file = literal.getSourceFile();
+  const offsets = literalOffsets(literal, file);
+  const whole: TemplateUse = {
+    start: positionAt(file, literal.getStart(file)),
+    end: positionAt(file, literal.getEnd()),
+    exact: false,
+  };
+
+  const exactly = (place: Span, member: string): TemplateUse | undefined => {
+    const start = offsets[place.start];
+    const end = offsets[place.end];
+
+    return start === undefined || end === undefined || file.text.slice(start, end) !== member
+      ? undefined
+      : { start: positionAt(file, start), end: positionAt(file, end) };
+  };
+
+  return (fact) =>
+    fact.places.map(
+      (place) => (place === WHOLE_TEMPLATE ? undefined : exactly(place, fact.member)) ?? whole,
+    );
+}
+
+function madeFrom(found: readonly FactEdge[], read: PlaceReader): MadeEdge[] {
+  return found.map(({ edge, fact }) => ({ edge, uses: read(fact) }));
+}
+
+function walkOf(made: readonly MadeEdge[]): TemplateWalk {
+  const uses = new Map<string, TemplateUse[]>();
+
+  for (const { edge, uses: found } of made) {
+    const key = edgeKey(edge);
+
+    uses.set(key, [...(uses.get(key) ?? []), ...found]);
+  }
+
+  return { edges: uniqueSortedEdges(made.map(({ edge }) => edge)), uses };
+}
+
+function entryUses(
+  resource: LinkedResource,
+  user: ResourceSymbol,
+  file: ts.SourceFile,
+): TemplateUse[] {
+  const key = nameKey(user);
+
+  return resource.entries
+    .filter((entries) => nameKey(entries.user) === key)
+    .flatMap(({ entries }) => entries)
+    .map((span) => ({ start: positionAt(file, span.start), end: positionAt(file, span.end) }));
 }
 
 function referenceEdge(from: SymbolId, to: SymbolId): Edge {
@@ -126,8 +240,10 @@ const NO_BINDINGS: TemplateBindings = { facts: [], pipes: [], tags: [], warnings
 
 export class TemplateLinks {
   private readonly links: ReadonlyMap<TargetSide, SideLinks>;
-  private readonly parsed = new Map<string, TemplateBindings>();
-  private readonly walks = new Map<string, readonly Edge[]>();
+  private readonly parsed = new Map<string, ParsedTemplate>();
+  private readonly walks = new Map<string, TemplateWalk>();
+  private readonly walksBySymbol = new Map<string, TemplateWalk[]>();
+  private readonly backLinks = new Set<string>();
 
   constructor(
     sides: Readonly<Record<Side, TargetSide>>,
@@ -141,9 +257,7 @@ export class TemplateLinks {
   }
 
   locate(symbol: SymbolId, side: TargetSide): LocatedTemplate | undefined {
-    const resource = this.links.get(side)?.bySymbol.get(nameKey(symbol));
-
-    return resource === undefined ? undefined : { side, symbol, resource };
+    return this.locateAll(symbol, side)[0];
   }
 
   isSearchable(located: LocatedTemplate): boolean {
@@ -159,21 +273,39 @@ export class TemplateLinks {
   }
 
   outgoing(located: Located): readonly Edge[] {
-    const resource = isTemplate(located) ? located.resource.path : '';
-    const key = `${located.side.loaded.root}\n${resource}\n${symbolIdToKey(located.symbol)}`;
-    const cached = this.walks.get(key);
+    return this.walk(located).edges;
+  }
 
-    if (cached !== undefined) {
-      return cached;
+  /** The uses the walks of `edge.from` on `side` recorded for `edge`; none when no walk made it. */
+  recordedUses(side: TargetSide, edge: Edge): TemplateUse[] {
+    const key = edgeKey(edge);
+
+    return (this.walksBySymbol.get(this.symbolKey(side, edge.from)) ?? []).flatMap(
+      (walk) => walk.uses.get(key) ?? [],
+    );
+  }
+
+  /** Whether a walk made `edge` as a shared file's link back to a class, which has no place. */
+  isSharedBackLink(edge: Edge): boolean {
+    return this.backLinks.has(edgeKey(edge));
+  }
+
+  ensureWalked(side: TargetSide, symbol: SymbolId): void {
+    const templates = this.locateAll(symbol, side);
+
+    for (const template of templates) {
+      this.walk(template);
     }
 
-    const edges = uniqueSortedEdges(
-      isTemplate(located) ? this.templateEdges(located) : this.classEdges(located),
-    );
+    if (templates.length > 0 || this.walksBySymbol.has(this.symbolKey(side, symbol))) {
+      return;
+    }
 
-    this.walks.set(key, edges);
+    const entry = side.entryOf(symbol);
 
-    return edges;
+    if (entry !== undefined) {
+      this.walk({ side, symbol, entry });
+    }
   }
 
   callers(located: Located): Caller[] {
@@ -216,38 +348,99 @@ export class TemplateLinks {
     return `${side.headPathOf(resource.path)} (template of ${users.join(', ')})`;
   }
 
-  private bindingsOf(located: Located): TemplateBindings {
-    if (isTemplate(located)) {
-      return located.resource.kind === ResourceRole.template ? this.parse(located) : NO_BINDINGS;
-    }
-
-    return this.inlineBindings(located) ?? NO_BINDINGS;
+  private locateAll(symbol: SymbolId, side: TargetSide): LocatedTemplate[] {
+    return (this.links.get(side)?.bySymbol.get(nameKey(symbol)) ?? []).map((resource) => ({
+      side,
+      symbol,
+      resource,
+    }));
   }
 
-  private templateEdges(located: LocatedTemplate): Edge[] {
+  private symbolKey(side: TargetSide, symbol: SymbolId): string {
+    return `${side.loaded.root}\n${symbolIdToKey(symbol)}`;
+  }
+
+  private walk(located: Located): TemplateWalk {
+    const resource = isTemplate(located) ? located.resource.path : '';
+    const key = `${located.side.loaded.root}\n${resource}\n${symbolIdToKey(located.symbol)}`;
+    const cached = this.walks.get(key);
+
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const walk = walkOf(
+      isTemplate(located) ? this.templateEdges(located) : this.classEdges(located),
+    );
+    const symbolKey = this.symbolKey(located.side, located.symbol);
+
+    this.walks.set(key, walk);
+    this.walksBySymbol.set(symbolKey, [...(this.walksBySymbol.get(symbolKey) ?? []), walk]);
+
+    return walk;
+  }
+
+  private bindingsOf(located: Located): TemplateBindings {
+    if (isTemplate(located)) {
+      return located.resource.kind === ResourceRole.template
+        ? this.parse(located).bindings
+        : NO_BINDINGS;
+    }
+
+    return this.inline(located)?.bindings ?? NO_BINDINGS;
+  }
+
+  private templateEdges(located: LocatedTemplate): MadeEdge[] {
     const { side, symbol, resource } = located;
     const owners = resource.users.flatMap((user) => this.classAt(side, user, symbol.repoId) ?? []);
-    const { facts } = this.bindingsOf(located);
+    const parsed = resource.kind === ResourceRole.template ? this.parse(located) : undefined;
+    const read: PlaceReader =
+      parsed === undefined ? () => [] : inFile(parsed, resource.shared ? undefined : resource.path);
 
     return owners.flatMap((owner) => [
-      ...factEdges(owner, facts, symbol),
-      ...(resource.shared ? [referenceEdge(symbol, owner.symbol)] : []),
+      ...madeFrom(factEdges(owner, parsed?.bindings.facts ?? [], symbol), read),
+      ...(resource.shared ? [this.backLink(symbol, owner.symbol)] : []),
     ]);
   }
 
-  private classEdges(located: LocatedSymbol): Edge[] {
+  private backLink(from: SymbolId, to: SymbolId): MadeEdge {
+    const edge = referenceEdge(from, to);
+
+    this.backLinks.add(edgeKey(edge));
+
+    return { edge, uses: [] };
+  }
+
+  private ownLinks(located: LocatedSymbol): MadeEdge[] {
+    const user = this.userOf(located);
+
+    if (user === undefined) {
+      return [];
+    }
+
+    return this.resourcesOf(located)
+      .filter((resource) => !resource.shared)
+      .map((resource) => ({
+        edge: referenceEdge(located.symbol, { repoId: located.symbol.repoId, ...resource.symbol }),
+        uses: entryUses(resource, user.symbol, user.file),
+      }));
+  }
+
+  private classEdges(located: LocatedSymbol): MadeEdge[] {
     if (located.entry.kind !== SymbolKind.class) {
       return [];
     }
 
-    const resources = this.resourcesOf(located).filter((resource) => !resource.shared);
-    const inline = this.inlineBindings(located);
+    const inline = this.inline(located);
 
     return [
-      ...resources.map((resource) =>
-        referenceEdge(located.symbol, { repoId: located.symbol.repoId, ...resource.symbol }),
-      ),
-      ...(inline === undefined ? [] : factEdges(located, inline.facts, located.symbol)),
+      ...this.ownLinks(located),
+      ...(inline?.literal === undefined
+        ? []
+        : madeFrom(
+            factEdges(located, inline.bindings.facts, located.symbol),
+            inLiteral(inline.literal),
+          )),
     ];
   }
 
@@ -280,14 +473,23 @@ export class TemplateLinks {
     return { side, symbol: { repoId, ...resource.symbol }, resource };
   }
 
-  private resourcesOf(located: LocatedSymbol): LinkedResource[] {
+  private userOf(
+    located: LocatedSymbol,
+  ): { symbol: ResourceSymbol; file: ts.SourceFile } | undefined {
     const file = located.entry.declarations[0]?.getSourceFile();
     const path = file === undefined ? undefined : located.side.repoPath(file);
-    const user = { filePath: path ?? '', qualifiedName: located.entry.qualifiedName };
 
-    return path === undefined
+    return file === undefined || path === undefined
+      ? undefined
+      : { symbol: { filePath: path, qualifiedName: located.entry.qualifiedName }, file };
+  }
+
+  private resourcesOf(located: LocatedSymbol): LinkedResource[] {
+    const user = this.userOf(located);
+
+    return user === undefined
       ? []
-      : (this.links.get(located.side)?.byUser.get(nameKey(user)) ?? []);
+      : (this.links.get(located.side)?.byUser.get(nameKey(user.symbol)) ?? []);
   }
 
   private classOfMember(located: LocatedSymbol): LocatedSymbol | undefined {
@@ -329,7 +531,7 @@ export class TemplateLinks {
       : { side, symbol: found.symbol, entry };
   }
 
-  private parse(located: LocatedTemplate): TemplateBindings {
+  private parse(located: LocatedTemplate): ParsedTemplate {
     const { side, resource } = located;
     const key = `${side.loaded.root}\n${resource.path}`;
     const cached = this.parsed.get(key);
@@ -338,19 +540,22 @@ export class TemplateLinks {
       return cached;
     }
 
-    const bindings = this.guarded(side.headPathOf(resource.path), (path) =>
-      this.support.readBindings(
-        side.loaded.project.getFileSystem().readFileSync(`${side.loaded.root}/${resource.path}`),
-        path,
-      ),
-    );
+    let text = '';
+    const bindings = this.guarded(side.headPathOf(resource.path), (path) => {
+      text = side.loaded.project
+        .getFileSystem()
+        .readFileSync(`${side.loaded.root}/${resource.path}`);
 
-    this.parsed.set(key, bindings);
+      return this.support.readBindings(text, path);
+    });
+    const parsed = { bindings, text, starts: textLineStarts(text) };
 
-    return bindings;
+    this.parsed.set(key, parsed);
+
+    return parsed;
   }
 
-  private inlineBindings(located: LocatedSymbol): TemplateBindings | undefined {
+  private inline(located: LocatedSymbol): InlineRead | undefined {
     const declaration = located.entry.declarations.find(ts.isClassDeclaration);
     const inline = declaration === undefined ? undefined : this.support.inlineTemplate(declaration);
 
@@ -360,11 +565,21 @@ export class TemplateLinks {
 
     const where = `${located.symbol.filePath}: ${located.symbol.qualifiedName}`;
 
-    return 'gap' in inline
-      ? { ...NO_BINDINGS, warnings: [`${where} ${inline.gap}, so its bindings are not linked`] }
-      : this.guarded(`${where} inline template`, (path) =>
-          this.support.readBindings(inline.text, path),
-        );
+    if ('gap' in inline) {
+      return {
+        bindings: {
+          ...NO_BINDINGS,
+          warnings: [`${where} ${inline.gap}, so its bindings are not linked`],
+        },
+      };
+    }
+
+    return {
+      bindings: this.guarded(`${where} inline template`, (path) =>
+        this.support.readBindings(inline.text, path),
+      ),
+      literal: inline.literal,
+    };
   }
 
   private guarded(path: string, read: (path: string) => TemplateBindings): TemplateBindings {

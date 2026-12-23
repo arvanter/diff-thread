@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { readInlineTemplate } from '../src/pipeline/angular-resource-links.js';
+import { readTemplateBindings } from '../src/pipeline/angular-template-bindings.js';
 import { TargetSide } from '../src/pipeline/edge-targets.js';
 import { callSites, edgeUsesOf, sortedUniqueUses } from '../src/pipeline/graph-positions.js';
 import { headPaths } from '../src/pipeline/head-paths.js';
 import { buildChangeGraph, mapHunksToSymbols, type ChangeGraph } from '../src/pipeline/index.js';
+import { TemplateLinks } from '../src/pipeline/template-edges.js';
 import {
   ChangeKind,
   changedLineNumbers,
@@ -12,6 +15,7 @@ import {
   type EdgeUse,
   type FileDiff,
 } from '../src/types/index.js';
+import { compareCodePoints } from '../src/util/index.js';
 import { inMemoryChange, type Files, type InMemoryChange } from './helpers/in-memory-change.js';
 import { graphFixture } from './helpers/map-fixture.js';
 
@@ -27,8 +31,10 @@ function describeEdge(edge: Edge): string {
 
 function describeUse(use: Pick<EdgeUse, 'start' | 'end'> & Partial<EdgeUse>): string {
   const side = use.side === undefined ? '' : `${use.side} `;
+  const file = use.filePath === undefined ? '' : `${use.filePath} `;
+  const exact = use.exact === false ? ' not exact' : '';
 
-  return `${side}${String(use.start.line)}:${String(use.start.column)}-${String(use.end.line)}:${String(use.end.column)}`;
+  return `${side}${file}${String(use.start.line)}:${String(use.start.column)}-${String(use.end.line)}:${String(use.end.column)}${exact}`;
 }
 
 function describeUses(graph: ChangeGraph): string[] {
@@ -267,13 +273,14 @@ describe('buildChangeGraph: edge uses', () => {
   });
 
   it(
-    'gives template bindings, inline templates and class–template links no use, and lists their edges as before',
+    'gives every edge of the angular-templates fixture one entry: template, inline and class–template uses, and none for the shared template’s links back to SummaryA and SummaryB',
     async () => {
       const { graph } = await graphFixture('angular-templates', {
         repo: { installed: 'installed' },
       });
       const orders = 'src/app/orders/orders.component.ts';
       const profile = 'src/app/profile/profile.component.ts';
+      const byKey = (keys: string[]): string[] => [...keys].sort(compareCodePoints);
 
       expect([...graph.edges, ...graph.context.edges].map(describeEdge)).toEqual(
         expect.arrayContaining([
@@ -297,11 +304,19 @@ describe('buildChangeGraph: edge uses', () => {
           'src/app/shared/summary.html#<template> call ? src/app/shared/summary-b.component.ts#SummaryB: close(...) (template-member)',
         ]),
       );
-      expect(graph.edgeUses.map(({ edge }) => describeEdge(edge))).toEqual([
-        `${orders}#OrdersComponent.orders type-usage Order`,
-        `${orders}#OrdersComponent.select reference OrdersComponent.open`,
-        `${profile}#Profile.save reference Profile.name`,
-      ]);
+      expect(byKey(graph.edgeUses.map(({ edge }) => describeEdge(edge)))).toEqual(
+        byKey([...graph.edges, ...graph.context.edges].map(describeEdge)),
+      );
+      expect(describeUses(graph)).toEqual(
+        expect.arrayContaining([
+          `${orders}#OrdersComponent.<template> call OrdersComponent.save: head src/app/orders/orders.component.html 4:17-4:21`,
+          'src/app/badge/badge.component.ts#Badge call Badge.toggle: head 3:62-3:68',
+          'src/app/legacy/legacy.component.ts#Legacy reference Legacy.<template>: base 3:50-3:75',
+          'src/app/legacy/legacy.component.ts#Legacy.<template> call Legacy.reload: base src/app/legacy/legacy.component.html 1:17-1:23',
+          'src/app/shared/summary.html#<template> reference SummaryA: ',
+          'src/app/shared/summary.html#<template> reference SummaryB: ',
+        ]),
+      );
     },
     FIXTURE_TIMEOUT * 2,
   );
@@ -502,6 +517,24 @@ describe('sortedUniqueUses', () => {
       ]).map(describeUse),
     ).toEqual(['1:5-1:7', '1:5-1:9', '2:0-2:4']);
   });
+
+  it('sorts by file first, a use without one before any, and keeps an exact use before a not-exact one at the same place', () => {
+    const place = { start: { line: 1, column: 0 }, end: { line: 1, column: 4 } };
+    const later = { start: { line: 2, column: 0 }, end: { line: 2, column: 4 } };
+    const describePlaced = (use: Omit<EdgeUse, 'side'>): string =>
+      `${use.filePath ?? 'from'} ${String(use.start.line)}${use.exact === false ? ' not exact' : ''}`;
+
+    expect(
+      sortedUniqueUses([
+        { filePath: 'src/b.html', ...place },
+        { filePath: 'src/a.html', ...later },
+        { ...place, exact: false },
+        { filePath: 'src/a.html', ...place },
+        { ...place },
+        { filePath: 'src/b.html', ...place },
+      ]).map(describePlaced),
+    ).toEqual(['from 1', 'from 1 not exact', 'src/a.html 1', 'src/a.html 2', 'src/b.html 1']);
+  });
 });
 
 describe('edgeUsesOf and callSites', () => {
@@ -525,7 +558,13 @@ describe('edgeUsesOf and callSites', () => {
     const helper = { repoId: 'repo', filePath: 'src/helper.ts', qualifiedName: 'helper' };
     const edge: Edge = { resolved: true, from: run, to: helper, kind: EdgeKind.call };
 
-    expect(edgeUsesOf([edge], sides).map(({ uses }) => uses.map(describeUse))).toEqual([
+    const templates = new TemplateLinks(
+      sides,
+      { base: [], head: [] },
+      { readBindings: readTemplateBindings, inlineTemplate: readInlineTemplate },
+    );
+
+    expect(edgeUsesOf([edge], sides, templates).map(({ uses }) => uses.map(describeUse))).toEqual([
       ['head 4:2-4:8'],
     ]);
     expect(callSites([edge], sides)).toEqual([

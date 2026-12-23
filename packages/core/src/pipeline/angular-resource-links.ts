@@ -11,7 +11,7 @@ import {
   type ResourceLinks,
 } from './resource-owners.js';
 import { isScriptFile } from './file-rules.js';
-import { declarationName, scriptSourceFile } from './symbol-index.js';
+import { compareSpans, declarationName, scriptSourceFile } from './symbol-index.js';
 import type { InlineTemplate } from './template-edges.js';
 
 interface ComponentImports {
@@ -188,7 +188,9 @@ class SideReader {
 
   result(): ResourceLinks {
     return {
-      links: [...this.links.values()].sort(compareLinks),
+      links: [...this.links.values()]
+        .map((link) => ({ ...link, entries: [...link.entries].sort(compareSpans) }))
+        .sort(compareLinks),
       gaps: [...this.gaps].sort(compareCodePoints),
     };
   }
@@ -273,8 +275,15 @@ class SideReader {
       role: at.role,
       path: resolved.path,
     };
+    const key = JSON.stringify(link);
+    const entry = { start: value.getStart(owner.file), end: value.getEnd() };
+    const known = this.links.get(key);
 
-    this.links.set(JSON.stringify(link), link);
+    if (known === undefined) {
+      this.links.set(key, { ...link, entries: [entry] });
+    } else {
+      known.entries.push(entry);
+    }
   }
 
   private resolve(classFile: string, raw: string): { path: string } | { reason: string } {
@@ -365,7 +374,7 @@ export function readInlineTemplate(declaration: ts.ClassDeclaration): InlineTemp
   const value = unwrap(ts.isPropertyAssignment(property) ? property.initializer : property);
 
   return ts.isStringLiteralLike(value)
-    ? { text: value.text }
+    ? { text: value.text, literal: value }
     : { gap: `${TEMPLATE} ${shown(value.getText())}: ${GapReason.notString}` };
 }
 

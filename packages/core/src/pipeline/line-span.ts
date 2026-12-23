@@ -4,6 +4,34 @@ import type { Span, SymbolEntry } from './symbol-index.js';
 
 const lineStartsByFile = new WeakMap<ts.SourceFile, number[]>();
 
+/** The offset each line of `text` starts at, counting lines at `\n` only, as git does. */
+export function textLineStarts(text: string): number[] {
+  const starts = [0];
+
+  for (let index = text.indexOf('\n'); index >= 0; index = text.indexOf('\n', index + 1)) {
+    starts.push(index + 1);
+  }
+
+  return starts;
+}
+
+export function positionAtOffset(starts: readonly number[], offset: number): SourcePosition {
+  let low = 0;
+  let high = starts.length - 1;
+
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+
+    if ((starts[middle] ?? 0) <= offset) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+
+  return { line: low + 1, column: offset - (starts[low] ?? 0) };
+}
+
 function gitLineStarts(file: ts.SourceFile): number[] {
   const cached = lineStartsByFile.get(file);
 
@@ -11,15 +39,7 @@ function gitLineStarts(file: ts.SourceFile): number[] {
     return cached;
   }
 
-  const starts = [0];
-
-  for (
-    let index = file.text.indexOf('\n');
-    index >= 0;
-    index = file.text.indexOf('\n', index + 1)
-  ) {
-    starts.push(index + 1);
-  }
+  const starts = textLineStarts(file.text);
 
   lineStartsByFile.set(file, starts);
 
@@ -31,31 +51,17 @@ export function lineCount(file: ts.SourceFile): number {
 }
 
 export function lineOf(file: ts.SourceFile, position: number): number {
-  const starts = gitLineStarts(file);
-  let low = 0;
-  let high = starts.length - 1;
-
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-
-    if ((starts[middle] ?? 0) <= position) {
-      low = middle;
-    } else {
-      high = middle - 1;
-    }
-  }
-
-  return low + 1;
+  return positionAtOffset(gitLineStarts(file), position).line;
 }
 
 export function columnOf(file: ts.SourceFile, position: number): number {
-  return position - (gitLineStarts(file)[lineOf(file, position) - 1] ?? 0);
+  return positionAtOffset(gitLineStarts(file), position).column;
 }
 
 export type SourceRange = Pick<EdgeUse, 'start' | 'end'>;
 
-function positionAt(file: ts.SourceFile, offset: number): SourcePosition {
-  return { line: lineOf(file, offset), column: columnOf(file, offset) };
+export function positionAt(file: ts.SourceFile, offset: number): SourcePosition {
+  return positionAtOffset(gitLineStarts(file), offset);
 }
 
 export function sourcePositionOf(node: ts.Node): SourcePosition {

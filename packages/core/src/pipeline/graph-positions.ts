@@ -15,6 +15,7 @@ import {
   sourcePositionOf,
   type SourceRange,
 } from './line-span.js';
+import { nameKey } from './resource-owners.js';
 import { firstDeclaration, MODULE_SYMBOL } from './symbol-index.js';
 import {
   edgePosition,
@@ -25,7 +26,7 @@ import {
   type Located,
   type LocatedSymbol,
 } from './symbol-walk.js';
-import type { TemplateLinks } from './template-edges.js';
+import type { TemplateLinks, TemplateUse } from './template-edges.js';
 
 export interface DeclarationPosition extends SourcePosition {
   symbol: SymbolId;
@@ -138,26 +139,71 @@ function compareRanges(left: SourceRange, right: SourceRange): number {
   );
 }
 
-export function sortedUniqueUses(uses: readonly SourceRange[]): SourceRange[] {
-  const sorted = [...uses].sort(compareRanges);
+function compareUses(left: TemplateUse, right: TemplateUse): number {
+  return (
+    compareCodePoints(left.filePath ?? '', right.filePath ?? '') ||
+    compareRanges(left, right) ||
+    Number(left.exact === false) - Number(right.exact === false)
+  );
+}
+
+export function sortedUniqueUses<Use extends TemplateUse>(uses: readonly Use[]): Use[] {
+  const sorted = [...uses].sort(compareUses);
 
   return sorted.filter((use, index) => {
     const previous = sorted[index - 1];
 
-    return previous === undefined || compareRanges(previous, use) !== 0;
+    return previous === undefined || compareUses(previous, use) !== 0;
   });
 }
 
-function usesOf(edge: Edge, sides: PositionSides): EdgeUse[] {
-  const side = useSide(edge, sides);
-
-  return sortedUniqueUses(recordedUses(sides[side], edge)).map((range) => ({ side, ...range }));
+interface UseSources {
+  sides: PositionSides;
+  templates: TemplateLinks;
 }
 
-export function edgeUsesOf(edges: readonly Edge[], sides: PositionSides): EdgeUses[] {
-  return uniqueSortedEdges(edges).flatMap((edge) => {
-    const uses = usesOf(edge, sides);
+function usesOn(side: Side, edge: Edge, sources: UseSources): EdgeUse[] {
+  const target = sources.sides[side];
 
-    return uses.length === 0 ? [] : [{ edge, uses }];
-  });
+  ensureWalked(target, edge.from);
+  sources.templates.ensureWalked(target, edge.from);
+
+  const found: TemplateUse[] = [
+    ...recordedUses(target, edge),
+    ...sources.templates.recordedUses(target, edge),
+  ];
+
+  return sortedUniqueUses(found).map((use) => ({ side, ...use }));
+}
+
+function describeEdge(edge: Edge): string {
+  const from = nameKey(edge.from);
+
+  return edge.resolved
+    ? `${from} ${edge.kind} ${nameKey(edge.to)}`
+    : `${from} ${edge.kind} ? ${edge.toHint} (${edge.reason})`;
+}
+
+function usesOf(edge: Edge, sources: UseSources): EdgeUse[] {
+  const head = usesOn(Side.head, edge, sources);
+  const uses = head.length > 0 ? head : usesOn(Side.base, edge, sources);
+
+  if (uses.length === 0 && !sources.templates.isSharedBackLink(edge)) {
+    throw new Error(
+      `edgeUsesOf: ${describeEdge(edge)} has no use on either side and is not a shared file's link back to a class (pipeline bug)`,
+    );
+  }
+
+  return uses;
+}
+
+export function edgeUsesOf(
+  edges: readonly Edge[],
+  sides: PositionSides,
+  templates: TemplateLinks,
+): EdgeUses[] {
+  return uniqueSortedEdges(edges).map((edge) => ({
+    edge,
+    uses: usesOf(edge, { sides, templates }),
+  }));
 }

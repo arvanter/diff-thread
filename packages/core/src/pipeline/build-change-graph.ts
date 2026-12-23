@@ -76,9 +76,11 @@ export interface ChangeGraph {
   callSites: CallSite[];
   /**
    * Goes into the Walkthrough as `edgeUses`, unlike `declarations` and
-   * `callSites`. Where each edge of `edges` and `context.edges` is made in
-   * TypeScript code: every use in `from`'s head code, or in its base code
-   * when head has none; no entry when neither has one. Sorted as `edges`.
+   * `callSites`. Where each edge of `edges` and `context.edges` is made, in
+   * TypeScript code and in templates: every use in `from`'s head code, or in
+   * its base code when head has none. One entry per edge; its uses are empty
+   * only for a shared template or styles file's link back to a class.
+   * Sorted as `edges`.
    */
   edgeUses: EdgeUses[];
 }
@@ -223,6 +225,6 @@ export async function buildChangeGraph(options: BuildChangeGraphOptions): Promis
     warnings: sideWarnings(context.warnings.base, context.warnings.head),
     declarations: declarationPositions([...context.seeds.values()], sides, templates),
     callSites: callSites(expanded.edges, sides),
-    edgeUses: edgeUsesOf(expanded.edges, sides),
+    edgeUses: edgeUsesOf(expanded.edges, sides, templates),
   };
 }

@@ -1239,6 +1239,12 @@ describe('mapHunksToSymbols abort', () => {
 
 const NG = "import { Component } from '@angular/core';\n";
 
+function stringAt(text: string, literal: string): { start: number; end: number } {
+  const start = text.indexOf(literal);
+
+  return { start, end: start + literal.length };
+}
+
 function component(name: string, options: string): string {
   return `${NG}@Component({ ${options} })\nexport class ${name} {}\n`;
 }
@@ -1452,6 +1458,12 @@ describe('mapHunksToSymbols for linked template and style files', () => {
       shared: false,
       symbol: { filePath: 'src/card.ts', qualifiedName: 'Card.<template>' },
       users: [{ filePath: 'src/card.ts', qualifiedName: 'Card' }],
+      entries: [
+        {
+          user: { filePath: 'src/card.ts', qualifiedName: 'Card' },
+          entries: [stringAt(card, "'./card.html'")],
+        },
+      ],
     };
 
     expect(brief(result.changes)).toEqual(['src/a.ts#a variable modified']);
@@ -1462,16 +1474,18 @@ describe('mapHunksToSymbols for linked template and style files', () => {
   });
 
   it('lists the linked files of each side with the class paths of that side, sorted by path', async () => {
+    const a = component('A', "templateUrl: './shared.html', styleUrl: './a.css'");
+    const b = component('B', "templateUrl: './shared.html'");
     const result = await run({
       base: {
-        'src/old.ts': `${component('A', "templateUrl: './shared.html', styleUrl: './a.css'")}\nexport const v = 1;\n`,
-        'src/b.ts': component('B', "templateUrl: './shared.html'"),
+        'src/old.ts': `${a}\nexport const v = 1;\n`,
+        'src/b.ts': b,
         'src/shared.html': 'x\n',
         'src/a.css': 'p {}\n',
       },
       head: {
-        'src/new.ts': `${component('A', "templateUrl: './shared.html', styleUrl: './a.css'")}\nexport const v = 2;\n`,
-        'src/b.ts': component('B', "templateUrl: './shared.html'"),
+        'src/new.ts': `${a}\nexport const v = 2;\n`,
+        'src/b.ts': b,
         'src/shared.html': 'x\n',
         'src/a.css': 'p {}\n',
       },
@@ -1484,6 +1498,12 @@ describe('mapHunksToSymbols for linked template and style files', () => {
         shared: false,
         symbol: { filePath: 'src/new.ts', qualifiedName: 'A.<styles>' },
         users: [{ filePath: classPath, qualifiedName: 'A' }],
+        entries: [
+          {
+            user: { filePath: classPath, qualifiedName: 'A' },
+            entries: [stringAt(a, "'./a.css'")],
+          },
+        ],
       },
       {
         path: 'src/shared.html',
@@ -1493,6 +1513,16 @@ describe('mapHunksToSymbols for linked template and style files', () => {
         users: [
           { filePath: 'src/b.ts', qualifiedName: 'B' },
           { filePath: classPath, qualifiedName: 'A' },
+        ],
+        entries: [
+          {
+            user: { filePath: 'src/b.ts', qualifiedName: 'B' },
+            entries: [stringAt(b, "'./shared.html'")],
+          },
+          {
+            user: { filePath: classPath, qualifiedName: 'A' },
+            entries: [stringAt(a, "'./shared.html'")],
+          },
         ],
       },
     ];

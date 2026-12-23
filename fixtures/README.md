@@ -63,12 +63,19 @@ every changed line of the diff is in exactly one story step or entry, that
 every piece of diff in a step or entry shows a line of code, and that a
 change has a `line` exactly when it has no hunks. It also checks
 `edgeUses`, read back from the JSON: each entry's edge is listed elsewhere
-in the Walkthrough and only once, its uses are on one side and strictly
-increasing, every listed edge has an entry except template and styles
-links and a class's links to its own members, the code at each use names
-a link's target as a whole word (for a constructor, it may be `super` or
-the class's `extends` entry) or is part of a gap's hint, and a base use
-is read from the file's base path (its `oldFilePath` when it was renamed).
+in the Walkthrough and only once, every listed edge has an entry, an entry
+has no uses exactly when it is a shared template or styles file's link
+back to a class, its uses are on one side and in one file (several only
+from a class's `<template>`, when it links several template files) and
+strictly increasing by file, then position, a `filePath` is never `from`'s
+and `exact` is never `true`.
+The code at each use is read from its own file: its `filePath` as given on
+its side, else `from`'s file, on base through the file's base path (its
+`oldFilePath` when it was renamed). An exact use names a link's target as
+a whole word (for a constructor, it may be `super` or the class's
+`extends` entry) or is part of a gap's hint; a class's link to its own
+template or styles is a whole string literal; and an inexact use covers a
+whole string literal or the whole template file.
 The
 commit hashes in them are stable because `buildFixtureRepo` fixes the
 commit identity and dates. `buildFixtureRepo` copies only `base/` and

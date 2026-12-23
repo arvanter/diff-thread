@@ -1,6 +1,7 @@
 import { SymbolKind } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import type { LoadedSide } from './load-projects.js';
+import { compareSpans, type Span } from './symbol-index.js';
 
 export const ResourceRole = { template: SymbolKind.template, styles: SymbolKind.styles } as const;
 
@@ -16,6 +17,8 @@ export interface ResourceLink {
   role: ResourceRole;
   /** Repo-relative path of the linked file on the side read. */
   path: string;
+  /** Offsets of each decorator string naming the file, quotes included, in the class file on the side read; by start. */
+  entries: Span[];
 }
 
 export interface ResourceLinks {
@@ -42,6 +45,14 @@ export interface ResourceSymbol {
   qualifiedName: string;
 }
 
+/** Where one linking class names a linked file. */
+export interface UserEntries {
+  /** The linking class, with its path on the side read. */
+  user: ResourceSymbol;
+  /** Offsets in the class file on the side read, by start. */
+  entries: Span[];
+}
+
 export interface ResourceOwner {
   symbol: ResourceSymbol;
   kind: ResourceRole;
@@ -51,6 +62,8 @@ export interface ResourceOwner {
   usedBy: ResourceSymbol[];
   /** The linking classes with their paths on the side read, by that path then name. */
   users: ResourceSymbol[];
+  /** One per user, in the order of `users`. */
+  entries: UserEntries[];
 }
 
 export interface LinkedResource {
@@ -62,6 +75,8 @@ export interface LinkedResource {
   symbol: ResourceSymbol;
   /** The linking classes with their paths on the side read, by that path then name. */
   users: ResourceSymbol[];
+  /** One per user, in the order of `users`. */
+  entries: UserEntries[];
 }
 
 /** Every linked file of each side, sorted by path, by code point. */
@@ -121,6 +136,21 @@ function usersOf(links: readonly ResourceLink[], headPathOf: HeadPathOf): Resour
   return [...users.values()].sort(compareSymbols);
 }
 
+function entriesOf(links: readonly ResourceLink[]): UserEntries[] {
+  const byUser = new Map<string, UserEntries>();
+
+  for (const { owner, entries } of links) {
+    const user = { filePath: owner.filePath, qualifiedName: owner.name };
+    const known = byUser.get(nameKey(user)) ?? { user, entries: [] };
+
+    byUser.set(nameKey(user), { user, entries: [...known.entries, ...entries] });
+  }
+
+  return [...byUser.values()]
+    .map(({ user, entries }) => ({ user, entries: [...entries].sort(compareSpans) }))
+    .sort((left, right) => compareSymbols(left.user, right.user));
+}
+
 function ownerOf(
   path: string,
   links: readonly ResourceLink[],
@@ -150,7 +180,7 @@ function ownerOf(
     ? { filePath: headPathOf(path), qualifiedName: `<${role}>` }
     : { filePath: user.filePath, qualifiedName: `${user.qualifiedName}.<${role}>` };
 
-  return { symbol, kind: role, shared, usedBy, users };
+  return { symbol, kind: role, shared, usedBy, users, entries: entriesOf(links) };
 }
 
 export function resourceOwners(links: readonly ResourceLink[], headPathOf: HeadPathOf): SideOwners {
@@ -178,6 +208,7 @@ export function linkedResources(side: SideOwners): LinkedResource[] {
       shared: owner.shared,
       symbol: owner.symbol,
       users: owner.users,
+      entries: owner.entries,
     }))
     .sort((left, right) => compareCodePoints(left.path, right.path));
 }

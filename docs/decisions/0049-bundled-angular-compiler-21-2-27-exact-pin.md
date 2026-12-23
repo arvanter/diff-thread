@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-12 (DT-004c).
+- Partly superseded by [0084 Uses in Angular templates](0084-uses-in-angular-templates.md): templates are parsed with `preserveWhitespaces: true`
 
 ## Context and Problem Statement
 
