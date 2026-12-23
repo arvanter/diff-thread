@@ -104,12 +104,13 @@ async function open(file: string, env: NodeJS.ProcessEnv): Promise<Run> {
   return { ...run, outcome };
 }
 
-/** As if no editor runs. */
+/** As if no editor runs. Without `ComSpec`, Windows looks for its shell in the `PATH`, which has no programs here. */
 function onlyChosenBy(chosen: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return {
     LAUNCH_EDITOR: '',
     VISUAL: '',
     EDITOR: '',
+    ComSpec: process.env.ComSpec,
     [Object.keys(process.env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH']: noPrograms,
     ...chosen,
   };
