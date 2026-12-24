@@ -1,4 +1,4 @@
-import { MechanicalReason, type ReviewPackage } from '@diffthread/core/types';
+import { MechanicalReason, type ReviewPackage, type Walkthrough } from '@diffthread/core/types';
 import { countChangedLines, type ChangedLines } from './changed-lines.js';
 import { codeRefs, type CodeRef } from './code-refs.js';
 import { lookupBy, uniqueBy } from './collections.js';
@@ -86,19 +86,31 @@ function entryOf(file: CountedFile, { files, storiesAt }: Context): SetAsideEntr
   };
 }
 
+/** The group of a file's lines that no story and no other group shows. */
+export function groupOfRest({
+  mechanicalChanges,
+  testChanges,
+}: Walkthrough): (file: RepoFile) => SetAsideKind {
+  const wholeFiles = mechanicalChanges.filter(({ hunks = [] }) => hunks.length === 0);
+  const kinds = new Map<string, SetAsideKind>([
+    ...testChanges.map((file) => [fileKey(file), SetAsideKind.tests] as const),
+    ...wholeFiles.map((change) => [fileKey(change), change.reason] as const),
+  ]);
+
+  return (file) => kinds.get(fileKey(file)) ?? SetAsideKind.unnamed;
+}
+
 function unnamedEntries(context: Context): SetAsideEntry[] {
   const { setAside, walkthrough } = context.reviewPackage;
-  const { mechanicalChanges, testChanges } = walkthrough;
+  const groupOf = groupOfRest(walkthrough);
   const pieces = context.stories.flatMap((story) => story.pieces);
   const countRest = countLinesNotIn([
     ...pieces.flatMap(({ change }) => change.hunks),
-    ...mechanicalChanges.flatMap(({ hunks }) => hunks ?? []),
+    ...walkthrough.mechanicalChanges.flatMap(({ hunks }) => hunks ?? []),
   ]);
-  const wholeFiles = mechanicalChanges.filter(({ hunks = [] }) => hunks.length === 0);
-  const covered = new Set([...wholeFiles, ...testChanges].map(fileKey));
 
   return setAside
-    .filter((file) => !covered.has(fileKey(file)))
+    .filter((file) => groupOf(file) === SetAsideKind.unnamed)
     .map((file) => entryOf({ ...file, lines: countRest(file) }, context));
 }
 

@@ -2,9 +2,13 @@ import { FactKind } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
 import { CardMode } from '../../src/map/card-text.js';
 import {
+  Arrival,
   arrive,
+  cardOf,
   closeAll,
+  comeBack,
   firstMapState,
+  follow,
   goTo,
   openAll,
   showFact,
@@ -94,6 +98,25 @@ describe('what the reviewer chooses on the map', () => {
     expect(arrive(goTo(OPEN, { story: 2 }))).toEqual(OPEN);
   });
 
+  it('follows the open code to its card, which opens the story, without the focus', () => {
+    const following = follow(CLOSED, { story: 2, card: '2-0' });
+
+    expect(openIn(following)).toEqual([2]);
+    expect(following.target).toEqual({ story: 2, card: '2-0' });
+    expect(following.arrival).toBe(Arrival.follow);
+    expect(goTo(following, { story: 1 }).arrival).toBe(Arrival.visit);
+    expect(arrive(follow(OPEN, { story: 2, card: '2-0' }))).toEqual(OPEN);
+  });
+
+  it('comes back to a card without opening its story again', () => {
+    const back = comeBack(CLOSED, { story: 2, card: '2-0' });
+
+    expect(openIn(back)).toEqual([]);
+    expect(back.target).toEqual({ story: 2, card: '2-0' });
+    expect(back.arrival).toBe(Arrival.comeBack);
+    expect(arrive(back)).toEqual(CLOSED);
+  });
+
   it('keeps the shown fact when it goes to a card', () => {
     expect(goTo(showFact(OPEN, FactKind.gap), { story: 1 }).shownFact).toBe('gap');
   });
@@ -112,5 +135,52 @@ describe('the place of a piece of code', () => {
     const piece = stories[1]?.pieces[1];
 
     expect(piece && spotOf(trees, piece)).toEqual({ story: 2, card: '2-1' });
+  });
+
+  it('is that card for changed code, whatever story the reviewer was in', () => {
+    const { stories, trees } = reviewOf(
+      packageOf({
+        stories: [
+          story(at('a'), sharedStep(symbolAt('src/a.ts', 'c'), 1)),
+          story(at('b'), fullStep(at('c'), 1)),
+        ],
+      }),
+    );
+    const piece = stories[1]?.pieces[1];
+
+    expect(
+      piece && cardOf(trees, { symbol: piece.change.symbol, place: piece.place, piece }, 1),
+    ).toEqual({ story: 2, card: '2-1' });
+  });
+
+  it('is for unchanged code its card in the same story, or else the first there is', () => {
+    const between = symbolAt('src/between.ts', 'between');
+    const before = symbolAt('src/between.ts', 'before');
+    const through = (name: string) => ({ ...fullStep(at(name), 1), via: [before, between] });
+    const { trees } = reviewOf(
+      packageOf({ stories: [story(at('a'), through('c')), story(at('b'), through('d'))] }),
+    );
+    const code = { symbol: between, place: { filePath: 'src/between.ts', isOldCode: false } };
+    const cards = trees.map(({ story: { number }, nodes }) => ({
+      story: number,
+      card: nodes.find(({ code: { symbol } }) => symbol.qualifiedName === 'between')?.id,
+    }));
+
+    expect(cards.map(({ card }) => typeof card)).toEqual(['string', 'string']);
+    expect([undefined, 1, 2, 9].map((near) => cardOf(trees, code, near))).toEqual([
+      cards[0],
+      cards[0],
+      cards[1],
+      cards[0],
+    ]);
+  });
+
+  it('is nowhere for code without a card', () => {
+    const { trees } = reviewOf(packageOf({ stories: [story(at('a'))] }));
+    const symbol = symbolAt('src/a.ts', 'other');
+
+    expect(
+      cardOf(trees, { symbol, place: { filePath: 'src/a.ts', isOldCode: false } }),
+    ).toBeUndefined();
   });
 });

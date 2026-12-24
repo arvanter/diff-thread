@@ -1,12 +1,14 @@
 import type { JSX } from 'react';
+import { amount } from '../amounts.js';
+import { PanelButton } from '../code/panel-button.js';
 import type { MapFact } from '../model/map-facts.js';
 import type { Review } from '../model/review.js';
+import { Tool, Tools } from '../tool.js';
 import { FACT_WORDS } from '../words.js';
 import { cardsWith } from './box-text.js';
 import { CardMode } from './card-text.js';
-import type { MapMemory } from './map-memory.js';
+import type { PageMemory } from '../page-memory.js';
 import { STATUS_ID, closeAll, openAll, showCards, toggleFact, toggleOthers } from './map-state.js';
-import { Tool, Tools } from './tool.js';
 
 const CARD_WORDS: Readonly<Record<CardMode, string>> = {
   [CardMode.compact]: 'Compact',
@@ -18,16 +20,16 @@ function wordsAbout({ kind, cards, notOnMap }: MapFact): string {
 
   return notOnMap === 0
     ? onMap
-    : `${onMap} ${String(notOnMap)} more ${notOnMap === 1 ? 'is' : 'are'} in code that isn’t on the map. The overview has them all.`;
+    : `${onMap} ${amount(notOnMap, 'more is', 'more are')} in code that isn’t on the map. The overview has them all.`;
 }
 
 interface MapToolbarProps {
   review: Review;
-  map: MapMemory;
+  memory: PageMemory;
 }
 
-const ShowOnly = ({ review: { mapFacts }, map }: MapToolbarProps): JSX.Element => {
-  const { shownFact } = map.state;
+const ShowOnly = ({ review: { mapFacts }, memory }: MapToolbarProps): JSX.Element => {
+  const { shownFact } = memory.state;
   const shown = mapFacts.find(({ kind }) => kind === shownFact);
 
   return (
@@ -39,7 +41,7 @@ const ShowOnly = ({ review: { mapFacts }, map }: MapToolbarProps): JSX.Element =
               key={kind}
               isOn={kind === shownFact}
               onPress={() => {
-                map.change((state) => toggleFact(state, kind));
+                memory.change((state) => toggleFact(state, kind));
               }}
             >{`${FACT_WORDS[kind].title} (${String(cards.length)})`}</Tool>
           ))}
@@ -52,8 +54,8 @@ const ShowOnly = ({ review: { mapFacts }, map }: MapToolbarProps): JSX.Element =
   );
 };
 
-export const MapToolbar = ({ review, map }: MapToolbarProps): JSX.Element => {
-  const { state, change } = map;
+export const MapToolbar = ({ review, memory }: MapToolbarProps): JSX.Element => {
+  const { state, change } = memory;
   const others = review.trees.reduce((sum, tree) => sum + tree.others.length, 0);
 
   return (
@@ -98,8 +100,9 @@ export const MapToolbar = ({ review, map }: MapToolbarProps): JSX.Element => {
             >{`Other links (${String(others)})`}</Tool>
           </Tools>
         )}
+        <PanelButton memory={memory} />
       </div>
-      <ShowOnly review={review} map={map} />
+      <ShowOnly review={review} memory={memory} />
     </>
   );
 };

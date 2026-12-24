@@ -1,9 +1,9 @@
-import { useReactFlow, useViewportStore } from '@xyflow/react';
+import { useReactFlow, useReactFlowStoreApi, useViewportStore } from '@xyflow/react';
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import type { Size } from './card-text.js';
 import type { Box, MapLayout } from './layout.js';
-import type { MapMemory } from './map-memory.js';
-import { arrive, elementIdOf, type MapSpot } from './map-state.js';
+import type { PageMemory } from '../page-memory.js';
+import { Arrival, arrive, elementIdOf, type MapSpot } from './map-state.js';
 import {
   FULL_SIZE,
   boxInFocus,
@@ -12,16 +12,35 @@ import {
   bringIntoView,
   firstView,
   isOutOfSight,
+  moveIntoView,
   placeAfter,
 } from './view.js';
 
 const STEP = 80;
 const ZOOM_TOOLS_HEIGHT = 48;
 
+/** The size of the map on the screen, for what is drawn again with every other size. */
 export function useMapWindow(): Size {
   return {
     width: useViewportStore(({ width }) => width),
     height: useViewportStore(({ height }) => height),
+  };
+}
+
+/**
+ * Measures the map without its frame, as the library does, but at the moment it is asked to: the
+ * library knows a new size only after it was drawn.
+ */
+function useMeasure(): () => Size {
+  const { optionsStore, viewportStore } = useReactFlowStoreApi();
+
+  return () => {
+    const { clientWidth = 0, clientHeight = 0 } = optionsStore.getState().domNode ?? {};
+    const { width, height } = viewportStore.getState();
+
+    return clientWidth > 0 && clientHeight > 0
+      ? { width: clientWidth, height: clientHeight }
+      : { width, height };
   };
 }
 
@@ -94,15 +113,15 @@ export function useSafariPinch(): RefObject<HTMLDivElement | null> {
 }
 
 /** Moves the map as little as it takes to see a box on it, above the zoom buttons. */
-export function useShowBox(): (box: Box | undefined) => void {
+export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView) => void {
   const { getViewport, setViewport } = useReactFlow();
-  const { width, height } = useMapWindow();
+  const measure = useMeasure();
 
-  return (box) => {
+  return (box, move = bringIntoView) => {
     if (box !== undefined) {
-      const window = { width, height: height - ZOOM_TOOLS_HEIGHT };
+      const { width, height } = measure();
 
-      void setViewport(bringIntoView(getViewport(), box, window));
+      void setViewport(move(getViewport(), box, { width, height: height - ZOOM_TOOLS_HEIGHT }));
     }
   };
 }
@@ -113,15 +132,16 @@ export function useShowBox(): (box: Box | undefined) => void {
  */
 export function useSteadyMap(
   layout: MapLayout,
-  { placeRef }: MapMemory,
+  placeRef: PageMemory['placeRef'],
 ): RefObject<MapSpot | undefined> {
   const { getViewport, setViewport } = useReactFlow();
   const show = useShowBox();
-  const window = useMapWindow();
+  const measure = useMeasure();
   const drawnRef = useRef<MapLayout>(undefined);
   const keptRef = useRef<MapSpot>(undefined);
 
   useLayoutEffect(() => {
+    const window = measure();
     const before = drawnRef.current;
     const kept = keptRef.current;
     const title = kept && boxOfSpot(layout, kept);
@@ -143,15 +163,54 @@ export function useSteadyMap(
   return keptRef;
 }
 
-/** Takes the reviewer to the spot the map still has to go to, once that is drawn. */
-export function useTarget(layout: MapLayout, { state: { target }, change }: MapMemory): void {
+/** Keeps a spot that is in sight there when the map gets smaller. */
+export function useKeptInSight(layout: MapLayout, spot: MapSpot | undefined, window: Size): void {
+  const { getViewport } = useReactFlow();
+  const show = useShowBox();
+  const windowRef = useRef(window);
+
+  useLayoutEffect(() => {
+    const box = spot && boxInFocus(layout, spot);
+
+    if (box && !isOutOfSight(box, getViewport(), windowRef.current)) {
+      show(box, moveIntoView);
+    }
+
+    windowRef.current = window;
+  }, [window.width, window.height]);
+}
+
+/** The card, or the title of its story while that is closed. */
+function focusOn(spot: MapSpot): void {
+  const found =
+    document.getElementById(elementIdOf(spot)) ??
+    document.getElementById(elementIdOf({ story: spot.story }));
+
+  found?.focus();
+}
+
+/** Goes to the spot the map still has to go to, once that is drawn. */
+export function useTarget(
+  layout: MapLayout,
+  { state: { target, arrival }, change }: Pick<PageMemory, 'state' | 'change'>,
+): void {
   const show = useShowBox();
 
   useLayoutEffect(() => {
-    if (target !== undefined) {
-      show(boxToShow(layout, target));
-      document.getElementById(elementIdOf(target))?.focus();
-      change(arrive);
+    if (target === undefined) {
+      return;
     }
+
+    if (arrival === Arrival.visit) {
+      show(boxToShow(layout, target));
+    } else {
+      show(boxInFocus(layout, target), moveIntoView);
+    }
+
+    if (arrival !== Arrival.follow) {
+      focusOn(target);
+    }
+
+    change(arrive);
   }, [target]);
 }

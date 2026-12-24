@@ -1,52 +1,41 @@
 import { ChangeKind, type FactKind } from '@diffthread/core/types';
 import type { JSX } from 'react';
 import { amountOfPieces } from './amounts.js';
-import { CodeLine, CodeName } from './code-text.js';
+import { Circle } from './circle.js';
+import type { CodeOpener } from './code/panel-actions.js';
+import { CodeLink } from './code-link.js';
+import { CodeLine } from './code-text.js';
 import { MapLink } from './map-link.js';
-import { isUnchanged, type CodeRef } from './model/code-refs.js';
+import type { CodeRef } from './model/code-refs.js';
 import type { FactGroup, FoundFact } from './model/facts.js';
-import { FACT_WORDS, SET_ASIDE_CODE_WORDS } from './words.js';
+import { FACT_WORDS } from './words.js';
 
-function outsideTheStories(code: CodeRef): string {
-  if (code.piece !== undefined) {
-    return '';
-  }
-
-  if (code.setAside !== undefined) {
-    return `, ${SET_ASIDE_CODE_WORDS[code.setAside]}`;
-  }
-
-  return isUnchanged(code) ? ', unchanged code' : ', not in a story';
+/** What the facts lead to on the map. */
+export interface FactLinks {
+  /** Shows only the cards with one kind of fact. */
+  onShow: (kind: FactKind) => void;
+  onOpenCode: CodeOpener;
 }
 
-const Circle = ({ circle }: { circle: readonly CodeRef[] }): JSX.Element => (
-  <ol className="circle">
-    {circle.map((code, index) => (
-      <li key={index}>
-        {index === 0 ? null : 'uses '}
-        {index === circle.length - 1 ? (
-          <>
-            <CodeName symbol={code.symbol} /> again
-          </>
-        ) : (
-          <CodeLine code={code} />
-        )}
-        {outsideTheStories(code)}
-      </li>
-    ))}
-  </ol>
-);
+interface FoundProps {
+  found: FoundFact;
+  links: FactLinks | undefined;
+}
 
-const Found = ({ found: { code, circle, users } }: { found: FoundFact }): JSX.Element => {
+const Found = ({ found: { code, circle, users }, links }: FoundProps): JSX.Element => {
+  const linkTo = (linked: CodeRef): JSX.Element => (
+    <CodeLink code={linked} onOpen={links?.onOpenCode} />
+  );
+
   if (circle !== undefined) {
-    return <Circle circle={circle} />;
+    return <Circle circle={circle} nameOf={linkTo} />;
   }
 
   const verb = code.piece?.change.change === ChangeKind.removed ? 'was used by' : 'used by';
 
   return (
     <>
-      <CodeLine code={code} />
+      <CodeLine code={code} name={linkTo(code)} />
       {users === undefined ? null : `, ${verb} ${amountOfPieces(users)}`}
     </>
   );
@@ -54,10 +43,11 @@ const Found = ({ found: { code, circle, users } }: { found: FoundFact }): JSX.El
 
 interface FactDetailsProps {
   group: FactGroup;
-  onShow: ((kind: FactKind) => void) | undefined;
+  /** Absent in a change without a map. */
+  links: FactLinks | undefined;
 }
 
-export const FactDetails = ({ group: { kind, found }, onShow }: FactDetailsProps): JSX.Element => {
+export const FactDetails = ({ group: { kind, found }, links }: FactDetailsProps): JSX.Element => {
   const { title, meaning } = FACT_WORDS[kind];
 
   return (
@@ -73,16 +63,16 @@ export const FactDetails = ({ group: { kind, found }, onShow }: FactDetailsProps
           <ul className="code-list">
             {found.map((fact, index) => (
               <li key={index}>
-                <Found found={fact} />
+                <Found found={fact} links={links} />
               </li>
             ))}
           </ul>
         )}
-        {found.length === 0 || onShow === undefined ? null : (
+        {found.length === 0 || links === undefined ? null : (
           <p>
             <MapLink
               onOpen={() => {
-                onShow(kind);
+                links.onShow(kind);
               }}
             >
               Show only these on the map

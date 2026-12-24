@@ -1,30 +1,36 @@
 import { useRef, type FocusEvent, type JSX } from 'react';
 import type { Review } from '../model/review.js';
 import type { Piece } from '../model/stories.js';
+import type { CardActions } from './card.js';
 import type { MapLayout } from './layout.js';
-import type { MapMemory } from './map-memory.js';
-import { goTo, spotOf, toggleStory, type MapSpot } from './map-state.js';
+import type { PageMemory } from '../page-memory.js';
+import { Arrival, goTo, spotOf, toggleStory, type MapSpot } from './map-state.js';
 import { StoryBox } from './story-box.js';
 import { useShowBox, useSteadyMap, useTarget } from './use-map-moves.js';
 import { boxInFocus } from './view.js';
 
-interface StoriesOnMapProps {
+export interface StoriesOnMapProps
+  extends Pick<PageMemory, 'state' | 'change' | 'placeRef'>, Pick<CardActions, 'onOpen'> {
   review: Review;
-  map: MapMemory;
   layout: MapLayout;
+  /** The card whose code is open beside the map. */
+  openedSpot: MapSpot | undefined;
 }
 
 export const StoriesOnMap = ({
   review: { facts, trees },
-  map,
+  state,
+  change,
+  placeRef,
   layout,
+  openedSpot,
+  onOpen,
 }: StoriesOnMapProps): JSX.Element => {
-  const { state, change } = map;
   const show = useShowBox();
-  const keptRef = useSteadyMap(layout, map);
+  const keptRef = useSteadyMap(layout, placeRef);
   const focusedWhenAwayRef = useRef<Element>(undefined);
 
-  useTarget(layout, map);
+  useTarget(layout, { state, change });
 
   const onToggle = (story: number): void => {
     keptRef.current = { story };
@@ -42,9 +48,9 @@ export const StoriesOnMap = ({
   };
 
   const onFocus = (spot: MapSpot, element: Element): void => {
-    const isWindowBack = element === focusedWhenAwayRef.current;
+    const isBack = element === focusedWhenAwayRef.current || state.arrival === Arrival.comeBack;
 
-    if (!isWindowBack && element.matches(':focus-visible')) {
+    if (!isBack && element.matches(':focus-visible')) {
       show(boxInFocus(layout, spot));
     }
   };
@@ -57,8 +63,10 @@ export const StoriesOnMap = ({
           story={story}
           facts={facts}
           state={state}
+          openedCard={openedSpot?.card}
           onToggle={onToggle}
           onGoTo={onGoTo}
+          onOpen={onOpen}
           onFocus={onFocus}
         />
       ))}

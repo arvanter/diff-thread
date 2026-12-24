@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import {
   FactKind,
   FileDiffStatus,
@@ -9,10 +9,8 @@ import {
   type SymbolId,
   type Walkthrough,
 } from '@diffthread/core/types';
-import { createRef, type JSX } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { useMapMemory } from '../src/map/map-memory.js';
-import { reviewOf, type Review } from '../src/model/review.js';
+import { reviewOf } from '../src/model/review.js';
 import { Overview } from '../src/overview.js';
 import { itemsOf, partNamed, textOf } from './helpers/page-text.js';
 import {
@@ -29,6 +27,7 @@ import {
   unchanged,
   useAt,
 } from './helpers/review-package.js';
+import { showSection } from './helpers/section-page.js';
 
 const refund = symbolAt('src/refund.ts', 'RefundService.refund');
 const settle = symbolAt('src/settle.ts', 'settle');
@@ -82,17 +81,11 @@ const UNNAMED: SetAsideFile = {
   hunks: [hunkOf('src/card.html', 2, 1)],
 };
 
-const OverviewWithMemory = ({ review }: { review: Review }): JSX.Element => (
-  <Overview review={review} headingRef={createRef()} map={useMapMemory(review)} />
-);
-
 function show(parts: Partial<Walkthrough> = {}, setAside: SetAsideFile[] = []): HTMLElement {
   const context = { symbols: [unchanged(between, 12)], edges: [], frontier: [] };
   const review = reviewOf(packageOf({ context, ...parts }, { setAside }));
 
-  render(<OverviewWithMemory review={review} />);
-
-  return screen.getByRole('main');
+  return showSection(Overview, review);
 }
 
 function linksToMap(): HTMLElement[] {
@@ -444,8 +437,14 @@ describe('overview: to the map', () => {
 
     expect(linksToMap().map(textOf)).toEqual([
       'Open the map',
+      'settle',
       'Show only these on the map',
+      'RefundService.refund',
+      'between',
+      'settle',
       'Show only these on the map',
+      'RefundService.refund',
+      'Money',
       'Show only these on the map',
       'Story 1 RefundService.refund',
       'Story 2 Money',

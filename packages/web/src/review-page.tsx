@@ -1,16 +1,17 @@
-import { useEffect, useRef, type JSX } from 'react';
+import { useLayoutEffect, useRef, type JSX } from 'react';
+import { leaveFull } from './code/panel-state.js';
 import { GapsSection } from './gaps-section.js';
 import { Header } from './header.js';
-import { useMapMemory } from './map/map-memory.js';
+import { usePageMemory } from './page-memory.js';
 import { MapSection } from './map/map-section.js';
 import { countGaps } from './model/gaps.js';
 import type { Review } from './model/review.js';
 import { countSetAsideFiles } from './model/set-aside.js';
 import { Overview } from './overview.js';
-import { Section, addressOf, useSection, type SectionWithMapProps } from './section.js';
+import { Section, addressOf, useSection, type SectionProps } from './section.js';
 import { SetAsideSection } from './set-aside-section.js';
 
-const SECTIONS: Readonly<Record<Section, (props: SectionWithMapProps) => JSX.Element>> = {
+const SECTIONS: Readonly<Record<Section, (props: SectionProps) => JSX.Element>> = {
   [Section.overview]: Overview,
   [Section.map]: MapSection,
   [Section.gaps]: GapsSection,
@@ -50,26 +51,34 @@ export const ReviewPage = ({ review }: { review: Review }): JSX.Element => {
   const section = useSection();
   const focusedFor = useRef(section);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const map = useMapMemory(review);
+  const memory = usePageMemory(review);
   const OpenSection = SECTIONS[section];
 
   const focusHeading = (): void => {
     headingRef.current?.focus();
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusedFor.current !== section) {
       focusedFor.current = section;
       focusHeading();
     }
   }, [section]);
 
+  const reopen = (): void => {
+    if (section === Section.map) {
+      memory.changePanel(leaveFull);
+    }
+
+    focusHeading();
+  };
+
   return (
     <>
       <Header>
-        <SectionLinks texts={linkTexts(review)} open={section} onReopen={focusHeading} />
+        <SectionLinks texts={linkTexts(review)} open={section} onReopen={reopen} />
       </Header>
-      <OpenSection review={review} headingRef={headingRef} map={map} />
+      <OpenSection review={review} headingRef={headingRef} memory={memory} />
     </>
   );
 };

@@ -1,6 +1,7 @@
-import { MechanicalReason } from '@diffthread/core/types';
+import { MechanicalReason, Side, type CodeRange } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
 import { codeRefs, isUnchanged } from '../../src/model/code-refs.js';
+import type { Place } from '../../src/model/places.js';
 import { storiesOf } from '../../src/model/stories.js';
 import {
   REPO,
@@ -52,6 +53,27 @@ describe('codeRefs', () => {
       symbol: between,
       place: { filePath: 'src/between.ts', line: 12, isOldCode: false },
     });
+  });
+
+  it('gives unchanged code that only the old code has with its place there', () => {
+    const oldPlace = { side: Side.base, filePath: 'src/was.ts', startLine: 10, endLine: 14 };
+    const newPlace = { ...oldPlace, side: Side.head, filePath: 'src/between.ts' };
+    const placeOf = (...ranges: CodeRange[]): Place =>
+      codeRefs(
+        [],
+        walkthroughOf({
+          context: { symbols: [unchanged(between, 12)], edges: [], frontier: [] },
+          symbolRanges: [{ symbol: between, ranges }],
+        }),
+      )(between).place;
+
+    expect(placeOf(oldPlace)).toEqual({ filePath: 'src/was.ts', line: 12, isOldCode: true });
+    expect(placeOf(oldPlace, newPlace)).toEqual({
+      filePath: 'src/between.ts',
+      line: 12,
+      isOldCode: false,
+    });
+    expect(placeOf()).toEqual({ filePath: 'src/between.ts', line: 12, isOldCode: false });
   });
 
   it('tells code apart that is in a changed file no story shows, generated or with settings', () => {

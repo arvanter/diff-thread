@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type RefObject } from 'react';
-import type { MapMemory } from './map/map-memory.js';
+import type { PageMemory } from './page-memory.js';
 import type { Review } from './model/review.js';
 
 export const Section = {
@@ -15,10 +15,7 @@ export interface SectionProps {
   review: Review;
   /** The section's `h1`, which gets the focus when the section is opened. */
   headingRef: RefObject<HTMLHeadingElement | null>;
-}
-
-export interface SectionWithMapProps extends SectionProps {
-  map: MapMemory;
+  memory: PageMemory;
 }
 
 export function addressOf(section: Section): string {

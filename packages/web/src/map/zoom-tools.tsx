@@ -1,7 +1,7 @@
 import { useReactFlow, useViewportStore } from '@xyflow/react';
 import type { JSX } from 'react';
+import { Tool } from '../tool.js';
 import type { MapLayout } from './layout.js';
-import { Tool } from './tool.js';
 import { useMapWindow } from './use-map-moves.js';
 import { FULL_SIZE, wholeMap } from './view.js';
 

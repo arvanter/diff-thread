@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-23 (DT-029).
+- Partly superseded by [0093 The code panel](0093-the-code-panel.md): in code shown as lines, unusual spaces are written out too, a carriage return only in a file whose lines end in two ways, and what is written out looks different from the code
 
 ## Context and Problem Statement
 

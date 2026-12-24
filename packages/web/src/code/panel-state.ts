@@ -1,0 +1,171 @@
+import type { RefObject } from 'react';
+import type { MapSpot } from '../map/map-state.js';
+import type { CodeFile } from '../model/code-files.js';
+import type { CodeRef } from '../model/code-refs.js';
+import type { CodeRow } from '../model/code-rows.js';
+import type { CodeSpot } from '../model/code-spots.js';
+import type { RowRun } from '../model/row-runs.js';
+import type { Piece, ReviewStory } from '../model/stories.js';
+import type { CodePlace } from './code-place.js';
+import { withRows, type ShownRows } from './shown-rows.js';
+import { Columns } from './table-rows.js';
+
+export const PanelLayout = {
+  closed: 'closed',
+  /** Next to the map, or below it in a narrow window. */
+  beside: 'beside',
+  /** Instead of the map. */
+  full: 'full',
+} as const;
+
+export type PanelLayout = (typeof PanelLayout)[keyof typeof PanelLayout];
+
+type OpenLayout = Exclude<PanelLayout, typeof PanelLayout.closed>;
+
+/** What the reviewer wants to see. */
+export interface CodeGoal {
+  code: CodeRef;
+  /** The place in the code to go to, such as a gap. */
+  spot?: CodeSpot;
+  /** Absent when the map has no card for it. */
+  card?: MapSpot;
+}
+
+export interface PanelStep extends CodeGoal {
+  shown: ShownRows;
+  /** The long lines that are shown as a whole. */
+  wholeLines: ReadonlySet<CodeRow>;
+  /** Where the reviewer is in the code; empty until it is first drawn. */
+  placeRef: RefObject<CodePlace | undefined>;
+}
+
+export interface PanelState {
+  layout: PanelLayout;
+  columns: Readonly<Record<OpenLayout, Columns>>;
+  /** How the reviewer came to the open code, which is the last; empty while the reading order is open. */
+  trail: readonly PanelStep[];
+  /** The last changed piece that was opened, which may be open still. */
+  lastPiece?: Piece;
+  /** Whether what is there now still has to get the focus: the code, the reading order, or the button for it. */
+  isFocusDue: boolean;
+}
+
+export const FIRST_PANEL_STATE: PanelState = {
+  layout: PanelLayout.closed,
+  columns: { [PanelLayout.beside]: Columns.one, [PanelLayout.full]: Columns.two },
+  trail: [],
+  isFocusDue: false,
+};
+
+export function openStep({ trail }: PanelState): PanelStep | undefined {
+  return trail.at(-1);
+}
+
+function openLayout({ layout }: PanelState): OpenLayout {
+  return layout === PanelLayout.closed ? PanelLayout.beside : layout;
+}
+
+function firstStep(goal: CodeGoal): PanelStep {
+  return { ...goal, shown: new Map(), wholeLines: new Set(), placeRef: { current: undefined } };
+}
+
+function withTrail(state: PanelState, trail: readonly PanelStep[]): PanelState {
+  const piece = trail.at(-1)?.code.piece;
+
+  return {
+    ...state,
+    layout: openLayout(state),
+    trail,
+    ...(piece === undefined ? {} : { lastPiece: piece }),
+    isFocusDue: true,
+  };
+}
+
+/** Opens code that isn't the next step from other code. */
+export function openCode(
+  state: PanelState,
+  goal: CodeGoal,
+  layout = openLayout(state),
+): PanelState {
+  return withTrail({ ...state, layout }, [firstStep(goal)]);
+}
+
+export function followCode(state: PanelState, goal: CodeGoal): PanelState {
+  return withTrail(state, [...state.trail, firstStep(goal)]);
+}
+
+export function goBack(state: PanelState): PanelState {
+  return withTrail(state, state.trail.slice(0, -1));
+}
+
+export function openReadingOrder(state: PanelState): PanelState {
+  return withTrail(state, []);
+}
+
+export function closePanel(state: PanelState): PanelState {
+  return {
+    ...state,
+    layout: PanelLayout.closed,
+    trail: [],
+    isFocusDue: openStep(state)?.card === undefined,
+  };
+}
+
+export function toggleFull(state: PanelState): PanelState {
+  const isFull = state.layout === PanelLayout.full;
+
+  return { ...state, layout: isFull ? PanelLayout.beside : PanelLayout.full };
+}
+
+/** For what is only on the map. */
+export function leaveFull(state: PanelState): PanelState {
+  return state.layout === PanelLayout.full ? toggleFull(state) : state;
+}
+
+export function columnsIn(state: PanelState): Columns {
+  return state.columns[openLayout(state)];
+}
+
+export function showColumns(state: PanelState, columns: Columns): PanelState {
+  return { ...state, columns: { ...state.columns, [openLayout(state)]: columns } };
+}
+
+function withOpenStep(state: PanelState, change: (step: PanelStep) => PanelStep): PanelState {
+  const last = state.trail.length - 1;
+
+  return {
+    ...state,
+    trail: state.trail.map((step, index) => (index < last ? step : change(step))),
+  };
+}
+
+/** Of a file of the open code. */
+export function showMore(state: PanelState, file: CodeFile, rows?: readonly RowRun[]): PanelState {
+  return withOpenStep(state, (step) => ({ ...step, shown: withRows(step.shown, file, rows) }));
+}
+
+export function showWholeLine(state: PanelState, line: CodeRow): PanelState {
+  return withOpenStep(state, (step) => ({
+    ...step,
+    wholeLines: new Set([...step.wholeLines, line]),
+  }));
+}
+
+export function giveFocus(state: PanelState): PanelState {
+  return { ...state, isFocusDue: false };
+}
+
+/** The pieces before and after the last one that was opened, across stories. */
+export function neighbours(
+  stories: readonly ReviewStory[],
+  { lastPiece }: PanelState,
+): { previous?: Piece; next?: Piece } {
+  const pieces = stories.flatMap((story) => story.pieces);
+  const index = lastPiece === undefined ? -1 : pieces.indexOf(lastPiece);
+  const [previous, next] = [pieces[index - 1], pieces[index + 1]];
+
+  return {
+    ...(previous === undefined ? {} : { previous }),
+    ...(next === undefined ? {} : { next }),
+  };
+}

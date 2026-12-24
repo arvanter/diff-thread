@@ -40,35 +40,48 @@ function linksOn(trees: readonly StoryTree[]): Pick<MapLink, 'from' | 'isOldUse'
   ]);
 }
 
+const CardMarks = ({ hasOpenedCard }: Pick<MapLegendProps, 'hasOpenedCard'>): JSX.Element => (
+  <>
+    {Object.values(MapNodeKind).map((kind) =>
+      CARD_WORDS[kind] === undefined ? null : (
+        <li key={kind}>
+          <span aria-hidden="true" className="card-sample" data-kind={kind} /> {CARD_WORDS[kind]}
+        </li>
+      ),
+    )}
+    {hasOpenedCard ? (
+      <li>
+        <span aria-hidden="true" className="card-sample" data-is-open /> The code that is open
+      </li>
+    ) : null}
+  </>
+);
+
 interface MapLegendProps {
   trees: readonly StoryTree[];
+  /** Whether the code of a card is open beside the map. */
+  hasOpenedCard: boolean;
   /** The id for the text that says how to move and zoom. */
   helpId: string;
 }
 
-export const MapLegend = ({ trees, helpId }: MapLegendProps): JSX.Element => {
+export const MapLegend = ({ trees, hasOpenedCard, helpId }: MapLegendProps): JSX.Element => {
   const titleId = useId();
   const links = linksOn(trees);
 
   return (
     <section aria-labelledby={titleId} className="map-legend">
       <p id={helpId} className="note">
-        Drag or scroll to move the map. Pinch, or hold Ctrl or ⌘ while you scroll, to zoom. On the
-        keyboard, the arrow keys move it, + and − zoom, and 0 shows it at full size.
+        Pick a card to read its code. Drag or scroll to move the map. Pinch, or hold Ctrl or ⌘ while
+        you scroll, to zoom. On the keyboard, the arrow keys move it, + and − zoom, and 0 shows it
+        at full size.
       </p>
       <p id={titleId}>
         <b>What the marks mean</b>
       </p>
       <ul className="legend">
         <DotLegend />
-        {Object.values(MapNodeKind).map((kind) =>
-          CARD_WORDS[kind] === undefined ? null : (
-            <li key={kind}>
-              <span aria-hidden="true" className="card-sample" data-kind={kind} />{' '}
-              {CARD_WORDS[kind]}
-            </li>
-          ),
-        )}
+        <CardMarks hasOpenedCard={hasOpenedCard} />
         {Object.values(LineKind).map((kind) => (
           <LineMark key={kind} kind={kind} words={LINE_WORDS[kind]} />
         ))}

@@ -8,7 +8,8 @@ import {
   type Walkthrough,
 } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
-import { countGaps, gapGroups, type GapGroup, type GapPlace } from '../../src/model/gaps.js';
+import type { SpotLines } from '../../src/model/code-spots.js';
+import { countGaps, gapGroups, type GapGroup } from '../../src/model/gaps.js';
 import { storiesOf } from '../../src/model/stories.js';
 import {
   REPO,
@@ -36,7 +37,7 @@ function placesFor(
   from: SymbolId,
   uses: EdgeUse[],
   parts: Partial<Walkthrough> = {},
-): GapPlace[] | undefined {
+): SpotLines[] | undefined {
   const edge = gap(from, 'x(...)', UnresolvedReason.noSymbol);
 
   return groups({ ...parts, edgeUses: [{ edge, uses }] })[0]?.gaps[0]?.places;

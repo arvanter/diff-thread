@@ -1,5 +1,5 @@
 import type { SymbolId } from '@diffthread/core/types';
-import { Fragment, type JSX } from 'react';
+import { Fragment, type JSX, type ReactNode } from 'react';
 import { nameWords, pathAndLine, splitAfterDots } from './code-words.js';
 import type { CodeRef } from './model/code-refs.js';
 import type { Place } from './model/places.js';
@@ -28,9 +28,18 @@ export const PlaceText = ({ place }: { place: Place }): JSX.Element => (
   </span>
 );
 
-export const CodeLine = ({ code: { symbol, place, piece } }: { code: CodeRef }): JSX.Element => (
+interface CodeLineProps {
+  code: CodeRef;
+  /** The name as a link or a button. */
+  name?: ReactNode;
+}
+
+export const CodeLine = ({
+  code: { symbol, place, piece },
+  name = <CodeName symbol={symbol} />,
+}: CodeLineProps): JSX.Element => (
   <>
-    <CodeName symbol={symbol} /> <PlaceText place={place} />
+    {name} <PlaceText place={place} />
     {piece === undefined ? null : `, story ${String(piece.storyNumber)}`}
   </>
 );

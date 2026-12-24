@@ -28,9 +28,10 @@ work is the M2 epic,
 [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 Status: started while M1 is still open. `diffthread view` analyses a
-change and serves a page with its overview, a map of its stories, its
-gaps and what was set aside (`packages/web`, Vite and React, with React
-Flow to move and zoom the map). The code panel comes next (story 6).
+change and serves a page with its overview, a map of its stories, the code
+of each piece beside it, its gaps and what was set aside (`packages/web`,
+Vite and React, with React Flow to move and zoom the map). Following a path
+through the map and the code comes next (story 7).
 
 The page shows only what one run of the analysis collected. Exploring past
 the context frontier M1 marks is not in this version (see the technical

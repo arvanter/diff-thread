@@ -1,5 +1,5 @@
 import { ChangeKind, FactKind } from '@diffthread/core/types';
-import { amount } from '../amounts.js';
+import { amount, callersNotLoaded } from '../amounts.js';
 import { nameWords, pathAndLine } from '../code-words.js';
 import type { CardFact, CardNotes } from '../model/card-notes.js';
 import type { ChangedLines } from '../model/changed-lines.js';
@@ -130,7 +130,7 @@ function stopRows({ stop }: CardNotes): CardRow[] {
   const words =
     stop.hiddenCallers === undefined
       ? 'Loading stopped here'
-      : `${amount(stop.hiddenCallers, 'more caller was', 'more callers were')} not loaded`;
+      : callersNotLoaded(stop.hiddenCallers);
 
   return [{ kind: RowKind.words, words }];
 }

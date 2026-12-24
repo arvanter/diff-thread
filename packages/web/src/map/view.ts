@@ -69,18 +69,24 @@ function onScreen({ x, y, width, height }: Box, place: MapPlace): Box {
   };
 }
 
+/** Moves the map no further than it has to, at the zoom it has. */
+export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
+  const { x, y, width, height } = onScreen(box, place);
+
+  return {
+    ...place,
+    x: place.x + moveIntoRoom(x, width, window.width),
+    y: place.y + moveIntoRoom(y, height, window.height),
+  };
+}
+
 /** Moves the map no further than it has to, and only makes it larger where it can't be read. */
 export function bringIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
   const zoom = Math.max(place.zoom, READABLE_ZOOM);
   const x = place.x + (box.x + box.width / 2) * (place.zoom - zoom);
   const y = place.y + (box.y + box.height / 2) * (place.zoom - zoom);
-  const shown = onScreen(box, { x, y, zoom });
 
-  return {
-    x: x + moveIntoRoom(shown.x, shown.width, window.width),
-    y: y + moveIntoRoom(shown.y, shown.height, window.height),
-    zoom,
-  };
+  return moveIntoView({ x, y, zoom }, box, window);
 }
 
 export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {

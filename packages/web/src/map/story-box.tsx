@@ -6,7 +6,6 @@ import { LineCounts } from '../line-counts.js';
 import { lookupBy } from '../model/collections.js';
 import { storyWarnings, type FactGroup } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
-import type { Piece } from '../model/stories.js';
 import { SourceText } from '../source-text.js';
 import { StoryWarnings } from '../story-warnings.js';
 import {
@@ -16,7 +15,7 @@ import {
   closedTitle,
   openTitle,
 } from './box-text.js';
-import { Card } from './card.js';
+import { Card, type CardActions } from './card.js';
 import type { PlacedStory } from './layout.js';
 import { elementIdOf, type MapSpot, type MapState } from './map-state.js';
 import { NameLines } from './name-lines.js';
@@ -112,12 +111,12 @@ const ClosedStory = ({ story, facts, state: { shownFact } }: ClosedStoryProps): 
   );
 };
 
-interface OpenStoryProps extends StoryProps {
-  onGoTo: (piece: Piece) => void;
-  onFocus: (spot: MapSpot, element: Element) => void;
+interface OpenStoryProps extends StoryProps, CardActions {
+  /** The card whose code is open beside the map. */
+  openedCard: string | undefined;
 }
 
-const OpenStory = ({ story, state, onGoTo, onFocus }: OpenStoryProps): JSX.Element => {
+const OpenStory = ({ story, state, openedCard, ...actions }: OpenStoryProps): JSX.Element => {
   const { cards, others, tree } = story;
   const { areOthersShown } = state;
   const linksFrom = lookupBy(areOthersShown ? others : [], ({ from }) => from);
@@ -131,9 +130,9 @@ const OpenStory = ({ story, state, onGoTo, onFocus }: OpenStoryProps): JSX.Eleme
           card={card}
           storyNumber={tree.story.number}
           state={state}
+          isOpened={card.node.id === openedCard}
           otherLinks={linksFrom(card.node)}
-          onGoTo={onGoTo}
-          onFocus={onFocus}
+          {...actions}
         />
       ))}
     </>
@@ -142,14 +141,8 @@ const OpenStory = ({ story, state, onGoTo, onFocus }: OpenStoryProps): JSX.Eleme
 
 type StoryBoxProps = OpenStoryProps & ClosedStoryProps & Pick<StoryTitleProps, 'onToggle'>;
 
-export const StoryBox = ({
-  story,
-  facts,
-  state,
-  onToggle,
-  onGoTo,
-  onFocus,
-}: StoryBoxProps): JSX.Element => {
+export const StoryBox = ({ facts, onToggle, ...props }: StoryBoxProps): JSX.Element => {
+  const { story, state, onFocus } = props;
   const { isOpen, x, y, width, height } = story;
   const { shownFact } = state;
   const aboutId = useId();
@@ -165,7 +158,7 @@ export const StoryBox = ({
     >
       <StoryTitle story={story} aboutId={aboutId} onToggle={onToggle} onFocus={onFocus} />
       {isOpen ? (
-        <OpenStory story={story} state={state} onGoTo={onGoTo} onFocus={onFocus} />
+        <OpenStory {...props} />
       ) : (
         <div id={aboutId}>
           <ClosedStory story={story} state={state} facts={facts} />

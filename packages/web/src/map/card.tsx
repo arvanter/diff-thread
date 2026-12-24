@@ -1,6 +1,7 @@
-import type { FocusEvent, JSX } from 'react';
+import type { JSX } from 'react';
 import { Dot } from '../dot.js';
 import { LineCounts } from '../line-counts.js';
+import type { CodeRef } from '../model/code-refs.js';
 import { WARNING_KINDS } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
 import type { Piece } from '../model/stories.js';
@@ -78,53 +79,58 @@ const CardFace = ({ node, mode }: { node: MapNode; mode: CardMode }): JSX.Elemen
   );
 };
 
-interface CardProps {
+export interface CardActions {
+  /** Goes to the card of a piece that another story shows. */
+  onGoTo: (piece: Piece) => void;
+  onOpen: (code: CodeRef, card: MapSpot) => void;
+  onFocus: (spot: MapSpot, element: Element) => void;
+}
+
+interface CardProps extends CardActions {
   card: PlacedCard;
   storyNumber: number;
   state: MapState;
+  /** Whether its code is the one that is open beside the map. */
+  isOpened: boolean;
   otherLinks: readonly MapLink[];
-  onGoTo: (piece: Piece) => void;
-  onFocus: (spot: MapSpot, element: Element) => void;
 }
 
 export const Card = ({
   card,
   storyNumber,
-  state,
+  state: { mode, shownFact },
+  isOpened,
   otherLinks,
   onGoTo,
+  onOpen,
   onFocus,
 }: CardProps): JSX.Element => {
   const { node, x, y, width, height } = card;
-  const { mode, shownFact } = state;
-  const face = <CardFace node={node} mode={mode} />;
+  const { kind, code } = node;
   const spot = { story: storyNumber, card: node.id };
-  const shared = {
-    id: elementIdOf(spot),
-    className: 'card',
-    style: { left: x, top: y, width, height },
-    'aria-label': cardLabel(node, { mode, shownFact, otherLinks }),
-    'data-kind': node.kind,
-    'data-has-fact': shownFact === undefined ? undefined : hasFact(node, shownFact),
-    onFocus: ({ currentTarget }: FocusEvent): void => {
-      onFocus(spot, currentTarget);
-    },
-  };
-  const { piece } = node.code;
 
-  return node.kind === MapNodeKind.tag && piece !== undefined ? (
+  return (
     <button
       type="button"
-      {...shared}
+      id={elementIdOf(spot)}
+      className="card"
+      style={{ left: x, top: y, width, height }}
+      aria-label={cardLabel(node, { mode, shownFact, otherLinks })}
+      aria-current={isOpened ? true : undefined}
+      data-kind={kind}
+      data-has-fact={shownFact === undefined ? undefined : hasFact(node, shownFact)}
       onClick={() => {
-        onGoTo(piece);
+        if (kind === MapNodeKind.tag && code.piece !== undefined) {
+          onGoTo(code.piece);
+        } else {
+          onOpen(code, spot);
+        }
+      }}
+      onFocus={({ currentTarget }) => {
+        onFocus(spot, currentTarget);
       }}
     >
-      {face}
+      <CardFace node={node} mode={mode} />
     </button>
-  ) : (
-    <div role="group" tabIndex={0} {...shared}>
-      {face}
-    </div>
   );
 };
