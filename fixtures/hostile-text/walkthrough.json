@@ -1,0 +1,926 @@
+{
+  "schemaVersion": "0.16.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/&lt;b&gt;'onload='.ts",
+                "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "oldStart": 6,
+                  "oldLines": 3,
+                  "newStart": 11,
+                  "newLines": 6,
+                  "lines": [
+                    "-  '</script><script>hacked=2</script>'(): string {",
+                    "-    return this['<img src=x onerror=hacked=1>']('hello');",
+                    "+  '</script><script>hacked=2</script>'(handlers: Handlers = {}, name = ''): string {",
+                    "+    return (",
+                    "+      handlers['<iframe srcdoc=\"<script>parent.hacked=4</script>\">' + name]?.() ??",
+                    "+      this['\"><svg/onload=hacked=3>']()",
+                    "+    );",
+                    "   }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "\"</script><script>hacked=2</script>\"(): string;",
+              "signatureAfter": "\"</script><script>hacked=2</script>\"(handlers: Handlers = {}, name = \"\"): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Handlers"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+                },
+                "toHint": "handlers['<iframe srcdoc=\"<script>parent.hacked=4</script>\">' + name](...)",
+                "kind": "call",
+                "reason": "dynamic-property-access"
+              }
+            ],
+            "inputTypes": [
+              "Handlers"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": true
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/&lt;b&gt;'onload='.ts",
+                "qualifiedName": "Handlers"
+              },
+              "kind": "type-alias",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 4,
+                  "newLines": 2,
+                  "lines": [
+                    "+type Handlers = Record<string, () => string>;",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "type Handlers = Record<string, () => string>;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Handlers"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/&lt;b&gt;'onload='.ts",
+                "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "oldStart": 10,
+                  "oldLines": 4,
+                  "newStart": 18,
+                  "newLines": 6,
+                  "lines": [
+                    "   '\"><svg/onload=hacked=3>'(): string {",
+                    "+    this['<img src=x onerror=hacked=1>']('{{constructor}}');",
+                    "+",
+                    "     return this['</script><script>hacked=2</script>']();",
+                    "   }",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "\"\\\"><svg/onload=hacked=3>\"(): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 2,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/&lt;b&gt;'onload='.ts",
+                "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+              },
+              "kind": "method",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "oldStart": 2,
+                  "oldLines": 3,
+                  "newStart": 7,
+                  "newLines": 3,
+                  "lines": [
+                    "-  '<img src=x onerror=hacked=1>'(text: string): string {",
+                    "-    return text;",
+                    "+  '<img src=x onerror=hacked=1>'(text: string, name = '<b>you</b>'): string {",
+                    "+    return post(stamp(`${text}<svg onload=hacked=4>${name}</svg>`));",
+                    "   }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "\"<img src=x onerror=hacked=1>\"(text: string): string;",
+              "signatureAfter": "\"<img src=x onerror=hacked=1>\"(text: string, name = \"<b>you</b>\"): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+                  "qualifiedName": "read"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+                  "qualifiedName": "readAll"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/&lt;b&gt;'onload='.ts",
+                  "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+                },
+                "toHint": "post(...)",
+                "kind": "call",
+                "reason": "unresolved-import"
+              }
+            ],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "&lt;marquee&gt;.md",
+      "reason": "not-in-project",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "&lt;marquee&gt;.md",
+          "oldStart": 1,
+          "oldLines": 1,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            " # <marquee>Notes</marquee>",
+            "+",
+            "+<script>hacked=7</script>"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/&amp;'new'.ts",
+      "reason": "rename-or-move",
+      "oldFilePath": "src/&amp;'old'.ts"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/&lt;b&gt;'onload='.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "oldStart": 0,
+          "oldLines": 0,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            "+import { stamp } from 'stamps';",
+            "+import { post } from '<u>not-installed</u>';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "tsconfig.json",
+      "reason": "config"
+    }
+  ],
+  "testChanges": [
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "src/&quot;&gt;.test.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+      }
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "src/&quot;&gt;.test.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+      }
+    },
+    {
+      "attached": true,
+      "repoId": "repo",
+      "filePath": "src/&quot;&gt;.test.ts",
+      "exercisesSymbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+      }
+    }
+  ],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "qualifiedName": "read"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "qualifiedName": "readAll"
+        },
+        "incomingDistance": 1,
+        "line": 7,
+        "affectedBySignatureChange": true
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+      },
+      "toHint": "handlers['<iframe srcdoc=\"<script>parent.hacked=4</script>\">' + name](...)",
+      "kind": "call",
+      "reason": "dynamic-property-access"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+      },
+      "toHint": "post(...)",
+      "kind": "call",
+      "reason": "unresolved-import"
+    }
+  ],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 21,
+            "column": 11
+          },
+          "end": {
+            "line": 21,
+            "column": 53
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 19,
+            "column": 4
+          },
+          "end": {
+            "line": 19,
+            "column": 40
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Handlers"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 11,
+            "column": 49
+          },
+          "end": {
+            "line": 11,
+            "column": 57
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 14,
+            "column": 6
+          },
+          "end": {
+            "line": 14,
+            "column": 37
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+        },
+        "toHint": "handlers['<iframe srcdoc=\"<script>parent.hacked=4</script>\">' + name](...)",
+        "kind": "call",
+        "reason": "dynamic-property-access"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 13,
+            "column": 6
+          },
+          "end": {
+            "line": 13,
+            "column": 75
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+        },
+        "toHint": "post(...)",
+        "kind": "call",
+        "reason": "unresolved-import"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 11
+          },
+          "end": {
+            "line": 8,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "qualifiedName": "read"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 48
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "qualifiedName": "readAll"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 35
+          },
+          "end": {
+            "line": 8,
+            "column": 74
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "callers-not-updated",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+      }
+    },
+    {
+      "kind": "circular-dependency",
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+      },
+      "to": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+      },
+      "path": [
+        {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+      }
+    },
+    {
+      "kind": "widely-used",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+      },
+      "users": 3
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Handlers"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'\"><svg/onload=hacked=3>'"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "startLine": 10,
+          "endLine": 12
+        },
+        {
+          "side": "head",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "startLine": 18,
+          "endLine": 22
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'</script><script>hacked=2</script>'"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "startLine": 6,
+          "endLine": 8
+        },
+        {
+          "side": "head",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "startLine": 11,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "startLine": 2,
+          "endLine": 4
+        },
+        {
+          "side": "head",
+          "filePath": "src/&lt;b&gt;'onload='.ts",
+          "startLine": 7,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+        "qualifiedName": "read"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+        "qualifiedName": "readAll"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "startLine": 7,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/&lt;script&gt;hacked=5&lt;;script&gt;.ts",
+          "startLine": 7,
+          "endLine": 9
+        }
+      ]
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "cce700dc4d425eeebb6049c282233e6fbbe32253",
+    "headRef": "a386c99c13cfe7e5b0a28671c9ca4eaa3d649df7",
+    "baseCommit": "cce700dc4d425eeebb6049c282233e6fbbe32253",
+    "headCommit": "a386c99c13cfe7e5b0a28671c9ca4eaa3d649df7",
+    "project": "tsconfig.json",
+    "warnings": [
+      "package import `<u>not-installed<` did not resolve from the checkout (head)"
+    ]
+  }
+}

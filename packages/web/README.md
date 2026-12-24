@@ -6,9 +6,20 @@ CLI's build copies the built page into the `diffthread` package, which
 serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
 page and the local server").
 
-Today it shows the DiffThread name and an empty main area. The overview,
-the map and the code panel come with the later stories of the M2 epic,
+Today it has an overview of the change, its gaps, and what was set aside.
+The map and the code panel come with the later stories of the M2 epic,
 [EP-002](https://github.com/arvanter/diff-thread/issues/44).
+
+## Where things are
+
+- `src/review-host.ts` is the interface the page gets its data through, and
+  `src/local-host.ts` the one implementation: `diffthread view`'s server.
+- `src/model/` turns a review package into what the page shows. Plain
+  functions, no React.
+- `src/app.tsx` loads and handles failures, `src/review-page.tsx` holds the
+  sections, and each section has a file of its own.
+- `src/words.ts` holds what the page calls each kind of fact, gap and
+  set-aside file.
 
 ## Build and test
 
@@ -32,6 +43,11 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
 - **Reviewed code is only ever text.** Lint bans every way of rendering
   raw HTML in `src/` (see `docs/DECISIONS.md`, "Local server for
   `diffthread view`").
+- **Reviewed text goes through `SourceText`,** or `visible()` in a label:
+  every name, path, ref, message and text of a gap. It writes out the
+  characters that hide or reorder text (see `docs/DECISIONS.md`, "How the
+  page shows reviewed text"). A new place that shows some gets a field in
+  `test/hostile-text.test.tsx`.
 - **Everything comes from the local server.** No outside scripts, styles,
   fonts or images, and nothing inline: the server's content security
   policy blocks them, and `packages/cli/test/built-page.test.ts` checks the

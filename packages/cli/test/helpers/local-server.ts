@@ -22,6 +22,35 @@ export async function getLocal(url: string): Promise<LocalAnswer> {
   });
 }
 
+export interface FullAnswer {
+  status: number | undefined;
+  headers: http.IncomingHttpHeaders;
+  body: string;
+}
+
+export async function readLocal(
+  url: string,
+  headers: Readonly<Record<string, string>> = {},
+): Promise<FullAnswer> {
+  return new Promise((resolve, reject) => {
+    http
+      .get(url, { agent: false, headers }, (response) => {
+        const chunks: Buffer[] = [];
+
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.once('error', reject);
+        response.once('end', () => {
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            body: Buffer.concat(chunks).toString('utf8'),
+          });
+        });
+      })
+      .once('error', reject);
+  });
+}
+
 export async function portIsFree(port: number): Promise<boolean> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const free = await new Promise<boolean>((resolve) => {

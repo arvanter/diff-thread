@@ -1,6 +1,7 @@
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { ReviewPackage } from '@diffthread/core';
 
 export interface PageFile {
   body: Buffer;
@@ -12,6 +13,11 @@ export type PageFiles = ReadonlyMap<string, PageFile>;
 
 export const PAGE_ENTRY = 'index.html';
 
+/** The name the page asks for the review package by. */
+export const PACKAGE_ENTRY = 'review-package.json';
+
+const JSON_CONTENT_TYPE = 'application/json; charset=utf-8';
+
 const CONTENT_TYPES: Readonly<Partial<Record<string, string>>> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -19,7 +25,7 @@ const CONTENT_TYPES: Readonly<Partial<Record<string, string>>> = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
-  '.json': 'application/json; charset=utf-8',
+  '.json': JSON_CONTENT_TYPE,
   '.md': 'text/markdown; charset=utf-8',
 };
 
@@ -63,5 +69,20 @@ export async function readPageFiles(folder: string): Promise<PageFiles> {
     throw missingPage(folder);
   }
 
+  if (files.has(PACKAGE_ENTRY)) {
+    throw new Error(
+      `${PACKAGE_ENTRY} is the name of the review package, so no page file can have it`,
+    );
+  }
+
   return files;
+}
+
+export function withReviewPackage(files: PageFiles, reviewPackage: ReviewPackage): PageFiles {
+  const entry = {
+    body: Buffer.from(JSON.stringify(reviewPackage)),
+    contentType: JSON_CONTENT_TYPE,
+  };
+
+  return new Map([...files, [PACKAGE_ENTRY, entry]]);
 }

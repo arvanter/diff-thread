@@ -1,0 +1,144 @@
+import {
+  ChangeKind,
+  DiffLineMarker,
+  EdgeKind,
+  SCHEMA_VERSION,
+  Side,
+  StoryStepType,
+  SymbolKind,
+  type ContextSymbol,
+  type DiffHunk,
+  type Edge,
+  type EdgeUse,
+  type ReviewPackage,
+  type Story,
+  type StoryStep,
+  type SymbolChange,
+  type SymbolId,
+  type UnresolvedReason,
+  type Walkthrough,
+} from '@diffthread/core/types';
+
+export const REPO = 'repo';
+
+export function symbolAt(filePath: string, qualifiedName: string): SymbolId {
+  return { repoId: REPO, filePath, qualifiedName };
+}
+
+export function hunkOf(filePath: string, added: number, removed: number): DiffHunk {
+  const lines = (count: number, marker: DiffLineMarker): string[] =>
+    Array.from({ length: count }, (_, index) => `${marker}line ${String(index)}`);
+
+  return {
+    repoId: REPO,
+    filePath,
+    oldStart: 10,
+    oldLines: removed,
+    newStart: 10,
+    newLines: added,
+    lines: [...lines(removed, DiffLineMarker.removed), ...lines(added, DiffLineMarker.added)],
+    oldNoNewlineAtEnd: false,
+    newNoNewlineAtEnd: false,
+  };
+}
+
+export function modified(symbol: SymbolId, ...hunks: DiffHunk[]): SymbolChange {
+  return {
+    symbol,
+    kind: SymbolKind.function,
+    change: ChangeKind.modified,
+    signature: 'signature',
+    hunks,
+  };
+}
+
+export function added(symbol: SymbolId, ...hunks: DiffHunk[]): SymbolChange {
+  return {
+    symbol,
+    kind: SymbolKind.function,
+    change: ChangeKind.added,
+    signatureAfter: 'signature',
+    hunks,
+  };
+}
+
+export function removed(symbol: SymbolId, ...hunks: DiffHunk[]): SymbolChange {
+  return {
+    symbol,
+    kind: SymbolKind.function,
+    change: ChangeKind.removed,
+    signatureBefore: 'signature',
+    hunks,
+  };
+}
+
+export function unchanged(symbol: SymbolId, line: number): ContextSymbol {
+  return { symbol, line, incomingDistance: 1, affectedBySignatureChange: false };
+}
+
+export function fullStep(symbolChange: SymbolChange, depth = 0): StoryStep {
+  return {
+    type: StoryStepType.full,
+    depth,
+    step: {
+      symbolChange,
+      incoming: [],
+      outgoing: [],
+      inputTypes: [],
+      outputTypes: [],
+      hasChangedTypes: false,
+    },
+  };
+}
+
+export function sharedStep(symbol: SymbolId, renderedInStoryIndex: number): StoryStep {
+  return { type: StoryStepType.sharedRef, depth: 1, symbol, renderedInStoryIndex };
+}
+
+export function story(entry: SymbolChange, ...rest: StoryStep[]): Story {
+  return { entryPoint: entry.symbol, steps: [fullStep(entry), ...rest] };
+}
+
+export function gap(
+  from: SymbolId,
+  toHint: string,
+  reason: UnresolvedReason,
+): Extract<Edge, { resolved: false }> {
+  return { resolved: false, from, toHint, kind: EdgeKind.call, reason };
+}
+
+export function useAt(line: number, extra: Partial<EdgeUse> = {}): EdgeUse {
+  return { side: Side.head, start: { line, column: 2 }, end: { line, column: 8 }, ...extra };
+}
+
+export function walkthroughOf(parts: Partial<Walkthrough> = {}): Walkthrough {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    repos: [{ id: REPO }],
+    stories: [],
+    mechanicalChanges: [],
+    testChanges: [],
+    context: { symbols: [], edges: [], frontier: [] },
+    unresolvedEdges: [],
+    edgeUses: [],
+    facts: [],
+    symbolRanges: [],
+    unclassifiedChanges: [],
+    metadata: {
+      baseRef: 'main',
+      headRef: 'feat/order-refunds',
+      baseCommit: 'a'.repeat(40),
+      headCommit: 'b'.repeat(40),
+      project: 'tsconfig.json',
+      warnings: [],
+    },
+    ...parts,
+  };
+}
+
+export function packageOf(
+  parts: Partial<Walkthrough> = {},
+  rest: Partial<Omit<ReviewPackage, 'walkthrough'>> = {},
+): ReviewPackage {
+  return { walkthrough: walkthroughOf(parts), sources: [], setAside: [], ...rest };
+}

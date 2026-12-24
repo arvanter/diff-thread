@@ -247,9 +247,9 @@ four, or a team can split them, but each needs an explicit pass:
 Then test by hand: run `diffthread analyze --base <ref> --json` against
 the fixture or a real repo and check the behaviour the ticket targets.
 For a change to `view`, its server or the page, run
-`node packages/cli/dist/index.js view` after `pnpm build`: the browser
-opens the page, it looks right in light and dark, and Ctrl-C returns to
-the prompt at once.
+`node packages/cli/dist/index.js view --base <ref> --project packages/core/tsconfig.json`
+after `pnpm build`: the browser opens the page, it looks right in light
+and dark, and Ctrl-C returns to the prompt at once.
 Once the gate passes, open the PR with `Closes #{ticket} · Closes #{plan}`
 as the first line of its description, and set the ticket's status to
 `In Review`. Merging the PR closes both.

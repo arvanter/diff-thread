@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import {
   analyze,
+  buildReviewPackage,
   type ResolvedRevisions,
   type VcsAdapter,
   type VcsResolveRevisionsOptions,
@@ -29,6 +30,7 @@ export type _VcsGitMatchesCore = [
 
 void run(process.argv, {
   analyze,
+  buildReviewPackage,
   vcs,
   cwd: () => process.cwd(),
   now: () => performance.now(),

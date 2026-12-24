@@ -2,7 +2,7 @@
 'diffthread': minor
 ---
 
-New command: `diffthread view` serves DiffThread's page from your own machine and opens it in your browser, until Ctrl-C. For now the page shows only the DiffThread name; the review views come in later releases.
+New command: `diffthread view` serves DiffThread's page from your own machine and opens it in your browser, until Ctrl-C.
 
 - It listens on `127.0.0.1` only, on a free port, and answers only its own page: the address holds a key made new for each run, and a request with any other `Host`, `Origin` or key is refused.
 - `--no-open` only prints the address. If no browser can be opened, it prints a note and keeps serving.

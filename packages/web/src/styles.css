@@ -1,9 +1,15 @@
 :root {
   color-scheme: light dark;
   --bg: #f2f4f5;
+  --lane: #e8ecee;
+  --card: #ffffff;
   --ink: #16202a;
   --mute: #515d68;
   --line: #c9d1d6;
+  --wire: #8d9aa4;
+  --path: #2b50c8;
+  --risk: #744700;
+  --risk-bg: #fbebcb;
   font:
     400 15px/1.45 system-ui,
     -apple-system,
@@ -17,9 +23,15 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1a2026;
+    --lane: #212930;
+    --card: #2a333b;
     --ink: #e8edf0;
     --mute: #a9b5be;
     --line: #43505a;
+    --wire: #74848f;
+    --path: #a6bbff;
+    --risk: #f2c46d;
+    --risk-bg: #4a3a1c;
   }
 }
 
@@ -34,25 +46,399 @@ body {
   min-height: 100vh;
 }
 
-#root {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style-type: '';
+}
+
+h1 {
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+h3 {
+  font-size: 15px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--path);
+  outline-offset: 2px;
 }
 
 .app-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 8px 20px;
   padding: 8px 24px;
   border-bottom: 1px solid var(--line);
 }
 
 .app-name {
-  margin: 0;
   font-size: 17px;
   font-weight: 700;
 }
 
-.app-main {
+.section-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.section-links a {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.section-links a[aria-current] {
+  border-color: var(--line);
+  background: var(--card);
+  font-weight: 600;
+}
+
+.overview,
+.column {
+  margin: 0 auto;
+  padding: 44px 24px 56px;
+}
+
+.column {
+  max-width: 860px;
+}
+
+.overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px 64px;
+  max-width: 1320px;
+}
+
+.overview-summary {
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 400px;
+}
+
+.overview-summary section {
+  margin-top: 32px;
+}
+
+.story-list {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.story-list h2 {
+  font-size: 22px;
+}
+
+.source {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.code-name .source,
+.place .source {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.code-name {
+  font-weight: 600;
+}
+
+.note,
+.place,
+.intro {
+  color: var(--mute);
+}
+
+.note,
+.place {
+  font-size: 14px;
+}
+
+.intro {
+  max-width: 62ch;
+  margin-top: 10px;
+  font-size: 17px;
+}
+
+.size {
+  margin-top: 24px;
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+h1 + .note,
+h2 + p,
+h3 + p {
+  margin-top: 6px;
+}
+
+p + details {
+  margin-top: 8px;
+}
+
+.column h2 {
+  margin-top: 36px;
+}
+
+.column .row {
+  min-height: 48px;
+  padding: 12px 8px;
+  font-size: 17px;
+}
+
+.column .row-title {
+  flex: 0 1 auto;
+}
+
+.column > details {
+  border-top: 1px solid var(--line);
+}
+
+.intro + details {
+  margin-top: 28px;
+}
+
+.column section section {
+  margin-top: 20px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 36px;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+}
+
+.row:hover {
+  background: var(--lane);
+}
+
+.row-title {
   flex: 1;
+  min-width: 0;
+}
+
+a.row .row-title {
+  text-decoration: underline;
+  text-decoration-color: var(--wire);
+  text-underline-offset: 3px;
+}
+
+summary {
+  cursor: pointer;
+}
+
+summary::before {
+  flex: none;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border: solid var(--mute);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.12s;
+  content: '';
+}
+
+details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.details-body {
+  padding: 2px 0 14px 17px;
+}
+
+.details-body > :not(:first-child) {
+  margin-top: 10px;
+}
+
+.code-list > li + li,
+.circle > li + li {
+  margin-top: 8px;
+}
+
+.circle {
+  padding-left: 12px;
+  border-left: 2px solid var(--wire);
+}
+
+.count {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.entries {
+  margin-top: 10px;
+}
+
+.entries > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 8px;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.story {
+  padding: 20px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.story h3 {
+  display: inline;
+  margin-right: 6px;
+  font-size: 17px;
+}
+
+.story h3 .code-name {
+  margin-left: 4px;
+}
+
+.story > p,
+.chips {
+  margin-top: 6px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips li {
+  padding: 0 7px;
+  border-radius: 5px;
+  background: var(--risk-bg);
+  color: var(--risk);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.dot-warned {
+  border: 3px solid var(--risk);
+  background: var(--risk-bg);
+}
+
+.named-dots,
+.bare-dots {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.named-dots li {
+  width: 130px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.named-dots .code-name {
+  display: block;
+  padding: 0 6px;
+  font-weight: 400;
+}
+
+.dot-cell {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+}
+
+.dot-cell .dot {
+  position: relative;
+}
+
+.dot-cell::before {
+  position: absolute;
+  top: 23px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--wire);
+  content: '';
+}
+
+li:first-child > .dot-cell::before {
+  left: 50%;
+}
+
+li:last-child > .dot-cell::before {
+  right: 50%;
+}
+
+.bare-dots {
+  align-items: center;
+  gap: 6px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

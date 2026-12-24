@@ -1,4 +1,4 @@
-import type { analyze, VcsAdapter } from '@diffthread/core';
+import type { analyze, buildReviewPackage, VcsAdapter } from '@diffthread/core';
 
 export const HandledSignal = { interrupt: 'SIGINT', terminate: 'SIGTERM' } as const;
 export type HandledSignal = (typeof HandledSignal)[keyof typeof HandledSignal];
@@ -11,6 +11,7 @@ export interface SignalHost {
 
 export interface CliDeps {
   analyze: typeof analyze;
+  buildReviewPackage: typeof buildReviewPackage;
   vcs: VcsAdapter;
   cwd: () => string;
   /** A monotonic clock in milliseconds, read for `--timings` and to time the browser opener of `view`. */
