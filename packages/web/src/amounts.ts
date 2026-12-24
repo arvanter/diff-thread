@@ -1,4 +1,5 @@
 import type { ChangedLines } from './model/changed-lines.js';
+import type { ReviewedCount } from './model/reviewed.js';
 
 const NUMBERS = new Intl.NumberFormat('en-US');
 
@@ -13,6 +14,16 @@ export function amount(count: number, one: string, many = `${one}s`): string {
 
 export function amountOfPieces(count: number): string {
   return amount(count, 'piece of code', 'pieces of code');
+}
+
+/** `2 of 5 reviewed` */
+export function amountReviewed({ count, all }: ReviewedCount): string {
+  return `${numberInWords(count)} of ${numberInWords(all)} reviewed`;
+}
+
+/** `2 of 5 pieces of code reviewed` */
+export function piecesReviewed({ count, all }: ReviewedCount): string {
+  return `${numberInWords(count)} of ${amountOfPieces(all)} reviewed`;
 }
 
 export function callersNotLoaded(count: number): string {

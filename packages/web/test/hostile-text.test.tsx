@@ -9,6 +9,8 @@ import {
 } from '@diffthread/core/types';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/app.js';
+import { OpenAnswer } from '../src/review-host.js';
+import { hostOf } from './helpers/host.js';
 import { markedFile } from './helpers/marked-file.js';
 import { standInForResizeObserver } from './helpers/resize-observer.js';
 import {
@@ -253,11 +255,36 @@ async function* views(): AsyncGenerator<string> {
 }
 
 describe('hostile text on the page', () => {
+  it.each([
+    { answer: OpenAnswer.opened, after: ' at line 1.' },
+    { answer: OpenAnswer.openedOther, after: ' at line 1.' },
+    { answer: OpenAnswer.openedWithoutLine, after: ', but DiffThread' },
+  ])('is shown as the characters it is when the editor says $answer', async ({ answer, after }) => {
+    const openInEditor = async (): Promise<OpenAnswer> => Promise.resolve(answer);
+
+    render(<App host={hostOf(hostilePackage(), { openInEditor })} />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
+    await screen.findByRole('button', { name: 'Detailed' });
+    fireEvent.click(document.body.querySelector('.card') ?? document.body);
+
+    const button = screen.getByRole('button', { name: /^Open in editor/ });
+
+    fireEvent.click(button);
+    await screen.findByText(/^Your editor was asked/);
+
+    const words = document.body.querySelector('.editor-words');
+    const path = `piece path: ${SHOWN}`;
+
+    expect(button.getAttribute('aria-label')).toBe(`Open in editor: ${path}:1`);
+    expect(words?.textContent).toContain(`Your editor was asked to open ${path}${after}`);
+    expect(words?.querySelector('bdi[dir="ltr"]')?.textContent).toBe(path);
+  });
+
   it('is shown as the characters it is, in every section', async () => {
     const shown = new Set<Field>();
     const reviewPackage = hostilePackage();
 
-    render(<App host={{ loadPackage: async () => Promise.resolve(reviewPackage) }} />);
+    render(<App host={hostOf(reviewPackage)} />);
     await screen.findByRole('navigation');
 
     const seen: string[] = [];

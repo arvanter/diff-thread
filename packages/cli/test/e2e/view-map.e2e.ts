@@ -34,7 +34,7 @@ function isFocusInSight(page: Page): Promise<boolean> {
 }
 
 test.beforeAll(async () => {
-  hostileText = await openChange('hostile-text', 'installed');
+  hostileText = await openChange('hostile-text', { installed: 'installed' });
   signatureChange = await openChange('signature-change');
 });
 

@@ -2,8 +2,16 @@ import { EventEmitter } from 'node:events';
 import { vi } from 'vitest';
 import type { AnalyzeOptions, ReviewPackage, Walkthrough } from '@diffthread/core';
 import { HandledSignal, type CliDeps } from '../../src/cli-deps.js';
+import { rememberRoot } from '../../src/remember-root.js';
 
-type Overrides = Partial<Pick<CliDeps, 'pageFolder' | 'openBrowser' | 'buildReviewPackage'>>;
+type Overrides = Partial<
+  Pick<
+    CliDeps,
+    'pageFolder' | 'openBrowser' | 'openInEditor' | 'buildReviewPackage' | 'vcs' | 'cwd'
+  >
+>;
+
+const FOLDER = '/work/my-repo';
 
 const unusedPackage = async (): Promise<ReviewPackage> => Promise.reject(new Error('unused'));
 
@@ -23,14 +31,21 @@ export function harness(
   const analyze = vi.fn(analyzeImpl);
   const buildReviewPackage = vi.fn(overrides.buildReviewPackage ?? unusedPackage);
   const openBrowser = vi.fn(overrides.openBrowser ?? (async () => undefined));
-  const deps: CliDeps = {
-    analyze,
-    buildReviewPackage,
-    vcs: {
+  const openInEditor = vi.fn(
+    overrides.openInEditor ?? (async () => Promise.reject(new Error('unused'))),
+  );
+  const adapter = rememberRoot(
+    overrides.vcs ?? {
       resolveRevisions: async () => Promise.reject(new Error('unused')),
       getUnifiedDiff: async () => Promise.reject(new Error('unused')),
     },
-    cwd: () => '/work/my-repo',
+  );
+  const deps: CliDeps = {
+    analyze,
+    buildReviewPackage,
+    ...adapter,
+    ...(overrides.vcs === undefined ? { repoRoot: () => FOLDER } : {}),
+    cwd: overrides.cwd ?? (() => FOLDER),
     now: () => times.shift() ?? 0,
     stdout: (text) => {
       out.stdout += text;
@@ -52,6 +67,7 @@ export function harness(
     },
     pageFolder: overrides.pageFolder ?? '/no/page/folder',
     openBrowser,
+    openInEditor,
   };
 
   const send = (signal: HandledSignal): void => {
@@ -64,5 +80,5 @@ export function harness(
       0,
     );
 
-  return { deps, out, analyze, buildReviewPackage, openBrowser, send, listeners };
+  return { deps, out, analyze, buildReviewPackage, openBrowser, openInEditor, send, listeners };
 }

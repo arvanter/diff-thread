@@ -57,7 +57,7 @@ export function plainWords(words: WordsAndNames): string {
   return words.map((part) => (typeof part === 'string' ? part : nameInWords(part))).join('');
 }
 
-export function pathAndLine({ filePath, line }: Place): string {
+export function pathAndLine({ filePath, line }: Omit<Place, 'isOldCode'>): string {
   return visible(line === undefined ? filePath : `${filePath}:${String(line)}`);
 }
 

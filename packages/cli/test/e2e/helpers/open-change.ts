@@ -4,16 +4,30 @@ import type { ReviewPackage } from '@diffthread/core/types';
 import { buildFixtureRepo } from '../../../../core/test/helpers/build-fixture-repo.js';
 import { startView, stopView } from './installed-command.js';
 
+/** Room for the map and the code beside it. */
+export const HIGH = { width: 1320, height: 900 };
+
 const FIXTURES = path.resolve(import.meta.dirname, '../../../../../fixtures');
 
 export interface OpenChange {
   address: string;
+  repoRoot: string;
+}
+
+interface Options {
+  /** The folder of the fixture that holds its installed packages. */
+  installed?: string;
+  /** For the command, on top of the environment of the test. */
+  env?: NodeJS.ProcessEnv;
 }
 
 const cleanUps: (() => Promise<void>)[] = [];
 
 /** Runs `diffthread view` for the change of a fixture. */
-export async function openChange(fixture: string, installed?: string): Promise<OpenChange> {
+export async function openChange(
+  fixture: string,
+  { installed, env = {} }: Options = {},
+): Promise<OpenChange> {
   const repo = await buildFixtureRepo(
     path.join(FIXTURES, fixture),
     installed === undefined ? {} : { installed },
@@ -21,11 +35,11 @@ export async function openChange(fixture: string, installed?: string): Promise<O
 
   cleanUps.push(async () => repo.cleanup());
 
-  const view = startView(repo.repoRoot, { base: repo.baseRef, head: repo.headRef });
+  const view = startView(repo.repoRoot, { base: repo.baseRef, head: repo.headRef }, env);
 
   cleanUps.push(async () => stopView(view));
 
-  return { address: await view.printed };
+  return { address: await view.printed, repoRoot: repo.repoRoot };
 }
 
 /** Stops each command and removes each repository that `openChange` made. */
@@ -40,11 +54,12 @@ export async function showMap(page: Page, { address }: OpenChange): Promise<void
   await expect(mapOf(page)).toBeVisible();
 }
 
-/** Gives the page the data of another change. */
+/** Gives the page the data of another change, whose files are not on disk. */
 export async function answerWith(page: Page, reviewPackage: ReviewPackage): Promise<void> {
   await page.route('**/review-package.json', async (route) =>
     route.fulfill({ json: reviewPackage }),
   );
+  await page.route('**/editor', async (route) => route.fulfill({ json: [] }));
 }
 
 /** Shows another change on the map of a page that is open for `change`. */

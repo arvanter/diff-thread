@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SPOT_ID, keepPlace, type CodePlace } from '../../src/code/code-place.js';
 import { ReadingOrder } from '../../src/code/reading-order.js';
 import { reviewOf } from '../../src/model/review.js';
+import { NOTHING_REVIEWED } from '../../src/model/reviewed.js';
 import { bigChange } from '../helpers/big-change.js';
 
 const EDGE = 100;
@@ -204,7 +205,11 @@ describe('the reading order', () => {
     render(
       <div data-testid="box" style={{ overflowY: 'auto' }}>
         <div data-testid="content">
-          <ReadingOrder stories={reviewOf(bigChange(4)).stories} onOpen={vi.fn()} />
+          <ReadingOrder
+            stories={reviewOf(bigChange(4)).stories}
+            reviewed={NOTHING_REVIEWED}
+            onOpen={vi.fn()}
+          />
           <p data-height={LISTS} />
         </div>
       </div>,

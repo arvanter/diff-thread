@@ -3,6 +3,7 @@ import type { CodePlace } from './code/code-place.js';
 import { FIRST_PANEL_STATE, type PanelState } from './code/panel-state.js';
 import { Columns } from './code/table-rows.js';
 import type { Review } from './model/review.js';
+import { NOTHING_REVIEWED, type Reviewed } from './model/reviewed.js';
 import { firstMapState, type MapState } from './map/map-state.js';
 import type { MapPlace } from './map/view.js';
 
@@ -19,6 +20,8 @@ export interface PageMemory {
   panelWidthRef: RefObject<number>;
   /** Where the reviewer is in the list of the panel; empty until it is first drawn. */
   orderPlaceRef: RefObject<CodePlace | undefined>;
+  reviewed: Reviewed;
+  changeReviewed: Dispatch<SetStateAction<Reviewed>>;
   /** Of code that opens in the lists of other sections. */
   listColumns: Columns;
   changeListColumns: Dispatch<SetStateAction<Columns>>;
@@ -32,6 +35,7 @@ export function usePageMemory(review: Review): PageMemory {
   const [panel, changePanel] = useState(FIRST_PANEL_STATE);
   const panelWidthRef = useRef(FIRST_PANEL_WIDTH);
   const orderPlaceRef = useRef<CodePlace>(undefined);
+  const [reviewed, changeReviewed] = useState(NOTHING_REVIEWED);
   const [listColumns, changeListColumns] = useState<Columns>(Columns.one);
 
   return {
@@ -42,6 +46,8 @@ export function usePageMemory(review: Review): PageMemory {
     changePanel,
     panelWidthRef,
     orderPlaceRef,
+    reviewed,
+    changeReviewed,
     listColumns,
     changeListColumns,
   };

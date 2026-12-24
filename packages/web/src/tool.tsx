@@ -1,4 +1,4 @@
-import { useId, type JSX, type ReactNode, type Ref } from 'react';
+import { useId, type JSX, type MouseEvent, type ReactNode, type Ref } from 'react';
 
 interface ToolsProps {
   title: string;
@@ -26,11 +26,24 @@ interface ToolProps {
   title?: string;
   /** Only for a button that stays on or off. */
   isOn?: boolean;
-  onPress: () => void;
+  /** Can still be reached, so that the reader finds out why. */
+  isOff?: boolean;
+  /** The id of what says more about it. */
+  describedBy?: string;
+  onPress: (event: MouseEvent) => void;
   ref?: Ref<HTMLButtonElement>;
 }
 
-export const Tool = ({ children, name, title, isOn, onPress, ref }: ToolProps): JSX.Element => (
+export const Tool = ({
+  children,
+  name,
+  title,
+  isOn,
+  isOff = false,
+  describedBy,
+  onPress,
+  ref,
+}: ToolProps): JSX.Element => (
   <button
     ref={ref}
     type="button"
@@ -38,7 +51,9 @@ export const Tool = ({ children, name, title, isOn, onPress, ref }: ToolProps): 
     aria-label={name}
     title={title}
     aria-pressed={isOn}
-    onClick={onPress}
+    aria-disabled={isOff ? true : undefined}
+    aria-describedby={describedBy}
+    onClick={isOff ? undefined : onPress}
   >
     {children}
   </button>

@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-20 (DT-024).
 - Partly superseded by [0090 `diffthread view` analyses, then serves one review package](0090-diffthread-view-analyses-then-serves-one-review-package.md): the names that get an answer
+- Partly superseded by [0095 Reviewed marks and opening the editor](0095-reviewed-marks-and-opening-the-editor.md): a POST that opens the editor is answered too
 
 ## Context and Problem Statement
 

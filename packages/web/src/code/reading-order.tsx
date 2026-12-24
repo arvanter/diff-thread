@@ -2,16 +2,19 @@ import type { JSX } from 'react';
 import { amountOfLines } from '../amounts.js';
 import { CodeName } from '../code-text.js';
 import { LineCounts } from '../line-counts.js';
+import type { Reviewed } from '../model/reviewed.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
+import { ReviewedSign } from '../reviewed-sign.js';
 import { CHANGE_WORDS, SYMBOL_WORDS } from '../words.js';
 
 interface ReadingOrderProps {
   stories: readonly ReviewStory[];
+  reviewed: Reviewed;
   onOpen: (piece: Piece) => void;
 }
 
 /** Every changed piece, story by story. */
-export const ReadingOrder = ({ stories, onOpen }: ReadingOrderProps): JSX.Element => (
+export const ReadingOrder = ({ stories, reviewed, onOpen }: ReadingOrderProps): JSX.Element => (
   <>
     {stories.map(({ number, pieces }) => (
       <section key={number} className="order-of-story">
@@ -27,9 +30,11 @@ export const ReadingOrder = ({ stories, onOpen }: ReadingOrderProps): JSX.Elemen
                 }}
               >
                 <span className="row-title">
+                  {reviewed.has(piece) ? <ReviewedSign /> : null}{' '}
                   <CodeName symbol={piece.change.symbol} />{' '}
                   <span className="note">
                     {SYMBOL_WORDS[piece.change.kind]}, {CHANGE_WORDS[piece.change.change]}
+                    {reviewed.has(piece) ? ', reviewed' : null}
                   </span>
                 </span>{' '}
                 <LineCounts lines={piece.lines} />{' '}

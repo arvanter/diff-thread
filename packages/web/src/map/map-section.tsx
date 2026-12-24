@@ -1,5 +1,7 @@
 import type { JSX } from 'react';
+import { piecesReviewed } from '../amounts.js';
 import { PanelLayout, leaveFull } from '../code/panel-state.js';
+import { countInChange } from '../model/reviewed.js';
 import type { SectionProps } from '../section.js';
 import { whyNoStories } from '../why-no-stories.js';
 import { STATUS_ID } from './map-state.js';
@@ -11,19 +13,26 @@ export const MapSection = ({ review, headingRef, memory }: SectionProps): JSX.El
 
   return (
     <main className="map-section">
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className={isFull ? 'visually-hidden' : undefined}
-        aria-describedby={hasMap && !isFull ? STATUS_ID : undefined}
-        onKeyDown={({ key, repeat }) => {
-          if (key === 'Escape' && !repeat) {
-            memory.changePanel(leaveFull);
-          }
-        }}
-      >
-        Map of the change
-      </h1>
+      <div className={isFull ? 'visually-hidden' : 'map-title'}>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          aria-describedby={hasMap && !isFull ? STATUS_ID : undefined}
+          onKeyDown={({ key, repeat }) => {
+            if (key === 'Escape' && !repeat) {
+              memory.changePanel(leaveFull);
+            }
+          }}
+        >
+          Map of the change
+        </h1>
+        {isFull || memory.reviewed.size === 0 ? null : (
+          <>
+            {' '}
+            <p className="note">{piecesReviewed(countInChange(review, memory.reviewed))}</p>
+          </>
+        )}
+      </div>
       {hasMap ? (
         <StoryMap review={review} memory={memory} />
       ) : (

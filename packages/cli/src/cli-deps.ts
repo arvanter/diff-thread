@@ -1,4 +1,6 @@
-import type { analyze, buildReviewPackage, VcsAdapter } from '@diffthread/core';
+import type { analyze, buildReviewPackage } from '@diffthread/core';
+import type { EditorOutcome, EditorPlace } from './open-in-editor.js';
+import type { AdapterWithRoot } from './remember-root.js';
 
 export const HandledSignal = { interrupt: 'SIGINT', terminate: 'SIGTERM' } as const;
 export type HandledSignal = (typeof HandledSignal)[keyof typeof HandledSignal];
@@ -9,10 +11,9 @@ export interface SignalHost {
   exit: (code: number) => void;
 }
 
-export interface CliDeps {
+export interface CliDeps extends AdapterWithRoot {
   analyze: typeof analyze;
   buildReviewPackage: typeof buildReviewPackage;
-  vcs: VcsAdapter;
   cwd: () => string;
   /** A monotonic clock in milliseconds, read for `--timings` and to time the browser opener of `view`. */
   now: () => number;
@@ -23,4 +24,6 @@ export interface CliDeps {
   pageFolder: string;
   /** Opens an address in the default browser; rejects when the opener fails. */
   openBrowser: (url: string) => Promise<void>;
+  /** Opens a file at a line in the reviewer's editor, and says how that went. */
+  openInEditor: (place: EditorPlace) => Promise<EditorOutcome>;
 }

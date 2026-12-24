@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from 'react';
 import { DrawingBoundary } from './drawing-boundary.js';
+import { EditorContext, useEditor } from './editor.js';
 import { Failure, failureTitle } from './failure.js';
 import { Header } from './header.js';
 import { reviewOf, type Review } from './model/review.js';
@@ -68,6 +69,7 @@ const Page = ({ state, onError }: PageProps): JSX.Element => {
 
 export const App = ({ host }: { host: ReviewHost }): JSX.Element => {
   const [state, setState] = useState<LoadState>({ status: LoadStatus.loading });
+  const editor = useEditor(host);
 
   useEffect(() => {
     let isCurrent = true;
@@ -88,12 +90,14 @@ export const App = ({ host }: { host: ReviewHost }): JSX.Element => {
       <p className="visually-hidden" role="status">
         {announcement(state)}
       </p>
-      <Page
-        state={state}
-        onError={(error) => {
-          setState({ status: LoadStatus.failed, error });
-        }}
-      />
+      <EditorContext value={editor}>
+        <Page
+          state={state}
+          onError={(error) => {
+            setState({ status: LoadStatus.failed, error });
+          }}
+        />
+      </EditorContext>
     </>
   );
 };

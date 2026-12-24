@@ -9,6 +9,7 @@ import { CardMode, RowKind, cardText, factRows, type CardRow } from './card-text
 interface LabelOptions {
   mode: CardMode;
   shownFact: FactKind | undefined;
+  isReviewed: boolean;
   /** From this card, while they are drawn. */
   otherLinks: readonly MapLink[];
 }
@@ -62,7 +63,10 @@ function otherUses(links: readonly MapLink[]): string[] {
   ];
 }
 
-export function cardLabel(node: MapNode, { mode, shownFact, otherLinks }: LabelOptions): string {
+export function cardLabel(
+  node: MapNode,
+  { mode, shownFact, isReviewed, otherLinks }: LabelOptions,
+): string {
   const { rows } = cardText(node, mode);
   const facts =
     mode === CardMode.compact
@@ -74,6 +78,7 @@ export function cardLabel(node: MapNode, { mode, shownFact, otherLinks }: LabelO
 
   return [
     nameInWords(node.code.symbol),
+    ...(isReviewed ? ['reviewed'] : []),
     ...facts,
     ...readFrom(node),
     ...otherUses(otherLinks),

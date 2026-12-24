@@ -8,18 +8,20 @@ page and the local server").
 
 Today it has an overview of the change, a map of its stories with the code
 of each piece beside it, its gaps, and what was set aside. A path can be
-followed through the map and the code. Marking what is reviewed and opening
-an editor come with the later stories of the M2 epic,
-[EP-002](https://github.com/arvanter/diff-thread/issues/44).
+followed through the map and the code, and code can be marked as reviewed
+and opened in the reviewer's editor. More comes with the later stories of the
+M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 ## Where things are
 
 - `src/review-host.ts` is the interface the page gets its data through, and
   `src/local-host.ts` the one implementation: `diffthread view`'s server.
+  `src/editor.ts` is what the page knows of the reviewer's editor.
 - `src/model/` turns a review package into what the page shows. Plain
   functions, no React.
 - `src/app.tsx` loads and handles failures, `src/review-page.tsx` holds the
-  sections, and each section has a file of its own.
+  sections, and each section has a file of its own. What the reviewer chose or
+  marked is in `src/page-memory.ts`.
 - `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`,
   `path-on-map.ts` and `view.ts` are plain functions; the components only draw
   what these say (see `docs/DECISIONS.md`, "The map of the stories" and

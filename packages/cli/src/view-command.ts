@@ -2,6 +2,7 @@ import type { Command } from 'commander';
 import type { ReviewPackage } from '@diffthread/core';
 import { addAnalysisFlags, analysisOptions, type AnalysisFlags } from './analysis-options.js';
 import { HandledSignal, type CliDeps, type SignalHost } from './cli-deps.js';
+import { filesToOpen } from './files-to-open.js';
 import { readPageFiles, withReviewPackage, type PageFiles } from './page-files.js';
 import { progressPrinter } from './progress.js';
 import { runAnalysis } from './run-analysis.js';
@@ -100,10 +101,14 @@ async function serveUntilStopped(
   deps: CliDeps,
   { stop, open }: { stop: StopRequest; open: boolean },
 ): Promise<() => boolean> {
+  const repoRoot = deps.repoRoot();
   let server: ViewServer | undefined;
 
   try {
-    server = await startViewServer(withReviewPackage(page, reviewPackage));
+    server = await startViewServer(withReviewPackage(page, reviewPackage), {
+      files: filesToOpen(reviewPackage.sources, () => repoRoot),
+      open: deps.openInEditor,
+    });
 
     if (stop.requested()) {
       return noOpener;

@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.js';
 import { NoAnswerError } from '../src/review-host.js';
 import { bigChange } from './helpers/big-change.js';
+import { hostWith } from './helpers/host.js';
+import { goToSection } from './helpers/map-of-app.js';
 import { onScreen, press, stopNamed, stopNames, stops, tool, viewNow } from './helpers/map-page.js';
 import { partNamed, textOf } from './helpers/page-text.js';
 import { standInForResizeObserver } from './helpers/resize-observer.js';
@@ -63,7 +65,7 @@ function heading(): HTMLElement {
 }
 
 async function open(answer: Promise<ReviewPackage> = Promise.resolve(PACKAGE)): Promise<void> {
-  render(<App host={{ loadPackage: async () => answer }} />);
+  render(<App host={hostWith(async () => answer)} />);
   await waitFor(() => {
     expect(heading().textContent).not.toBe('Loading the change');
   });
@@ -74,11 +76,6 @@ async function openBroken(error: unknown): Promise<void> {
 
   answer.catch(() => undefined);
   await open(answer);
-}
-
-async function goToSection(link: string | HTMLElement, title: string): Promise<void> {
-  press(typeof link === 'string' ? screen.getByRole('link', { name: link }) : link);
-  await screen.findByRole('heading', { level: 1, name: title });
 }
 
 /** As if the reviewer opened it: nobody can press what is in a closed part. */
@@ -94,9 +91,7 @@ describe('page: loading', () => {
   it('says it is loading until the package is there, then shows the overview', async () => {
     let answer!: (reviewPackage: ReviewPackage) => void;
 
-    render(
-      <App host={{ loadPackage: async () => new Promise((resolve) => (answer = resolve)) }} />,
-    );
+    render(<App host={hostWith(async () => new Promise((resolve) => (answer = resolve)))} />);
 
     const status = screen.getByRole('status');
 
@@ -119,9 +114,9 @@ describe('page: loading', () => {
     let answerLate!: (reviewPackage: ReviewPackage) => void;
 
     const late = new Promise<ReviewPackage>((resolve) => (answerLate = resolve));
-    const { rerender } = render(<App host={{ loadPackage: async () => late }} />);
+    const { rerender } = render(<App host={hostWith(async () => late)} />);
 
-    rerender(<App host={{ loadPackage: async () => Promise.resolve(PACKAGE) }} />);
+    rerender(<App host={hostWith(async () => Promise.resolve(PACKAGE))} />);
     await screen.findByRole('heading', { name: 'feat/order-refunds' });
 
     await act(async () => {
