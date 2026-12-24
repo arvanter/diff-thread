@@ -61,6 +61,10 @@ export function mapOf(page: Page): Locator {
   return page.getByRole('application', { name: 'Map' });
 }
 
+export function panelOf(page: Page): Locator {
+  return page.getByRole('region', { name: 'Code panel' });
+}
+
 export function button(page: Page, name: string | RegExp): Locator {
   return page.getByRole('button', { name });
 }
@@ -85,4 +89,14 @@ export async function boxOf(locator: Locator): Promise<Box> {
     width: Math.round(box.width),
     height: Math.round(box.height),
   };
+}
+
+/** Waits until the page has drawn what was done last. */
+export async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    async () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
 }

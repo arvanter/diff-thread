@@ -5,6 +5,7 @@ import {
   moreRows,
   showRows,
   wholeFile,
+  withLink,
   type OpenedPart,
 } from '../../src/code/shown-rows.js';
 import type { CodeSpot } from '../../src/model/code-spots.js';
@@ -12,6 +13,7 @@ import type { RowRun } from '../../src/model/row-runs.js';
 import { SetAsideKind } from '../../src/model/set-aside.js';
 import { fileOf, lines, run, type MarkedLine } from '../helpers/code-rows.js';
 import { gapIn } from '../helpers/gap-mark.js';
+import { linkAt, placeAt } from '../helpers/link-places.js';
 
 const own = SetAsideKind.tests;
 const other = SetAsideKind.generated;
@@ -73,6 +75,24 @@ describe('firstRows', () => {
     const gaps = [gapIn({ row: 50 })];
 
     expect(firstRows(partOf(lines(81), { gaps }))).toEqual([run(10, 14), run(45, 55), run(86, 90)]);
+  });
+
+  it('has every place of a link with a few lines around it, wherever they are', () => {
+    const link = linkAt(
+      placeAt([51, 0], [51, 4]),
+      placeAt([1, 0], [1, 4]),
+      placeAt([151, 0], [153, 4]),
+      placeAt([200, 0], [220, 4], { isExact: false }),
+    );
+    const [part = partOf([])] = withLink([partOf(lines(200))], link);
+
+    expect(firstRows(part)).toEqual([
+      run(0, 5),
+      run(10, 14),
+      run(45, 55),
+      run(145, 157),
+      run(194, 209),
+    ]);
   });
 
   it('folds rows that changed elsewhere, and gaps outside the code do not count', () => {

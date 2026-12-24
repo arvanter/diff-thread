@@ -126,12 +126,12 @@ The page gets its data through one interface, `ReviewHost`
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
 by kind, the gaps by reason and the set-aside files by group. These are
-plain functions without React. They count, group and look up. Three things
+plain functions without React. They count, group and look up. Four things
 they work out themselves: which changed lines of the set-aside files are in
 no story and no group (`set-aside-files.ts`), how the cards of a story hang
-together on the map (`story-tree.ts`), and how the two sides of a file line
-up (`code-rows.ts`). `app.tsx` loads
-the package and shows one of two messages when that fails: nothing answers,
+together on the map (`story-tree.ts`), how the two sides of a file line up
+(`code-rows.ts`), and what is on a path (`paths.ts`). `app.tsx` loads the
+package and shows one of two messages when that fails: nothing answers,
 or the page can't show the answer. `review-page.tsx` holds the sections
 (`overview.tsx`, `map/map-section.tsx`, `gaps-section.tsx`,
 `set-aside-section.tsx`); the open one is the address's hash, so links and
@@ -149,19 +149,30 @@ map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `review-page.tsx`, so it lasts while another section is open. See
 DECISIONS.md, "The map of the stories".
 
+What the reviewer follows (a story, a piece of code, a link or a circle) is
+one value in the map's state. In `model/`, `code-links.ts` and
+`connections.ts` make the one list of links, each with its places, that the
+panel's lists and the paths share, and in which a line of the map is looked
+up; `paths.ts` says which code and links are on a path and, with
+`followed-code.ts`, where it may go on, and `circle-steps.ts` which line makes
+each step of a circle. `map/path-on-map.ts` finds the cards
+and lines for a path, and `path-words.ts` what is said about it. See
+DECISIONS.md, "Following a path".
+
 `code/` shows code: beside the map in the code panel, and in the lists of
 the gaps and set-aside sections. Here too plain functions decide what is
 shown. In `model/`, `code-rows.ts` lines up the two sides of a file by its
 hunks, `line-owners.ts` says which piece or set-aside group each changed line
 belongs to, `code-parts.ts` which files and lines hold a piece's code,
-`gap-marks.ts` where the gaps of a file sit, and `code-uses.ts` what a piece
-uses and what uses it. In `code/`, `shown-rows.ts` says which lines are open,
-`table-rows.ts` which rows and labels the table has in one or two columns,
-and `line-text.ts` how a line is split and what is written out. The panel's
+`gap-marks.ts` where the gaps of a file sit, `place-marks.ts` where the
+places of a link sit, and `code-uses.ts` what a piece uses and what uses it.
+In `code/`, `shown-rows.ts` says which lines are open, `table-rows.ts` which
+rows and labels the table has in one or two columns, and `line-text.ts` how a
+line is split and what is written out. The panel's
 state (`panel-state.ts`) holds the trail of opened code; it is kept next to
-the map's. The two meet in `panel-actions.ts`, where opening code also moves
-the map to its card, and in `map/map-and-panel.tsx`, which gives each its
-room. `code-place.ts` keeps what is read where it is on the screen. See
+the map's. The two meet in `panel-actions.ts`, where opening code also lights
+its path and moves the map to its card, and in `map/map-and-panel.tsx`, which
+gives each its room. `code-place.ts` keeps what is read where it is on the screen. See
 DECISIONS.md, "The code panel".
 
 Three display rules are written twice, in `model/` and in the CLI's text
@@ -537,7 +548,8 @@ agrees with the rest of the Walkthrough, read from the output alone.
 `helpers/package-checks.ts` judges the review package the same way, from
 its output, the diff and the fixture's `base/` and `head/` folders. The
 `helpers/page-*-checks.ts` files do so for what the page makes of that
-package: the rows, the parts and the tables of code. The
+package: the rows, the parts and the tables of code, and the links with their
+places. The
 CLI test imports core's `build-fixture-repo.ts` by relative path, so
 `packages/cli/tsconfig.test.json` sets `rootDir` to the repo root; it
 runs against the built core package, so build before updating the
@@ -568,6 +580,9 @@ folder. Each file then builds fixtures as repositories, runs
   stays at its place whatever changes the size, the grip, small and low
   windows, the focus by keyboard, and axe wherever code opens. Most of its
   changes are made up in the test and answered in place of the server's.
+- `view-path.e2e.ts` follows a story, a card, a link and a circle: by
+  keyboard alone, by a press on a line of the map, with forced colors, and
+  with axe on each state in light and dark.
 
 They run with `pnpm test:e2e` after `pnpm build`, and in CI only on ubuntu
 (the `browser` job); stopping on Windows is covered by the Node tests.

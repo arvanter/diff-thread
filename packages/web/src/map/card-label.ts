@@ -1,4 +1,4 @@
-import type { FactKind } from '@diffthread/core/types';
+import { FactKind } from '@diffthread/core/types';
 import { amountOfLines, listOf } from '../amounts.js';
 import { nameInWords } from '../code-words.js';
 import { WARNING_KINDS } from '../model/facts.js';
@@ -27,9 +27,9 @@ function rowWords(row: CardRow): string {
   }
 }
 
-function factsShownWithoutWords(node: MapNode, shownFact: FactKind | undefined): string[] {
+function factsInWords(node: MapNode, shownFact: FactKind | undefined): string[] {
   return node.notes.facts.flatMap((fact) => {
-    if (fact.kind === shownFact) {
+    if (fact.kind === shownFact || fact.kind === FactKind.circularDependency) {
       return factRows(node, fact).map(rowWords);
     }
 
@@ -63,10 +63,18 @@ function otherUses(links: readonly MapLink[]): string[] {
 }
 
 export function cardLabel(node: MapNode, { mode, shownFact, otherLinks }: LabelOptions): string {
+  const { rows } = cardText(node, mode);
+  const facts =
+    mode === CardMode.compact
+      ? [
+          ...rows.filter(({ kind }) => kind !== RowKind.warning).map(rowWords),
+          ...factsInWords(node, shownFact),
+        ]
+      : rows.map(rowWords);
+
   return [
     nameInWords(node.code.symbol),
-    ...cardText(node, mode).rows.map(rowWords),
-    ...(mode === CardMode.compact ? factsShownWithoutWords(node, shownFact) : []),
+    ...facts,
     ...readFrom(node),
     ...otherUses(otherLinks),
   ].join(', ');

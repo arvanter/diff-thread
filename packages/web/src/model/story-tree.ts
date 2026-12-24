@@ -12,6 +12,7 @@ import {
   areInOldCode,
   codeKey,
   codeRefs,
+  isOldUse,
   isRemoved,
   type CodeRef,
   type RefTo,
@@ -76,14 +77,14 @@ interface GrowingTree {
 interface CodeLookups {
   refTo: RefTo;
   notesOf: (code: CodeRef) => CardNotes;
-  isOnlyUsedByOldCode: (from: SymbolId, to: SymbolId) => boolean;
+  isOnlyUsedByOldCode: (from: CodeRef, to: CodeRef) => boolean;
   usesFrom: (code: CodeRef) => readonly CodeUse[];
 }
 
 const NO_NOTES: CardNotes = { facts: [], gaps: [] };
 
-function isOldUse(from: CodeRef, to: CodeRef, { isOnlyUsedByOldCode }: CodeLookups): boolean {
-  return isRemoved(from) || isOnlyUsedByOldCode(from.symbol, to.symbol);
+function isDrawnAsOld(from: CodeRef, to: CodeRef, { isOnlyUsedByOldCode }: CodeLookups): boolean {
+  return isRemoved(from) || isOnlyUsedByOldCode(from, to);
 }
 
 function growingTree(storyNumber: number, lookups: CodeLookups): GrowingTree {
@@ -97,7 +98,7 @@ function growingTree(storyNumber: number, lookups: CodeLookups): GrowingTree {
         ...content,
         id: `${String(storyNumber)}-${String(nodes.length)}`,
         ...(from === undefined ? {} : { from }),
-        isOldUse: from !== undefined && isOldUse(from.code, content.code, lookups),
+        isOldUse: from !== undefined && isDrawnAsOld(from.code, content.code, lookups),
         column: from === undefined ? 0 : from.column + 1,
         row: isFirstFrom ? from.row : Math.max(-1, ...nodes.map(({ row }) => row)) + 1,
       };
@@ -153,7 +154,7 @@ function cardThatUses(
   { isOnlyUsedByOldCode }: CodeLookups,
 ): MapNode | undefined {
   const isReadFromOld = (card: MapNode): boolean =>
-    isRemoved(code) || isOnlyUsedByOldCode(card.code.symbol, code.symbol);
+    isRemoved(code) || isOnlyUsedByOldCode(card.code, code);
 
   return oldAndNew.find((card) => isRemoved(card.code) === isReadFromOld(card)) ?? oldAndNew[0];
 }
@@ -202,7 +203,7 @@ function otherLinks(nodes: readonly MapNode[], lookups: CodeLookups): MapLink[] 
 
     return from === undefined || to === undefined
       ? []
-      : [{ from, to, isOldUse: isOldUse(start, end, lookups) }];
+      : [{ from, to, isOldUse: isDrawnAsOld(start, end, lookups) }];
   };
 
   const read = new Set(
@@ -240,9 +241,9 @@ function usedOnlyByOldCode(edgeUses: readonly EdgeUses[]): CodeLookups['isOnlyUs
   );
 
   return (from, to) => {
-    const found = usesOf(pairKey(from, to));
+    const found = usesOf(pairKey(from.symbol, to.symbol));
 
-    return found.length > 0 && found.every(({ uses }) => areInOldCode(uses));
+    return found.length > 0 && found.every(({ uses }) => isOldUse([from, to], uses));
   };
 }
 

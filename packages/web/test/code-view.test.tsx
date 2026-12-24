@@ -1,7 +1,7 @@
-import { LeftOutReason, Side } from '@diffthread/core/types';
+import { EdgeKind, LeftOutReason, Side } from '@diffthread/core/types';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OpenedPart } from '../src/code/shown-rows.js';
+import { withLink, type OpenedPart } from '../src/code/shown-rows.js';
 import { Columns } from '../src/code/table-rows.js';
 import type { CodeSpot } from '../src/model/code-spots.js';
 import { LimitKind, type FileLimit } from '../src/model/file-limits.js';
@@ -11,6 +11,7 @@ import { SetAsideKind } from '../src/model/set-aside.js';
 import type { Piece } from '../src/model/stories.js';
 import { line, lines, partOf } from './helpers/code-rows.js';
 import { gapIn } from './helpers/gap-mark.js';
+import { linkAt, placeAt } from './helpers/link-places.js';
 import { textOf } from './helpers/page-text.js';
 import { hunkOf, modified, packageOf, story, symbolAt } from './helpers/review-package.js';
 import { cells, heads, showCode } from './helpers/shown-code.js';
@@ -277,6 +278,149 @@ describe('a gap in the code', () => {
       ...Array.from({ length: 80 }, (_, index) => index + 1),
       ...Array.from({ length: 12 }, (_, index) => index + 1495),
     ]);
+  });
+});
+
+describe('the places of a link', () => {
+  const marksIn = (container: HTMLElement): [string, string | undefined][] =>
+    [...container.querySelectorAll('mark')].map((mark) => [textOf(mark), mark.dataset.place]);
+
+  const labels = (): string[] =>
+    [...document.querySelectorAll('.place-row')].map((label) => textOf(label));
+
+  const change = [
+    line(' ', 'pay(send, send)'),
+    line('-', 'send(1)', own),
+    line('+', 'send(2)', own),
+    line(' ', 'send('),
+    line(' ', ')'),
+  ];
+
+  const [first, second, changed, long] = [
+    placeAt([1, 4], [1, 8], { kinds: [EdgeKind.reference] }),
+    placeAt([1, 10], [1, 14], { kinds: [EdgeKind.reference, EdgeKind.typeUsage] }),
+    placeAt([2, 0], [2, 4]),
+    placeAt([3, 0], [4, 1]),
+  ];
+
+  it('are marked in their lines, the one that is open unlike the others', () => {
+    const parts = withLink([partOf(change, { owner: own })], linkAt(first, second, changed, long));
+    const container = showCode(parts, { spot: second.spot });
+
+    expect(marksIn(container)).toEqual([
+      ['send', 'other'],
+      ['send', 'open'],
+      ['send', 'other'],
+      ['send(', 'other'],
+      [')', 'other'],
+    ]);
+  });
+
+  it('have a label each: which one it is, how it is used, and whether its line changed', () => {
+    showCode(withLink([partOf(change, { owner: own })], linkAt(first, second, changed, long)));
+
+    expect(labels()).toEqual([
+      'Used here: send. Place 1 of 4, on a line that didn’t change.',
+      'Used and used as a type here: send. Place 2 of 4, on a line that didn’t change.',
+      'Called here: send. Place 3 of 4, on a line that changed.',
+      'Called here: send. Place 4 of 4, on lines that didn’t change.',
+    ]);
+  });
+
+  it('say of a place over several lines that at least one of them changed', () => {
+    showCode(withLink([partOf(change, { owner: own })], linkAt(placeAt([2, 0], [3, 4]))));
+
+    expect(labels()).toEqual(['Called here: send. On lines of which at least one changed.']);
+  });
+
+  it('are marked as the open one where that lies in another', () => {
+    const [outer, inner] = [placeAt([1, 0], [1, 15]), placeAt([1, 4], [1, 8])];
+    const container = showCode(withLink([partOf(change, { owner: own })], linkAt(outer, inner)), {
+      spot: inner.spot,
+    });
+
+    expect(marksIn(container)).toEqual([
+      ['pay(', 'other'],
+      ['send', 'open'],
+      [', send)', 'other'],
+    ]);
+  });
+
+  it('are not counted when there is only one', () => {
+    showCode(withLink([partOf(change, { owner: own })], linkAt(changed)));
+
+    expect(labels()).toEqual(['Called here: send. On a line that changed.']);
+  });
+
+  it('say so when they are in the old code', () => {
+    const place = placeAt([2, 0], [2, 4], { side: Side.base });
+    const container = showCode(withLink([partOf(change, { owner: own })], linkAt(place)), {
+      columns: Columns.two,
+    });
+
+    expect(labels()).toEqual(['Called here in the old code: send. On a line that changed.']);
+    expect([...container.querySelectorAll('td:nth-child(3) mark')].map(textOf)).toEqual(['send']);
+    expect(container.querySelectorAll('mark')).toHaveLength(1);
+  });
+
+  it('say so when only their template is known, and mark nothing', () => {
+    const place = placeAt([1, 0], [4, 1], { isExact: false });
+    const container = showCode(withLink([partOf(change, { owner: own })], linkAt(place)));
+
+    expect(labels()).toEqual([
+      'Called here: send. It is somewhere in this template: the exact place isn’t known.',
+    ]);
+    expect(container.querySelectorAll('mark')).toHaveLength(0);
+  });
+
+  it('say so when it isn’t known whether their line changed', () => {
+    const part = partOf([line(' ', 'send()')]);
+    const limited = { ...part.file, limits: [{ kind: LimitKind.changedLines }] };
+
+    showCode(withLink([{ ...part, file: limited }], linkAt(placeAt([1, 0], [1, 4]))));
+
+    expect(labels()).toEqual(['Called here: send. It isn’t known whether this line changed.']);
+
+    const both = partOf([line(' ', 'send('), line(' ', ')')]);
+
+    cleanup();
+    showCode(
+      withLink(
+        [{ ...both, file: { ...both.file, limits: limited.limits } }],
+        linkAt(placeAt([1, 0], [2, 1])),
+      ),
+    );
+
+    expect(labels()).toEqual(['Called here: send. It isn’t known whether these lines changed.']);
+  });
+
+  it('are the place the code was opened for by their label', () => {
+    showCode(withLink([partOf(change, { owner: own })], linkAt(first, second)), {
+      spot: second.spot,
+    });
+
+    expect(document.getElementById('opened-spot')?.textContent).toMatch(/Place 2 of 2/);
+    expect(document.querySelectorAll('.opened-line')).toHaveLength(0);
+  });
+
+  it('are told apart from a gap, also where both are the same characters', () => {
+    const gap = { ...gapIn({ row: 0 }), spot: first.spot };
+    const parts = withLink([partOf(change, { owner: own, gaps: [gap] })], linkAt(first));
+    const container = showCode(parts);
+
+    expect(
+      [...container.querySelectorAll('mark')].map(({ dataset }) => [dataset.place, dataset.gap]),
+    ).toEqual([['other', 'true']]);
+    expect(cells()[1]?.[0]).toMatch(/^Used here: /);
+    expect(cells()[2]?.[0]).toMatch(/^Gap: /);
+  });
+
+  it('are all in view in long code, from the start', () => {
+    const link = linkAt(placeAt([500, 0], [500, 1]), placeAt([2500, 0], [2500, 1]));
+
+    showCode(withLink([partOf(lines(3000))], link));
+
+    expect(labels()).toHaveLength(2);
   });
 });
 

@@ -26,6 +26,10 @@ export function listOf(items: readonly string[]): string {
   return [items.slice(0, -1).join(', '), ...last].filter((part) => part !== '').join(' and ');
 }
 
+export function capitalized(words: string): string {
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
 export function storyNumbers(numbers: readonly number[]): string {
   return `${numbers.length === 1 ? 'story' : 'stories'} ${listOf(numbers.map(String))}`;
 }

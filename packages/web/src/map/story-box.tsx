@@ -1,29 +1,38 @@
 import type { FactKind } from '@diffthread/core/types';
 import { useId, type JSX } from 'react';
 import { amount, amountOfLines } from '../amounts.js';
+import type { LineOpener } from '../code/panel-actions.js';
 import { nameInWords } from '../code-words.js';
 import { LineCounts } from '../line-counts.js';
 import { lookupBy } from '../model/collections.js';
 import { storyWarnings, type FactGroup } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
+import type { ReviewStory } from '../model/stories.js';
 import { SourceText } from '../source-text.js';
 import { StoryWarnings } from '../story-warnings.js';
 import {
+  PATH_BUTTON_ROOM,
   SIZE_LINE_HEIGHT,
   TITLE_LINE_HEIGHT,
   cardsWith,
   closedTitle,
   openTitle,
+  pathButtonPlace,
+  whatIsOnPath,
 } from './box-text.js';
 import { Card, type CardActions } from './card.js';
 import type { PlacedStory } from './layout.js';
-import { elementIdOf, type MapSpot, type MapState } from './map-state.js';
+import { elementIdOf, factMark, isStoryPicked, type MapSpot, type MapState } from './map-state.js';
 import { NameLines } from './name-lines.js';
+import type { PathOnMap } from './path-on-map.js';
+import { isSecondPress } from './second-press.js';
 import { StoryLines } from './story-lines.js';
 
 interface StoryProps {
   story: PlacedStory;
   state: MapState;
+  /** Absent while nothing is followed. */
+  path: PathOnMap | undefined;
 }
 
 function countCards({ tree }: PlacedStory, kind: FactKind): number {
@@ -31,7 +40,7 @@ function countCards({ tree }: PlacedStory, kind: FactKind): number {
 }
 
 const OpenTitle = ({ story: { tree, width } }: Pick<StoryProps, 'story'>): JSX.Element => {
-  const { part, lines, whole } = openTitle(tree.story, width);
+  const { part, lines, whole } = openTitle(tree.story, width - PATH_BUTTON_ROOM);
   const shown = lines.join('');
 
   return (
@@ -64,8 +73,10 @@ const StoryTitle = ({ story, aboutId, onToggle, onFocus }: StoryTitleProps): JSX
         aria-expanded={isOpen}
         aria-label={`Story ${String(number)}: ${nameInWords(tree.story.first.change.symbol)}`}
         aria-describedby={isOpen ? undefined : aboutId}
-        onClick={() => {
-          onToggle(number);
+        onClick={(event) => {
+          if (!isSecondPress(event)) {
+            onToggle(number);
+          }
         }}
         onFocus={({ currentTarget }) => {
           onFocus(spot, currentTarget);
@@ -82,25 +93,63 @@ const StoryTitle = ({ story, aboutId, onToggle, onFocus }: StoryTitleProps): JSX
   );
 };
 
+interface PathButtonProps extends Pick<StoryProps, 'story' | 'state'> {
+  onTogglePath: (story: ReviewStory) => void;
+  onFocusPath: (button: Element) => void;
+}
+
+const PathButton = ({ story, state, onFocusPath, onTogglePath }: PathButtonProps): JSX.Element => {
+  const { tree } = story;
+
+  return (
+    <button
+      type="button"
+      className="path-button"
+      style={pathButtonPlace(tree.story, story)}
+      aria-pressed={isStoryPicked(state, tree.story)}
+      aria-label={`Path of story ${String(tree.story.number)}`}
+      onClick={(event) => {
+        if (!isSecondPress(event)) {
+          onTogglePath(tree.story);
+        }
+      }}
+      onFocus={({ currentTarget }) => {
+        onFocusPath(currentTarget);
+      }}
+    >
+      Path
+    </button>
+  );
+};
+
 interface ClosedStoryProps extends StoryProps {
   facts: readonly FactGroup[];
 }
 
-const ClosedStory = ({ story, facts, state: { shownFact } }: ClosedStoryProps): JSX.Element => {
-  const { pieces, lines } = story.tree.story;
-  const warnings = storyWarnings(story.tree.story, facts);
+const StorySize = ({ story, state: { shownFact }, path }: StoryProps): JSX.Element => {
+  const { number, pieces, lines } = story.tree.story;
+
+  if (path?.closedStories.has(number) === true) {
+    return <>{whatIsOnPath(path.piecesIn.get(number), story.tree)}</>;
+  }
+
+  return shownFact === undefined || path !== undefined ? (
+    <>
+      {amount(pieces.length, 'piece')}, <LineCounts lines={lines} />
+      <span className="visually-hidden">{amountOfLines(lines)}</span>
+    </>
+  ) : (
+    <>{cardsWith(shownFact, countCards(story, shownFact))}</>
+  );
+};
+
+const ClosedStory = ({ facts, ...props }: ClosedStoryProps): JSX.Element => {
+  const warnings = storyWarnings(props.story.tree.story, facts);
 
   return (
     <>
       <p className="story-size" style={{ height: SIZE_LINE_HEIGHT }}>
-        {shownFact === undefined ? (
-          <>
-            {amount(pieces.length, 'piece')}, <LineCounts lines={lines} />
-            <span className="visually-hidden">{amountOfLines(lines)}</span>
-          </>
-        ) : (
-          cardsWith(shownFact, countCards(story, shownFact))
-        )}
+        <StorySize {...props} />
       </p>
       {warnings.length === 0 ? null : (
         <ul className="story-warnings">
@@ -114,22 +163,25 @@ const ClosedStory = ({ story, facts, state: { shownFact } }: ClosedStoryProps): 
 interface OpenStoryProps extends StoryProps, CardActions {
   /** The card whose code is open beside the map. */
   openedCard: string | undefined;
+  onOpenLine: LineOpener;
 }
 
-const OpenStory = ({ story, state, openedCard, ...actions }: OpenStoryProps): JSX.Element => {
+const OpenStory = (props: OpenStoryProps): JSX.Element => {
+  const { story, state, path, openedCard, onOpenLine, ...actions } = props;
   const { cards, others, tree } = story;
   const { areOthersShown } = state;
   const linksFrom = lookupBy(areOthersShown ? others : [], ({ from }) => from);
 
   return (
     <>
-      <StoryLines story={story} areOthersShown={areOthersShown} />
+      <StoryLines story={story} areOthersShown={areOthersShown} onOpenLine={onOpenLine} />
       {cards.map((card) => (
         <Card
           key={card.node.id}
           card={card}
           storyNumber={tree.story.number}
           state={state}
+          isOnPath={path?.cards.has(card.node.id)}
           isOpened={card.node.id === openedCard}
           otherLinks={linksFrom(card.node)}
           {...actions}
@@ -139,29 +191,44 @@ const OpenStory = ({ story, state, openedCard, ...actions }: OpenStoryProps): JS
   );
 };
 
-type StoryBoxProps = OpenStoryProps & ClosedStoryProps & Pick<StoryTitleProps, 'onToggle'>;
+type StoryBoxProps = OpenStoryProps &
+  ClosedStoryProps &
+  Pick<StoryTitleProps, 'onToggle'> &
+  Pick<PathButtonProps, 'onTogglePath' | 'onFocusPath'>;
 
-export const StoryBox = ({ facts, onToggle, ...props }: StoryBoxProps): JSX.Element => {
-  const { story, state, onFocus } = props;
-  const { isOpen, x, y, width, height } = story;
+export const StoryBox = ({
+  facts,
+  onToggle,
+  onTogglePath,
+  onFocusPath,
+  ...props
+}: StoryBoxProps): JSX.Element => {
+  const { story, state, path, onFocus } = props;
+  const { isOpen, x, y, width, height, tree } = story;
   const { shownFact } = state;
+  const hasShownFact = shownFact !== undefined && countCards(story, shownFact) > 0;
   const aboutId = useId();
 
   return (
     <div
       className="story-box"
       data-open={isOpen}
-      data-has-fact={
-        isOpen || shownFact === undefined ? undefined : countCards(story, shownFact) > 0
-      }
+      data-has-fact={isOpen ? undefined : factMark(state, hasShownFact)}
+      data-is-on-path={isOpen ? undefined : path?.closedStories.has(tree.story.number)}
       style={{ left: x, top: y, width, height }}
     >
       <StoryTitle story={story} aboutId={aboutId} onToggle={onToggle} onFocus={onFocus} />
+      <PathButton
+        story={story}
+        state={state}
+        onTogglePath={onTogglePath}
+        onFocusPath={onFocusPath}
+      />
       {isOpen ? (
         <OpenStory {...props} />
       ) : (
         <div id={aboutId}>
-          <ClosedStory story={story} state={state} facts={facts} />
+          <ClosedStory story={story} state={state} path={path} facts={facts} />
         </div>
       )}
     </div>

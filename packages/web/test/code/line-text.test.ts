@@ -1,6 +1,7 @@
 import { Side } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
 import {
+  PlaceState,
   SegmentKind,
   endInWords,
   marksOn,
@@ -187,6 +188,20 @@ describe('the start of a line', () => {
   it('is all of it up to 2,000 characters', () => {
     expect(startOfLine('a'.repeat(2000))).toHaveLength(2000);
     expect(startOfLine('a'.repeat(2001))).toHaveLength(2000);
+  });
+
+  it('goes on to the end of the place the reviewer is at, unless that is too far', () => {
+    const text = 'a'.repeat(30_000);
+    const open = (end: number): TextMark => ({ start: end - 3, end, place: PlaceState.open });
+
+    expect(startOfLine(text, [open(40)])).toHaveLength(2000);
+    expect(startOfLine(text, [open(2600), open(40)])).toHaveLength(2600);
+    expect(startOfLine(text, [open(20_000)])).toHaveLength(20_000);
+    expect(startOfLine(text, [open(20_001)])).toHaveLength(2000);
+    expect(startOfLine(text, [{ start: 2500, end: 2600, place: PlaceState.other }])).toHaveLength(
+      2000,
+    );
+    expect(startOfLine(text, [{ start: 2500, end: 2600 }])).toHaveLength(2000);
   });
 
   it('never ends with half a character', () => {

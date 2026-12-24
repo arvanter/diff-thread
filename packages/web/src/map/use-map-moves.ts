@@ -1,9 +1,16 @@
 import { useReactFlow, useReactFlowStoreApi, useViewportStore } from '@xyflow/react';
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import type { Size } from './card-text.js';
 import type { Box, MapLayout } from './layout.js';
 import type { PageMemory } from '../page-memory.js';
-import { Arrival, arrive, elementIdOf, type MapSpot } from './map-state.js';
+import { Arrival, arrive, elementIdOf, type MapSpot, type MapState } from './map-state.js';
 import {
   FULL_SIZE,
   boxInFocus,
@@ -178,6 +185,30 @@ export function useKeptInSight(layout: MapLayout, spot: MapSpot | undefined, win
 
     windowRef.current = window;
   }, [window.width, window.height]);
+}
+
+interface ShownFocus {
+  onBlur: (event: FocusEvent) => void;
+  /** Brings what has the focus into view, unless the reviewer only came back to it. */
+  showFocused: (element: Element, box: Box | undefined) => void;
+}
+
+export function useShowFocused({ arrival }: Pick<MapState, 'arrival'>): ShownFocus {
+  const show = useShowBox();
+  const focusedWhenAwayRef = useRef<Element>(undefined);
+
+  return {
+    onBlur: ({ target }) => {
+      focusedWhenAwayRef.current = target === document.activeElement ? target : undefined;
+    },
+    showFocused: (element, box) => {
+      const isBack = element === focusedWhenAwayRef.current || arrival === Arrival.comeBack;
+
+      if (!isBack && element.matches(':focus-visible')) {
+        show(box);
+      }
+    },
+  };
 }
 
 /** The card, or the title of its story while that is closed. */

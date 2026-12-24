@@ -7,6 +7,7 @@ import {
   Side,
   UnresolvedReason,
   type CodeRange,
+  type EdgeUse,
   type EdgeUses,
   type FileCode,
   type ReviewPackage,
@@ -18,7 +19,11 @@ import {
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  circleButtons,
+  inPanel,
+  isOpen,
   onScreen,
+  panel,
   press,
   showMap,
   stopNamed,
@@ -44,12 +49,8 @@ import {
   unchanged,
   useAt,
 } from './helpers/review-package.js';
-import { fee, log, main, pay, refund, smallChange } from './helpers/small-change.js';
+import { fee, log, main, now, pay, refund, smallChange, tick } from './helpers/small-change.js';
 
-const panel = (): HTMLElement => screen.getByRole('region', { name: 'Code panel' });
-const isOpen = (): boolean => screen.queryByRole('region', { name: 'Code panel' }) !== null;
-const inPanel = (name: string | RegExp): HTMLElement =>
-  within(panel()).getByRole('button', { name });
 const toolbarButton = (): HTMLElement => screen.getByRole('button', { name: 'Code panel' });
 const title = (): HTMLElement => within(panel()).getByRole('heading', { level: 2 });
 
@@ -855,6 +856,414 @@ describe('code panel: what code uses and what uses it', () => {
     press(inPanel('Back to refund'));
 
     expect(textOf(within(panel()).getByRole('table'))).toContain('// payments');
+  });
+});
+
+describe('code panel: a link', () => {
+  const [inPayFile, inTemplate] = [
+    (line: number): EdgeUse => useAt(line, { end: { line, column: 5 } }),
+    { filePath: 'src/pay.html' },
+  ];
+
+  /**
+   * The small change, in which `pay` uses `log` at these places. Without any, the link is the other
+   * way round, as from a shared template to the component that uses it.
+   */
+  function changeWithUses(...uses: EdgeUse[]): ReviewPackage {
+    const { walkthrough, ...rest } = smallChange();
+
+    return {
+      ...rest,
+      walkthrough: {
+        ...walkthrough,
+        edgeUses: walkthrough.edgeUses.map((entry) =>
+          entry.edge.from === pay && !('reason' in entry.edge)
+            ? { edge: uses.length === 0 ? call(log, pay) : entry.edge, uses }
+            : entry,
+        ),
+      },
+    };
+  }
+
+  const bar = (): HTMLElement => within(panel()).getByRole('group', { name: 'The link' });
+  const inBar = (): string[] => within(bar()).getAllByRole('button').map(textOf);
+  const says = (): string => textOf(bar().querySelector('p') ?? bar());
+  const opened = (): Element | null => document.getElementById('opened-spot');
+
+  const openPayUsesLog = (): void => {
+    openCard(/^pay, Callers/);
+    press(inPanel(/: pay use[sd] log$/));
+  };
+
+  it('opens from the lines in either list, at the code that uses the other', () => {
+    showMap(smallChange());
+    openCard(/^pay, Callers/);
+
+    expect(textOf(inPanel('line 3: pay uses log'))).toBe('line 3');
+
+    press(inPanel('line 3: pay uses log'));
+
+    expect(textOf(title())).toBe('pay');
+    expect(says()).toBe('pay uses log: line 3.');
+    expect(textOf(opened() ?? panel())).toBe('Called here: log. On a line that changed.');
+
+    press(inPanel('line 8: refund uses pay'));
+
+    expect(textOf(title())).toBe('refund');
+    expect(says()).toBe('refund uses pay: line 8.');
+  });
+
+  it('is not there while code is open by itself', () => {
+    showMap(smallChange());
+    openCard(/^pay, Callers/);
+
+    expect(within(panel()).queryByRole('group', { name: 'The link' })).toBeNull();
+    expect(panel().querySelectorAll('mark[data-place]')).toHaveLength(0);
+  });
+
+  const situations: { about: string; uses: EdgeUse[]; words: string }[] = [
+    { about: 'in one place', uses: [inPayFile(3)], words: 'pay uses log: line 3.' },
+    {
+      about: 'in several places',
+      uses: [inPayFile(2), inPayFile(3)],
+      words: 'pay uses log: place 1 of 2, line 2.',
+    },
+    {
+      about: 'only in the old code',
+      uses: [useAt(3, { side: Side.base })],
+      words: 'pay used log: line 3 in the old code.',
+    },
+    {
+      about: 'in a line that is not there',
+      uses: [useAt(9, inTemplate)],
+      words: 'pay uses log: src/pay.html, line 9, which isn’t among the lines below.',
+    },
+    {
+      about: 'somewhere in a template',
+      uses: [useAt(1, { ...inTemplate, exact: false })],
+      words:
+        'pay uses log: src/pay.html, somewhere in the template, which isn’t among the lines below.',
+    },
+    {
+      about: 'at a place that isn’t known',
+      uses: [],
+      words: 'pay uses log: at a place that isn’t known.',
+    },
+  ];
+
+  it.each(situations)('says where the use is: $about', ({ uses, words }) => {
+    showMap(changeWithUses(...uses));
+    openPayUsesLog();
+
+    expect(says()).toBe(words);
+  });
+
+  it('goes through its places in turn, while the focus stays on the button', () => {
+    showMap(changeWithUses(inPayFile(2), inPayFile(3), inPayFile(4)));
+    openPayUsesLog();
+    inPanel('Next place').focus();
+
+    const seen = ['Next place', 'Next place', 'Next place', 'Previous place'].map((name) => {
+      press(inPanel(name));
+
+      return [says(), textOf(opened() ?? panel()), textOf(document.activeElement ?? panel())];
+    });
+
+    expect(seen).toEqual([
+      [
+        'pay uses log: place 2 of 3, line 3.',
+        'Called here: log. Place 2 of 3, on a line that changed.',
+        'Next place',
+      ],
+      [
+        'pay uses log: place 3 of 3, line 4.',
+        'Called here: log. Place 3 of 3, on a line that changed.',
+        'Next place',
+      ],
+      [
+        'pay uses log: place 1 of 3, line 2.',
+        'Called here: log. Place 1 of 3, on a line that didn’t change.',
+        'Next place',
+      ],
+      [
+        'pay uses log: place 3 of 3, line 4.',
+        'Called here: log. Place 3 of 3, on a line that changed.',
+        'Next place',
+      ],
+    ]);
+  });
+
+  it('tells a screen reader which place it goes to', () => {
+    showMap(changeWithUses(inPayFile(2), inPayFile(3)));
+    openPayUsesLog();
+
+    expect(textOf(bar().querySelector('[aria-live="polite"]') ?? bar())).toBe(
+      'place 1 of 2, line 2',
+    );
+  });
+
+  it('has buttons for other places only when there are any, and one for the code at the other end', () => {
+    showMap(smallChange());
+    openPayUsesLog();
+
+    expect(inBar()).toEqual(['Open log']);
+
+    press(inPanel('Open log'));
+
+    expect(textOf(title())).toBe('log');
+    cleanup();
+    showMap(changeWithUses(inPayFile(2), inPayFile(3)));
+    openPayUsesLog();
+
+    expect(inBar()).toEqual(['Previous place', 'Next place', 'Open log']);
+  });
+
+  it('is there again on the way back, at the place it was at', () => {
+    showMap(changeWithUses(inPayFile(2), inPayFile(3)));
+    openPayUsesLog();
+    press(inPanel('Next place'));
+    press(inPanel('Open log'));
+    press(inPanel('Back to pay'));
+
+    expect(says()).toBe('pay uses log: place 2 of 2, line 3.');
+
+    press(inPanel('Back to pay as a whole'));
+
+    expect(within(panel()).queryByRole('group', { name: 'The link' })).toBeNull();
+  });
+
+  it('gives the focus to its place, or to the name of the code when no place is known', () => {
+    showMap(smallChange());
+    openPayUsesLog();
+
+    expect(document.activeElement).toBe(opened());
+
+    cleanup();
+    showMap(changeWithUses());
+    openPayUsesLog();
+
+    expect(document.activeElement).toBe(title());
+  });
+});
+
+describe('code panel: a circle', () => {
+  const list = (): HTMLElement =>
+    within(panel()).getByRole('list', { name: 'The steps of the circle' });
+  const steps = (): Element[] => [...list().children];
+  const saidIn = (step: Element): string => textOf(step.querySelector('p') ?? step);
+  const lineIn = (step: Element): string =>
+    [...step.querySelectorAll('.number, .line-text')].map(textOf).join(' ');
+  const bar = (): HTMLElement => within(panel()).getByRole('group', { name: 'The circle' });
+  const saidInBar = (): string => textOf(bar().querySelector('p') ?? bar());
+  const inBar = (): string[] => within(bar()).getAllByRole('button').map(textOf);
+
+  const openCircle = (index = 0): void => {
+    press(circleButtons()[index] ?? panel());
+  };
+
+  function changeWithCircles(
+    parts: Partial<Walkthrough>,
+    rest: Partial<ReviewPackage> = {},
+  ): ReviewPackage {
+    const change = smallChange();
+
+    return { ...change, ...rest, walkthrough: { ...change.walkthrough, ...parts } };
+  }
+
+  const TWO_AT_PAY = [log, refund].map((from) => ({
+    kind: FactKind.circularDependency,
+    from,
+    to: pay,
+    path: [pay, from, pay],
+  }));
+
+  it('opens from the chip on its card, with each step and the line that makes it', () => {
+    showMap(smallChange());
+    openCircle();
+
+    expect(textOf(title())).toBe('Circular dependency');
+    expect(document.activeElement).toBe(title());
+    expect(textOf(panel())).toContain('It closes at tick src/clock.ts:6, story 1');
+    expect(saidInBar()).toBe('tick → now → tick.');
+    expect(steps().map(saidIn)).toEqual([
+      'tick uses now: src/clock.ts, line 6.',
+      'now uses tick: src/clock.ts, line 2.',
+    ]);
+    expect(steps().map(lineIn)).toEqual(['6 return now() + 1;', '2 return tick();']);
+    expect([...list().querySelectorAll('mark[data-place="open"]')].map(textOf)).toEqual([
+      'return',
+      'return',
+    ]);
+  });
+
+  it('opens the code at the line of a step, and Back leads to the circle again', () => {
+    showMap(smallChange());
+    openCircle();
+    press(inPanel('src/clock.ts, line 2: now uses tick'));
+
+    expect(textOf(title())).toBe('now');
+    expect(textOf(document.activeElement ?? panel())).toMatch(/^Called here: tick\./);
+
+    press(inPanel('Back to the circle'));
+
+    expect(textOf(title())).toBe('Circular dependency');
+    expect(steps()).toHaveLength(2);
+  });
+
+  it('takes the first call or other use in the new code, and says how many more places there are', () => {
+    const { walkthrough } = smallChange();
+    const asType = { ...call(tick, now), kind: EdgeKind.typeUsage };
+
+    showMap(
+      changeWithCircles({
+        edgeUses: [
+          ...walkthrough.edgeUses.filter(({ edge }) => edge.from !== tick),
+          { edge: asType, uses: [useAt(5)] },
+          { edge: call(tick, now), uses: [useAt(6), useAt(7)] },
+        ],
+      }),
+    );
+    openCircle();
+
+    expect(steps().map(saidIn)[0]).toBe('tick uses now: src/clock.ts, line 6, and 2 more places.');
+
+    press(inPanel('src/clock.ts, line 6: tick uses now'));
+
+    expect(textOf(within(panel()).getByRole('group', { name: 'The link' }))).toMatch(
+      /^tick uses now: place 2 of 3, line 6\./,
+    );
+  });
+
+  it('goes through all that close at one piece, while the focus stays on the button', () => {
+    showMap(changeWithCircles({ facts: TWO_AT_PAY }));
+    openCircle();
+
+    const next = inPanel('Next circle');
+
+    expect(inBar()).toEqual(['Previous circle', 'Next circle', 'Open pay']);
+    expect(saidInBar()).toBe('pay → log → pay: circle 1 of 2.');
+
+    next.focus();
+    press(next);
+
+    expect(saidInBar()).toBe('pay → refund → pay: circle 2 of 2.');
+    expect(steps().map(saidIn)[1]).toBe('refund uses pay: src/pay.ts, line 8.');
+    expect(document.activeElement).toBe(next);
+
+    press(next);
+
+    expect(saidInBar()).toBe('pay → log → pay: circle 1 of 2.');
+
+    press(inPanel('Previous circle'));
+
+    expect(saidInBar()).toBe('pay → refund → pay: circle 2 of 2.');
+  });
+
+  it('has buttons for other circles only when there are any, and one for the code where it closes', () => {
+    showMap(smallChange());
+    openCircle();
+
+    expect(inBar()).toEqual(['Open tick']);
+
+    press(inPanel('Open tick'));
+
+    expect(textOf(title())).toBe('tick');
+  });
+
+  it('says so where the place of a step isn’t known, and where its line isn’t in the package', () => {
+    const { walkthrough } = smallChange();
+
+    showMap(
+      changeWithCircles({
+        facts: TWO_AT_PAY,
+        edgeUses: walkthrough.edgeUses.map((entry) =>
+          entry.edge.from === pay && !('reason' in entry.edge)
+            ? { ...entry, uses: [useAt(40)] }
+            : entry,
+        ),
+      }),
+    );
+    openCircle();
+
+    const [first, second] = steps();
+
+    expect(first && saidIn(first)).toBe(
+      'pay uses log: src/pay.ts, line 40. The text of this line isn’t here.',
+    );
+    expect(second && saidIn(second)).toBe('log uses pay: at a place that isn’t known.');
+    expect(second?.querySelectorAll('button, table')).toHaveLength(0);
+  });
+
+  it('opens from the notes on the code where it closes, and Back leads there', () => {
+    showMap(changeWithCircles({ facts: TWO_AT_PAY }));
+    openCard(/^pay, 2 circular/);
+
+    const follow = within(panel()).getAllByRole('button', { name: 'Follow this circle' });
+
+    expect(follow).toHaveLength(2);
+
+    press(follow[1] ?? panel());
+
+    expect(saidInBar()).toBe('pay → refund → pay: circle 2 of 2.');
+
+    press(inPanel('Back to pay'));
+
+    expect(textOf(title())).toBe('pay');
+  });
+
+  it('says which one comes next only in full screen, as the map says it otherwise', () => {
+    const live = (): string[] =>
+      [...panel().querySelectorAll('[aria-live="polite"][aria-atomic="true"]')].map(textOf);
+
+    showMap(changeWithCircles({ facts: TWO_AT_PAY }));
+    openCard(/^pay, 2 circular/);
+    press(within(panel()).getAllByRole('button', { name: 'Follow this circle' })[0] ?? panel());
+
+    expect(live()).toEqual([]);
+
+    press(inPanel('Full screen'));
+    press(inPanel('Next circle'));
+
+    expect(live()).toEqual(['pay → refund → pay: circle 2 of 2.']);
+  });
+
+  it('shows a long line as a whole when asked to, and still does on the way back', () => {
+    const file = markedFile('src/clock.ts', [
+      ' export function now() {',
+      ' return tick();',
+      ' }',
+      `+ return now(${'x'.repeat(3000)});`,
+    ]);
+    const { walkthrough } = smallChange();
+    const isCut = (): boolean =>
+      within(panel()).queryByRole('button', { name: /^Show the other/ }) !== null;
+
+    showMap(
+      changeWithCircles(
+        {
+          edgeUses: [
+            ...walkthrough.edgeUses.filter(({ edge }) => edge.from !== tick),
+            { edge: call(tick, now), uses: [useAt(4)] },
+          ],
+        },
+        { sources: [file.source] },
+      ),
+    );
+    openCircle();
+
+    expect(isCut()).toBe(true);
+
+    inPanel(/^Show the other/).focus();
+    press(inPanel(/^Show the other/));
+
+    expect(isCut()).toBe(false);
+    expect(document.activeElement?.tagName).toBe('TR');
+    expect(textOf(document.activeElement ?? panel())).toContain('return now(xxx');
+
+    press(inPanel('Open tick'));
+    press(inPanel('Back to the circle'));
+
+    expect(isCut()).toBe(false);
   });
 });
 

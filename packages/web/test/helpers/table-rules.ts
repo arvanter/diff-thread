@@ -74,6 +74,7 @@ function areOwnersTold(table: readonly TableRow[], { file, owner: own }: OpenedP
           { owner: ownerAt(row.now), said: told.head },
         ].every(({ owner, said }) => owner === undefined || owner === said);
       case TableRowKind.gap:
+      case TableRowKind.place:
         return true;
     }
   });

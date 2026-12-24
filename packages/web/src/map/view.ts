@@ -1,4 +1,4 @@
-import { CLOSED_WIDTH } from './box-text.js';
+import { CLOSED_WIDTH, PATH_BUTTON_SIZE, pathButtonPlace } from './box-text.js';
 import type { Size } from './card-text.js';
 import { BOX_TOP, type Box, type MapLayout, type PlacedStory } from './layout.js';
 import type { MapSpot } from './map-state.js';
@@ -24,6 +24,10 @@ const READABLE_ZOOM = 0.6;
 const LOWEST_ZOOM = 0.1;
 const MARGIN = 24;
 
+export function isTooSmallToRead(zoom: number): boolean {
+  return zoom < READABLE_ZOOM;
+}
+
 function zoomToFit(map: Size, window: Size): number {
   const zoom = Math.min(
     FULL_SIZE,
@@ -45,7 +49,7 @@ export function wholeMap(map: Size, window: Size): MapPlace {
 export function firstView(map: Size, window: Size): MapPlace {
   const whole = wholeMap(map, window);
 
-  return whole.zoom < READABLE_ZOOM ? { ...whole, zoom: FULL_SIZE } : whole;
+  return isTooSmallToRead(whole.zoom) ? { ...whole, zoom: FULL_SIZE } : whole;
 }
 
 function moveIntoRoom(start: number, length: number, room: number): number {
@@ -126,6 +130,13 @@ export function boxInFocus(layout: MapLayout, spot: MapSpot): Box | undefined {
   const story = storyAt(layout, spot);
 
   return story?.isOpen === false ? story : boxOfSpot(layout, spot);
+}
+
+/** What to show when the button for a story's path has the focus. */
+export function boxOfPathButton(placed: PlacedStory): Box {
+  const { left, top } = pathButtonPlace(placed.tree.story, placed);
+
+  return placed.isOpen ? { x: placed.x + left, y: placed.y + top, ...PATH_BUTTON_SIZE } : placed;
 }
 
 interface PlacedSpot {

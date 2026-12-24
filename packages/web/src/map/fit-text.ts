@@ -1,5 +1,10 @@
 import { splitAfterDots } from '../code-words.js';
 
+export interface CutText {
+  shown: string;
+  whole: string;
+}
+
 const CUT = '…';
 const WIDEST_CHARACTER = 0.63;
 const WIDE_FROM = 0x900;
@@ -15,6 +20,11 @@ function roomTakenBy(text: string): number {
     (room, character) => room + ((character.codePointAt(0) ?? 0) < WIDE_FROM ? 1 : 2),
     0,
   );
+}
+
+/** The most that a text in a monospace font can take. */
+export function widthOf(text: string, fontSize: number): number {
+  return roomTakenBy(text) * fontSize * WIDEST_CHARACTER;
 }
 
 function charactersFor(room: number, characters: readonly string[]): string[] {
@@ -46,6 +56,11 @@ export function cutStart(text: string, room: number): string {
     : `${CUT}${charactersFor(room - 1, Array.from(text).reverse())
         .reverse()
         .join('')}`;
+}
+
+/** Keeps what comes after the last dot, which tells the names of one class apart. */
+export function cutName(name: string, room: number): string {
+  return splitAfterDots(name).length > 1 ? cutStart(name, room) : cutEnd(name, room);
 }
 
 function fill(lines: readonly string[], pieces: readonly string[], room: number): string[] {

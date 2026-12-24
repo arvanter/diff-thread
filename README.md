@@ -185,13 +185,18 @@ The page has four sections, and a panel for the code beside the map:
   dashed card. Buttons open and close stories, switch between compact and
   detailed cards, pick out the cards with one kind of fact, such as callers
   not updated or widely used code, and draw the links that are not part of
-  the reading order. A change of more than 20 pieces starts with its
-  stories closed.
+  the reading order. A card lights up what it leads to and what leads to it,
+  the "Path" button of a story the story and what it leads to, and a line the
+  link it stands for. The rest is dimmed, and a line of text says how much is
+  lit and where it may go on. A circular dependency is written out on the card
+  where it closes, and can be followed by itself. A change of more than 20
+  pieces starts with its stories closed.
 - **Code, beside the map:** a card opens its code before and after the
   change, in one column or side by side, with each gap labeled where it is.
   From there you can open more of the file, go to what the code uses and what
-  uses it, or step through the change in reading order. The panel can be
-  made wider and opened full screen.
+  uses it, or step through the change in reading order. A link opens at the
+  exact place where the one uses the other, with every other place a press
+  away. The panel can be made wider and opened full screen.
 - **Gaps:** the calls and uses DiffThread couldn't follow and why, the
   limits on this run, and any change that fits nowhere. A gap opens the code
   at its line.

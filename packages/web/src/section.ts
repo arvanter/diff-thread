@@ -28,6 +28,11 @@ function openSection(): Section {
   return Object.values(Section).find((section) => addressOf(section) === hash) ?? Section.overview;
 }
 
+/** For a button; a link has the address itself. */
+export function goToSection(section: Section): void {
+  window.location.hash = addressOf(section);
+}
+
 function onAddressChange(notify: () => void): () => void {
   window.addEventListener('hashchange', notify);
 

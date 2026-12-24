@@ -44,6 +44,7 @@ import {
   symbolChanges,
 } from './helpers/package-checks.js';
 import { pageCodeProblems } from './helpers/page-code-checks.js';
+import { pageLinkProblems } from './helpers/page-link-checks.js';
 import { pagePartProblems } from './helpers/page-parts-checks.js';
 import { pageTableProblems } from './helpers/page-table-checks.js';
 
@@ -788,6 +789,12 @@ describe('fixture walkthroughs', () => {
       const [reviewPackage] = runs.packages;
 
       expect(reviewPackage && pageTableProblems(reviewPackage)).toEqual([]);
+    });
+
+    it('gives the page a link for every line on the map and every step of a circle, with its places in the code that uses the other', () => {
+      const [reviewPackage] = runs.packages;
+
+      expect(reviewPackage && pageLinkProblems(reviewPackage)).toEqual([]);
     });
   });
 });

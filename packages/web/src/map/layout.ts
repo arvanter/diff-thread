@@ -11,11 +11,18 @@ export interface PlacedCard extends Box {
   node: MapNode;
 }
 
-export interface PlacedLink extends MapLink {
-  /** Both as the `d` of an SVG path. */
+/** Both as the `d` of an SVG path. */
+export interface Drawing {
   line: string;
   head: string;
 }
+
+export interface Curve extends Drawing {
+  /** The point halfway. */
+  middle: Pick<Box, 'x' | 'y'>;
+}
+
+export interface PlacedLink extends MapLink, Drawing {}
 
 export interface PlacedStory extends Box {
   tree: StoryTree;
@@ -53,6 +60,9 @@ const LEAN = 72;
 const HEAD_LENGTH = 8;
 const OTHERS_LOWER_BY = 10;
 
+/** How much of its sag a cubic curve has halfway. */
+const CURVE_AT_MIDDLE = 0.75;
+
 function placeCards(nodes: readonly MapNode[], sizeOf: MapSizes['ofCard']): PlacedCard[] {
   const cards = nodes.map((node) => ({ node, ...sizeOf(node) }));
   const columnWidth = Math.max(0, ...cards.map(({ width }) => width)) + COLUMN_GAP;
@@ -85,13 +95,11 @@ function headAt(x: number, y: number): string {
   return `M${String(x)} ${String(y)}l-9 -5v10z`;
 }
 
-type Drawing = Pick<PlacedLink, 'line' | 'head'>;
-
 function pathOf(...parts: readonly (string | number)[]): string {
   return parts.join(' ').replace(/ ?([A-Z]) ?/gu, '$1');
 }
 
-function drawStep(from: Box, to: Box): Drawing {
+export function drawStep(from: Box, to: Box): Drawing {
   const [x1, y1, x2, y2] = [from.x + from.width, middleOf(from), to.x, middleOf(to)];
   const turn = x1 + COLUMN_GAP / 2;
   const down = [
@@ -105,16 +113,37 @@ function drawStep(from: Box, to: Box): Drawing {
   };
 }
 
-function drawOther(from: Box, to: Box): Drawing {
+interface Shape {
+  lean: number;
+  /** Whether it goes below what is between two boxes at the same height. */
+  isLow: boolean;
+}
+
+function drawCurve(from: Box, to: Box, { lean, isLow }: Shape): Curve {
   const [x1, y1] = [from.x + from.width, middleOf(from) + OTHERS_LOWER_BY];
   const [x2, y2] = [to.x, middleOf(to) + OTHERS_LOWER_BY];
-  const sag = y1 === y2 ? from.height : 0;
+  const sag = isLow && y1 === y2 ? from.height : 0;
   const end = x2 - HEAD_LENGTH;
 
   return {
-    line: pathOf('M', x1, y1, 'C', x1 + LEAN, y1 + sag, end - LEAN, y2 + sag, end, y2),
+    line: pathOf('M', x1, y1, 'C', x1 + lean, y1 + sag, end - lean, y2 + sag, end, y2),
     head: headAt(x2, y2),
+    middle: { x: (x1 + end) / 2, y: (y1 + y2) / 2 + sag * CURVE_AT_MIDDLE },
   };
+}
+
+export function drawOther(from: Box, to: Box): Drawing {
+  const { line, head } = drawCurve(from, to, { lean: LEAN, isLow: true });
+
+  return { line, head };
+}
+
+/** Between any two boxes on the map: straight to one next to the other, and below what is between them. */
+export function drawAcross(from: Box, to: Box): Curve {
+  const room = to.x - from.x - from.width;
+  const isFar = room < 0 || room >= 2 * LEAN;
+
+  return drawCurve(from, to, { lean: isFar ? LEAN : room / 2, isLow: isFar });
 }
 
 function placeLinks(

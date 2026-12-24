@@ -39,7 +39,11 @@ const Segments = ({ segments }: { segments: readonly Segment[] }): JSX.Element =
   <span>
     {segments.map((segment, index) =>
       segment.isMarked ? (
-        <mark key={index}>
+        <mark
+          key={index}
+          data-place={segment.place}
+          data-gap={segment.isInGap === true ? true : undefined}
+        >
           <Characters segment={segment} />
         </mark>
       ) : (
@@ -69,7 +73,7 @@ const PlainText = ({ text }: { text: string }): JSX.Element => {
 
 const LineText = ({ line }: { line: ShownLine }): JSX.Element => {
   const { row, marks, isWhole, onShowWhole } = line;
-  const text = isWhole ? row.text : startOfLine(row.text);
+  const text = isWhole ? row.text : startOfLine(row.text, marks);
   const rest = row.text.length - text.length;
   const segments = segmentsOf(text, marks);
   const isPlain = segments.every(({ kind, isMarked }) => kind === SegmentKind.plain && !isMarked);

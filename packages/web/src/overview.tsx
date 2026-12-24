@@ -1,7 +1,7 @@
 import type { FactKind } from '@diffthread/core/types';
 import type { JSX } from 'react';
 import { amount, amountOfPieces, numberInWords } from './amounts.js';
-import { codeOpener } from './code/panel-actions.js';
+import { circleOpener, codeOpener } from './code/panel-actions.js';
 import { leaveFull } from './code/panel-state.js';
 import { FactDetails, type FactLinks } from './fact-details.js';
 import { MapLink } from './map-link.js';
@@ -135,7 +135,13 @@ export const Overview = ({ review, headingRef, memory }: SectionProps): JSX.Elem
     memory.change((state) => goTo(state, { story }));
   };
 
-  const links = hasMap ? { onShow, onOpenCode: codeOpener(review, memory) } : undefined;
+  const links = hasMap
+    ? {
+        onShow,
+        onOpenCode: codeOpener(review, memory),
+        onOpenCircle: circleOpener(review, memory),
+      }
+    : undefined;
 
   return (
     <main className="overview">

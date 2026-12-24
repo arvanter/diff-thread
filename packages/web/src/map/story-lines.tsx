@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
-import type { PlacedLink, PlacedStory } from './layout.js';
+import type { LineOpener } from '../code/panel-actions.js';
+import type { Drawing, PlacedLink, PlacedStory } from './layout.js';
 
 export const LineKind = {
   read: 'read',
@@ -8,6 +9,9 @@ export const LineKind = {
 } as const;
 
 export type LineKind = (typeof LineKind)[keyof typeof LineKind];
+
+/** For the legend. */
+export const LINE_SAMPLE: Drawing = { line: 'M1 7H24', head: 'M32 7l-9 -5v10z' };
 
 interface LinesProps {
   kind: LineKind;
@@ -32,14 +36,26 @@ export const Lines = ({ kind, links }: LinesProps): JSX.Element => (
 interface StoryLinesProps {
   story: PlacedStory;
   areOthersShown: boolean;
+  onOpenLine: LineOpener;
 }
 
 export const StoryLines = ({
-  story: { width, height, steps, others },
+  story: { width, height, steps, others, tree },
   areOthersShown,
+  onOpenLine,
 }: StoryLinesProps): JSX.Element => (
   <svg aria-hidden="true" className="story-lines" width={width} height={height}>
     {areOthersShown ? <Lines kind={LineKind.other} links={others} /> : null}
     <Lines kind={LineKind.read} links={steps} />
+    {[...steps, ...(areOthersShown ? others : [])].map((link) => (
+      <path
+        key={`${link.from.id} ${link.to.id}`}
+        className="pressable-line"
+        d={link.line}
+        onClick={() => {
+          onOpenLine(link, tree.story.number);
+        }}
+      />
+    ))}
   </svg>
 );

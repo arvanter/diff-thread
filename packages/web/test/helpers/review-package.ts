@@ -85,7 +85,13 @@ export function removed(symbol: SymbolId, ...hunks: DiffHunk[]): SymbolChange {
 }
 
 export function unchanged(symbol: SymbolId, line: number): ContextSymbol {
-  return { symbol, line, incomingDistance: 1, affectedBySignatureChange: false };
+  return {
+    symbol,
+    line,
+    outgoingDistance: 1,
+    incomingDistance: 1,
+    affectedBySignatureChange: false,
+  };
 }
 
 export function fullStep(symbolChange: SymbolChange, depth = 0): StoryStep {

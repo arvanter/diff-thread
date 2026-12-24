@@ -7,7 +7,8 @@ import type { Place } from '../model/places.js';
 import { MapNodeKind, type MapNode } from '../model/story-tree.js';
 import { visible } from '../visible.js';
 import { CHANGE_WORDS, FACT_WORDS, SET_ASIDE_CODE_WORDS, SYMBOL_WORDS } from '../words.js';
-import { cutEnd, cutStart, nameLines, roomFor } from './fit-text.js';
+import { CIRCLE_LINE_HEIGHT, circleLines, circleTitle, type CircleLine } from './circle-text.js';
+import { cutEnd, cutStart, nameLines, roomFor, type CutText } from './fit-text.js';
 
 export const CardMode = { compact: 'compact', detailed: 'detailed' } as const;
 
@@ -16,11 +17,6 @@ export type CardMode = (typeof CardMode)[keyof typeof CardMode];
 export interface Size {
   width: number;
   height: number;
-}
-
-export interface CutText {
-  shown: string;
-  whole: string;
 }
 
 export const RowKind = {
@@ -37,7 +33,7 @@ export type CardRow =
   | { kind: typeof RowKind.place; place: CutText }
   | { kind: typeof RowKind.change; words: string; lines: ChangedLines }
   | { kind: typeof RowKind.words | typeof RowKind.fact; words: string }
-  | { kind: typeof RowKind.warning; words: string; gap?: CutText };
+  | { kind: typeof RowKind.warning; words: string; gap?: CutText; circle?: readonly CircleLine[] };
 
 export interface CardText {
   /** On a line above the name, for a part of a file or a component: `template of`. */
@@ -47,6 +43,9 @@ export interface CardText {
 }
 
 export const NAME_LINE_HEIGHT = 18;
+
+/** Between the edge of a card and its text. */
+export const CARD_SIDE = 12;
 
 export const ROW_HEIGHTS: Readonly<Record<RowKind, number>> = {
   [RowKind.place]: 18,
@@ -62,7 +61,7 @@ const CARDS: Readonly<Record<CardMode, { width: number; padding: number }>> = {
 };
 
 const LOWEST_CARD = 48;
-const SIDES = 24;
+const SIDES = 2 * CARD_SIDE;
 const ROOM_FOR_DOT = 28;
 const ROOM_FOR_GAP_WORDS = 48;
 const NAME_FONT_SIZE = 13;
@@ -92,9 +91,17 @@ function gapRows(gaps: readonly string[]): CardRow[] {
     : [...shown, { kind: RowKind.warning, words: `and ${amount(left, 'more gap')}` }];
 }
 
+function circleRow({ circles = [] }: CardNotes, mode: CardMode): CardRow {
+  return {
+    kind: RowKind.warning,
+    words: circleTitle(circles.length),
+    circle: circleLines(circles, CARDS[mode].width - SIDES),
+  };
+}
+
 export function factRows(
   { code: { piece }, notes }: MapNode,
-  { kind, count, users }: CardFact,
+  { kind, users }: CardFact,
 ): CardRow[] {
   const { title } = FACT_WORDS[kind];
   const use = piece?.change.change === ChangeKind.removed ? 'used' : 'use';
@@ -105,13 +112,7 @@ export function factRows(
     case FactKind.callersNotUpdated:
       return [{ kind: RowKind.warning, words: title }];
     case FactKind.circularDependency:
-      return [
-        {
-          kind: RowKind.warning,
-          words:
-            count === 1 ? title : amount(count, 'circular dependency', 'circular dependencies'),
-        },
-      ];
+      return [circleRow(notes, CardMode.detailed)];
     case FactKind.widelyUsed:
       return [
         {
@@ -157,17 +158,21 @@ function rowsOf(node: MapNode, mode: CardMode): CardRow[] {
     return [{ kind: RowKind.words, words: `in story ${String(piece?.storyNumber)}` }];
   }
 
+  const circles = node.notes.circles === undefined ? [] : [circleRow(node.notes, mode)];
+
   if (piece === undefined) {
     const words = setAside === undefined ? 'unchanged' : SET_ASIDE_CODE_WORDS[setAside];
     const what = { kind: RowKind.words, words };
 
-    return mode === CardMode.compact ? [what] : detailRows(node, what);
+    return mode === CardMode.compact ? [what, ...circles] : detailRows(node, what);
   }
 
   const { change, lines } = piece;
   const words = `${SYMBOL_WORDS[change.kind]}, ${CHANGE_WORDS[change.change]}`;
 
-  return mode === CardMode.compact ? [] : detailRows(node, { kind: RowKind.change, words, lines });
+  return mode === CardMode.compact
+    ? circles
+    : detailRows(node, { kind: RowKind.change, words, lines });
 }
 
 export function cardText(node: MapNode, mode: CardMode): CardText {
@@ -181,10 +186,39 @@ export function cardText(node: MapNode, mode: CardMode): CardText {
   };
 }
 
-export function cardSize({ part, name, rows }: CardText, mode: CardMode): Size {
-  const { width, padding } = CARDS[mode];
-  const nameHeight = (name.lines.length + (part === undefined ? 0 : 1)) * NAME_LINE_HEIGHT;
-  const rowsHeight = rows.reduce((sum, { kind }) => sum + ROW_HEIGHTS[kind], 0);
+export function rowHeight(row: CardRow): number {
+  const circle = row.kind === RowKind.warning ? (row.circle ?? []) : [];
 
-  return { width, height: Math.max(LOWEST_CARD, nameHeight + rowsHeight + 2 * padding) };
+  return ROW_HEIGHTS[row.kind] + circle.length * CIRCLE_LINE_HEIGHT;
+}
+
+function heightOf(rows: readonly CardRow[]): number {
+  return rows.reduce((sum, row) => sum + rowHeight(row), 0);
+}
+
+function nameHeight({ part, name }: CardText): number {
+  return (name.lines.length + (part === undefined ? 0 : 1)) * NAME_LINE_HEIGHT;
+}
+
+export function cardSize(text: CardText, mode: CardMode): Size {
+  const { width, padding } = CARDS[mode];
+  const height = nameHeight(text) + heightOf(text.rows) + 2 * padding;
+
+  return { width, height: Math.max(LOWEST_CARD, height) };
+}
+
+/** Where the circles are on their card, from its top. */
+export function circlePlace(
+  text: CardText,
+  mode: CardMode,
+): { top: number; height: number } | undefined {
+  const index = text.rows.findIndex((row) => row.kind === RowKind.warning && 'circle' in row);
+  const row = text.rows[index];
+
+  return row === undefined
+    ? undefined
+    : {
+        top: CARDS[mode].padding + nameHeight(text) + heightOf(text.rows.slice(0, index)),
+        height: rowHeight(row),
+      };
 }

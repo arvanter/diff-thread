@@ -344,6 +344,23 @@ describe('a use that only the old code had', () => {
     expect(oldLinksIn(tree)).toEqual(['other old a > b']);
   });
 
+  it('is one of a shared file that is gone, or by code that is gone', () => {
+    const [first, second] = treesOf({
+      stories: [
+        story(modified(at('shared')), step('a', 1), fullStep(removed(at('b')), 1)),
+        story(removed(at('gone')), step('c', 1)),
+      ],
+      edgeUses: [
+        { ...uses('shared', 'a'), uses: [] },
+        { ...uses('shared', 'b'), uses: [] },
+        { ...uses('gone', 'c'), uses: [] },
+      ],
+    });
+
+    expect(oldLinksIn(first)).toEqual(['shared > old b']);
+    expect(oldLinksIn(second)).toEqual(['old gone > c']);
+  });
+
   it('is what a changed piece had with code that the change removed', () => {
     const walkthrough = walkthroughOfFixture('no-changed-line');
     const trees = storyTrees(walkthrough, storiesOf(walkthrough.stories), noNotes);

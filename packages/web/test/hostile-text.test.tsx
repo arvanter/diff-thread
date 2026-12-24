@@ -3,6 +3,7 @@ import {
   FactKind,
   FileDiffStatus,
   MechanicalReason,
+  Side,
   UnresolvedReason,
   type ReviewPackage,
 } from '@diffthread/core/types';
@@ -124,6 +125,8 @@ function hostilePackage(): ReviewPackage {
           edge: call(piece, between),
           uses: [useAt(3, { filePath: hostile('path of a use') })],
         },
+        { edge: call(piece, onTheWay), uses: [useAt(1)] },
+        { edge: call(onTheWay, gone), uses: [useAt(1, { side: Side.base })] },
       ],
       testChanges: [
         {
@@ -227,6 +230,22 @@ async function* views(): AsyncGenerator<string> {
     }
 
     yield `Code of ${card.id}`;
+
+    for (const lines of document.body.querySelectorAll('.code-links li button[aria-label]')) {
+      fireEvent.click(lines);
+      yield `A link of ${card.id}`;
+      fireEvent.click(card);
+    }
+  }
+
+  for (const circle of document.body.querySelectorAll('.circle-button')) {
+    fireEvent.click(circle);
+    yield 'A circle';
+  }
+
+  for (const line of document.body.querySelectorAll('.pressable-line')) {
+    fireEvent.click(line);
+    yield 'A line of the map';
   }
 
   fireEvent.click(screen.getByRole('button', { name: 'Reading order' }));
@@ -241,7 +260,11 @@ describe('hostile text on the page', () => {
     render(<App host={{ loadPackage: async () => Promise.resolve(reviewPackage) }} />);
     await screen.findByRole('navigation');
 
-    for await (const _view of views()) {
+    const seen: string[] = [];
+
+    for await (const view of views()) {
+      seen.push(view);
+
       const texts = textNodes().map(({ data }) => data);
       const page = [...texts, ...attributeValues(), ...linesOfCode()].join('\n');
 
@@ -259,5 +282,10 @@ describe('hostile text on the page', () => {
     }
 
     expect(FIELDS.filter((field) => !shown.has(field))).toEqual([]);
+    expect(
+      ['Code of ', 'A link of ', 'A circle', 'A line of the map'].filter(
+        (start) => !seen.some((view) => view.startsWith(start)),
+      ),
+    ).toEqual([]);
   });
 });

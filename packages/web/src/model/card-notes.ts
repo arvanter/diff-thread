@@ -17,6 +17,8 @@ export interface CardNotes {
   facts: CardFact[];
   /** The text of each use that couldn't be followed, once. */
   gaps: string[];
+  /** Each circle that closes at the code, as in `FoundFact`; present when there is one. */
+  circles?: CodeRef[][];
   /** Present where loading stopped, with the number of callers left out when it is known. */
   stop?: { hiddenCallers?: number };
 }
@@ -59,9 +61,20 @@ function gapTextsIn(groups: readonly GapGroup[]): (code: CodeRef) => string[] {
   };
 }
 
+function circlesIn(groups: readonly FactGroup[]): (code: CodeRef) => CodeRef[][] {
+  const factsOf = lookupBy(
+    groups.flatMap(({ found }) => found),
+    ({ code }) => codeKey(code),
+  );
+
+  return (code) =>
+    factsOf(codeKey(code)).flatMap(({ circle }) => (circle === undefined ? [] : [circle]));
+}
+
 export function cardNotes(sources: NoteSources): (code: CodeRef) => CardNotes {
   const factsOf = factsAbout(sources.facts);
   const gapsOf = gapTextsIn(sources.gaps);
+  const circlesOf = circlesIn(sources.facts);
   const stops = new Map(
     sources.frontier.map(({ symbol, hiddenCallers }) => [
       symbolIdToKey(symbol),
@@ -72,10 +85,12 @@ export function cardNotes(sources: NoteSources): (code: CodeRef) => CardNotes {
   return (code) => {
     const stop = stops.get(symbolIdToKey(code.symbol));
     const gaps = gapsOf(code);
+    const circles = circlesOf(code);
 
     return {
       facts: factsOf(code, gaps),
       gaps,
+      ...(circles.length === 0 ? {} : { circles }),
       ...(stop === undefined ? {} : { stop }),
     };
   };

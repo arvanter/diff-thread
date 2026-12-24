@@ -14,23 +14,44 @@ export const SegmentKind = {
 
 export type SegmentKind = (typeof SegmentKind)[keyof typeof SegmentKind];
 
+/** Of the places of the link that is open. */
+export const PlaceState = {
+  /** The one the reviewer is at. */
+  open: 'open',
+  other: 'other',
+} as const;
+
+export type PlaceState = (typeof PlaceState)[keyof typeof PlaceState];
+
 export interface Segment {
   kind: SegmentKind;
   text: string;
   isMarked: boolean;
+  /** Only in a place of the link that is open. */
+  place?: PlaceState;
+  /** Whether such a place is in a gap as well. */
+  isInGap?: boolean;
 }
 
 /** From one column up to another, which it doesn't include. */
-export interface TextMark {
+interface TextRange {
   start: number;
   end: number;
 }
 
-interface Part extends TextMark {
+export interface TextMark extends TextRange {
+  /** Only for a place of the link that is open. */
+  place?: PlaceState;
+}
+
+export interface MarkedSpot extends CodeSpot, Pick<TextMark, 'place'> {}
+
+interface Part extends TextRange {
   kind: SegmentKind;
 }
 
 const LONG_LINE = 2_000;
+const LONGEST_START = 20_000;
 const BYTE_ORDER_MARK = '\ufeff';
 
 /** A tab shows as one. A space that isn't the ordinary one looks like it, and is another character. */
@@ -68,6 +89,20 @@ function cutAt(columns: readonly number[], { kind, start, end }: Part): Part[] {
   }));
 }
 
+function markedBy(marks: readonly TextMark[]): Omit<Segment, 'kind' | 'text'> {
+  const isMarked = marks.length > 0;
+  const states = marks.flatMap(({ place }) => place ?? []);
+  const [first] = states;
+
+  return first === undefined
+    ? { isMarked }
+    : {
+        isMarked,
+        place: states.includes(PlaceState.open) ? PlaceState.open : first,
+        isInGap: states.length < marks.length,
+      };
+}
+
 /** The line in parts that are each drawn in one way, with every character that hides written out. */
 export function segmentsOf(text: string, marks: readonly TextMark[] = []): Segment[] {
   const columns = uniqueBy(
@@ -84,16 +119,16 @@ export function segmentsOf(text: string, marks: readonly TextMark[] = []): Segme
       return {
         kind,
         text: kind === SegmentKind.escaped ? Array.from(part, escaped).join('') : part,
-        isMarked: marks.some((mark) => mark.start <= start && end <= mark.end),
+        ...markedBy(marks.filter((mark) => mark.start <= start && end <= mark.end)),
       };
     });
 }
 
-export function marksOn(row: CodeRow, spots: readonly CodeSpot[]): TextMark[] {
+export function marksOn(row: CodeRow, spots: readonly MarkedSpot[]): TextMark[] {
   const { text } = row;
   const lead = /^\s*/u.exec(text)?.[0].length ?? 0;
 
-  return spots.flatMap(({ side, start, end, isExact }) => {
+  return spots.flatMap(({ side, start, end, isExact, place }) => {
     const line = row[side];
 
     if (!isExact || line === undefined || line < start.line || line > end.line) {
@@ -106,6 +141,7 @@ export function marksOn(row: CodeRow, spots: readonly CodeSpot[]): TextMark[] {
       {
         start: line === start.line ? start.column + shift : lead,
         end: line === end.line ? end.column + shift : text.length,
+        ...(place === undefined ? {} : { place }),
       },
     ];
   });
@@ -123,8 +159,11 @@ export function endInWords({ now, before }: NonNullable<CodeRow['end']>): string
   return `Only its line ending changed, ${now === LineEnd.windows ? 'to' : 'from'} a Windows one (CRLF)`;
 }
 
-export function startOfLine(text: string): string {
-  const start = text.slice(0, LONG_LINE);
+/** What is shown of a line at first, up to the place that the reviewer is at when that is further. */
+export function startOfLine(text: string, marks: readonly TextMark[] = []): string {
+  const ends = marks.filter(({ place }) => place === PlaceState.open).map(({ end }) => end);
+  const furthest = Math.max(LONG_LINE, ...ends);
+  const start = text.slice(0, furthest > LONGEST_START ? LONG_LINE : furthest);
   const isWhole = start.length === text.length || !/[\ud800-\udbff]$/u.test(start);
 
   return isWhole ? start : start.slice(0, -1);

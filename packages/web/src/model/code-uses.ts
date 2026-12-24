@@ -1,8 +1,9 @@
-import { EdgeKind, type EdgeUses, type Walkthrough } from '@diffthread/core/types';
-import { areInOldCode, codeKey, codeRefs, type CodeRef } from './code-refs.js';
-import { spotsOf, type CodeSpot } from './code-spots.js';
+import { EdgeKind } from '@diffthread/core/types';
+import type { CodeLink } from './code-links.js';
+import { codeKey, type CodeRef } from './code-refs.js';
+import type { CodeSpot } from './code-spots.js';
 import { lookupBy, uniqueBy } from './collections.js';
-import { oldPathsIn } from './repo-files.js';
+import type { LinkEnd } from './followed-code.js';
 import type { ReviewStory } from './stories.js';
 
 export interface LinkedCode {
@@ -21,38 +22,10 @@ export interface CodeUses {
   usedBy: LinkedCode[];
 }
 
-interface Link {
-  from: CodeRef;
-  to: CodeRef;
-  kind: EdgeKind;
-  spots: CodeSpot[];
-  isOldUse: boolean;
-}
-
-function linksOf(walkthrough: Walkthrough, stories: readonly ReviewStory[]): Link[] {
-  const refTo = codeRefs(stories, walkthrough);
-  const oldPathOf = oldPathsIn(walkthrough, stories);
-
-  return walkthrough.edgeUses.flatMap(({ edge, uses }: EdgeUses) => {
-    if (!edge.resolved) {
-      return [];
-    }
-
-    const isOldUse = areInOldCode(uses);
-    const ends = [edge.from, edge.to].map((symbol) => refTo(symbol, { isOldCode: isOldUse }));
-    const [from, to] = uses.length === 0 ? ends.reverse() : ends;
-
-    return from === undefined || to === undefined
-      ? []
-      : [{ from, to, kind: edge.kind, spots: spotsOf({ edge, uses }, oldPathOf), isOldUse }];
-  });
-}
-
 export function codeUses(
-  walkthrough: Walkthrough,
+  links: readonly CodeLink[],
   stories: readonly ReviewStory[],
 ): (code: CodeRef) => CodeUses {
-  const links = linksOf(walkthrough, stories);
   const pieces = stories.flatMap((story) => story.pieces);
   const readingOrder = new Map(pieces.map((piece, index) => [piece, index]));
   const orderOf = ({ piece }: CodeRef): number => (piece && readingOrder.get(piece)) ?? 0;
@@ -64,7 +37,7 @@ export function codeUses(
     ...codes.filter(({ piece }) => piece === undefined),
   ];
 
-  const codeAt = (end: 'from' | 'to', found: readonly Link[]): LinkedCode[] => {
+  const codeAt = (end: LinkEnd, found: readonly CodeLink[]): LinkedCode[] => {
     const linksWith = lookupBy(found, (link) => codeKey(link[end]));
     const codes = uniqueBy(
       found.map((link) => link[end]),

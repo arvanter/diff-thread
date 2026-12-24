@@ -22,11 +22,38 @@ function namedAs(element: Element): string {
   return element.getAttribute('aria-label') ?? textOf(element);
 }
 
-/** What the keyboard stops at on the map, in the order of the page. */
+const PATH_BUTTON = '.path-button';
+const CIRCLE_BUTTON = '.circle-button';
+
+/** The section for the code beside the map. */
+export function panel(): HTMLElement {
+  return screen.getByRole('region', { name: 'Code panel' });
+}
+
+export function isOpen(): boolean {
+  return screen.queryByRole('region', { name: 'Code panel' }) !== null;
+}
+
+export function inPanel(name: string | RegExp): HTMLElement {
+  return within(panel()).getByRole('button', { name });
+}
+
+/** What the keyboard stops at on the map, in the order of the page, apart from the buttons for a path or a circle. */
 export function stops(): HTMLElement[] {
   return [
-    ...movingMap().querySelectorAll<HTMLElement>('.story-box button, .story-box [tabindex="0"]'),
+    ...movingMap().querySelectorAll<HTMLElement>(
+      `.story-box button:not(${PATH_BUTTON}, ${CIRCLE_BUTTON}), .story-box [tabindex="0"]`,
+    ),
   ];
+}
+
+export function pathButton(story: number): HTMLElement {
+  return within(movingMap()).getByRole('button', { name: `Path of story ${String(story)}` });
+}
+
+/** The button for the circles that close at a card, card by card. */
+export function circleButtons(): HTMLElement[] {
+  return [...movingMap().querySelectorAll<HTMLElement>(CIRCLE_BUTTON)];
 }
 
 export function stopNames(): string[] {
@@ -72,9 +99,26 @@ export function boxesOnMap(selector: string): number[][] {
   return [...movingMap().querySelectorAll<HTMLElement>(selector)].map(pixelsOf);
 }
 
+const PRESSABLE = '.pressable-line';
+
+/** What can be pressed over each line, story by story. */
+export function pressableLines(): Element[] {
+  return [...movingMap().querySelectorAll(PRESSABLE)];
+}
+
+export function pressLine(index: number): void {
+  const line = pressableLines()[index];
+
+  if (line === undefined) {
+    throw new Error(`The map has no line ${String(index)} to press.`);
+  }
+
+  fireEvent.click(line);
+}
+
 /** Each line and arrow head as an SVG path. */
 export function linesOnMap(): string[] {
-  return [...movingMap().querySelectorAll('svg path')].flatMap((path) =>
+  return [...movingMap().querySelectorAll(`svg path:not(${PRESSABLE})`)].flatMap((path) =>
     (path.getAttribute('d') ?? '').split(/(?=M)/u),
   );
 }

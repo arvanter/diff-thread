@@ -5,9 +5,9 @@ import type { CodeSpot } from '../model/code-spots.js';
 import type { RowRun } from '../model/row-runs.js';
 import type { Piece } from '../model/stories.js';
 import { SPOT_ID } from './code-place.js';
-import { GapLabel, HiddenLabel, MissingLabel, OwnerLabel } from './label-rows.js';
+import { GapLabel, HiddenLabel, MissingLabel, OwnerLabel, PlaceLabel } from './label-rows.js';
 import { LineCells, type ShownLine } from './line-cells.js';
-import { marksOn } from './line-text.js';
+import { marksOn, type MarkedSpot } from './line-text.js';
 import type { OpenedPart } from './shown-rows.js';
 import { Columns, TableRowKind, type LineRow, type OwnerRow, type TableRow } from './table-rows.js';
 
@@ -23,8 +23,8 @@ export interface TableLook {
   /** How many characters its longest line number has. */
   digits: number;
   /** The places to mark in a row of the file. */
-  spotsAt: (row: number) => readonly CodeSpot[];
-  /** The gap or the row that the code was opened for. */
+  spotsAt: (row: number) => readonly MarkedSpot[];
+  /** The gap, the place of a link or the row that the code was opened for. */
   opened?: CodeSpot | number;
   /** The long lines that are shown as a whole. */
   wholeLines: ReadonlySet<CodeRow>;
@@ -142,12 +142,25 @@ const OwnerCells = ({
   );
 };
 
+function spotOf(row: TableRow): CodeSpot | undefined {
+  switch (row.kind) {
+    case TableRowKind.gap:
+      return row.mark.spot;
+    case TableRowKind.place:
+      return row.mark.place.spot;
+    default:
+      return undefined;
+  }
+}
+
 type LabelRow = Exclude<TableRow, LineRow | OwnerRow>;
 
 const Label = ({ row, look }: { row: LabelRow; look: TableLook }): JSX.Element => {
   switch (row.kind) {
     case TableRowKind.gap:
       return <GapLabel row={row} />;
+    case TableRowKind.place:
+      return <PlaceLabel row={row} />;
     case TableRowKind.hidden:
       return <HiddenLabel row={row} rows={look.part.file.rows} onShow={look.onShow} />;
     case TableRowKind.missing:
@@ -162,7 +175,8 @@ const LabelOfLines = ({
   row: Exclude<TableRow, LineRow>;
   look: TableLook;
 }): JSX.Element => {
-  const isOpened = row.kind === TableRowKind.gap && row.mark.spot === look.opened;
+  const spot = spotOf(row);
+  const isOpened = spot !== undefined && spot === look.opened;
 
   return (
     <tr className={`label-row ${row.kind}-row`} {...(isOpened ? { id: SPOT_ID } : {})}>

@@ -39,7 +39,7 @@ export function spotsOf(
   }));
 }
 
-/** By line and column in the file, those of the new code before those of the old code. */
+/** By line and column in the file, those of the new code first, and an exact place before a template. */
 export function compareSpots(left: CodeSpot, right: CodeSpot): number {
   const sideOrder = Number(left.side === Side.base) - Number(right.side === Side.base);
 
@@ -48,7 +48,8 @@ export function compareSpots(left: CodeSpot, right: CodeSpot): number {
     left.start.line - right.start.line ||
     left.start.column - right.start.column ||
     left.end.line - right.end.line ||
-    left.end.column - right.end.column
+    left.end.column - right.end.column ||
+    Number(right.isExact) - Number(left.isExact)
   );
 }
 

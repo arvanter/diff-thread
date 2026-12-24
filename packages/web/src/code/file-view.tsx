@@ -1,5 +1,5 @@
 import { Side } from '@diffthread/core/types';
-import { useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
+import { useMemo, useRef, type JSX } from 'react';
 import { numberInWords } from '../amounts.js';
 import type { CodeFile } from '../model/code-files.js';
 import type { CodeRow } from '../model/code-rows.js';
@@ -10,9 +10,10 @@ import type { Piece } from '../model/stories.js';
 import { SourceText } from '../source-text.js';
 import { Tool } from '../tool.js';
 import { visible } from '../visible.js';
-import { lineOfRow } from './code-place.js';
 import { CodeTable, type CodeTableProps, type KeyedRow, type TableLook } from './code-table.js';
+import { useFocusOnRow } from './focus-on-row.js';
 import { limitWords } from './limit-words.js';
+import { PlaceState, type MarkedSpot } from './line-text.js';
 import { firstRows, hiddenRuns, showRows, wholeFile, type OpenedPart } from './shown-rows.js';
 import { Columns, TableRowKind, tableRows, type TableRow } from './table-rows.js';
 
@@ -75,8 +76,8 @@ function keyedRows(rows: readonly TableRow[], hiddenAtFirst: readonly RowRun[]):
 
 function spotsByRow(
   { rowAt }: CodeFile,
-  spots: readonly CodeSpot[],
-): (row: number | undefined) => CodeSpot[] {
+  spots: readonly MarkedSpot[],
+): (row: number | undefined) => MarkedSpot[] {
   const placed = spots.flatMap((spot) =>
     Array.from({ length: spot.end.line - spot.start.line + 1 }, (_, index) => ({
       spot,
@@ -88,39 +89,34 @@ function spotsByRow(
   return (row) => at(row).map(({ spot }) => spot);
 }
 
-/** After a press that takes away the pressed button: the focus goes to the code that is there now. */
-function useFocusOnRow(box: RefObject<HTMLElement | null>): (row: number) => void {
-  const goal = useRef<number>(undefined);
-
-  useLayoutEffect(() => {
-    if (goal.current === undefined) {
-      return;
-    }
-
-    const found = lineOfRow(goal.current, box.current);
-
-    goal.current = undefined;
-
-    if (found !== null && document.activeElement === document.body) {
-      found.tabIndex = -1;
-      found.focus({ preventScroll: true });
-    }
-  });
-
-  return (row) => {
-    goal.current = row;
-  };
-}
-
 function openedIn(
-  { file, gaps }: OpenedPart,
+  { file, gaps, link }: OpenedPart,
   spot: CodeSpot | undefined,
 ): CodeSpot | number | undefined {
   if (spot === undefined || !isInFile(spot, file)) {
     return undefined;
   }
 
-  return gaps.some((mark) => mark.spot === spot) ? spot : file.rowAt(spot.side, spot.start.line);
+  const labelled = [...gaps, ...(link?.marks ?? []).map(({ place }) => place)];
+
+  return labelled.some((mark) => mark.spot === spot)
+    ? spot
+    : file.rowAt(spot.side, spot.start.line);
+}
+
+/** The gaps, each place of the link that is open, and any other place the code was opened for. */
+function markedSpots({ file, gaps, link }: OpenedPart, opened?: CodeSpot): MarkedSpot[] {
+  const places = (link?.marks ?? []).map(({ place: { spot } }) => spot);
+  const isOther = opened !== undefined && isInFile(opened, file) && !places.includes(opened);
+
+  return [
+    ...gaps.map(({ spot }) => spot),
+    ...(isOther ? [opened] : []),
+    ...places.map((spot) => ({
+      ...spot,
+      place: spot === opened ? PlaceState.open : PlaceState.other,
+    })),
+  ];
 }
 
 interface WholeFileButtonProps {
@@ -225,11 +221,9 @@ function useLook(
   onShow: TableLook['onShow'],
   onRow: (row: number) => void,
 ): TableLook {
-  const { file, gaps } = part;
+  const { file } = part;
   const opened = openedIn(part, spot);
   const { canBeInTwo, ...known } = useMemo(() => {
-    const spots = gaps.map((mark) => mark.spot);
-    const isHere = spot !== undefined && isInFile(spot, file);
     const largest = file.rows.reduce(
       (most, { base = 0, head = 0 }) => Math.max(most, base, head),
       0,
@@ -239,9 +233,9 @@ function useLook(
       sides: sidesOf(file),
       canBeInTwo: canBeSideBySide(file),
       digits: String(largest).length,
-      spotsAt: spotsByRow(file, isHere ? [...spots, spot] : spots),
+      spotsAt: spotsByRow(file, markedSpots(part, spot)),
     };
-  }, [file, gaps, spot]);
+  }, [part, spot]);
 
   return {
     ...known,

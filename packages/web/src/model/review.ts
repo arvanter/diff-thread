@@ -2,13 +2,18 @@ import type { ReviewPackage } from '@diffthread/core/types';
 import { cardNotes, type CardNotes } from './card-notes.js';
 import { countChangedLines, sumLines, type ChangedLines } from './changed-lines.js';
 import { codeFiles, type CodeFile } from './code-files.js';
+import { codeLinks } from './code-links.js';
 import { codeParts, type CodeParts } from './code-parts.js';
 import type { CodeRef } from './code-refs.js';
 import { codeUses, type CodeUses } from './code-uses.js';
+import { lookupBy } from './collections.js';
+import { connectionKey, connectionsOf, type Connection } from './connections.js';
 import { factGroups, type FactGroup } from './facts.js';
+import { followedCode } from './followed-code.js';
 import { gapMarks, type GapMark } from './gap-marks.js';
 import { gapGroups, type GapGroup } from './gaps.js';
 import { mapFacts, type MapFact } from './map-facts.js';
+import { codePaths, type PathOf } from './paths.js';
 import { placeOf } from './places.js';
 import { setAsideGroups, type SetAsideGroup } from './set-aside.js';
 import { storiesOf, type ReviewStory } from './stories.js';
@@ -26,6 +31,8 @@ interface CodeDetails extends CodeParts {
   gapsIn: (file: CodeFile) => GapMark[];
   notesOn: (code: CodeRef) => CardNotes;
   linksOf: (code: CodeRef) => CodeUses;
+  /** How the one uses the other. */
+  connection: (from: CodeRef, to: CodeRef) => Connection | undefined;
 }
 
 export interface Review {
@@ -43,6 +50,7 @@ export interface Review {
   /** What the map shows of each story, in the order of `stories`. */
   trees: StoryTree[];
   mapFacts: MapFact[];
+  pathOf: PathOf;
   runWarnings: string[];
   unplaced: UnplacedChange[];
   setAside: SetAsideGroup[];
@@ -57,6 +65,9 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
   const gaps = gapGroups(walkthrough, stories);
   const { frontier } = walkthrough.context;
   const notesOn = cardNotes({ facts, gaps, frontier });
+  const links = codeLinks(walkthrough, stories);
+  const connections = connectionsOf(links);
+  const connectionOf = lookupBy(connections, connectionKey);
   const trees = storyTrees(walkthrough, stories, notesOn);
   const unplaced = walkthrough.unclassifiedChanges.map((change) => ({
     change,
@@ -76,6 +87,12 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
     gaps,
     trees,
     mapFacts: mapFacts(facts, trees),
+    pathOf: codePaths({
+      connections,
+      trees,
+      notesOf: notesOn,
+      isFollowed: followedCode(walkthrough),
+    }),
     runWarnings: metadata.warnings,
     unplaced,
     setAside: setAsideGroups(reviewPackage, stories),
@@ -83,7 +100,8 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
       ...codeParts(walkthrough, codeFiles(reviewPackage, { stories, unplaced })),
       gapsIn: gapMarks(gaps),
       notesOn,
-      linksOf: codeUses(walkthrough, stories),
+      linksOf: codeUses(links, stories),
+      connection: (from, to) => connectionOf(connectionKey({ from, to }))[0],
     },
   };
 }

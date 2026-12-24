@@ -5,20 +5,25 @@ import {
   Arrival,
   arrive,
   cardOf,
+  clearPicked,
   closeAll,
   comeBack,
   firstMapState,
   follow,
   goTo,
   openAll,
+  pick,
   showFact,
   spotOf,
   toggleFact,
   toggleOthers,
+  togglePath,
   toggleStory,
   type MapState,
 } from '../../src/map/map-state.js';
+import { PickedKind, type Picked } from '../../src/model/paths.js';
 import { reviewOf, type Review } from '../../src/model/review.js';
+import type { ReviewStory } from '../../src/model/stories.js';
 import {
   fullStep,
   modified,
@@ -43,6 +48,23 @@ const CLOSED = firstMapState(reviewWith(21));
 
 const openIn = ({ openStories }: MapState): number[] =>
   [...openStories].sort((left, right) => left - right);
+
+describe('a link that is picked again', () => {
+  const [from, to] = reviewWith(5).trees.flatMap(({ nodes }) => nodes.map(({ code }) => code));
+
+  if (from === undefined || to === undefined) {
+    throw new Error('The review has no two cards.');
+  }
+
+  it('leaves the map as it is, and so isn’t drawn again', () => {
+    const state = pick(OPEN, { kind: PickedKind.link, from, to });
+
+    expect(pick(state, { kind: PickedKind.link, from, to })).toBe(state);
+    expect(pick(state, { kind: PickedKind.link, from: to, to: from })).not.toBe(state);
+    expect(pick(state, { kind: PickedKind.link, from, to: from })).not.toBe(state);
+    expect(pick(state, { kind: PickedKind.code, code: from })).not.toBe(state);
+  });
+});
 
 describe('the map at first', () => {
   it('has every story open up to 20 changed pieces, and none above', () => {
@@ -119,6 +141,58 @@ describe('what the reviewer chooses on the map', () => {
 
   it('keeps the shown fact when it goes to a card', () => {
     expect(goTo(showFact(OPEN, FactKind.gap), { story: 1 }).shownFact).toBe('gap');
+  });
+});
+
+describe('what the reviewer follows on the map', () => {
+  const storyAt = (index: number): ReviewStory => {
+    const found = reviewWith(5).stories[index];
+
+    if (found === undefined) {
+      throw new Error('There is no such story.');
+    }
+
+    return found;
+  };
+
+  const first: Picked = { kind: PickedKind.story, story: storyAt(0) };
+  const second = storyAt(1);
+
+  it('is one thing at a time, until it is cleared', () => {
+    const other: Picked = { kind: PickedKind.story, story: second };
+    const state = pick(pick(OPEN, first), other);
+
+    expect(state.picked).toBe(other);
+    expect(clearPicked(state)).toEqual(OPEN);
+    expect(clearPicked(OPEN)).toBe(OPEN);
+  });
+
+  it('is a story that its button opens, and lets go when it is pressed again', () => {
+    const state = togglePath(CLOSED, second);
+
+    expect(state.picked).toEqual({ kind: PickedKind.story, story: second });
+    expect(openIn(state)).toEqual([2]);
+    expect(togglePath(state, second)).toEqual({ ...CLOSED, openStories: new Set([2]) });
+    expect(togglePath(pick(OPEN, first), second).picked).toEqual({
+      kind: PickedKind.story,
+      story: second,
+    });
+  });
+
+  it('gives way to a kind of fact that is asked for, and stays when that is let go', () => {
+    const state = pick(showFact(OPEN, FactKind.gap), first);
+
+    expect(state.shownFact).toBe('gap');
+    expect(toggleFact(state, FactKind.gap)).toEqual({ ...OPEN, picked: first });
+    expect(toggleFact(state, FactKind.widelyUsed)).toEqual(showFact(OPEN, FactKind.widelyUsed));
+    expect(showFact(state, FactKind.gap)).toEqual(showFact(OPEN, FactKind.gap));
+  });
+
+  it('stays when stories, cards and other links change', () => {
+    const state = pick(OPEN, first);
+
+    expect(toggleOthers(toggleStory(closeAll(state), 1)).picked).toBe(first);
+    expect(goTo(state, { story: 2 }).picked).toBe(first);
   });
 });
 

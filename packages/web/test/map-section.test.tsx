@@ -12,6 +12,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   boxesOnMap,
+  circleButtons,
   linesOnMap,
   movingMap,
   press,
@@ -81,6 +82,12 @@ const PARTS: Partial<Walkthrough> = {
 
 const PACKAGE = packageOf(PARTS);
 
+/** Each of its cards is as low as a compact one can be. */
+const WITHOUT_CIRCLES = packageOf({
+  ...PARTS,
+  facts: PARTS.facts?.filter(({ kind }) => kind !== FactKind.circularDependency) ?? [],
+});
+
 /** One story of 21 pieces and one of a single piece. */
 function largePackage(): ReturnType<typeof packageOf> {
   const more = Array.from({ length: 20 }, (_, index) => {
@@ -145,7 +152,7 @@ describe('map: stories and cards', () => {
   });
 
   it('puts every box and card where the layout says', () => {
-    showMap(PACKAGE);
+    showMap(WITHOUT_CIRCLES);
 
     expect(boxesOnMap('.story-box')).toEqual([
       [0, 0, 1104, 192],
@@ -162,7 +169,7 @@ describe('map: stories and cards', () => {
   });
 
   it('draws the links of the reading order, and the others when they are asked for', () => {
-    showMap(PACKAGE);
+    showMap(WITHOUT_CIRCLES);
 
     const readingOrder = [
       'M240 80H296',
@@ -182,6 +189,10 @@ describe('map: stories and cards', () => {
       [...readingOrder, ...heads, 'M240 90C312 138 784 138 856 90', 'M864 90l-9 -5v10z'].sort(),
     );
     expect(others.getAttribute('aria-pressed')).toBe('true');
+    cleanup();
+    showMap(PACKAGE);
+    press(tool('Links', 'Other links (1)'));
+
     expect(stopNames()[1]).toBe(
       'OrdersController.refund, Circular dependency, also uses Ledger.book',
     );
@@ -195,7 +206,7 @@ describe('map: stories and cards', () => {
   });
 
   it('shows the names on the cards, and a word on what isn’t a changed piece of the story', () => {
-    showMap(PACKAGE);
+    showMap(WITHOUT_CIRCLES);
 
     expect([...movingMap().querySelectorAll('.card')].map(textOf)).toEqual([
       'OrdersController.refund',
@@ -383,6 +394,83 @@ describe('map: compact and detailed cards', () => {
     expect(textOf(card)).toMatch(/^doEverything.*…$/);
     expect(textOf(card).length).toBeLessThan(long.qualifiedName.length);
     expect(within(card).getByTitle(long.qualifiedName)).toBeDefined();
+  });
+});
+
+describe('map: a circular dependency', () => {
+  const buttonNames = (): string[] =>
+    circleButtons().map((button) => button.getAttribute('aria-label') ?? '');
+
+  it.each([{ mode: 'Compact' }, { mode: 'Detailed' }])(
+    'has a chip on the card where it closes, and is written out below it: $mode',
+    ({ mode }) => {
+      showMap(PACKAGE);
+      press(tool('Cards', mode));
+
+      const chips = [...movingMap().querySelectorAll('.card .chip')].map(textOf);
+
+      expect(chips.filter((text) => text === 'Circular dependency')).toHaveLength(2);
+      expect(buttonNames()).toEqual([
+        'Circular dependency: OrdersController.refund uses Ledger.book, which uses OrdersController.refund again',
+        'Circular dependency: Money uses Money again',
+      ]);
+      expect(circleButtons().map(textOf)).toEqual([
+        'OrdersController.refund→ Ledger.book→ OrdersController.refund',
+        'Money→ Money',
+      ]);
+      expect(
+        circleButtons().map((button) => button.previousElementSibling?.getAttribute('aria-label')),
+      ).toEqual(stopNames().filter((name) => name.includes('Circular dependency')));
+    },
+  );
+
+  it('has one chip for all that close at a card, with their number', () => {
+    const facts = [settle, book].map((other) => ({
+      kind: FactKind.circularDependency,
+      from: other,
+      to: refund,
+      path: [refund, other, refund],
+    }));
+
+    showMap(packageOf({ ...PARTS, facts }));
+
+    expect(textOf(stopNamed(/^OrdersController/))).toBe(
+      'OrdersController.refund2 circular dependencies',
+    );
+    expect(buttonNames()).toEqual([
+      '2 circular dependencies: OrdersController.refund uses RefundService.settle, which uses OrdersController.refund again; ' +
+        'OrdersController.refund uses Ledger.book, which uses OrdersController.refund again',
+    ]);
+  });
+
+  it('has its button over the chip and the names, inside the card', () => {
+    showMap(PACKAGE);
+
+    expect(boxesOnMap('.card').slice(0, 1)).toEqual([[24, 56, 216, 120]]);
+    expect(boxesOnMap('.circle-button').slice(0, 1)).toEqual([[36, 98, 192, 72]]);
+  });
+
+  it('has the whole of a long one and of a long name in the name of its button', () => {
+    const many = Array.from({ length: 9 }, (_, index) =>
+      symbolAt('src/many.ts', `${'long'.repeat(9)}${String(index)}`),
+    );
+    const facts = [
+      {
+        kind: FactKind.circularDependency,
+        from: many[8] ?? refund,
+        to: refund,
+        path: [refund, ...many, refund],
+      },
+    ];
+
+    showMap(packageOf({ ...PARTS, facts }));
+
+    expect(textOf(circleButtons()[0] ?? document.body)).toContain('→ 6 more→ OrdersController');
+    expect(buttonNames()[0]).toBe(
+      `Circular dependency: OrdersController.refund uses ${many
+        .map(({ qualifiedName }) => `${qualifiedName}, which uses `)
+        .join('')}OrdersController.refund again`,
+    );
   });
 });
 

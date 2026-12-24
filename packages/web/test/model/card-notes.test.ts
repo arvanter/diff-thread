@@ -1,4 +1,10 @@
-import { FactKind, FrontierReason, Side, type Walkthrough } from '@diffthread/core/types';
+import {
+  FactKind,
+  FrontierReason,
+  Side,
+  type SymbolId,
+  type Walkthrough,
+} from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
 import type { CardNotes } from '../../src/model/card-notes.js';
 import { reviewOf } from '../../src/model/review.js';
@@ -66,6 +72,35 @@ describe('what a card says about its code', () => {
         { kind: 'widely-used', count: 1, users: 7 },
       ],
       [{ kind: 'circular-dependency', count: 1 }],
+      [],
+    ]);
+  });
+
+  it('holds each circle that closes at the code, in the order of the facts', () => {
+    const circlesIn = (paths: SymbolId[][]): string[][][] =>
+      notesIn({
+        facts: paths.map((path) => ({
+          kind: FactKind.circularDependency,
+          from: pay,
+          to: path[0] ?? pay,
+          path,
+        })),
+      }).map(({ circles }) =>
+        (circles ?? []).map((circle) => circle.map(({ symbol }) => symbol.qualifiedName)),
+      );
+
+    expect(
+      circlesIn([
+        [pay, settle, pay],
+        [helper, pay, helper],
+        [pay, helper, settle, pay],
+      ]),
+    ).toEqual([
+      [
+        ['pay', 'settle', 'pay'],
+        ['pay', 'helper', 'settle', 'pay'],
+      ],
+      [['helper', 'pay', 'helper']],
       [],
     ]);
   });

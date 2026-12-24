@@ -5,6 +5,8 @@ import { lookupBy, uniqueBy } from '../model/collections.js';
 import { areChangesKnown } from '../model/file-limits.js';
 import type { GapMark } from '../model/gap-marks.js';
 import type { LineOwner } from '../model/line-owners.js';
+import type { Connection } from '../model/connections.js';
+import type { PlaceMark } from '../model/place-marks.js';
 import { rowsInRun, type RowRun } from '../model/row-runs.js';
 import { hiddenRuns, moreRows, type MoreRows, type OpenedPart } from './shown-rows.js';
 
@@ -20,6 +22,7 @@ export const TableRowKind = {
   line: 'line',
   owner: 'owner',
   gap: 'gap',
+  place: 'place',
   hidden: 'hidden',
   missing: 'missing',
 } as const;
@@ -45,6 +48,12 @@ export interface GapRow {
   mark: GapMark;
 }
 
+export interface PlaceRow {
+  kind: typeof TableRowKind.place;
+  mark: PlaceMark;
+  connection: Connection;
+}
+
 export interface HiddenRow {
   kind: typeof TableRowKind.hidden;
   run: RowRun;
@@ -61,7 +70,7 @@ export interface MissingRow {
   lines?: number;
 }
 
-export type TableRow = LineRow | OwnerRow | GapRow | HiddenRow | MissingRow;
+export type TableRow = LineRow | OwnerRow | GapRow | PlaceRow | HiddenRow | MissingRow;
 
 /** Runs of changed lines without another line between them as one block, every other line as its own. */
 function blocksIn({ first, last }: RowRun, rows: readonly CodeRow[]): number[][] {
@@ -145,9 +154,30 @@ function ownerLabels({
   };
 }
 
+/** What is below a line: the places of the link that is open, and then the gaps. */
+function labelsBelow({ gaps, link }: OpenedPart): (line: LineRow) => (PlaceRow | GapRow)[] {
+  const gapsAt = lookupBy(gaps, ({ row }) => row);
+  const placesAt = lookupBy(link?.marks ?? [], ({ row }) => row);
+
+  return ({ old, now }) => {
+    const rows = uniqueBy([old, now], (index) => index).filter((index) => index !== undefined);
+
+    return [
+      ...(link === undefined
+        ? []
+        : rows.flatMap(placesAt).map((mark) => ({
+            kind: TableRowKind.place,
+            mark,
+            connection: link.connection,
+          }))),
+      ...rows.flatMap(gapsAt).map((mark) => ({ kind: TableRowKind.gap, mark })),
+    ];
+  };
+}
+
 function shownRows(run: RowRun, part: OpenedPart, columns: Columns): TableRow[] {
   const { rows } = part.file;
-  const gapsAt = lookupBy(part.gaps, ({ row }) => row);
+  const below = labelsBelow(part);
   const blocks = columns === Columns.one ? linesIn(run) : blocksIn(run, rows);
   let withLabels = ownerLabels(part);
 
@@ -158,17 +188,9 @@ function shownRows(run: RowRun, part: OpenedPart, columns: Columns): TableRow[] 
       withLabels = ownerLabels(part);
     }
 
-    const labelled = withLabels(besideEachOther(block, rows)).flatMap((row): TableRow[] => {
-      if (row.kind === TableRowKind.owner) {
-        return [row];
-      }
-
-      const marks = uniqueBy([row.old, row.now], (index) => index).flatMap((index) =>
-        index === undefined ? [] : gapsAt(index),
-      );
-
-      return [row, ...marks.map((mark) => ({ kind: TableRowKind.gap, mark }))];
-    });
+    const labelled = withLabels(besideEachOther(block, rows)).flatMap((row): TableRow[] =>
+      row.kind === TableRowKind.owner ? [row] : [row, ...below(row)],
+    );
 
     return skipped === undefined
       ? labelled

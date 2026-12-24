@@ -3,6 +3,7 @@ import type { Size } from '../../src/map/card-text.js';
 import { layoutOf, type Box, type MapLayout } from '../../src/map/layout.js';
 import {
   boxInFocus,
+  boxOfPathButton,
   boxOfSpot,
   bringIntoView,
   firstView,
@@ -175,6 +176,42 @@ describe('what is shown of a spot that has the focus', () => {
     expect(boxInFocus(layout, { story: 1 })).toMatchObject({ x: 0, y: 0, height: 80 });
     expect(boxInFocus(layout, { story: 2 })).toMatchObject({ height: 56 });
     expect(boxInFocus(layout, { story: 2, card: '2-1' })).toMatchObject({ width: 200, height: 40 });
+  });
+});
+
+describe('what is shown of the button for the path of a story', () => {
+  const long = modified(symbolAt('src/a.ts', 'renewTheSubscriptionsThatEndBeforeTheNextInvoice'));
+  const layoutWith = (isOpen: boolean): MapLayout =>
+    layoutOf(
+      reviewOf(
+        packageOf({
+          stories: [story(at('f')), story(long, fullStep(at('b'), 1), fullStep(at('c'), 2))],
+        }),
+      ).trees,
+      {
+        isOpen: () => isOpen,
+        ofCard: () => ({ width: 200, height: 40 }),
+        ofClosed: () => ({ width: 300, height: 80 }),
+      },
+    );
+
+  it('is the button itself beside the title of an open story, however far that is', () => {
+    const [, placed] = layoutWith(true).stories;
+    const box = placed && boxOfPathButton(placed);
+
+    expect(box).toMatchObject({ y: (placed?.y ?? 0) + 10, height: 24 });
+    expect(box?.x).toBeGreaterThan(440);
+    expect(box?.width).toBeLessThan(80);
+  });
+
+  it('is all of a closed story', () => {
+    const [, placed] = layoutWith(false).stories;
+
+    expect(placed && boxOfPathButton(placed)).toMatchObject({
+      y: placed?.y,
+      width: 300,
+      height: 80,
+    });
   });
 });
 

@@ -1,7 +1,14 @@
 import type { SymbolId } from '@diffthread/core/types';
 import { Fragment, type JSX, type ReactNode } from 'react';
-import { nameWords, pathAndLine, splitAfterDots } from './code-words.js';
+import {
+  linesInWords,
+  nameWords,
+  pathAndLine,
+  splitAfterDots,
+  type WordsAndNames,
+} from './code-words.js';
 import type { CodeRef } from './model/code-refs.js';
+import type { SpotLines } from './model/code-spots.js';
 import type { Place } from './model/places.js';
 import { SourceText } from './source-text.js';
 
@@ -21,11 +28,36 @@ export const CodeName = ({ symbol }: { symbol: SymbolId }): JSX.Element => {
   );
 };
 
+export const TextWithNames = ({ words }: { words: WordsAndNames }): JSX.Element => (
+  <>
+    {words.map((part, index) =>
+      typeof part === 'string' ? part : <CodeName key={index} symbol={part} />,
+    )}
+  </>
+);
+
 export const PlaceText = ({ place }: { place: Place }): JSX.Element => (
   <span className="place">
     <SourceText>{pathAndLine(place)}</SourceText>
     {place.isOldCode ? ' in the old code' : null}
   </span>
+);
+
+interface LinesTextProps {
+  lines: SpotLines;
+  /** Of the file the reader is in, which isn't named again. */
+  filePath: string;
+}
+
+export const LinesText = ({ lines, filePath }: LinesTextProps): JSX.Element => (
+  <>
+    {lines.filePath === filePath ? null : (
+      <>
+        <SourceText>{lines.filePath}</SourceText>,{' '}
+      </>
+    )}
+    {linesInWords(lines)}
+  </>
 );
 
 interface CodeLineProps {

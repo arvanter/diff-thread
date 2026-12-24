@@ -1,5 +1,6 @@
 import type { FactKind } from '@diffthread/core/types';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
+import { PickedKind, type Picked } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
 import { MapNodeKind, type StoryTree } from '../model/story-tree.js';
@@ -12,8 +13,14 @@ export interface MapSpot {
   card?: string;
 }
 
-/** The id of the text that says how many cards have the picked fact. */
+/** The id of the text that says how much of the map is lit. */
 export const STATUS_ID = 'map-status';
+
+/** The id of the part of the map that moves. */
+export const MAP_ID = 'map-moving';
+
+/** The id of what a screen reader says of a card that is on the path. */
+export const ON_PATH_ID = 'map-on-path';
 
 export function elementIdOf({ story, card }: MapSpot): string {
   return `map-${card ?? String(story)}`;
@@ -32,6 +39,8 @@ export const Arrival = {
 export type Arrival = (typeof Arrival)[keyof typeof Arrival];
 
 export interface MapState {
+  /** What the reviewer follows: its path stands out, and the rest is dimmed. */
+  picked?: Picked;
   openStories: ReadonlySet<number>;
   mode: CardMode;
   /** The only kind of fact whose cards are not dimmed. */
@@ -43,6 +52,10 @@ export interface MapState {
 }
 
 const MOST_PIECES_OPENED = 20;
+
+export function isStoryPicked({ picked }: MapState, story: ReviewStory): boolean {
+  return picked?.kind === PickedKind.story && picked.story === story;
+}
 
 function numbersOf(stories: readonly ReviewStory[]): ReadonlySet<number> {
   return new Set(stories.map(({ number }) => number));
@@ -78,8 +91,56 @@ export function showCards(state: MapState, mode: CardMode): MapState {
   return { ...state, mode };
 }
 
+function isSameLink(before: Picked | undefined, picked: Picked): boolean {
+  return (
+    before?.kind === PickedKind.link &&
+    picked.kind === PickedKind.link &&
+    before.from === picked.from &&
+    before.to === picked.to
+  );
+}
+
+/** The same state for the link that is picked already, as when only its place changes. */
+export function pick(state: MapState, picked: Picked): MapState {
+  return isSameLink(state.picked, picked) ? state : { ...state, picked };
+}
+
+export function clearPicked(state: MapState): MapState {
+  if (state.picked === undefined) {
+    return state;
+  }
+
+  const { picked: _picked, ...rest } = state;
+
+  return rest;
+}
+
+/** Follows a story, which opens it, or lets it go. */
+export function togglePath(state: MapState, story: ReviewStory): MapState {
+  return isStoryPicked(state, story)
+    ? clearPicked(state)
+    : {
+        ...pick(state, { kind: PickedKind.story, story }),
+        openStories: new Set([...state.openStories, story.number]),
+      };
+}
+
+/** The last thing that is asked for counts, so that nothing is followed any more. */
 export function showFact(state: MapState, kind: FactKind): MapState {
-  return { ...state, shownFact: kind };
+  return { ...clearPicked(state), shownFact: kind };
+}
+
+/**
+ * Whether a card or a story stands out for the fact that is picked; undefined when that isn't asked.
+ * While a path is followed, it is the path that says what is dimmed.
+ */
+export function factMark(
+  { shownFact, picked }: MapState,
+  hasShownFact: boolean,
+): boolean | undefined {
+  return shownFact === undefined || (picked !== undefined && !hasShownFact)
+    ? undefined
+    : hasShownFact;
 }
 
 export function toggleFact(state: MapState, kind: FactKind): MapState {
