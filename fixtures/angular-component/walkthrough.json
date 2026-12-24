@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -1390,6 +1390,389 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/added/added.component.ts",
+        "qualifiedName": "AddedComponent"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/app/added/added.component.ts",
+          "startLine": 3,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/added/added.component.ts",
+        "qualifiedName": "AddedComponent.<template>"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/app/added/added.component.html",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/broken/broken.component.ts",
+        "qualifiedName": "BrokenComponent"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/broken/broken.component.ts",
+          "startLine": 3,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/broken/broken.component.ts",
+          "startLine": 3,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/broken/broken.component.ts",
+        "qualifiedName": "BrokenComponent.<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/broken/broken.component.html",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/broken/broken.component.html",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/inline/inline.component.ts",
+        "qualifiedName": "InlineComponent"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/inline/inline.component.ts",
+          "startLine": 3,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/inline/inline.component.ts",
+          "startLine": 3,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 3,
+          "endLine": 10
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 3,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent.<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.html",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.html",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent.orders"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 9,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "ProfileComponent"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 3,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 3,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "ProfileComponent.<styles>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.css",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.css",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "ProfileComponent.<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.html",
+          "startLine": 1,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile-view.component.html",
+          "startLine": 1,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "ProfileComponent.email"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 9,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "ProfileComponent.phone"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 10,
+          "endLine": 10
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/table.css",
+        "qualifiedName": "<styles>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/shared/table.css",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/shared/table.css",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/user-card/user-card.component.ts",
+        "qualifiedName": "UserCardComponent"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "startLine": 3,
+          "endLine": 10
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "startLine": 3,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/user-card/user-card.component.ts",
+        "qualifiedName": "UserCardComponent.<styles>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/user-card/user-card.component.css",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/user-card/user-card.component.css",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/user-card/user-card.component.ts",
+        "qualifiedName": "UserCardComponent.<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/user-card/user-card.component.html",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/user-card/user-card.component.html",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/user-card/user-card.component.ts",
+        "qualifiedName": "UserCardComponent.name"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "startLine": 9,
+          "endLine": 9
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/user-card/user-card.component.ts",
+        "qualifiedName": "UserCardComponent.save"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/app/user-card/user-card.component.ts",
+          "startLine": 11,
+          "endLine": 13
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "6cc96bf47e1133aa509a19e3bf85e71191df33ab",

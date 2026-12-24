@@ -1,5 +1,4 @@
 import {
-  changedLineNumbers,
   FileDiffStatus,
   MechanicalReason,
   symbolIdToKey,
@@ -13,8 +12,9 @@ import {
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
 import { TargetSide } from './edge-targets.js';
+import { describeLineKey, lineKeys, pathOf } from './file-diffs.js';
 import { FileRule, isScriptFile, wholeFileRule } from './file-rules.js';
-import { headPaths } from './head-paths.js';
+import { headPaths, oldPaths, renamedPaths } from './head-paths.js';
 import type { LoadedProjects } from './load-projects.js';
 import type { UnattributedHunk } from './map-hunks-to-symbols.js';
 import { importedSymbols } from './test-imports.js';
@@ -53,10 +53,6 @@ interface Placement {
   tests: Map<string, Side>;
   placedHunks: DiffHunk[];
   placedFiles: number[];
-}
-
-function pathOf(diff: FileDiff): string {
-  return diff.status === FileDiffStatus.deleted ? diff.oldPath : diff.newPath;
 }
 
 function isPureRename(diff: FileDiff): boolean {
@@ -178,14 +174,6 @@ function placeFiles(placement: Placement): void {
   });
 }
 
-function renamesOf(files: readonly FileDiff[]): Map<string, string> {
-  return new Map(
-    files
-      .filter((diff) => diff.status === FileDiffStatus.renamed)
-      .map((diff): [string, string] => [diff.newPath, diff.oldPath]),
-  );
-}
-
 function deletedOnlyOf(files: readonly FileDiff[]): Set<string> {
   const live = new Set(
     files.filter((diff) => diff.status !== FileDiffStatus.deleted).map((diff) => diff.newPath),
@@ -196,17 +184,6 @@ function deletedOnlyOf(files: readonly FileDiff[]): Set<string> {
       .filter((diff) => diff.status === FileDiffStatus.deleted && !live.has(diff.oldPath))
       .map((diff) => diff.oldPath),
   );
-}
-
-function lineKeys(hunks: readonly DiffHunk[]): string[] {
-  return hunks.flatMap((hunk) => {
-    const { base, head } = changedLineNumbers(hunk);
-
-    return [
-      ...base.map((line) => `${hunk.filePath}\n${Side.base}\n${String(line)}`),
-      ...head.map((line) => `${hunk.filePath}\n${Side.head}\n${String(line)}`),
-    ];
-  });
 }
 
 function countOf(keys: readonly string[]): Map<string, number> {
@@ -220,10 +197,8 @@ function countOf(keys: readonly string[]): Map<string, number> {
 }
 
 function breach(key: string, counts: { inDiff: number; placed: number }): Error {
-  const [path = '', side = '', line = ''] = key.split('\n');
-
   return new Error(
-    `bucketMechanical: ${path}: ${side} line ${line} is in the diff ${String(counts.inDiff)} times and placed ${String(counts.placed)} times, not once each (pipeline bug)`,
+    `bucketMechanical: ${describeLineKey(key)} is in the diff ${String(counts.inDiff)} times and placed ${String(counts.placed)} times, not once each (pipeline bug)`,
   );
 }
 
@@ -340,7 +315,7 @@ export function bucketMechanical(options: BucketMechanicalOptions): BucketMechan
   const placement: Placement = {
     repoId,
     files,
-    renames: renamesOf(files),
+    renames: oldPaths(renamedPaths(files)),
     pureRenames: new Set(files.filter(isPureRename).map((diff) => diff.newPath)),
     deletedOnly: deletedOnlyOf(files),
     projectFiles: {

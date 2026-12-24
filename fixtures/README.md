@@ -37,6 +37,8 @@ scenario the pipeline needs to get right.
 | `callers-not-updated` | A changed signature and who was updated for it: `getPrice` gains a parameter, and its five callers in the regenerated `api.generated.ts` fill the caller cap, so the one caller nobody updated, `checkout`, is only counted; `countStock` changes too, but its only callers are in that generated file and in the changed `vite.config.ts`; `applyDiscount`'s caller `cartTotal` changes with it. Only `getPrice` has the fact `callers-not-updated` |
 | `circular-dependency` | Circles of calls: the changed `orders` calls the unchanged `stock`, which calls `orders` back; the changed `planTrip` reaches `bookHotel` through `byCar` or `byTrain`, and `bookHotel` calls `planTrip` (one closing link and two paths of the same length: the one through `byTrain`, which is declared first, is given). Not listed: `Folder` and `Document`, which name each other only as types; the unchanged `ping` and `pong`; and `countdown`, whose only circle is itself |
 | `widely-used` | How many symbols use a changed one: `formatMoney` has seven users, two past the caller cap and one that names it only in a `typeof` type; the interface `Money` has three, all as a type, and since none of them changed it also has the fact `callers-not-updated`; `pad` has two, so it is not listed, and neither is the unchanged `currency`, however many use it |
+| `left-out` | Changed files whose content the review package leaves out, each with its reason: `src/prices.ts` (`rounded` changes) and its test `src/prices.test.ts` are saved as Latin-1, so they are not UTF-8 (`£`, `à`, `é`), and the config file `.prettierrc` is saved as UTF-16, which git takes for binary. The Walkthrough still lists all three, and `rounded` still has its lines |
+| `letter-case` | File names that change only in the case of their letters, which macOS and Windows treat as one name: `basket.ts` is renamed to `Basket.ts` while `total` changes; `invoice.ts` is rewritten as `Invoice.ts`, so git reports a deleted and an added file, and both declare `invoice`. `checkout`, in the unchanged part of `shop.ts`, calls it. Each symbol has only its own file's lines, on every OS |
 
 ## Format
 
@@ -59,9 +61,10 @@ below).
 
 Every fixture also holds `walkthrough.json` and `walkthrough.txt`: the
 Walkthrough `diffthread analyze` gives for it, as `--json` and as the
-readable text. `packages/cli/test/fixture-walkthroughs.test.ts` analyses
-each fixture twice through the real git adapter and checks both runs match
-these files byte for byte, that no temp or absolute path appears, that
+readable text. `packages/cli/test/fixture-walkthroughs.test.ts` runs
+`analyze()` once and `buildReviewPackage()` twice on each fixture, through
+the real git adapter, and checks that every run gives these files byte for
+byte, that no temp or absolute path appears, that
 every changed line of the diff is in exactly one story step or entry, that
 every piece of diff in a step or entry shows a line of code, and that a
 change has a `line` exactly when it has no hunks. It also checks
@@ -88,6 +91,16 @@ every changed signature with an unchanged caller outside the changed
 generated and config files, and otherwise only where a caller is hidden. A
 circle's path goes round once, over calls and references in the new code,
 from a changed symbol to the start of its closing link and back.
+
+The two review packages are the same bytes. Each is checked against the
+fixture's diff and folders (`test/helpers/package-checks.ts`): the ranges
+of a symbol are inside its files' text and hold its changed lines, on the
+sides it is on; `sources` is exactly the files with a listed symbol, each
+with its own path and text; `setAside` is exactly the changed files whose
+lines the Walkthrough shows none or only some of, each with its own diff;
+and only what the fixture's entry in the test lists as `leftOut` has no
+content.
+
 The
 commit hashes in them are stable because `buildFixtureRepo` fixes the
 commit identity and dates. `buildFixtureRepo` copies only `base/` and

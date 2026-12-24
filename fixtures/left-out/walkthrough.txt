@@ -1,0 +1,19 @@
+DiffThread walkthrough of repo
+Base: 9f594557383af4d3122195a3e82b61ce7deab793 (merge-base 9f594557383af4d3122195a3e82b61ce7deab793)
+Head: fbd72f0944269ed77ce9bcb691bc201544893c1b (fbd72f0944269ed77ce9bcb691bc201544893c1b)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: rounded
+  rounded (function, modified) src/prices.ts:8
+
+Mechanical changes (1)
+  .prettierrc: config
+
+Test changes (1)
+  src/prices.test.ts tests rounded (src/prices.ts)
+
+Unresolved references: none
+
+Warnings: none

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -306,6 +306,71 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/distance.ts",
+        "qualifiedName": "distance"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/distance.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/distance.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/draw.ts",
+        "qualifiedName": "draw"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/draw.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/draw.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/point.ts",
+        "qualifiedName": "Point"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/point.ts",
+          "startLine": 1,
+          "endLine": 4
+        },
+        {
+          "side": "head",
+          "filePath": "src/point.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "6a8a459d3eb7a72a57d877e74ad3199afd572528",

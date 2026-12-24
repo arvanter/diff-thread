@@ -36,6 +36,9 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   fonts or images, and nothing inline: the server's content security
   policy blocks them, and `packages/cli/test/built-page.test.ts` checks the
   built page.
+- **Core is imported only as `@diffthread/core/types`.** The rest of core
+  needs Node. Lint checks it (see `docs/DECISIONS.md`, "The page imports
+  only core's types").
 - **Bundled packages need licenses we can ship under MIT.** Vite writes
   their licenses to `THIRD-PARTY-NOTICES.md`, and a test checks every
   bundled package is in it.

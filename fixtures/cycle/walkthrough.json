@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -361,6 +361,71 @@
           "repoId": "repo",
           "filePath": "src/render.ts",
           "qualifiedName": "renderNode"
+        }
+      ]
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/render.ts",
+        "qualifiedName": "TreeNode"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/render.ts",
+          "startLine": 1,
+          "endLine": 4
+        },
+        {
+          "side": "head",
+          "filePath": "src/render.ts",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/render.ts",
+        "qualifiedName": "renderChildren"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/render.ts",
+          "startLine": 10,
+          "endLine": 13
+        },
+        {
+          "side": "head",
+          "filePath": "src/render.ts",
+          "startLine": 12,
+          "endLine": 16
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/render.ts",
+        "qualifiedName": "renderNode"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/render.ts",
+          "startLine": 6,
+          "endLine": 8
+        },
+        {
+          "side": "head",
+          "filePath": "src/render.ts",
+          "startLine": 6,
+          "endLine": 10
         }
       ]
     }

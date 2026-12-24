@@ -200,6 +200,16 @@ export function resourceOwners(links: readonly ResourceLink[], headPathOf: HeadP
   return { owners, gaps: gaps.sort(compareCodePoints) };
 }
 
+export function continues(
+  base: Pick<ResourceOwner, 'kind' | 'usedBy'>,
+  head: Pick<ResourceOwner, 'kind' | 'usedBy'>,
+): boolean {
+  return (
+    base.kind === head.kind &&
+    base.usedBy.some((user) => head.usedBy.some((other) => nameKey(user) === nameKey(other)))
+  );
+}
+
 export function linkedResources(side: SideOwners): LinkedResource[] {
   return [...side.owners.entries()]
     .map(([path, owner]) => ({

@@ -1,19 +1,19 @@
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ChangeKind,
   EdgeKind,
   FactKind,
-  FileDiffStatus,
+  LeftOutReason,
   MechanicalReason,
   Side,
   StoryStepType,
   SymbolKind,
   WIDELY_USED_THRESHOLD,
   analyze,
-  changedLineNumbers,
+  buildReviewPackage,
   parseDiff,
   symbolIdToKey,
   type DiffHunk,
@@ -22,8 +22,8 @@ import {
   type EdgeUses,
   type Fact,
   type FileDiff,
+  type ReviewPackage,
   type SourcePosition,
-  type SymbolChange,
   type SymbolId,
   type VcsAdapter,
   type Walkthrough,
@@ -35,6 +35,14 @@ import {
 } from '../../core/test/helpers/build-fixture-repo.js';
 import { formatAsJson } from '../src/format-json.js';
 import { formatAsText } from '../src/format-text.js';
+import {
+  byCodePoint,
+  leftOutOf,
+  lineKeys,
+  packageProblems,
+  pathOf,
+  symbolChanges,
+} from './helpers/package-checks.js';
 
 const FIXTURES_ROOT = fileURLToPath(new URL('../../../fixtures/', import.meta.url));
 const FIXTURE_TIMEOUT = 120_000;
@@ -42,6 +50,8 @@ const FIXTURE_TIMEOUT = 120_000;
 interface FixtureCase {
   repo?: FixtureRepoOptions;
   project?: string;
+  /** What the review package holds no content of. Defaults to nothing. */
+  leftOut?: readonly string[];
 }
 
 const INSTALLED: FixtureRepoOptions = { installed: 'installed' };
@@ -62,7 +72,19 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['file-lifecycle', {}],
   ['formatting-only', {}],
   ['inherited-constructor', {}],
-  ['mechanical-only', {}],
+  [
+    'left-out',
+    {
+      leftOut: [
+        `base src/prices.ts: ${LeftOutReason.notUtf8}`,
+        `head src/prices.ts: ${LeftOutReason.notUtf8}`,
+        `set aside .prettierrc: ${LeftOutReason.binary}`,
+        `set aside src/prices.test.ts: ${LeftOutReason.notUtf8}`,
+      ],
+    },
+  ],
+  ['letter-case', {}],
+  ['mechanical-only', { leftOut: [`set aside logo.png: ${LeftOutReason.binary}`] }],
   ['module-wiring', {}],
   ['moved-caller', {}],
   ['moved-target', {}],
@@ -82,14 +104,6 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['union-order', {}],
   ['widely-used', {}],
 ];
-
-function byCodePoint(left: string, right: string): number {
-  if (left === right) {
-    return 0;
-  }
-
-  return left < right ? -1 : 1;
-}
 
 function fixtureDirectories(): string[] {
   return readdirSync(FIXTURES_ROOT, { withFileTypes: true })
@@ -111,48 +125,47 @@ interface Run {
   rawDiff: string;
 }
 
-async function analyzeTwice(name: string, fixture: FixtureCase): Promise<[Run, Run, string[]]> {
+interface FixtureRuns {
+  first: Run;
+  second: Run;
+  packages: ReviewPackage[];
+  roots: string[];
+}
+
+async function runFixture(name: string, fixture: FixtureCase): Promise<FixtureRuns> {
   const repo = await buildFixtureRepo(`${FIXTURES_ROOT}${name}`, fixture.repo ?? {});
 
-  const runOnce = async (): Promise<Run> => {
-    let rawDiff = '';
-    const vcs: VcsAdapter = {
-      resolveRevisions: git.resolveRevisions,
-      getUnifiedDiff: async (revisions, signal) => {
-        rawDiff = await git.getUnifiedDiff(revisions, signal);
+  let rawDiff = '';
+  const vcs: VcsAdapter = {
+    resolveRevisions: git.resolveRevisions,
+    getUnifiedDiff: async (revisions, signal) => {
+      rawDiff = await git.getUnifiedDiff(revisions, signal);
 
-        return rawDiff;
-      },
-    };
-    const walkthrough = await analyze({
-      vcs,
-      repoRoot: repo.repoRoot,
-      baseRef: repo.baseRef,
-      headRef: repo.headRef,
-      ...(fixture.project !== undefined ? { project: fixture.project } : {}),
-    });
-
-    return { walkthrough, rawDiff };
+      return rawDiff;
+    },
+  };
+  const options = {
+    vcs,
+    repoRoot: repo.repoRoot,
+    baseRef: repo.baseRef,
+    headRef: repo.headRef,
+    ...(fixture.project !== undefined ? { project: fixture.project } : {}),
   };
 
   try {
-    const roots = [repo.repoRoot, realpathSync.native(repo.repoRoot)];
+    const first = { walkthrough: await analyze(options), rawDiff };
+    const reviewPackage = await buildReviewPackage(options);
+    const second = { walkthrough: reviewPackage.walkthrough, rawDiff };
 
-    return [await runOnce(), await runOnce(), roots];
+    return {
+      first,
+      second,
+      packages: [reviewPackage, await buildReviewPackage(options)],
+      roots: [repo.repoRoot, realpathSync.native(repo.repoRoot)],
+    };
   } finally {
     await repo.cleanup();
   }
-}
-
-function lineKeys(hunks: readonly DiffHunk[]): string[] {
-  return hunks.flatMap((hunk) => {
-    const { base, head } = changedLineNumbers(hunk);
-
-    return [
-      ...base.map((line) => `${hunk.filePath}|base|${String(line)}`),
-      ...head.map((line) => `${hunk.filePath}|head|${String(line)}`),
-    ];
-  });
 }
 
 function wholeFileNames(walkthrough: Walkthrough): string[] {
@@ -208,17 +221,6 @@ function linesNotPlacedOnce(run: Run): string[] {
   return [...wrong, ...extra].sort(byCodePoint);
 }
 
-function symbolChanges(walkthrough: Walkthrough): SymbolChange[] {
-  return [
-    ...walkthrough.stories.flatMap((story) =>
-      story.steps.flatMap((step) =>
-        step.type === StoryStepType.full ? [step.step.symbolChange] : [],
-      ),
-    ),
-    ...walkthrough.unclassifiedChanges,
-  ];
-}
-
 function changesPlacedWrongly(walkthrough: Walkthrough): string[] {
   return symbolChanges(walkthrough)
     .filter((change) => (change.hunks.length === 0) !== (change.line !== undefined))
@@ -255,10 +257,6 @@ function piecesWithoutCode(walkthrough: Walkthrough): string[] {
           `${name} ${hunk.filePath} old ${String(hunk.oldStart)} new ${String(hunk.newStart)}`,
       ),
   );
-}
-
-function pathOf(file: FileDiff): string {
-  return file.status === FileDiffStatus.deleted ? file.oldPath : file.newPath;
 }
 
 function hunklessFilesNotNamedOnce(run: Run): string[] {
@@ -681,15 +679,19 @@ function factsBreakingRules(walkthrough: Walkthrough): string[] {
   return [...callersNotUpdatedProblems(walkthrough), ...circleProblems(walkthrough)];
 }
 
-function leakedPaths(output: string, roots: readonly string[]): string[] {
+function leakedRoots(output: string, roots: readonly string[]): string[] {
   const forms = roots.flatMap((root) => [
     root,
     root.replaceAll('\\', '/'),
     JSON.stringify(root).slice(1, -1),
   ]);
 
+  return forms.filter((form) => output.includes(form));
+}
+
+function leakedPaths(output: string, roots: readonly string[]): string[] {
   return [
-    ...forms.filter((form) => output.includes(form)),
+    ...leakedRoots(output, roots),
     ...(/\b[A-Za-z]:[\\/]/u.test(output) ? ['a drive-letter path'] : []),
     ...(output.includes('/tmp/') ? ['/tmp/'] : []),
   ];
@@ -705,10 +707,16 @@ describe('fixture walkthroughs', () => {
   });
 
   describe.each(FIXTURES)('%s', (name, fixture) => {
+    let runs: FixtureRuns;
+
+    beforeAll(async () => {
+      runs = await runFixture(name, fixture);
+    }, FIXTURE_TIMEOUT);
+
     it(
       'gives the same JSON and text on two runs, matching the committed snapshots, with every changed line in one place and shown with code',
       async () => {
-        const [first, second, roots] = await analyzeTwice(name, fixture);
+        const { first, second, roots } = runs;
         const json = formatAsJson(first.walkthrough);
         const text = formatAsText(first.walkthrough);
 
@@ -741,5 +749,23 @@ describe('fixture walkthroughs', () => {
       },
       FIXTURE_TIMEOUT,
     );
+
+    it('gives a review package with that Walkthrough, where each listed symbol’s code is, both versions of every file it is in, and every change the Walkthrough leaves out, the same on two runs', () => {
+      const { first, packages, roots } = runs;
+      const [reviewPackage, again] = packages.map((found) => JSON.stringify(found));
+      const { walkthrough, ...code } = JSON.parse(reviewPackage ?? '') as ReviewPackage;
+
+      expect(again).toBe(reviewPackage);
+      expect(formatAsJson(walkthrough)).toBe(formatAsJson(first.walkthrough));
+      expect(
+        packageProblems({
+          fixtureDir: `${FIXTURES_ROOT}${name}`,
+          reviewPackage: { walkthrough, ...code },
+          files: diffFiles(first),
+        }),
+      ).toEqual([]);
+      expect(leftOutOf({ walkthrough, ...code })).toEqual(fixture.leftOut ?? []);
+      expect(leakedRoots(reviewPackage ?? '', roots)).toEqual([]);
+    });
   });
 });

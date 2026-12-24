@@ -21,6 +21,7 @@ const WALKTHROUGH: Walkthrough = {
   unresolvedEdges: [],
   edgeUses: [],
   facts: [],
+  symbolRanges: [],
   unclassifiedChanges: [],
   metadata: {
     baseRef: 'main',
@@ -182,7 +183,11 @@ describe('describeError', () => {
 const STAGE_TIMES = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66.4];
 
 async function reportingEveryStage(options: AnalyzeOptions): Promise<Walkthrough> {
-  for (const stage of Object.values(AnalysisStage)) {
+  const stages = Object.values(AnalysisStage).filter(
+    (stage) => stage !== AnalysisStage.collectCode,
+  );
+
+  for (const stage of stages) {
     options.onStage?.(stage);
   }
 

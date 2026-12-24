@@ -1,6 +1,6 @@
 import { parsePatch, type ParsedDiff } from 'diff';
 import { FileDiffStatus, type DiffHunk, type FileDiff } from '../types/index.js';
-import { compareCodePoints } from '../util/index.js';
+import { compareFileDiffs, pathOf } from './file-diffs.js';
 
 export interface ParseDiffOptions {
   repoId: string;
@@ -67,13 +67,13 @@ interface PathPair {
 export function parseDiff(options: ParseDiffOptions): FileDiff[] {
   const parsed = splitSections(options.rawDiff)
     .map((section) => ({ file: parseSection(section, options.repoId), line: section.firstLine }))
-    .sort((a, b) => compareFiles(a.file, b.file));
+    .sort((a, b) => compareFileDiffs(a.file, b.file));
 
   parsed.forEach((entry, index) => {
     const previous = parsed[index - 1];
 
-    if (previous !== undefined && compareFiles(previous.file, entry.file) === 0) {
-      const path = pathKey(entry.file);
+    if (previous !== undefined && compareFileDiffs(previous.file, entry.file) === 0) {
+      const path = pathOf(entry.file);
 
       throw new DiffParseError(
         `'${path}' appears more than once`,
@@ -739,23 +739,4 @@ function assertSideOpen(result: StrippedLines, kind: string, at: LineRef): void 
   if (closed) {
     fail("line after the '\\ No newline at end of file' marker for its side", at.index, at.context);
   }
-}
-
-function pathKey(file: FileDiff): string {
-  return file.status === FileDiffStatus.deleted ? file.oldPath : file.newPath;
-}
-
-const STATUS_RANK: Readonly<Record<FileDiffStatus, number>> = {
-  [FileDiffStatus.deleted]: 0,
-  [FileDiffStatus.added]: 1,
-  [FileDiffStatus.modified]: 2,
-  [FileDiffStatus.renamed]: 3,
-};
-
-function compareFiles(left: FileDiff, right: FileDiff): number {
-  return (
-    compareCodePoints(pathKey(left), pathKey(right)) ||
-    compareCodePoints(left.oldPath, right.oldPath) ||
-    STATUS_RANK[left.status] - STATUS_RANK[right.status]
-  );
 }

@@ -69,6 +69,18 @@ const rawHtmlSyntax = [
   `VariableDeclarator[init.name='document'] > ObjectPattern > Property[key.name=${documentWrite}]`,
 ].map((selector) => ({ selector, message: rawHtmlMessage }));
 
+const pageCoreMessage =
+  'The page may import core only through @diffthread/core/types: the rest of core needs Node (docs/ARCHITECTURE.md#core-types).';
+
+const pageCoreModules =
+  '/^@diffthread\\/core(?!\\/types$)|\\/core\\/(src|dist)\\/|^(\\.\\.\\/){2,}core(\\/|$)/';
+
+const pageCoreSyntax = [
+  `ImportExpression[source.value=${pageCoreModules}]`,
+  "ImportExpression[source.type!='Literal']",
+  `TSImportType[argument.literal.value=${pageCoreModules}]`,
+].map((selector) => ({ selector, message: pageCoreMessage }));
+
 export default tseslint.config(
   {
     ignores: [
@@ -192,7 +204,21 @@ export default tseslint.config(
   {
     files: ['packages/web/src/**'],
     rules: {
-      'no-restricted-syntax': ['error', ...rawHtmlSyntax],
+      'no-restricted-syntax': ['error', ...rawHtmlSyntax, ...pageCoreSyntax],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: '@diffthread/core', message: pageCoreMessage }],
+          patterns: [
+            {
+              group: ['@diffthread/core/*', '!@diffthread/core/types'],
+              message: pageCoreMessage,
+            },
+            { group: ['**/core/src/**', '**/core/dist/**'], message: pageCoreMessage },
+            { regex: '^(\\.\\./){2,}core(/|$)', message: pageCoreMessage },
+          ],
+        },
+      ],
     },
   },
   {

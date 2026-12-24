@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -704,6 +704,239 @@
         "qualifiedName": "getPrice"
       },
       "users": 6
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/api.generated.ts",
+        "qualifiedName": "basketRoute"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/api.generated.ts",
+          "startLine": 4,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/api.generated.ts",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/api.generated.ts",
+        "qualifiedName": "exportRoute"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/api.generated.ts",
+          "startLine": 8,
+          "endLine": 10
+        },
+        {
+          "side": "head",
+          "filePath": "src/api.generated.ts",
+          "startLine": 8,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/api.generated.ts",
+        "qualifiedName": "invoiceRoute"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/api.generated.ts",
+          "startLine": 12,
+          "endLine": 14
+        },
+        {
+          "side": "head",
+          "filePath": "src/api.generated.ts",
+          "startLine": 12,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/api.generated.ts",
+        "qualifiedName": "productRoute"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/api.generated.ts",
+          "startLine": 16,
+          "endLine": 18
+        },
+        {
+          "side": "head",
+          "filePath": "src/api.generated.ts",
+          "startLine": 16,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/api.generated.ts",
+        "qualifiedName": "searchRoute"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/api.generated.ts",
+          "startLine": 20,
+          "endLine": 22
+        },
+        {
+          "side": "head",
+          "filePath": "src/api.generated.ts",
+          "startLine": 20,
+          "endLine": 22
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/api.generated.ts",
+        "qualifiedName": "stockRoute"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/api.generated.ts",
+          "startLine": 24,
+          "endLine": 26
+        },
+        {
+          "side": "head",
+          "filePath": "src/api.generated.ts",
+          "startLine": 24,
+          "endLine": 26
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "cartTotal"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/cart.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/cart.ts",
+          "startLine": 3,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/discount.ts",
+        "qualifiedName": "applyDiscount"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/discount.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/discount.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/price.ts",
+        "qualifiedName": "getPrice"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/price.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/price.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/stock.ts",
+        "qualifiedName": "countStock"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/stock.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/stock.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "vite.config.ts",
+        "qualifiedName": "default"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "vite.config.ts",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "vite.config.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

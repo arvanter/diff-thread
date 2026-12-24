@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -1438,6 +1438,506 @@
         "filePath": "src/app/shared/summary.html",
         "qualifiedName": "<template>"
       }
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/badge/badge.component.ts",
+        "qualifiedName": "Badge"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/badge/badge.component.ts",
+          "startLine": 3,
+          "endLine": 8
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/badge/badge.component.ts",
+          "startLine": 3,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/badge/badge.component.ts",
+        "qualifiedName": "Badge.label"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/badge/badge.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/badge/badge.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/badge/badge.component.ts",
+        "qualifiedName": "Badge.toggle"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/badge/badge.component.ts",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/badge/badge.component.ts",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/base-list.ts",
+        "qualifiedName": "BaseList.refresh"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/base-list.ts",
+          "startLine": 2,
+          "endLine": 2
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/base-list.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/legacy/legacy.component.ts",
+        "qualifiedName": "Legacy"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/legacy/old-legacy.component.ts",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/legacy/legacy.component.ts",
+          "startLine": 3,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/legacy/legacy.component.ts",
+        "qualifiedName": "Legacy.<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/legacy/legacy.component.html",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/legacy/legacy.component.ts",
+        "qualifiedName": "Legacy.reload"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/legacy/old-legacy.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/legacy/legacy.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "Order"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 4,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 4,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 9,
+          "endLine": 19
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 9,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent.<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.html",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.html",
+          "startLine": 1,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent.open"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 12,
+          "endLine": 12
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent.orders"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 11,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent.save"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 14,
+          "endLine": 14
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 14,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/orders/orders.component.ts",
+        "qualifiedName": "OrdersComponent.select"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 16,
+          "endLine": 18
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/orders/orders.component.ts",
+          "startLine": 16,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "Profile"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 3,
+          "endLine": 13
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 3,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "Profile.<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.html",
+          "startLine": 1,
+          "endLine": 2
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.html",
+          "startLine": 1,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "Profile.name"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 8,
+          "endLine": 8
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "Profile.save"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 10,
+          "endLine": 12
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/profile/profile.component.ts",
+          "startLine": 10,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/summary-a.component.ts",
+        "qualifiedName": "SummaryA"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/shared/summary-a.component.ts",
+          "startLine": 3,
+          "endLine": 8
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/shared/summary-a.component.ts",
+          "startLine": 3,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/summary-a.component.ts",
+        "qualifiedName": "SummaryA.close"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/shared/summary-a.component.ts",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/shared/summary-a.component.ts",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/summary-a.component.ts",
+        "qualifiedName": "SummaryA.title"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/shared/summary-a.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/shared/summary-a.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/summary-b.component.ts",
+        "qualifiedName": "SummaryB"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/shared/summary-b.component.ts",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/shared/summary-b.component.ts",
+          "startLine": 3,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/summary-b.component.ts",
+        "qualifiedName": "SummaryB.title"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/shared/summary-b.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/shared/summary-b.component.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/shared/summary.html",
+        "qualifiedName": "<template>"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/app/shared/summary.html",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "side": "head",
+          "filePath": "src/app/shared/summary.html",
+          "startLine": 1,
+          "endLine": 2
+        }
+      ]
     }
   ],
   "unclassifiedChanges": [],

@@ -4,6 +4,7 @@ import { ResourceRole } from '../src/pipeline/resource-owners.js';
 import {
   EdgeKind,
   FactKind,
+  FileDiffStatus,
   FrontierReason,
   MechanicalReason,
   Side,
@@ -60,6 +61,7 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       callSites: [],
       directCallers: [],
       edgeUses: [],
+      symbolRanges: [],
     })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
@@ -70,12 +72,18 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       testChanges: [],
       warnings: [],
     })),
+    collectCode: vi.fn(async () => ({ sources: [], setAside: [] })),
   };
 });
 
 const pipeline = await import('../src/pipeline/index.js');
-const { analyze, AnalysisAbortedError, AnalysisStage, UNCOMMITTED_CHANGES_DIAGNOSTIC } =
-  await import('../src/analyze.js');
+const {
+  analyze,
+  AnalysisAbortedError,
+  AnalysisStage,
+  buildReviewPackage,
+  UNCOMMITTED_CHANGES_DIAGNOSTIC,
+} = await import('../src/analyze.js');
 
 const BASE_SHA = 'a'.repeat(40);
 const HEAD_SHA = 'b'.repeat(40);
@@ -210,7 +218,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.15.0');
+    expect(walkthrough.schemaVersion).toBe('0.16.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -367,6 +375,7 @@ describe('analyze() wiring', () => {
         callSites: [],
         directCallers: [],
         edgeUses: [],
+        symbolRanges: [],
       });
 
       const walkthrough = await analyze({
@@ -399,6 +408,7 @@ describe('analyze() wiring', () => {
         callSites: [],
         directCallers: [],
         edgeUses,
+        symbolRanges: [],
       });
 
       const walkthrough = await analyze({
@@ -517,6 +527,7 @@ describe('analyze() wiring', () => {
         callSites: [],
         directCallers: [{ symbol, callers: [] }],
         edgeUses: [],
+        symbolRanges: [],
       };
       const stories = [{ entryPoint: symbol, steps: [] }];
       const facts = [{ kind: FactKind.gap, symbol }];
@@ -594,6 +605,7 @@ describe('analyze() wiring', () => {
         callSites: [],
         directCallers: [],
         edgeUses: [],
+        symbolRanges: [],
       });
       vi.mocked(pipeline.bucketMechanical).mockReturnValueOnce({
         storyChanges: [],
@@ -683,7 +695,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.15.0');
+      expect(walkthrough.schemaVersion).toBe('0.16.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 
@@ -859,33 +871,148 @@ describe('analyze() wiring', () => {
   });
 });
 
+const WALKTHROUGH_STAGES = [
+  'resolve-revisions',
+  'get-unified-diff',
+  'parse-diff',
+  'load-projects',
+  'map-hunks-to-symbols',
+  'bucket-mechanical',
+  'build-change-graph',
+  'find-entry-points',
+  'order-stories',
+  'find-facts',
+];
+const ALL_STAGES = [...WALKTHROUGH_STAGES, 'collect-code', 'cleanup'];
+
+function recorder(): { stages: string[]; onStage: (stage: string) => void } {
+  const stages: string[] = [];
+
+  return { stages, onStage: (stage) => stages.push(stage) };
+}
+
+describe('buildReviewPackage() wiring', () => {
+  const COLLECTED = {
+    sources: [{ repoId: 'my-repo', head: { filePath: 'x.ts', text: 'x\n' } }],
+    setAside: [
+      { repoId: 'my-repo', filePath: 'yarn.lock', status: FileDiffStatus.modified, hunks: [] },
+    ],
+  };
+
+  it('gives the Walkthrough analyze() gives, byte for byte, with the collected code beside it', async () => {
+    vi.mocked(pipeline.collectCode).mockResolvedValueOnce(COLLECTED);
+
+    const options = { repoRoot: '/work/my-repo', baseRef: 'main', headRef: 'feature' };
+    const walkthrough = await analyze({ ...options, vcs: fakeVcs() });
+    const reviewPackage = await buildReviewPackage({ ...options, vcs: fakeVcs() });
+
+    expect(JSON.stringify(reviewPackage)).toBe(JSON.stringify({ walkthrough, ...COLLECTED }));
+  });
+
+  it('collects the code last, from the finished Walkthrough, the parsed files and the checkouts, before they are removed', async () => {
+    const controller = new AbortController();
+    const vcs = fakeVcs();
+    const cleanupsWhenCollecting: number[] = [];
+
+    vi.mocked(pipeline.collectCode).mockImplementationOnce(async () => {
+      cleanupsWhenCollecting.push(vcs.cleanupCount);
+
+      return COLLECTED;
+    });
+
+    const { walkthrough } = await buildReviewPackage({
+      vcs,
+      repoRoot: '/work/my-repo',
+      baseRef: 'main',
+      signal: controller.signal,
+    });
+    const [options] = vi.mocked(pipeline.collectCode).mock.calls[0] ?? [];
+
+    expect(options).toEqual({
+      walkthrough,
+      files: PARSED_FILES,
+      checkouts: { base: '/tmp/dt-base', head: '/tmp/dt-head' },
+      signal: controller.signal,
+    });
+    expect(options?.walkthrough).toBe(walkthrough);
+    expect(cleanupsWhenCollecting).toEqual([0]);
+    expect(vcs.cleanupCount).toBe(1);
+  });
+
+  it('never collects code for analyze(), whose result holds none', async () => {
+    const walkthrough = await analyze({
+      vcs: fakeVcs(),
+      repoRoot: '/work/my-repo',
+      baseRef: 'main',
+    });
+
+    expect(pipeline.collectCode).not.toHaveBeenCalled();
+    expect(walkthrough).not.toHaveProperty('sources');
+    expect(walkthrough).not.toHaveProperty('setAside');
+  });
+
+  it('reports the collecting as a stage of its own, before the cleanup', async () => {
+    const { stages, onStage } = recorder();
+
+    await buildReviewPackage({
+      vcs: fakeVcs(),
+      repoRoot: '/work/my-repo',
+      baseRef: 'main',
+      onStage,
+    });
+
+    expect(stages).toEqual(ALL_STAGES);
+  });
+
+  it('removes the checkouts when the collecting fails, and when it is aborted', async () => {
+    const controller = new AbortController();
+    const [failing, aborted] = [fakeVcs(), fakeVcs()];
+    const options = { repoRoot: '/work/my-repo', baseRef: 'main' };
+
+    vi.mocked(pipeline.collectCode).mockRejectedValueOnce(new Error('EIO'));
+    await expect(buildReviewPackage({ ...options, vcs: failing })).rejects.toThrow('EIO');
+
+    vi.mocked(pipeline.collectCode).mockImplementationOnce(({ signal }) => {
+      controller.abort();
+      signal?.throwIfAborted();
+
+      return Promise.resolve(COLLECTED);
+    });
+    await expect(
+      buildReviewPackage({ ...options, vcs: aborted, signal: controller.signal }),
+    ).rejects.toBeInstanceOf(AnalysisAbortedError);
+
+    expect([failing.cleanupCount, aborted.cleanupCount]).toEqual([1, 1]);
+  });
+
+  it('refuses an empty ref and a signal already aborted before it resolves anything', async () => {
+    const vcs = fakeVcs();
+    const controller = new AbortController();
+
+    controller.abort();
+
+    await expect(
+      buildReviewPackage({ vcs, repoRoot: '/work/my-repo', baseRef: ' ' }),
+    ).rejects.toThrow('base ref must not be empty');
+    await expect(
+      buildReviewPackage({
+        vcs,
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        signal: controller.signal,
+      }),
+    ).rejects.toBeInstanceOf(AnalysisAbortedError);
+    expect(vcs.resolveCalls).toHaveLength(0);
+  });
+});
+
 describe('analyze() stage reports', () => {
-  const ALL_STAGES = [
-    'resolve-revisions',
-    'get-unified-diff',
-    'parse-diff',
-    'load-projects',
-    'map-hunks-to-symbols',
-    'bucket-mechanical',
-    'build-change-graph',
-    'find-entry-points',
-    'order-stories',
-    'find-facts',
-    'cleanup',
-  ];
-
-  function recorder(): { stages: string[]; onStage: (stage: string) => void } {
-    const stages: string[] = [];
-
-    return { stages, onStage: (stage) => stages.push(stage) };
-  }
-
   it('reports every stage once, in order, as it starts', async () => {
     const { stages, onStage } = recorder();
 
     await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main', onStage });
 
-    expect(stages).toEqual(ALL_STAGES);
+    expect(stages).toEqual([...WALKTHROUGH_STAGES, 'cleanup']);
   });
 
   it('names the stages with the AnalysisStage constants', () => {
@@ -955,7 +1082,7 @@ describe('analyze() stage reports', () => {
       },
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.15.0');
+    expect(walkthrough.schemaVersion).toBe('0.16.0');
     expect(vcs.cleanupCount).toBe(1);
     expect(diagnostics).toEqual([
       'the onStage callback failed on cleanup: progress display failed',

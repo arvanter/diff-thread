@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -974,6 +974,239 @@
           "repoId": "repo",
           "filePath": "src/trip.ts",
           "qualifiedName": "planTrip"
+        }
+      ]
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/countdown.ts",
+        "qualifiedName": "countdown"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/countdown.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/countdown.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/folders.ts",
+        "qualifiedName": "Document"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/folders.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/folders.ts",
+          "startLine": 6,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/folders.ts",
+        "qualifiedName": "Folder"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/folders.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/folders.ts",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/orders.ts",
+        "qualifiedName": "orders"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/orders.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/orders.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/ping.ts",
+        "qualifiedName": "ping"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/ping.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/ping.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/ping.ts",
+        "qualifiedName": "pong"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/ping.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/ping.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/stock.ts",
+        "qualifiedName": "stock"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/stock.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/stock.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/trip.ts",
+        "qualifiedName": "bookHotel"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/trip.ts",
+          "startLine": 13,
+          "endLine": 15
+        },
+        {
+          "side": "head",
+          "filePath": "src/trip.ts",
+          "startLine": 13,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/trip.ts",
+        "qualifiedName": "byCar"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/trip.ts",
+          "startLine": 9,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/trip.ts",
+          "startLine": 9,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/trip.ts",
+        "qualifiedName": "byTrain"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/trip.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/trip.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/trip.ts",
+        "qualifiedName": "planTrip"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/trip.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/trip.ts",
+          "startLine": 1,
+          "endLine": 3
         }
       ]
     }

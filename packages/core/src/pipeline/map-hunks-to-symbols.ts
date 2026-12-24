@@ -10,6 +10,7 @@ import {
   type SymbolId,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
+import { pathOf } from './file-diffs.js';
 import {
   ownerOfLine,
   sliceHunk,
@@ -125,7 +126,7 @@ function fileContext(diff: FileDiff, projects: LoadedProjects): FileContext {
 
   return {
     diff,
-    path: diff.status === FileDiffStatus.deleted ? diff.oldPath : diff.newPath,
+    path: pathOf(diff),
     base,
     head,
     symbolsInSameOrder: symbolsInSameOrder(base, head),

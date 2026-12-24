@@ -558,6 +558,33 @@ describe('parseDiff — determinism', () => {
     ]);
   });
 
+  it('sorts a renamed file by its new path', () => {
+    const renamed = (from: string, to: string): string[] => [
+      `diff --git a/${from} b/${to}`,
+      'similarity index 100%',
+      `rename from ${from}`,
+      `rename to ${to}`,
+    ];
+    const raw = diffText(...renamed('a.ts', 'z.ts'), ...renamed('y.ts', 'b.ts'));
+
+    expect(parse(raw).map((f) => f.newPath)).toEqual(['b.ts', 'z.ts']);
+  });
+
+  it('sorts a file renamed to the path of a deleted one by their old paths', () => {
+    const raw = diffText(
+      ...DELETED,
+      'diff --git a/src/a.ts b/src/deleted.ts',
+      'similarity index 100%',
+      'rename from src/a.ts',
+      'rename to src/deleted.ts',
+    );
+
+    expect(parse(raw).map((f) => `${f.status} ${f.oldPath}`)).toEqual([
+      'renamed src/a.ts',
+      'deleted src/deleted.ts',
+    ]);
+  });
+
   it('gives identical output when parsing the same text twice', () => {
     const raw = diffText(...sections.flat());
 

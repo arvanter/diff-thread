@@ -1,7 +1,10 @@
 import {
   SCHEMA_VERSION,
+  Side,
   type Fact,
+  type FileDiff,
   type ResolvedRevisions,
+  type ReviewPackage,
   type Story,
   type VcsAdapter,
   type Walkthrough,
@@ -16,6 +19,7 @@ import {
   orderStories,
   findFacts,
   bucketMechanical,
+  collectCode,
   loadProjects,
   type LoadedProjects,
   type BucketMechanicalResult,
@@ -34,6 +38,7 @@ export const AnalysisStage = {
   findEntryPoints: 'find-entry-points',
   orderStories: 'order-stories',
   findFacts: 'find-facts',
+  collectCode: 'collect-code',
   cleanup: 'cleanup',
 } as const;
 
@@ -55,13 +60,13 @@ export interface AnalyzeOptions {
   onDiagnostic?: (message: string) => void;
   /**
    * Called synchronously as each stage starts, in `AnalysisStage` order,
-   * and never for a stage an abort stops before it starts. `cleanup` is
-   * reported whenever revisions were resolved, also after a failure; if
-   * the callback throws there, the checkouts are still removed, the run's
-   * outcome is kept and the error goes to `onDiagnostic`. A throw on any
-   * other stage fails the run, after the checkouts are removed. For
-   * progress or timing outside the Walkthrough: it carries no timing data
-   * itself.
+   * and never for a stage an abort stops before it starts. `collect-code`
+   * is a stage of `buildReviewPackage()` only. `cleanup` is reported
+   * whenever revisions were resolved, also after a failure; if the callback
+   * throws there, the checkouts are still removed, the run's outcome is
+   * kept and the error goes to `onDiagnostic`. A throw on any other stage
+   * fails the run, after the checkouts are removed. For progress or timing
+   * outside the Walkthrough: it carries no timing data itself.
    */
   onStage?: (stage: AnalysisStage) => void;
 }
@@ -106,13 +111,47 @@ function errorMessage(error: unknown): string {
  * them is reported through `onDiagnostic`.
  */
 export async function analyze(options: AnalyzeOptions): Promise<Walkthrough> {
+  return withCheckouts(options, async (resolved) => {
+    const { walkthrough } = await runStages(resolved, options);
+
+    return walkthrough;
+  });
+}
+
+/**
+ * Produces the Walkthrough `analyze()` gives for the same options, together
+ * with the code a page needs to show it.
+ */
+export async function buildReviewPackage(options: AnalyzeOptions): Promise<ReviewPackage> {
+  const { signal } = options;
+
+  return withCheckouts(options, async (resolved) => {
+    const { walkthrough, files } = await runStages(resolved, options);
+    const { basePath, headPath } = resolved.revisions;
+
+    enter(AnalysisStage.collectCode, options);
+    const code = await collectCode({
+      walkthrough,
+      files,
+      checkouts: { [Side.base]: basePath, [Side.head]: headPath },
+      ...(signal !== undefined ? { signal } : {}),
+    });
+
+    return { walkthrough, ...code };
+  });
+}
+
+async function withCheckouts<Result>(
+  options: AnalyzeOptions,
+  run: (resolved: ResolvedRepo) => Promise<Result>,
+): Promise<Result> {
   assertRefsNotEmpty(options);
   throwIfAborted(options.signal);
 
   const resolved = await resolve(options);
 
   try {
-    return await runStages(resolved, options);
+    return await run(resolved);
   } catch (error) {
     throw asAbortIfAborted(error, options.signal);
   } finally {
@@ -158,7 +197,10 @@ interface StageResults {
   facts: Fact[];
 }
 
-async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promise<Walkthrough> {
+async function runStages(
+  resolved: ResolvedRepo,
+  options: AnalyzeOptions,
+): Promise<{ walkthrough: Walkthrough; files: FileDiff[] }> {
   const { signal } = options;
   const { revisions } = resolved;
   const repoId = resolved.repo.id;
@@ -215,7 +257,9 @@ async function runStages(resolved: ResolvedRepo, options: AnalyzeOptions): Promi
     mechanicalChanges: buckets.mechanicalChanges,
   });
 
-  return assemble(resolved, options, { projects, warnings, buckets, graph, stories, facts });
+  const results = { projects, warnings, buckets, graph, stories, facts };
+
+  return { walkthrough: assemble(resolved, options, results), files };
 }
 
 function assemble(
@@ -235,6 +279,7 @@ function assemble(
     unresolvedEdges: graph.edges.filter((edge) => !edge.resolved),
     edgeUses: graph.edgeUses,
     facts,
+    symbolRanges: graph.symbolRanges,
     unclassifiedChanges: [],
     metadata: {
       baseRef: options.baseRef,

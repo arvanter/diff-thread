@@ -1,0 +1,859 @@
+{
+  "schemaVersion": "0.16.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/Invoice.ts",
+        "qualifiedName": "invoice"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/Invoice.ts",
+                "qualifiedName": "invoice"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 9,
+                  "newLines": 5,
+                  "lines": [
+                    "+export function invoice(prices: readonly number[]): string {",
+                    "+  const rows = [row('Items', count(prices)), row('To pay', total(prices))];",
+                    "+",
+                    "+  return rows.join(SEPARATOR);",
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function invoice(prices: readonly number[]): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/shop.ts",
+                  "qualifiedName": "checkout"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Basket.ts",
+                  "qualifiedName": "count"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Basket.ts",
+                  "qualifiedName": "total"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "SEPARATOR"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "row"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "readonly number[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/Invoice.ts",
+                "qualifiedName": "row"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 5,
+                  "newLines": 4,
+                  "lines": [
+                    "+function row(label: string, value: number): string {",
+                    "+  return `${label.padEnd(10)}${value.toFixed(2)}`;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "function row(label: string, value: number): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "row"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "string",
+              "number"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/Basket.ts",
+                "qualifiedName": "total"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/Basket.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " export function total(prices: readonly number[]): number {",
+                    "-  return prices.reduce((sum, price) => sum + price, 0);",
+                    "+  return Math.round(prices.reduce((sum, price) => sum + price, 0));",
+                    " }",
+                    " ",
+                    " export function count(prices: readonly number[]): number {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "oldFilePath": "src/basket.ts",
+              "change": "modified",
+              "signature": "export function total(prices: readonly number[]): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Basket.ts",
+                  "qualifiedName": "total"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Basket.ts",
+                  "qualifiedName": "total"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "readonly number[]"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/Invoice.ts",
+                "qualifiedName": "SEPARATOR"
+              },
+              "kind": "variable",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 3,
+                  "newLines": 2,
+                  "lines": [
+                    "+const SEPARATOR = '\\n';",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "const SEPARATOR;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Invoice.ts",
+                  "qualifiedName": "SEPARATOR"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/invoice.ts",
+        "qualifiedName": "invoice"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/invoice.ts",
+                "qualifiedName": "invoice"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/invoice.ts",
+                  "oldStart": 3,
+                  "oldLines": 3,
+                  "newStart": 0,
+                  "newLines": 0,
+                  "lines": [
+                    "-export function invoice(prices: readonly number[]): string {",
+                    "-  return `Total: ${String(total(prices))}`;",
+                    "-}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "removed",
+              "signatureBefore": "export function invoice(prices: readonly number[]): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/shop.ts",
+                  "qualifiedName": "checkout"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/Basket.ts",
+                  "qualifiedName": "total"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "readonly number[]"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/Basket.ts",
+            "qualifiedName": "total"
+          },
+          "renderedInStoryIndex": 0
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/Invoice.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "oldStart": 0,
+          "oldLines": 0,
+          "newStart": 1,
+          "newLines": 2,
+          "lines": [
+            "+import { count, total } from './Basket';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/invoice.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/invoice.ts",
+          "oldStart": 1,
+          "oldLines": 2,
+          "newStart": 0,
+          "newLines": 0,
+          "lines": [
+            "-import { total } from './basket';",
+            "-"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/shop.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/shop.ts",
+          "oldStart": 1,
+          "oldLines": 4,
+          "newStart": 1,
+          "newLines": 4,
+          "lines": [
+            "-import { invoice } from './invoice';",
+            "+import { invoice } from './Invoice';",
+            " ",
+            " export function checkout(prices: readonly number[]): string {",
+            "   return invoice(prices);"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/Basket.ts",
+          "qualifiedName": "count"
+        },
+        "outgoingDistance": 1,
+        "line": 5,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/shop.ts",
+          "qualifiedName": "checkout"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/Basket.ts",
+          "qualifiedName": "count"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 29
+          },
+          "end": {
+            "line": 10,
+            "column": 34
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/Basket.ts",
+          "qualifiedName": "total"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 59
+          },
+          "end": {
+            "line": 10,
+            "column": 64
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "qualifiedName": "SEPARATOR"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 12,
+            "column": 19
+          },
+          "end": {
+            "line": 12,
+            "column": 28
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "qualifiedName": "row"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 16
+          },
+          "end": {
+            "line": 10,
+            "column": 19
+          }
+        },
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 45
+          },
+          "end": {
+            "line": 10,
+            "column": 48
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/Basket.ts",
+          "qualifiedName": "total"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "base",
+          "start": {
+            "line": 4,
+            "column": 26
+          },
+          "end": {
+            "line": 4,
+            "column": 31
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/shop.ts",
+          "qualifiedName": "checkout"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/Invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 16
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/shop.ts",
+          "qualifiedName": "checkout"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "base",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 16
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/Basket.ts",
+        "qualifiedName": "count"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/basket.ts",
+          "startLine": 5,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/Basket.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/Basket.ts",
+        "qualifiedName": "total"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/basket.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/Basket.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/Invoice.ts",
+        "qualifiedName": "SEPARATOR"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/Invoice.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/Invoice.ts",
+        "qualifiedName": "invoice"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/Invoice.ts",
+          "startLine": 9,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/Invoice.ts",
+        "qualifiedName": "row"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/Invoice.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/invoice.ts",
+        "qualifiedName": "invoice"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/invoice.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/shop.ts",
+        "qualifiedName": "checkout"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/shop.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/shop.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "9fe45300a598ed95f39dddfa1c257da17547f0db",
+    "headRef": "522b08711b5438fcb6d93da4dbee36db554cf68a",
+    "baseCommit": "9fe45300a598ed95f39dddfa1c257da17547f0db",
+    "headCommit": "522b08711b5438fcb6d93da4dbee36db554cf68a",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

@@ -246,6 +246,7 @@ export function storyGraph(spec: StoryGraphSpec): StoryGraph {
       edgeUses: [...parsed, ...gaps.map((edge) => ({ edge, side: Side.head, hasUse: true }))].map(
         usesOf,
       ),
+      symbolRanges: [],
     },
   };
 }
@@ -266,6 +267,7 @@ export function reversedEdges(graph: ChangeGraph): ChangeGraph {
       .map(({ symbol, callers }) => ({ symbol, callers: [...callers].reverse() }))
       .reverse(),
     edgeUses: [...graph.edgeUses].reverse(),
+    symbolRanges: [...graph.symbolRanges].reverse(),
   };
 }
 

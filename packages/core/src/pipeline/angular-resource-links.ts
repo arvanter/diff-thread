@@ -302,19 +302,21 @@ class SideReader {
     }
 
     try {
-      return this.isFile(path) ? { path } : { reason: GapReason.notFound };
+      const stored = this.storedPath(path);
+
+      return stored === undefined ? { reason: GapReason.notFound } : { path: stored };
     } catch (error) {
       return { reason: `${GapReason.unreadable} (${errorCode(error) ?? UNKNOWN_ERROR})` };
     }
   }
 
-  private isFile(path: string): boolean {
+  private storedPath(path: string): string | undefined {
     const found = findWithExactCase(this.side.root, path, (dir) => this.listDirectory(dir));
-
-    return (
+    const isFile =
       found !== undefined &&
-      this.side.project.getFileSystem().fileExistsSync(`${this.side.root}/${found}`)
-    );
+      this.side.project.getFileSystem().fileExistsSync(`${this.side.root}/${found}`);
+
+    return isFile ? found : undefined;
   }
 
   private listDirectory(dir: string): string[] {

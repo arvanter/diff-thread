@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -251,6 +251,59 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/caller.ts",
+        "qualifiedName": "run"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/old-caller.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/caller.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "legacy"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/legacy.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/modern.ts",
+        "qualifiedName": "legacy"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/modern.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "6fd5da6ec8b584107dfbe5ba76e19d820c5daa3d",

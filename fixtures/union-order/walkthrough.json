@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -71,6 +71,29 @@
   "unresolvedEdges": [],
   "edgeUses": [],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/pick.ts",
+        "qualifiedName": "pick"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/pick.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/pick.ts",
+          "startLine": 1,
+          "endLine": 7
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "51a1ba3aeff6744102d555cec14106f2536edbfa",

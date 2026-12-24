@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -190,6 +190,71 @@
     }
   ],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/a.ts",
+        "qualifiedName": "a"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/a.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/a.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/b.ts",
+        "qualifiedName": "b"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/b.ts",
+          "startLine": 3,
+          "endLine": 5
+        },
+        {
+          "side": "head",
+          "filePath": "src/b.ts",
+          "startLine": 3,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/c.ts",
+        "qualifiedName": "c"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/c.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/c.ts",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "57b275b512b87add1b602d780902528f37d74a86",

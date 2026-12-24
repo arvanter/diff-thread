@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.15.0",
+  "schemaVersion": "0.16.0",
   "repos": [
     {
       "id": "repo"
@@ -181,6 +181,59 @@
   "unresolvedEdges": [],
   "edgeUses": [],
   "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/extra b/added.ts",
+        "qualifiedName": "isEven"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/extra b/added.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/formatting.ts",
+        "qualifiedName": "formatCount"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/format.ts",
+          "startLine": 9,
+          "endLine": 11
+        },
+        {
+          "side": "head",
+          "filePath": "src/formatting.ts",
+          "startLine": 9,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "legacyGreeting"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/legacy.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
   "unclassifiedChanges": [],
   "metadata": {
     "baseRef": "3b6a868932d1c5788b9c7b61ebd2fd9d0711ead0",

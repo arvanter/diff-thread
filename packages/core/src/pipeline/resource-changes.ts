@@ -10,12 +10,13 @@ import {
   type SymbolId,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
-import { renamedPaths } from './head-paths.js';
+import { oldPaths, renamedPaths } from './head-paths.js';
 import { sliceHunk, type HunkOwners } from './hunk-slices.js';
 import type { LoadedProjects } from './load-projects.js';
 import {
   compareLinks,
   compareSymbols,
+  continues,
   nameKey,
   resourceOwners,
   type ResourceLinkReader,
@@ -145,13 +146,6 @@ function bySymbol(side: SideOwners): Map<string, ResourceOwner> {
   return owners;
 }
 
-function continues(base: ResourceOwner, head: ResourceOwner): boolean {
-  return (
-    base.kind === head.kind &&
-    base.usedBy.some((user) => head.usedBy.some((other) => nameKey(user) === nameKey(other)))
-  );
-}
-
 function compareSlices(left: IndexedSlice, right: IndexedSlice): number {
   return (
     compareCodePoints(left.hunk.filePath, right.hunk.filePath) ||
@@ -180,7 +174,7 @@ export class ResourceChanges {
   constructor(private readonly sides: ResourceSides) {
     this.baseBySymbol = bySymbol(sides.base);
     this.headBySymbol = bySymbol(sides.head);
-    this.basePaths = new Map([...sides.renames].map(([oldPath, newPath]) => [newPath, oldPath]));
+    this.basePaths = oldPaths(sides.renames);
   }
 
   collect(diff: FileDiff): IndexedSlice[] {
