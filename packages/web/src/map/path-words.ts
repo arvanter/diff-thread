@@ -1,26 +1,36 @@
 import { amount, listOf, numberInWords } from '../amounts.js';
-import { circlePath, linkInWords, type WordsAndNames } from '../code-words.js';
+import { circlePath, linkInWords, type WordsNamesAndPaths } from '../code-words.js';
 import { isUnchanged, type CodeRef } from '../model/code-refs.js';
 import { uniqueBy } from '../model/collections.js';
 import { connectionKey } from '../model/connections.js';
+import type { LinkEnd } from '../model/followed-code.js';
 import { PickedKind, type CodePath, type Picked } from '../model/paths.js';
+import { FILES_IN, folderName } from './folder-text.js';
 import type { ShownPath } from './shown-path.js';
 
 interface PathWords {
   /** Whose path it is. */
-  title: WordsAndNames;
+  title: WordsNamesAndPaths;
   /** What it holds, and what is known to be missing from it. */
   about: string;
 }
 
-function linkTitle(from: CodeRef, to: CodeRef, { links }: CodePath): WordsAndNames {
+function linkTitle(from: CodeRef, to: CodeRef, { links }: CodePath): WordsNamesAndPaths {
   const key = connectionKey({ from, to });
   const isOldUse = links.some((link) => link.isOldUse && connectionKey(link) === key);
 
   return [...linkInWords({ from, to, isOldUse }), ...(isOldUse ? [' in the old code'] : [])];
 }
 
-function titleOf(picked: Picked, path: CodePath): WordsAndNames {
+function isOnlyOld({ links }: CodePath): boolean {
+  return links.every(({ isOldUse }) => isOldUse);
+}
+
+function folderInWords(path: string): WordsNamesAndPaths[number] {
+  return path === '' ? folderName(path) : { path };
+}
+
+function titleOf(picked: Picked, path: CodePath): WordsNamesAndPaths {
   switch (picked.kind) {
     case PickedKind.story:
       return [`Path of story ${String(picked.story.number)}`];
@@ -30,6 +40,13 @@ function titleOf(picked: Picked, path: CodePath): WordsAndNames {
       return linkTitle(picked.from, picked.to, path);
     case PickedKind.circle:
       return ['Circular dependency ', ...circlePath(picked.circle)];
+    case PickedKind.folders:
+      return [
+        `${amount(path.links.length, isOnlyOld(path) ? 'old link' : 'link')} from `,
+        folderInWords(picked.from),
+        ' to ',
+        folderInWords(picked.to),
+      ];
   }
 }
 
@@ -67,11 +84,28 @@ function whatIsOnIt(picked: Picked, { codes }: CodePath): string {
   return [`${words} ${pieces}`, ...storiesOf(codes)].join(', ');
 }
 
+const WHICH_FOLDER: Record<LinkEnd, string> = { from: 'the first folder', to: 'the second folder' };
+
+function filesMeant(picked: Picked): string[] {
+  const [end, otherEnd] = picked.kind === PickedKind.folders ? (picked.filesOnlyAt ?? []) : [];
+
+  if (end === undefined) {
+    return [];
+  }
+
+  const folders = otherEnd === undefined ? WHICH_FOLDER[end] : 'both folders';
+
+  return [`Only the ${FILES_IN} ${folders} are meant, not those further in`];
+}
+
 function whatIsSpecial({ picked, path: { links }, onMap: { withoutCard } }: ShownPath): string[] {
   const old = links.filter(({ isOldUse }) => isOldUse).length;
-  const isInTitle = picked.kind === PickedKind.link && links.length === 1;
+  const isInTitle =
+    (picked.kind === PickedKind.link && links.length === 1) ||
+    (picked.kind === PickedKind.folders && old === links.length);
 
   return [
+    ...filesMeant(picked),
     ...(withoutCard === 0
       ? []
       : [

@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { PickedKind } from '../model/paths.js';
 import { LinesOfPath } from './path-lines.js';
-import { PathLineKind, type PathLine } from './path-on-map.js';
+import { PathLineKind, type PathLine } from './path-ways.js';
 import type { ShownPath } from './shown-path.js';
 import { LINE_SAMPLE } from './story-lines.js';
 

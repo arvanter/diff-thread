@@ -6,8 +6,8 @@ CLI's build copies the built page into the `diffthread` package, which
 serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
 page and the local server").
 
-Today it has an overview of the change, a map of its stories with the code
-of each piece beside it, its gaps, and what was set aside. A path can be
+Today it has an overview of the change, a map of its stories or folders with
+the code of each piece beside it, its gaps, and what was set aside. A path can be
 followed through the map and the code, and code can be marked as reviewed
 and opened in the reviewer's editor. More comes with the later stories of the
 M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
@@ -25,7 +25,9 @@ M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 - `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`,
   `path-on-map.ts` and `view.ts` are plain functions; the components only draw
   what these say (see `docs/DECISIONS.md`, "The map of the stories" and
-  "Following a path").
+  "Following a path"). `folder-text.ts`, `folder-layout.ts` and
+  `path-on-folders.ts` are those of the map by folder (see "The map by
+  folder").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and
   `listed-code.tsx` in the gaps and set-aside sections. Both draw a
   `CodeView`. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and

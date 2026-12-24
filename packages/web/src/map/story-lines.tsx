@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import type { LineOpener } from '../code/panel-actions.js';
+import { isSecondPress } from '../second-press.js';
 import type { Drawing, PlacedLink, PlacedStory } from './layout.js';
 
 export const LineKind = {
@@ -33,6 +34,23 @@ export const Lines = ({ kind, links }: LinesProps): JSX.Element => (
   </>
 );
 
+interface PressableLineProps extends Pick<Drawing, 'line'> {
+  onPress: () => void;
+}
+
+/** Wide enough to press; a screen reader and the keyboard have a button for the same elsewhere. */
+export const PressableLine = ({ line, onPress }: PressableLineProps): JSX.Element => (
+  <path
+    className="pressable-line"
+    d={line}
+    onClick={(event) => {
+      if (!isSecondPress(event)) {
+        onPress();
+      }
+    }}
+  />
+);
+
 interface StoryLinesProps {
   story: PlacedStory;
   areOthersShown: boolean;
@@ -48,11 +66,10 @@ export const StoryLines = ({
     {areOthersShown ? <Lines kind={LineKind.other} links={others} /> : null}
     <Lines kind={LineKind.read} links={steps} />
     {[...steps, ...(areOthersShown ? others : [])].map((link) => (
-      <path
+      <PressableLine
         key={`${link.from.id} ${link.to.id}`}
-        className="pressable-line"
-        d={link.line}
-        onClick={() => {
+        line={link.line}
+        onPress={() => {
           onOpenLine(link, tree.story.number);
         }}
       />

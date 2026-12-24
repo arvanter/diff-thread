@@ -1,7 +1,8 @@
 import type { ReviewPackage, SymbolId } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
 import { layoutOf, type Box, type MapLayout, type MapSizes } from '../../src/map/layout.js';
-import { PathLineKind, pathOnMap, type PathOnMap } from '../../src/map/path-on-map.js';
+import { pathOnMap, type PathOnMap } from '../../src/map/path-on-map.js';
+import { PathLineKind } from '../../src/map/path-ways.js';
 import { codeKey, codeOf, type CodeRef } from '../../src/model/code-refs.js';
 import { PickedKind, type CodePath } from '../../src/model/paths.js';
 import { reviewOf, type Review } from '../../src/model/review.js';

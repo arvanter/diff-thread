@@ -11,6 +11,8 @@ export const PickedKind = {
   code: 'code',
   link: 'link',
   circle: 'circle',
+  /** The links from one folder to another. */
+  folders: 'folders',
 } as const;
 
 export type PickedKind = (typeof PickedKind)[keyof typeof PickedKind];
@@ -19,7 +21,15 @@ export type Picked =
   | { kind: typeof PickedKind.story; story: ReviewStory }
   | { kind: typeof PickedKind.code; code: CodeRef }
   | { kind: typeof PickedKind.link; from: CodeRef; to: CodeRef }
-  | { kind: typeof PickedKind.circle; circle: readonly CodeRef[] };
+  | { kind: typeof PickedKind.circle; circle: readonly CodeRef[] }
+  | {
+      kind: typeof PickedKind.folders;
+      from: string;
+      to: string;
+      /** The ends at which the files directly in the folder are meant, and not those further in. */
+      filesOnlyAt?: readonly LinkEnd[];
+      links: readonly Connection[];
+    };
 
 export interface CodePath {
   /** Each once. */
@@ -171,6 +181,8 @@ export function codePaths({ connections, trees, ...sources }: PathSources): Path
         return pathOfLink(picked.from, picked.to);
       case PickedKind.circle:
         return pathOfCircle(picked.circle);
+      case PickedKind.folders:
+        return pathOf([], picked.links);
     }
   };
 }

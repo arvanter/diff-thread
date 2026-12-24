@@ -195,6 +195,11 @@ The page has four sections, and a panel for the code beside the map:
   lit and where it may go on. A circular dependency is written out on the card
   where it closes, and can be followed by itself. A change of more than 20
   pieces starts with its stories closed.
+- **Map by folder:** "By folder" puts the same cards in a box for each folder,
+  with each piece of code once. A folder says which folders it uses and with
+  how many links, and each of those can be followed. "Level up" and "Level
+  down" make the folders larger or smaller. It covers the change and the code
+  near it, not the whole repository.
 - **Code, beside the map:** a card opens its code before and after the
   change, in one column or side by side, with each gap labeled where it is.
   From there you can open more of the file, go to what the code uses and what

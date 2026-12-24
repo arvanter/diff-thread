@@ -37,6 +37,7 @@ import {
   type OpenChange,
 } from './helpers/open-change.js';
 import { openGroups } from './helpers/open-groups.js';
+import { isOpenedCardInSight } from './helpers/opened-card-in-sight.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
 
 let signatureChange: OpenChange;
@@ -476,19 +477,6 @@ test('the reading order is where the reviewer left it, after code and other sect
   await page.getByRole('link', { name: 'Map', exact: true }).click();
   await expect.poll(() => boxOf(piece)).toEqual(before);
 });
-
-/** Whether all of the card whose code is open is on the map. */
-async function isOpenedCardInSight(page: Page): Promise<boolean> {
-  const card = await boxOf(page.locator('.card[aria-current="true"]'));
-  const map = await boxOf(mapOf(page));
-
-  return (
-    card.x >= map.x &&
-    card.y >= map.y &&
-    card.x + card.width <= map.x + map.width &&
-    card.y + card.height <= map.y + map.height
-  );
-}
 
 test('a card opens its code beside the map, by click and by keyboard, and stays in sight', async ({
   page,

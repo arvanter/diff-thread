@@ -1,6 +1,6 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { Size } from './card-text.js';
-import { PathLineKind, type PathLine } from './path-on-map.js';
+import { PathLineKind, type PathLine } from './path-ways.js';
 
 const RING = 5;
 
@@ -36,14 +36,31 @@ export const LinesOfPath = ({ lines }: { lines: readonly PathLine[] }): JSX.Elem
   </>
 );
 
-interface PathOnTopProps {
+interface PathSvgProps {
   lines: readonly PathLine[];
   size: Size;
 }
 
-/** Over the boxes of the stories, and under their cards and texts. */
-export const PathOnTop = ({ lines, size: { width, height } }: PathOnTopProps): JSX.Element => (
-  <svg aria-hidden="true" className="path-on-top" width={width} height={height}>
+/** Comes before the boxes of the map. */
+export const PathBehind = ({ lines, size: { width, height } }: PathSvgProps): JSX.Element => (
+  <svg aria-hidden="true" className="path-svg" width={width} height={height}>
     <LinesOfPath lines={lines} />
+  </svg>
+);
+
+interface PathOnTopProps extends PathSvgProps {
+  /** What can be pressed over them. */
+  children?: ReactNode;
+}
+
+/** Over the boxes of the map, and under their cards and texts. */
+export const PathOnTop = ({
+  lines,
+  size: { width, height },
+  children,
+}: PathOnTopProps): JSX.Element => (
+  <svg aria-hidden="true" className="path-svg path-on-top" width={width} height={height}>
+    <LinesOfPath lines={lines} />
+    {children}
   </svg>
 );

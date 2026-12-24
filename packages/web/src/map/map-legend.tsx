@@ -2,13 +2,18 @@ import { useId, type JSX } from 'react';
 import { DotLegend } from '../dot-legend.js';
 import { LineCounts } from '../line-counts.js';
 import { isUnchanged } from '../model/code-refs.js';
+import type { FolderLevel } from '../model/folders.js';
 import { isSharedFile } from '../model/names.js';
 import { PickedKind } from '../model/paths.js';
 import { MapNodeKind, type MapLink, type StoryTree } from '../model/story-tree.js';
 import { ReviewedSign } from '../reviewed-sign.js';
+import { COVERS_CHANGE } from './folder-text.js';
 import { PathMarks } from './path-marks.js';
 import type { ShownPath } from './shown-path.js';
 import { LINE_SAMPLE, LineKind, Lines } from './story-lines.js';
+
+const LINKS = 'Links from one folder to another: the folder they start from says how many';
+const OLD_LINKS = 'Links from one folder to another that only the old code had';
 
 const LINE_WORDS: Readonly<Record<LineKind, string>> = {
   [LineKind.read]: 'Read next: the first piece uses the second',
@@ -19,6 +24,10 @@ const LINE_WORDS: Readonly<Record<LineKind, string>> = {
 const LINKS_WITHOUT_PATH = 'links through unchanged code to a piece that was already read, ';
 const LINKS_OFF_PATH =
   ' Off the path, links through unchanged code to a piece that was already read aren’t drawn either.';
+
+/** After `Not on the map: `, by story and by folder. */
+const NEVER_ON_MAP =
+  'links the change removed, and uses in unchanged code around the change. Links to and from removed code are there all the same. Unchanged code has a card only on the way from one changed piece to the next.';
 
 const CARD_WORDS: Readonly<Record<MapNodeKind, string | undefined>> = {
   [MapNodeKind.changed]: undefined,
@@ -49,12 +58,13 @@ function linksOn(trees: readonly StoryTree[]): Pick<MapLink, 'from' | 'isOldUse'
 }
 
 const CardMarks = ({
+  level,
   hasOpenedCard,
   hasReviewed,
-}: Pick<MapLegendProps, 'hasOpenedCard' | 'hasReviewed'>): JSX.Element => (
+}: Pick<MapLegendProps, 'level' | 'hasOpenedCard' | 'hasReviewed'>): JSX.Element => (
   <>
     {Object.values(MapNodeKind).map((kind) =>
-      CARD_WORDS[kind] === undefined ? null : (
+      CARD_WORDS[kind] === undefined || (level !== undefined && kind === MapNodeKind.tag) ? null : (
         <li key={kind}>
           <span aria-hidden="true" className="card-sample" data-kind={kind} /> {CARD_WORDS[kind]}
         </li>
@@ -73,7 +83,7 @@ const CardMarks = ({
   </>
 );
 
-/** Not a link between two changed pieces, or a circle: they hold no more than their own code. */
+/** Not a link between changed pieces, a circle or the links between folders: they have an end. */
 function canBeLonger({ picked }: ShownPath): boolean {
   switch (picked.kind) {
     case PickedKind.story:
@@ -82,15 +92,46 @@ function canBeLonger({ picked }: ShownPath): boolean {
     case PickedKind.link:
       return isUnchanged(picked.from) || isUnchanged(picked.to);
     case PickedKind.circle:
+    case PickedKind.folders:
       return false;
   }
 }
 
-interface LinkNotesProps extends Pick<MapLegendProps, 'shownPath'> {
+const StoryLineMarks = ({ links }: Pick<StoryNotesProps, 'links'>): JSX.Element => (
+  <>
+    {Object.values(LineKind).map((kind) => (
+      <LineMark key={kind} kind={kind} words={LINE_WORDS[kind]} />
+    ))}
+    {links.some(({ isOldUse }) => isOldUse) ? (
+      <LineMark kind={LineKind.read} isOldUse words="A use that only the old code had" />
+    ) : null}
+  </>
+);
+
+const FolderLineMarks = ({ level: { folders } }: { level: FolderLevel }): JSX.Element => {
+  const uses = folders.flatMap((folder) => folder.uses);
+
+  return (
+    <>
+      {[false, true]
+        .filter((isOldUse) => uses.some((use) => use.isOldUse === isOldUse))
+        .map((isOldUse) => (
+          <LineMark
+            key={String(isOldUse)}
+            kind={LineKind.read}
+            isOldUse={isOldUse}
+            words={isOldUse ? OLD_LINKS : LINKS}
+          />
+        ))}
+    </>
+  );
+};
+
+interface StoryNotesProps extends Pick<MapLegendProps, 'shownPath'> {
   links: ReturnType<typeof linksOn>;
 }
 
-const LinkNotes = ({ links, shownPath }: LinkNotesProps): JSX.Element => (
+const StoryNotes = ({ links, shownPath }: StoryNotesProps): JSX.Element => (
   <>
     <p className="note">
       Under “Show only”, a card that has what you picked gets a thick frame. A tag never does: look
@@ -103,26 +144,31 @@ const LinkNotes = ({ links, shownPath }: LinkNotesProps): JSX.Element => (
       </p>
     ) : null}
     <p className="note">
-      Not on the map: {shownPath === undefined ? LINKS_WITHOUT_PATH : null}links the change removed,
-      and uses in unchanged code around the change. Links to and from removed code are there all the
-      same. Unchanged code has a card only on the way from one changed piece to the next.
+      Not on the map: {shownPath === undefined ? LINKS_WITHOUT_PATH : null}
+      {NEVER_ON_MAP}
       {shownPath === undefined ? null : LINKS_OFF_PATH}
     </p>
-    {shownPath !== undefined && canBeLonger(shownPath) ? (
-      <p className="note">
-        A path can be longer than what is lit: for unchanged code, the analysis doesn’t list the
-        uses it couldn’t follow.
-      </p>
-    ) : null}
+  </>
+);
+
+const FolderNotes = (): JSX.Element => (
+  <>
     <p className="note">
-      Code past the limits of the analysis may be missing: a detailed card says where loading
-      stopped. Loading may also have stopped at code that has no card.
+      {COVERS_CHANGE} Each piece of code has one card here, also when several stories pass it.
     </p>
+    <p className="note">Not on the map: {NEVER_ON_MAP}</p>
+    <p className="note">
+      The links between folders are those between two cards. Links through code without a card, and
+      links inside a folder, are drawn only while you follow them.
+    </p>
+    <p className="note">Under “Show only”, a card that has what you picked gets a thick frame.</p>
   </>
 );
 
 interface MapLegendProps {
   trees: readonly StoryTree[];
+  /** Absent while the map is by story. */
+  level: FolderLevel | undefined;
   shownPath: ShownPath | undefined;
   /** Whether the code of a card is open beside the map. */
   hasOpenedCard: boolean;
@@ -134,6 +180,7 @@ interface MapLegendProps {
 
 export const MapLegend = ({
   trees,
+  level,
   shownPath,
   hasOpenedCard,
   hasReviewed,
@@ -154,13 +201,8 @@ export const MapLegend = ({
       </p>
       <ul className="legend">
         <DotLegend />
-        <CardMarks hasOpenedCard={hasOpenedCard} hasReviewed={hasReviewed} />
-        {Object.values(LineKind).map((kind) => (
-          <LineMark key={kind} kind={kind} words={LINE_WORDS[kind]} />
-        ))}
-        {links.some(({ isOldUse }) => isOldUse) ? (
-          <LineMark kind={LineKind.read} isOldUse words="A use that only the old code had" />
-        ) : null}
+        <CardMarks level={level} hasOpenedCard={hasOpenedCard} hasReviewed={hasReviewed} />
+        {level === undefined ? <StoryLineMarks links={links} /> : <FolderLineMarks level={level} />}
         <li>
           <LineCounts lines={{ added: 3, removed: 1 }} /> Lines added and removed
         </li>
@@ -170,7 +212,17 @@ export const MapLegend = ({
         </li>
         {shownPath === undefined ? null : <PathMarks shownPath={shownPath} />}
       </ul>
-      <LinkNotes links={links} shownPath={shownPath} />
+      {level === undefined ? <StoryNotes links={links} shownPath={shownPath} /> : <FolderNotes />}
+      {shownPath !== undefined && canBeLonger(shownPath) ? (
+        <p className="note">
+          A path can be longer than what is lit: for unchanged code, the analysis doesn’t list the
+          uses it couldn’t follow.
+        </p>
+      ) : null}
+      <p className="note">
+        Code past the limits of the analysis may be missing: a detailed card says where loading
+        stopped. Loading may also have stopped at code that has no card.
+      </p>
     </section>
   );
 };

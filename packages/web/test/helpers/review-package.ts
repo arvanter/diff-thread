@@ -26,6 +26,11 @@ export function symbolAt(filePath: string, qualifiedName: string): SymbolId {
   return { repoId: REPO, filePath, qualifiedName };
 }
 
+/** `src/pay/send` is `send` in `src/pay/send.ts`. */
+export function symbolIn(path: string): SymbolId {
+  return symbolAt(`${path}.ts`, path.split('/').at(-1) ?? '');
+}
+
 export function hunkOf(filePath: string, added: number, removed: number): DiffHunk {
   const lines = (count: number, marker: DiffLineMarker): string[] =>
     Array.from({ length: count }, (_, index) => `${marker}line ${String(index)}`);

@@ -640,6 +640,7 @@ li:last-child > .dot-cell::before {
 
 .story-box h2 button,
 .path-button,
+.use-row,
 .circle-button,
 .card {
   pointer-events: all;
@@ -812,7 +813,59 @@ li:last-child > .dot-cell::before {
   margin-bottom: 2px;
 }
 
-.story-box .story-lines {
+.folder-box[data-open='true'] h2 button {
+  height: auto;
+}
+
+.folder-box :is(.story-size, .story-warnings) {
+  position: relative;
+  z-index: 2;
+  padding-left: 30px;
+}
+
+.use-row {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+[data-picked] .use-row,
+.folder-box[data-has-fact='false'] .use-row {
+  background: var(--lane);
+  color: var(--mute);
+}
+
+.use-row:hover {
+  border-color: var(--ink);
+}
+
+.stories .use-row[aria-pressed='true'] {
+  border-color: var(--path);
+  background: var(--path);
+  color: var(--bg);
+}
+
+.use-row .source {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  white-space: pre;
+}
+
+.stories > svg {
+  overflow: visible;
+}
+
+.stories .story-lines {
   position: absolute;
   top: 0;
   left: 0;
@@ -844,8 +897,11 @@ li:last-child > .dot-cell::before {
 }
 
 .path-on-top {
-  position: absolute;
   z-index: 1;
+}
+
+.path-svg {
+  position: absolute;
   top: 0;
   left: 0;
   pointer-events: none;
@@ -1501,13 +1557,20 @@ mark[data-place][data-gap] {
   outline: 3px solid var(--path);
 }
 
+/* The tools above the map take one more row. */
+@media (max-width: 1079px) {
+  .map-and-panel {
+    --height: max(min(420px, calc(100vh - 96px)), calc(100vh - 311px));
+  }
+}
+
 @media (max-width: 1039px) {
   .map-status {
     min-height: 3lh;
   }
 
   .map-and-panel {
-    --height: max(min(420px, calc(100vh - 96px)), calc(100vh - 287px));
+    --height: max(min(420px, calc(100vh - 96px)), calc(100vh - 331px));
   }
 }
 
@@ -1583,6 +1646,7 @@ mark[data-place][data-gap] {
 
 @media (forced-colors: active) {
   .button[aria-pressed='true'],
+  .stories .use-row[aria-pressed='true'],
   .section-links a[aria-current] {
     border-color: Highlight;
     background: Highlight;

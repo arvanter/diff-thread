@@ -1,11 +1,11 @@
 import { useReactFlow, useViewportStore } from '@xyflow/react';
 import type { JSX } from 'react';
 import { Tool } from '../tool.js';
-import type { MapLayout } from './layout.js';
+import type { Size } from './card-text.js';
 import { useMapWindow } from './use-map-moves.js';
 import { FULL_SIZE, wholeMap } from './view.js';
 
-export const ZoomTools = ({ layout }: { layout: MapLayout }): JSX.Element => {
+export const ZoomTools = ({ layout }: { layout: Size }): JSX.Element => {
   const { setViewport, zoomIn, zoomOut, zoomTo } = useReactFlow();
   const window = useMapWindow();
   const zoom = useViewportStore(({ transform }) => `${String(Math.round(transform[2] * 100))}%`);

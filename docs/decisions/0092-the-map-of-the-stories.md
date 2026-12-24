@@ -4,6 +4,7 @@
 - **Date:** 2026-12-23 (DT-030).
 - Supersedes part of [0066 The page ships inside the CLI package](0066-the-page-ships-inside-the-cli-package.md): the notices list leaves out packages of types and `react-compiler-runtime`, which the page doesn't bundle
 - Partly superseded by [0094 Following a path](0094-following-a-path.md): while the reviewer follows a path, every link on it is drawn, also one that otherwise needs the button or goes through code without a card
+- Partly superseded by [0097 The map by folder](0097-the-map-by-folder.md): the map can also be grouped by folder, with one card for each piece of code, no tags, and counted lines between the folders in place of the reading order
 
 ## Context and Problem Statement
 

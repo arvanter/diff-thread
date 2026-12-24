@@ -80,6 +80,15 @@ export function panelOf(page: Page): Locator {
   return page.getByRole('region', { name: 'Code panel' });
 }
 
+/** What the page says about what is lit on the map. */
+export function statusOf(page: Page): Locator {
+  return page.getByRole('main').getByRole('status');
+}
+
+export function litCards(page: Page): Locator {
+  return page.locator('.card[data-is-on-path="true"]');
+}
+
 export function button(page: Page, name: string | RegExp): Locator {
   return page.getByRole('button', { name });
 }

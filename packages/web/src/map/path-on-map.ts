@@ -1,35 +1,18 @@
-import { codeKey, type CodeRef } from '../model/code-refs.js';
+import { codeKey } from '../model/code-refs.js';
 import { lookupBy, uniqueBy } from '../model/collections.js';
 import { connectionKey, type Connection } from '../model/connections.js';
 import type { CodePath } from '../model/paths.js';
 import { MapNodeKind, type MapNode, type StoryTree } from '../model/story-tree.js';
+import { drawAcross, drawOther, drawStep, type MapLayout, type PlacedLink } from './layout.js';
 import {
-  drawAcross,
-  drawOther,
-  drawStep,
-  type Box,
-  type Curve,
-  type Drawing,
-  type MapLayout,
-  type PlacedLink,
-} from './layout.js';
-
-export const PathLineKind = {
-  link: 'link',
-  /** From a tag to the card it stands for. */
-  sameCode: 'same-code',
-  /** Through code that has no card. */
-  through: 'through',
-} as const;
-
-export type PathLineKind = (typeof PathLineKind)[keyof typeof PathLineKind];
-
-export interface PathLine extends Drawing {
-  kind: PathLineKind;
-  isOldUse: boolean;
-  /** The point halfway, for a line through code without a card. */
-  middle?: Curve['middle'];
-}
+  PathLineKind,
+  between,
+  drawnOnce,
+  waysThrough,
+  type PathLine,
+  type Stop,
+  type StopsOf,
+} from './path-ways.js';
 
 export interface PathOnMap {
   /** The ids of its cards and tags in open stories. */
@@ -44,25 +27,9 @@ export interface PathOnMap {
   lines: PathLine[];
 }
 
-/** Where a line can start or end: a card, or the box of a closed story. */
-interface Stop {
-  id: string;
-  story: number;
-  box: Box;
-}
-
 interface PlacedNode extends Stop {
   node: MapNode;
 }
-
-interface Way {
-  from: Stop;
-  to: Stop;
-  kind: PathLineKind;
-  isOldUse: boolean;
-}
-
-type StopsOf = (code: CodeRef) => readonly Stop[];
 
 function cardNodes({ nodes }: StoryTree): MapNode[] {
   return nodes.filter(({ kind }) => kind !== MapNodeKind.tag);
@@ -72,7 +39,7 @@ function cardsOn({ stories }: MapLayout): PlacedNode[] {
   return stories.flatMap(({ x, y, tree, cards }) =>
     cards.map(({ node, ...card }) => ({
       id: node.id,
-      story: tree.story.number,
+      boxId: String(tree.story.number),
       box: { ...card, x: x + card.x, y: y + card.y },
       node,
     })),
@@ -88,11 +55,11 @@ function stopsOn({ stories }: MapLayout, cards: readonly PlacedNode[]): StopsOf 
   const closed = stories
     .filter(({ isOpen }) => !isOpen)
     .flatMap((box) => {
-      const { number } = box.tree.story;
+      const id = String(box.tree.story.number);
 
       return uniqueBy(cardNodes(box.tree), ({ code }) => codeKey(code)).map(({ code }) => ({
         code,
-        stop: { id: String(number), story: number, box },
+        stop: { id, boxId: id, box },
       }));
     });
   const closedWith = lookupBy(closed, ({ code }) => codeKey(code));
@@ -102,14 +69,6 @@ function stopsOn({ stories }: MapLayout, cards: readonly PlacedNode[]): StopsOf 
 
     return open.length > 0 ? open : closedWith(codeKey(code)).map(({ stop }) => stop);
   };
-}
-
-/** Of the stops for two pieces of code, two in one story if there are, or else the first of each. */
-function between(from: readonly Stop[], to: readonly Stop[]): Pick<Way, 'from' | 'to'>[] {
-  const pairs = from.flatMap((start) => to.map((end) => ({ from: start, to: end })));
-  const pair = pairs.find((found) => found.from.story === found.to.story) ?? pairs[0];
-
-  return pair === undefined || pair.from.id === pair.to.id ? [] : [pair];
 }
 
 interface DrawnLinks {
@@ -161,74 +120,6 @@ function linesInStories(
   return { lines, drawn };
 }
 
-type LinksFrom = (key: ReturnType<typeof codeKey>) => readonly Connection[];
-
-/** The code with a stop that a link leads to through code without one. */
-function reachedPast(link: Connection, linksFrom: LinksFrom, stopsOf: StopsOf): CodeRef[] {
-  const passed = [link.to];
-  const seen = new Set(passed.map(codeKey));
-  const reached: CodeRef[] = [];
-
-  for (const code of passed) {
-    for (const { to } of linksFrom(codeKey(code))) {
-      if (stopsOf(to).length > 0) {
-        reached.push(to);
-      } else if (!seen.has(codeKey(to))) {
-        seen.add(codeKey(to));
-        passed.push(to);
-      }
-    }
-  }
-
-  return uniqueBy(reached, codeKey);
-}
-
-function waysThrough(links: readonly Connection[], stopsOf: StopsOf): Way[] {
-  const linksFrom = lookupBy(links, ({ from }) => codeKey(from));
-  const newLinksFrom = lookupBy(links, ({ from, isOldUse }) =>
-    isOldUse ? undefined : codeKey(from),
-  );
-
-  const waysPast = (link: Connection): Way[] => {
-    const inNewCode = new Set(
-      link.isOldUse ? [] : reachedPast(link, newLinksFrom, stopsOf).map(codeKey),
-    );
-
-    return reachedPast(link, linksFrom, stopsOf).flatMap((code) => {
-      const isOldUse = !inNewCode.has(codeKey(code));
-      const ends = between(stopsOf(link.from), stopsOf(code));
-
-      return ends.map((pair) => ({ ...pair, kind: PathLineKind.through, isOldUse }));
-    });
-  };
-
-  return links
-    .filter(({ from, to }) => stopsOf(from).length > 0 && stopsOf(to).length === 0)
-    .flatMap(waysPast);
-}
-
-function drawn({ from, to, kind, isOldUse }: Way): PathLine {
-  const { line, head, middle } = drawAcross(from.box, to.box);
-
-  return {
-    kind,
-    isOldUse,
-    line,
-    head,
-    ...(kind === PathLineKind.through ? { middle } : {}),
-  };
-}
-
-/** Each two stops once for each kind of line, as an old use when all of them are. */
-function drawnOnce(ways: readonly Way[]): PathLine[] {
-  const keyOf = ({ from, to, kind }: Way): string => `${kind} ${from.id} ${to.id}`;
-  const waysWith = lookupBy(ways, keyOf);
-
-  return uniqueBy(ways, keyOf).map((way) =>
-    drawn({ ...way, isOldUse: waysWith(keyOf(way)).every(({ isOldUse }) => isOldUse) }),
-  );
-}
-
 export function pathOnMap(layout: MapLayout, path: CodePath): PathOnMap {
   const cards = cardsOn(layout);
   const stopsOf = stopsOn(layout, cards);
@@ -275,7 +166,7 @@ export function pathOnMap(layout: MapLayout, path: CodePath): PathOnMap {
     withoutCard: path.codes.filter((code) => stopsOf(code).length === 0).length,
     lines: [
       ...inStories.lines.map(({ to: _to, ...line }) => line),
-      ...drawnOnce([...fromTags, ...direct, ...waysThrough(path.links, stopsOf)]),
+      ...drawnOnce([...fromTags, ...direct, ...waysThrough(path.links, stopsOf)], drawAcross),
     ],
   };
 }

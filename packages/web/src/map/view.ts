@@ -1,7 +1,9 @@
 import { CLOSED_WIDTH, PATH_BUTTON_SIZE, pathButtonPlace } from './box-text.js';
 import type { Size } from './card-text.js';
-import { BOX_TOP, type Box, type MapLayout, type PlacedStory } from './layout.js';
-import type { MapSpot } from './map-state.js';
+import type { AnyLayout } from './both-maps.js';
+import { titleSize } from './folder-text.js';
+import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js';
+import type { Spot } from './map-state.js';
 
 /** A point of the map is on the screen at its own place times `zoom`, plus `x` and `y`. */
 export interface MapPlace {
@@ -13,8 +15,8 @@ export interface MapPlace {
 export interface MapMove {
   place: MapPlace;
   window: Size;
-  before: MapLayout;
-  after: MapLayout;
+  before: AnyLayout;
+  after: AnyLayout;
 }
 
 export const FULL_SIZE = 1;
@@ -99,37 +101,66 @@ export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {
   return x + width <= 0 || y + height <= 0 || x >= window.width || y >= window.height;
 }
 
-function storyAt({ stories }: MapLayout, { story }: MapSpot): PlacedStory | undefined {
-  return stories.find(({ tree }) => tree.story.number === story);
+/** A box of the map, with the spot and the room of its title. */
+interface TitledBox {
+  placed: PlacedBox;
+  spot: Spot;
+  title: Size;
 }
 
-export function boxOfSpot(layout: MapLayout, spot: MapSpot): Box | undefined {
-  const story = storyAt(layout, spot);
-
-  if (story === undefined) {
-    return undefined;
-  }
-
-  const { x, y, width, height } = story.cards.find(({ node }) => node.id === spot.card) ?? {
-    x: 0,
-    y: 0,
-    width: Math.min(CLOSED_WIDTH, story.width),
-    height: BOX_TOP,
-  };
-
-  return { x: story.x + x, y: story.y + y, width, height };
+function titledBoxes(layout: AnyLayout): TitledBox[] {
+  return 'stories' in layout
+    ? layout.stories.map((placed) => ({
+        placed,
+        spot: { story: placed.tree.story.number },
+        title: { width: Math.min(CLOSED_WIDTH, placed.width), height: BOX_TOP },
+      }))
+    : layout.folders.map((placed) => ({
+        placed,
+        spot: { folder: placed.folder },
+        title: titleSize(placed.folder),
+      }));
 }
 
-/** What to show of a spot the reviewer goes to: a card, or all of a story. */
-export function boxToShow(layout: MapLayout, spot: MapSpot): Box | undefined {
-  return spot.card === undefined ? storyAt(layout, spot) : boxOfSpot(layout, spot);
+function isInSameBox(one: Spot, other: Spot): boolean {
+  return 'folder' in one
+    ? 'folder' in other && one.folder === other.folder
+    : 'story' in other && one.story === other.story;
 }
 
-/** What to show of a spot that has the focus: a card, an open story's title, or a closed story. */
-export function boxInFocus(layout: MapLayout, spot: MapSpot): Box | undefined {
-  const story = storyAt(layout, spot);
+function boxWith(layout: AnyLayout, spot: Spot): TitledBox | undefined {
+  return titledBoxes(layout).find((box) => isInSameBox(box.spot, spot));
+}
 
-  return story?.isOpen === false ? story : boxOfSpot(layout, spot);
+/** Where a card is on the map, or the title of its box without a card. */
+function placeIn({ placed, title }: TitledBox, card: Box | undefined): Box {
+  const { x, y, width, height } = card ?? { x: 0, y: 0, ...title };
+
+  return { x: placed.x + x, y: placed.y + y, width, height };
+}
+
+export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
+  const box = boxWith(layout, spot);
+
+  return (
+    box &&
+    placeIn(
+      box,
+      box.placed.cards.find(({ node }) => node.id === spot.card),
+    )
+  );
+}
+
+/** What to show of a spot the reviewer goes to: a card, or all of a story or a folder. */
+export function boxToShow(layout: AnyLayout, spot: Spot): Box | undefined {
+  return spot.card === undefined ? boxWith(layout, spot)?.placed : boxOfSpot(layout, spot);
+}
+
+/** What to show of a spot that has the focus: a card, an open box's title, or a closed box. */
+export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
+  const placed = boxWith(layout, spot)?.placed;
+
+  return placed?.isOpen === false ? placed : boxOfSpot(layout, spot);
 }
 
 /** What to show when the button for a story's path has the focus. */
@@ -140,21 +171,20 @@ export function boxOfPathButton(placed: PlacedStory): Box {
 }
 
 interface PlacedSpot {
-  spot: MapSpot;
+  spot: Spot;
   box: Box;
 }
 
-function spotsOn(layout: MapLayout): PlacedSpot[] {
-  const spots: MapSpot[] = layout.stories.flatMap(({ tree: { story }, isOpen, cards }) =>
-    isOpen
-      ? cards.map(({ node }) => ({ story: story.number, card: node.id }))
-      : [{ story: story.number }],
-  );
+function spotsOn(layout: AnyLayout): PlacedSpot[] {
+  return titledBoxes(layout).flatMap((box) => {
+    const { placed, spot } = box;
 
-  return spots.flatMap((spot) => {
-    const box = boxOfSpot(layout, spot);
-
-    return box === undefined ? [] : [{ spot, box }];
+    return placed.isOpen
+      ? placed.cards.map((card) => ({
+          spot: { ...spot, card: card.node.id },
+          box: placeIn(box, card),
+        }))
+      : [{ spot, box: placeIn(box, undefined) }];
   });
 }
 
@@ -195,7 +225,7 @@ function nearestToMiddle(
   return nearest;
 }
 
-function spotInSight(move: MapMove): MapSpot | undefined {
+function spotInSight(move: MapMove): Spot | undefined {
   const spots = spotsOn(move.before);
   const inView = spots.filter(({ box }) => isInView(box, move));
   const cards = inView.filter(({ spot }) => spot.card !== undefined);
@@ -209,7 +239,7 @@ function spotInSight(move: MapMove): MapSpot | undefined {
  * is in sight. In a direction in which the whole map still fits where it is, it doesn't move. A
  * map that got smaller than it can be zoomed out to is zoomed in that far.
  */
-export function placeAfter(move: MapMove, kept: MapSpot | undefined): MapPlace {
+export function placeAfter(move: MapMove, kept: Spot | undefined): MapPlace {
   const { place, before, after, window } = move;
   const { x, y } = place;
   const zoom = Math.max(place.zoom, lowestZoom(after, window));

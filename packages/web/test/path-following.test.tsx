@@ -15,10 +15,12 @@ import {
   movingMap,
   panel,
   pathButton,
+  pathLines,
   press,
   pressLine,
   pressableLines,
   showMap,
+  status,
   stopNamed,
   stops,
   tool,
@@ -42,8 +44,6 @@ const EVERYTHING = ['pay', 'log', 'now', 'tick', 'refund', 'pay in story 1', 'fe
 
 const title = (): string => textOf(within(panel()).getByRole('heading', { level: 2 }));
 
-const status = (): string => textOf(screen.getByRole('status'));
-
 const cards = (): HTMLElement[] => stops().filter((stop) => stop.classList.contains('card'));
 
 /** The name of a card, and the story it stands for where it is a tag. */
@@ -60,7 +60,6 @@ const marked = (isOnPath: boolean): string[] =>
 
 const lit = (): string[] => marked(true);
 const dimmed = (): string[] => marked(false);
-const pathLines = (): number => movingMap().querySelectorAll('.path-on-top .line').length;
 const clearButton = (): HTMLElement | null =>
   screen.queryByRole('button', { name: 'Clear the path' });
 

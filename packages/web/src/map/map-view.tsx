@@ -1,26 +1,41 @@
 import { ReactFlow, ReactFlowProvider, ViewportPortal, useViewportStore } from '@xyflow/react';
 import type { JSX, KeyboardEvent, ReactNode } from 'react';
-import type { MapLayout } from './layout.js';
+import type { AnyLayout } from './both-maps.js';
+import type { FolderLevel } from '../model/folders.js';
 import type { PageMemory } from '../page-memory.js';
-import { MAP_ID, clearPicked, type MapSpot } from './map-state.js';
+import { MAP_ID, clearPicked, type Spot } from './map-state.js';
 import { isSecondPress } from '../second-press.js';
 import { useKeptInSight, useMapKeys, useMapWindow, useSafariPinch } from './use-map-moves.js';
-import { HIGHEST_ZOOM, isTooSmallToRead, lowestZoom } from './view.js';
+import { HIGHEST_ZOOM, isTooSmallToRead, lowestZoom, type MapPlace } from './view.js';
 import { ZoomTools } from './zoom-tools.js';
 import '@xyflow/react/dist/base.css';
 
-interface MapViewProps extends Pick<PageMemory, 'placeRef' | 'change'> {
-  layout: MapLayout;
+interface MapViewProps extends Pick<PageMemory, 'placesRef' | 'change'> {
+  /** Absent while the map is by story. */
+  level: FolderLevel | undefined;
+  layout: AnyLayout;
   /** The card of what is open beside the map, which stays in sight. */
-  openedSpot: MapSpot | undefined;
+  openedSpot: Spot | undefined;
   /** The id of the text that says how to move and zoom. */
   helpId: string;
   children: ReactNode;
 }
 
+function rememberPlace(
+  { placesRef, level }: Pick<MapViewProps, 'placesRef' | 'level'>,
+  place: MapPlace,
+): void {
+  const last = placesRef.current.get(level);
+
+  if (last !== undefined) {
+    last.place = place;
+  }
+}
+
 const MapWindow = ({
+  level,
   layout,
-  placeRef,
+  placesRef,
   openedSpot,
   helpId,
   change,
@@ -72,7 +87,7 @@ const MapWindow = ({
           }
         }}
         onViewportChange={(place) => {
-          placeRef.current = place;
+          rememberPlace({ placesRef, level }, place);
         }}
       >
         <ViewportPortal>{children}</ViewportPortal>

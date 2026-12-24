@@ -85,18 +85,35 @@ function wordLines(text: string, room: number): string[] {
   return fill([], words, room);
 }
 
-/** Breaks a name after a dot where it can, else between its words, and cuts it after `most` lines. */
-export function nameLines(name: string, room: number, most: number): string[] {
-  const start = Array.from(name)
-    .slice(0, most * room + 1)
-    .join('');
-  const lines = splitAfterDots(start).reduce<string[]>(
+/** Breaks between two parts where it can, else between the words of a part. */
+function linesOf(parts: readonly string[], room: number): string[] {
+  return parts.reduce<string[]>(
     (before, part) =>
       roomTakenBy(part) <= room
         ? fill(before, [part], room)
         : [...before, ...wordLines(part, room)],
     [],
   );
+}
+
+/** Breaks a path after a slash where it can, and cuts its start to keep the last `most` lines. */
+export function pathLines(path: string, room: number, most: number): string[] {
+  const end = Array.from(path)
+    .slice(-(most * room + 1))
+    .join('');
+  const lines = linesOf(end.split(/(?<=\/)/u), room);
+
+  return lines.length <= most
+    ? lines
+    : [cutStart(lines.slice(0, lines.length - most + 1).join(''), room), ...lines.slice(1 - most)];
+}
+
+/** Breaks a name after a dot where it can, else between its words, and cuts it after `most` lines. */
+export function nameLines(name: string, room: number, most: number): string[] {
+  const start = Array.from(name)
+    .slice(0, most * room + 1)
+    .join('');
+  const lines = linesOf(splitAfterDots(start), room);
 
   return lines.length <= most
     ? lines
