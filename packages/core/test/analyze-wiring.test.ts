@@ -3,6 +3,7 @@ import type * as Pipeline from '../src/pipeline/index.js';
 import { ResourceRole } from '../src/pipeline/resource-owners.js';
 import {
   EdgeKind,
+  FactKind,
   FrontierReason,
   MechanicalReason,
   Side,
@@ -57,10 +58,12 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
       warnings: [],
       declarations: [],
       callSites: [],
+      directCallers: [],
       edgeUses: [],
     })),
     findEntryPoints: vi.fn(() => []),
     orderStories: vi.fn(() => []),
+    findFacts: vi.fn(() => []),
     bucketMechanical: vi.fn(() => ({
       storyChanges: [],
       mechanicalChanges: [],
@@ -207,7 +210,7 @@ describe('analyze() wiring', () => {
       headRef: 'feature',
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.14.0');
+    expect(walkthrough.schemaVersion).toBe('0.15.0');
     expect(walkthrough.metadata).toEqual({
       baseRef: 'main',
       headRef: 'feature',
@@ -362,6 +365,7 @@ describe('analyze() wiring', () => {
         warnings: [],
         declarations: [],
         callSites: [],
+        directCallers: [],
         edgeUses: [],
       });
 
@@ -393,6 +397,7 @@ describe('analyze() wiring', () => {
         warnings: [],
         declarations: [],
         callSites: [],
+        directCallers: [],
         edgeUses,
       });
 
@@ -497,6 +502,53 @@ describe('analyze() wiring', () => {
       expect(walkthrough.unclassifiedChanges).toEqual([]);
     });
 
+    it('finds the facts last, from the story changes, graph, stories and mechanical changes, and lists them after the edge uses', async () => {
+      const symbol = { repoId: 'my-repo', filePath: 'src/a.ts', qualifiedName: 'a' };
+      const storyChanges: SymbolChange[] = [];
+      const mechanicalChanges = [
+        { repoId: 'my-repo', filePath: 'package.json', reason: MechanicalReason.config },
+      ];
+      const graph = {
+        edges: [],
+        context: { symbols: [], edges: [], frontier: [] },
+        typeInfo: [],
+        warnings: [],
+        declarations: [],
+        callSites: [],
+        directCallers: [{ symbol, callers: [] }],
+        edgeUses: [],
+      };
+      const stories = [{ entryPoint: symbol, steps: [] }];
+      const facts = [{ kind: FactKind.gap, symbol }];
+
+      vi.mocked(pipeline.bucketMechanical).mockReturnValueOnce({
+        storyChanges,
+        mechanicalChanges,
+        testChanges: [],
+        warnings: [],
+      });
+      vi.mocked(pipeline.buildChangeGraph).mockResolvedValueOnce(graph);
+      vi.mocked(pipeline.orderStories).mockReturnValueOnce(stories);
+      vi.mocked(pipeline.findFacts).mockReturnValueOnce(facts);
+
+      const walkthrough = await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+      });
+      const [options] = vi.mocked(pipeline.findFacts).mock.calls[0] ?? [];
+
+      expect(options?.changes).toBe(storyChanges);
+      expect(options?.graph).toBe(graph);
+      expect(options?.stories).toBe(stories);
+      expect(options?.mechanicalChanges).toBe(mechanicalChanges);
+      expect(walkthrough.facts).toBe(facts);
+      expect(Object.keys(walkthrough).indexOf('facts')).toBe(
+        Object.keys(walkthrough).indexOf('edgeUses') + 1,
+      );
+      expect(JSON.stringify(walkthrough)).not.toContain('directCallers');
+    });
+
     it('records the project and its warnings in metadata', async () => {
       stageControl.loaded = {
         ...LOADED,
@@ -540,6 +592,7 @@ describe('analyze() wiring', () => {
         warnings: ['src/m.html (template of src/m.ts#M): not linked: pipes `date` (head)'],
         declarations: [],
         callSites: [],
+        directCallers: [],
         edgeUses: [],
       });
       vi.mocked(pipeline.bucketMechanical).mockReturnValueOnce({
@@ -630,7 +683,7 @@ describe('analyze() wiring', () => {
         onDiagnostic: (message) => diagnostics.push(message),
       });
 
-      expect(walkthrough.schemaVersion).toBe('0.14.0');
+      expect(walkthrough.schemaVersion).toBe('0.15.0');
       expect(diagnostics).toEqual([expect.stringContaining('EBUSY')]);
     });
 
@@ -817,6 +870,7 @@ describe('analyze() stage reports', () => {
     'build-change-graph',
     'find-entry-points',
     'order-stories',
+    'find-facts',
     'cleanup',
   ];
 
@@ -901,7 +955,7 @@ describe('analyze() stage reports', () => {
       },
     });
 
-    expect(walkthrough.schemaVersion).toBe('0.14.0');
+    expect(walkthrough.schemaVersion).toBe('0.15.0');
     expect(vcs.cleanupCount).toBe(1);
     expect(diagnostics).toEqual([
       'the onStage callback failed on cleanup: progress display failed',

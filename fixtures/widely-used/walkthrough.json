@@ -1,0 +1,793 @@
+{
+  "schemaVersion": "0.15.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/format-money.ts",
+        "qualifiedName": "formatMoney"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/format-money.ts",
+                "qualifiedName": "formatMoney"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/format-money.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " import { currency } from './currency';",
+                    " ",
+                    " export function formatMoney(cents: number): string {",
+                    "-  return `${cents / 100} ${currency()}`;",
+                    "+  return `${(cents / 100).toFixed(2)} ${currency()}`;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function formatMoney(cents: number): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/account.ts",
+                  "qualifiedName": "account"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/format-money.ts",
+                  "qualifiedName": "formatMoney"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/basket.ts",
+                  "qualifiedName": "basket"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/format-money.ts",
+                  "qualifiedName": "formatMoney"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/formatter.ts",
+                  "qualifiedName": "Formatter"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/format-money.ts",
+                  "qualifiedName": "formatMoney"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/invoice.ts",
+                  "qualifiedName": "invoice"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/format-money.ts",
+                  "qualifiedName": "formatMoney"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/product.ts",
+                  "qualifiedName": "product"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/format-money.ts",
+                  "qualifiedName": "formatMoney"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/format-money.ts",
+                  "qualifiedName": "formatMoney"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/currency.ts",
+                  "qualifiedName": "currency"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/money.ts",
+        "qualifiedName": "Money"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/money.ts",
+                "qualifiedName": "Money"
+              },
+              "kind": "interface",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/money.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 4,
+                  "lines": [
+                    " export interface Money {",
+                    "   cents: number;",
+                    "+  currency?: string;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export interface Money {\n    cents: number;\n}",
+              "signatureAfter": "export interface Money {\n    cents: number;\n    currency?: string;\n}"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/labels.ts",
+                  "qualifiedName": "priceLabel"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/money.ts",
+                  "qualifiedName": "Money"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/labels.ts",
+                  "qualifiedName": "taxLabel"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/money.ts",
+                  "qualifiedName": "Money"
+                },
+                "kind": "type-usage"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/labels.ts",
+                  "qualifiedName": "totalLabel"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/money.ts",
+                  "qualifiedName": "Money"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/pad.ts",
+        "qualifiedName": "pad"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/pad.ts",
+                "qualifiedName": "pad"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/pad.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " export function pad(text: string): string {",
+                    "-  return text.padStart(10);",
+                    "+  return text.padStart(12);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function pad(text: string): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/labels.ts",
+                  "qualifiedName": "priceLabel"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/pad.ts",
+                  "qualifiedName": "pad"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/labels.ts",
+                  "qualifiedName": "taxLabel"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/pad.ts",
+                  "qualifiedName": "pad"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/account.ts",
+          "qualifiedName": "account"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/basket.ts",
+          "qualifiedName": "basket"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/currency.ts",
+          "qualifiedName": "currency"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/formatter.ts",
+          "qualifiedName": "Formatter"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "priceLabel"
+        },
+        "incomingDistance": 1,
+        "line": 5,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "taxLabel"
+        },
+        "incomingDistance": 1,
+        "line": 9,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "totalLabel"
+        },
+        "incomingDistance": 1,
+        "line": 13,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/product.ts",
+          "qualifiedName": "product"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [],
+    "frontier": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/format-money.ts",
+          "qualifiedName": "formatMoney"
+        },
+        "reasons": [
+          "caller-cap"
+        ],
+        "line": 3,
+        "hiddenCallers": 2
+      }
+    ]
+  },
+  "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/account.ts",
+          "qualifiedName": "account"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/format-money.ts",
+          "qualifiedName": "formatMoney"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 21
+          },
+          "end": {
+            "line": 4,
+            "column": 32
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/basket.ts",
+          "qualifiedName": "basket"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/format-money.ts",
+          "qualifiedName": "formatMoney"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 20
+          },
+          "end": {
+            "line": 4,
+            "column": 31
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/format-money.ts",
+          "qualifiedName": "formatMoney"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/currency.ts",
+          "qualifiedName": "currency"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 40
+          },
+          "end": {
+            "line": 4,
+            "column": 48
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/formatter.ts",
+          "qualifiedName": "Formatter"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/format-money.ts",
+          "qualifiedName": "formatMoney"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 31
+          },
+          "end": {
+            "line": 3,
+            "column": 42
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/invoice.ts",
+          "qualifiedName": "invoice"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/format-money.ts",
+          "qualifiedName": "formatMoney"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 21
+          },
+          "end": {
+            "line": 4,
+            "column": 32
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "priceLabel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/money.ts",
+          "qualifiedName": "Money"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 34
+          },
+          "end": {
+            "line": 5,
+            "column": 39
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "priceLabel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/pad.ts",
+          "qualifiedName": "pad"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 9
+          },
+          "end": {
+            "line": 6,
+            "column": 12
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "taxLabel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/money.ts",
+          "qualifiedName": "Money"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 32
+          },
+          "end": {
+            "line": 9,
+            "column": 37
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "taxLabel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/pad.ts",
+          "qualifiedName": "pad"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 9
+          },
+          "end": {
+            "line": 10,
+            "column": 12
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/labels.ts",
+          "qualifiedName": "totalLabel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/money.ts",
+          "qualifiedName": "Money"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 13,
+            "column": 34
+          },
+          "end": {
+            "line": 13,
+            "column": 39
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/product.ts",
+          "qualifiedName": "product"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/format-money.ts",
+          "qualifiedName": "formatMoney"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 21
+          },
+          "end": {
+            "line": 4,
+            "column": 32
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "callers-not-updated",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/money.ts",
+        "qualifiedName": "Money"
+      }
+    },
+    {
+      "kind": "widely-used",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/format-money.ts",
+        "qualifiedName": "formatMoney"
+      },
+      "users": 7
+    },
+    {
+      "kind": "widely-used",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/money.ts",
+        "qualifiedName": "Money"
+      },
+      "users": 3
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "8e5981f9e3109a96aa43305bb70cc1b71b26318f",
+    "headRef": "bf57c3cac7d6d89411925d35bc0d4af91d5f1242",
+    "baseCommit": "8e5981f9e3109a96aa43305bb70cc1b71b26318f",
+    "headCommit": "bf57c3cac7d6d89411925d35bc0d4af91d5f1242",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

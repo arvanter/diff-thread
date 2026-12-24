@@ -16,4 +16,5 @@ export * from './step.js';
 export * from './story.js';
 export * from './mechanical-change.js';
 export * from './test-change.js';
+export * from './fact.js';
 export * from './walkthrough.js';

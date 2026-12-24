@@ -1,0 +1,26 @@
+DiffThread walkthrough of repo
+Base: e3517fbb5335f2d1b8d6431ffcb95a4cb9b9222e (merge-base e3517fbb5335f2d1b8d6431ffcb95a4cb9b9222e)
+Head: 9ef1a3b30e45bf27b404163257813c4284b5687c (9ef1a3b30e45bf27b404163257813c4284b5687c)
+Tsconfig: tsconfig.json
+
+Stories (3)
+
+Story 1: cartTotal
+  cartTotal (function, modified) src/cart.ts:4
+    applyDiscount (function, signature-changed) src/discount.ts:1
+
+Story 2: getPrice
+  getPrice (function, signature-changed) src/price.ts:1
+
+Story 3: countStock
+  countStock (function, signature-changed) src/stock.ts:1
+
+Mechanical changes (2)
+  src/api.generated.ts: generated
+  vite.config.ts: config
+
+Test changes: none
+
+Unresolved references: none
+
+Warnings: none

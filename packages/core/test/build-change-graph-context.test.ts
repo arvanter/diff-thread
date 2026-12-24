@@ -7,6 +7,7 @@ import {
   type ContextSymbol,
   type Edge,
   type FrontierEntry,
+  type SymbolId,
 } from '../src/types/index.js';
 import { compareCodePoints } from '../src/util/index.js';
 import { inMemoryChange, type InMemoryChange } from './helpers/in-memory-change.js';
@@ -479,6 +480,85 @@ describe('buildChangeGraph: caller cap', () => {
     expect(
       describeGraph(await buildChangeGraph({ projects, files, changes, linkedResources })).frontier,
     ).toEqual(['src/target.ts#target caller-cap line 1 hidden 1']);
+  });
+});
+
+function describeDirectCallers(graph: ChangeGraph): string[] {
+  const name = (symbol: SymbolId): string => `${symbol.filePath}#${symbol.qualifiedName}`;
+
+  return graph.directCallers.map(({ symbol, callers }) =>
+    `${name(symbol)} <- ${callers.map(name).join(', ')}`.trim(),
+  );
+}
+
+describe('buildChangeGraph: every direct caller', () => {
+  it('lists the callers past the cap too, by key', async () => {
+    const names = named('caller', CALLER_CAP + 3);
+    const callers = callersFile([...names].reverse());
+    const graph = await graphOf({
+      base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
+      head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
+    });
+
+    expect(describeDirectCallers(graph)).toEqual([
+      `src/target.ts#target <- ${names.map((name) => `src/callers.ts#${name}`).join(', ')}`,
+    ]);
+    expect(describeGraph(graph).frontier).toEqual([
+      'src/target.ts#target caller-cap line 1 hidden 3',
+    ]);
+  });
+
+  it('lists changed callers and type-only users, once each, and never the symbol itself', async () => {
+    const files = (value: number): Readonly<Record<string, string>> => ({
+      'src/tree.ts': [
+        `export interface Leaf {\n  size: ${String(value)};\n}\n`,
+        `export function count(depth: number): number {\n  return depth > ${String(value)} ? count(depth - 1) : 0;\n}\n`,
+        `export function total(leaf: Leaf): number {\n  return leaf.size + count(${String(value)}) + count(3);\n}\n`,
+      ].join('\n'),
+      'src/use.ts':
+        "import { count, type Leaf } from './tree';\n\nexport function use(leaf: Leaf, other: Leaf): number {\n  return count(leaf.size + other.size);\n}\n",
+    });
+
+    expect(describeDirectCallers(await graphOf({ base: files(1), head: files(2) }))).toEqual([
+      'src/tree.ts#Leaf <- src/tree.ts#total, src/use.ts#use',
+      'src/tree.ts#count <- src/tree.ts#total, src/use.ts#use',
+      'src/tree.ts#total <-',
+    ]);
+  });
+
+  it('leaves out the callers of a caller, and what the symbol itself calls', async () => {
+    const files = (value: number): Readonly<Record<string, string>> => ({
+      'src/target.ts': `import { helper } from './helper';\n\nexport function target(value: ${value === 1 ? 'number' : 'string'}): void {\n  helper(value);\n}\n`,
+      'src/helper.ts': 'export function helper(value: unknown): void {}\n',
+      'src/near.ts':
+        "import { target } from './target';\n\nexport function near(): void {\n  target(undefined as never);\n}\n",
+      'src/far.ts':
+        "import { near } from './near';\n\nexport function far(): void {\n  near();\n}\n",
+    });
+    const graph = await graphOf({ base: files(1), head: files(2) });
+
+    expect(describeGraph(graph).symbols).toEqual([
+      'src/far.ts#far in 2 line 3 affected',
+      'src/helper.ts#helper out 1 line 1',
+      'src/near.ts#near in 1 line 3 affected',
+    ]);
+    expect(describeDirectCallers(graph)).toEqual(['src/target.ts#target <- src/near.ts#near']);
+  });
+
+  it('gives a removed and an added change sharing a key one entry', async () => {
+    const callers = callersFile(['caller']);
+    const { projects } = inMemoryChange({
+      base: { 'src/target.ts': targetFile(1), 'src/callers.ts': callers },
+      head: { 'src/target.ts': targetFile(2), 'src/callers.ts': callers },
+    });
+    const deleted = inMemoryChange({ base: { 'src/target.ts': targetFile(1) }, head: {} }).files;
+    const added = inMemoryChange({ base: {}, head: { 'src/target.ts': targetFile(2) } }).files;
+    const files = [...deleted, ...added];
+    const { changes, linkedResources } = await mapHunksToSymbols({ projects, files });
+
+    expect(
+      describeDirectCallers(await buildChangeGraph({ projects, files, changes, linkedResources })),
+    ).toEqual(['src/target.ts#target <- src/callers.ts#caller']);
   });
 });
 

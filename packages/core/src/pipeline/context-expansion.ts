@@ -52,10 +52,16 @@ export interface ExpansionOptions {
   signal?: AbortSignal;
 }
 
+export interface DirectCallers {
+  symbol: SymbolId;
+  callers: SymbolId[];
+}
+
 export interface Expanded {
   edges: Edge[];
   symbols: ContextSymbol[];
   frontier: FrontierEntry[];
+  directCallers: DirectCallers[];
 }
 
 interface Unit {
@@ -562,6 +568,15 @@ function frontierEntries(
     });
 }
 
+function directCallersOf(expansion: Expansion, seeds: ReadonlyMap<string, Seed>): DirectCallers[] {
+  return [...seeds.entries()]
+    .sort(([left], [right]) => compareCodePoints(left, right))
+    .map(([key, { symbol }]) => ({
+      symbol,
+      callers: (expansion.searches.get(key) ?? []).map(({ caller }) => caller.symbol),
+    }));
+}
+
 export async function expandContext(options: ExpansionOptions): Promise<Expanded> {
   const expansion = new Expansion(options);
   const seedUnits = [...options.seeds.entries()]
@@ -583,6 +598,7 @@ export async function expandContext(options: ExpansionOptions): Promise<Expanded
       options.templates,
     ),
     frontier: frontierEntries(expansion, options, hidden),
+    directCallers: directCallersOf(expansion, options.seeds),
   };
 
   options.signal?.throwIfAborted();

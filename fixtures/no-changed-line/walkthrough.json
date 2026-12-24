@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.14.0",
+  "schemaVersion": "0.15.0",
   "repos": [
     {
       "id": "repo"
@@ -1361,6 +1361,16 @@
           }
         }
       ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "callers-not-updated",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/limits.ts",
+        "qualifiedName": "timeoutMs"
+      }
     }
   ],
   "unclassifiedChanges": [],

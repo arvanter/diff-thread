@@ -9,6 +9,7 @@ import {
   type SymbolId,
 } from '../types/index.js';
 import type { ChangeGraph } from './build-change-graph.js';
+import { keysShownInFull } from './full-steps.js';
 import { storyLinks, type StoryLinks, type StoryNode } from './story-links.js';
 import { compareEdges } from './symbol-walk.js';
 
@@ -187,13 +188,7 @@ function checkEntryPoints(entryKeys: readonly string[], links: StoryLinks): void
 }
 
 function checkEveryChangeShown(stories: readonly StoryStep[][], links: StoryLinks): void {
-  const shown = new Set(
-    stories
-      .flat()
-      .flatMap((step) =>
-        step.type === StoryStepType.full ? [symbolIdToKey(step.step.symbolChange.symbol)] : [],
-      ),
-  );
+  const shown = new Set(keysShownInFull(stories.flat()));
   const missing = links.order.find((key) => !shown.has(key));
 
   if (missing !== undefined) {

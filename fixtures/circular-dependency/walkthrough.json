@@ -1,0 +1,990 @@
+{
+  "schemaVersion": "0.15.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/countdown.ts",
+        "qualifiedName": "countdown"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/countdown.ts",
+                "qualifiedName": "countdown"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/countdown.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " import { ping } from './ping';",
+                    " ",
+                    " export function countdown(from: number): number {",
+                    "-  return from > 0 ? countdown(from - 1) : ping(1);",
+                    "+  return from > 0 ? countdown(from - 1) : ping(2);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function countdown(from: number): number;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/countdown.ts",
+                  "qualifiedName": "countdown"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/ping.ts",
+                  "qualifiedName": "ping"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/folders.ts",
+        "qualifiedName": "Folder"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/folders.ts",
+                "qualifiedName": "Folder"
+              },
+              "kind": "interface",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 4,
+                  "lines": [
+                    " export interface Folder {",
+                    "+  name: string;",
+                    "   documents: Document[];",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export interface Folder {\n    documents: Document[];\n}",
+              "signatureAfter": "export interface Folder {\n    name: string;\n    documents: Document[];\n}"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Document"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Folder"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Folder"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Document"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/folders.ts",
+                "qualifiedName": "Document"
+              },
+              "kind": "interface",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "oldStart": 5,
+                  "oldLines": 3,
+                  "newStart": 6,
+                  "newLines": 4,
+                  "lines": [
+                    " export interface Document {",
+                    "+  title: string;",
+                    "   folder: Folder;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export interface Document {\n    folder: Folder;\n}",
+              "signatureAfter": "export interface Document {\n    title: string;\n    folder: Folder;\n}"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Folder"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Document"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Document"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/folders.ts",
+                  "qualifiedName": "Folder"
+                },
+                "kind": "type-usage"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/orders.ts",
+        "qualifiedName": "orders"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/orders.ts",
+                "qualifiedName": "orders"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/orders.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " import { stock } from './stock';",
+                    " ",
+                    " export function orders(id: string, depth: number): number {",
+                    "-  return stock(id, depth);",
+                    "+  return stock(id, depth) + 1;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function orders(id: string, depth: number): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/stock.ts",
+                  "qualifiedName": "stock"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/orders.ts",
+                  "qualifiedName": "orders"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/orders.ts",
+                  "qualifiedName": "orders"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/stock.ts",
+                  "qualifiedName": "stock"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "string",
+              "number"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/trip.ts",
+        "qualifiedName": "planTrip"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/trip.ts",
+                "qualifiedName": "planTrip"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/trip.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    " export function planTrip(days: number): string {",
+                    "-  return [byCar(days), byTrain(days)].join();",
+                    "+  return [byCar(days), byTrain(days)].join(' or ');",
+                    " }",
+                    " ",
+                    " export function byTrain(days: number): string {"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function planTrip(days: number): string;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/trip.ts",
+                  "qualifiedName": "bookHotel"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/trip.ts",
+                  "qualifiedName": "planTrip"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/trip.ts",
+                  "qualifiedName": "planTrip"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/trip.ts",
+                  "qualifiedName": "byCar"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/trip.ts",
+                  "qualifiedName": "planTrip"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/trip.ts",
+                  "qualifiedName": "byTrain"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "string"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "ping"
+        },
+        "outgoingDistance": 1,
+        "line": 1,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "pong"
+        },
+        "outgoingDistance": 2,
+        "line": 5,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/stock.ts",
+          "qualifiedName": "stock"
+        },
+        "outgoingDistance": 1,
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "bookHotel"
+        },
+        "outgoingDistance": 2,
+        "incomingDistance": 1,
+        "line": 13,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byCar"
+        },
+        "outgoingDistance": 1,
+        "incomingDistance": 2,
+        "line": 9,
+        "affectedBySignatureChange": false
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byTrain"
+        },
+        "outgoingDistance": 1,
+        "incomingDistance": 2,
+        "line": 5,
+        "affectedBySignatureChange": false
+      }
+    ],
+    "edges": [
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "ping"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "pong"
+        },
+        "kind": "call"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "pong"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "ping"
+        },
+        "kind": "call"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byCar"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "bookHotel"
+        },
+        "kind": "call"
+      },
+      {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byTrain"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "bookHotel"
+        },
+        "kind": "call"
+      }
+    ],
+    "frontier": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byCar"
+        },
+        "reasons": [
+          "depth-limit"
+        ],
+        "line": 9
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byTrain"
+        },
+        "reasons": [
+          "depth-limit"
+        ],
+        "line": 5
+      }
+    ]
+  },
+  "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/countdown.ts",
+          "qualifiedName": "countdown"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "ping"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 42
+          },
+          "end": {
+            "line": 4,
+            "column": 46
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/folders.ts",
+          "qualifiedName": "Document"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/folders.ts",
+          "qualifiedName": "Folder"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 8,
+            "column": 10
+          },
+          "end": {
+            "line": 8,
+            "column": 16
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/folders.ts",
+          "qualifiedName": "Folder"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/folders.ts",
+          "qualifiedName": "Document"
+        },
+        "kind": "type-usage"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 13
+          },
+          "end": {
+            "line": 3,
+            "column": 21
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/orders.ts",
+          "qualifiedName": "orders"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/stock.ts",
+          "qualifiedName": "stock"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "ping"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "pong"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 2,
+            "column": 21
+          },
+          "end": {
+            "line": 2,
+            "column": 25
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "pong"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/ping.ts",
+          "qualifiedName": "ping"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 9
+          },
+          "end": {
+            "line": 6,
+            "column": 13
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/stock.ts",
+          "qualifiedName": "stock"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/orders.ts",
+          "qualifiedName": "orders"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 21
+          },
+          "end": {
+            "line": 4,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "bookHotel"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "planTrip"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 14,
+            "column": 20
+          },
+          "end": {
+            "line": 14,
+            "column": 28
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byCar"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "bookHotel"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 10,
+            "column": 9
+          },
+          "end": {
+            "line": 10,
+            "column": 18
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byTrain"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "bookHotel"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 9
+          },
+          "end": {
+            "line": 6,
+            "column": 18
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "planTrip"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byCar"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 2,
+            "column": 10
+          },
+          "end": {
+            "line": 2,
+            "column": 15
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "planTrip"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byTrain"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 2,
+            "column": 23
+          },
+          "end": {
+            "line": 2,
+            "column": 30
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "circular-dependency",
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/stock.ts",
+        "qualifiedName": "stock"
+      },
+      "to": {
+        "repoId": "repo",
+        "filePath": "src/orders.ts",
+        "qualifiedName": "orders"
+      },
+      "path": [
+        {
+          "repoId": "repo",
+          "filePath": "src/orders.ts",
+          "qualifiedName": "orders"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/stock.ts",
+          "qualifiedName": "stock"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/orders.ts",
+          "qualifiedName": "orders"
+        }
+      ]
+    },
+    {
+      "kind": "circular-dependency",
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/trip.ts",
+        "qualifiedName": "bookHotel"
+      },
+      "to": {
+        "repoId": "repo",
+        "filePath": "src/trip.ts",
+        "qualifiedName": "planTrip"
+      },
+      "path": [
+        {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "planTrip"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "byTrain"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "bookHotel"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/trip.ts",
+          "qualifiedName": "planTrip"
+        }
+      ]
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "bd5fade1098f44d637fd70cf2f72881bc870af08",
+    "headRef": "b9efb1b90b001b1916948aee080bb1b60d99d2bd",
+    "baseCommit": "bd5fade1098f44d637fd70cf2f72881bc870af08",
+    "headCommit": "b9efb1b90b001b1916948aee080bb1b60d99d2bd",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}

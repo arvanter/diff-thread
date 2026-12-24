@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.14.0",
+  "schemaVersion": "0.15.0",
   "repos": [
     {
       "id": "repo"
@@ -329,6 +329,38 @@
             "line": 9,
             "column": 38
           }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "circular-dependency",
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/render.ts",
+        "qualifiedName": "renderChildren"
+      },
+      "to": {
+        "repoId": "repo",
+        "filePath": "src/render.ts",
+        "qualifiedName": "renderNode"
+      },
+      "path": [
+        {
+          "repoId": "repo",
+          "filePath": "src/render.ts",
+          "qualifiedName": "renderNode"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/render.ts",
+          "qualifiedName": "renderChildren"
+        },
+        {
+          "repoId": "repo",
+          "filePath": "src/render.ts",
+          "qualifiedName": "renderNode"
         }
       ]
     }

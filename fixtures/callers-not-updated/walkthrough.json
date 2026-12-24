@@ -1,0 +1,718 @@
+{
+  "schemaVersion": "0.15.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/cart.ts",
+        "qualifiedName": "cartTotal"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/cart.ts",
+                "qualifiedName": "cartTotal"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/cart.ts",
+                  "oldStart": 1,
+                  "oldLines": 5,
+                  "newStart": 1,
+                  "newLines": 8,
+                  "lines": [
+                    " import { applyDiscount } from './discount';",
+                    " ",
+                    " export function cartTotal(amounts: number[]): number {",
+                    "-  return applyDiscount(amounts.reduce((sum, amount) => sum + amount, 0));",
+                    "+  return applyDiscount(",
+                    "+    amounts.reduce((sum, amount) => sum + amount, 0),",
+                    "+    0.1,",
+                    "+  );",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function cartTotal(amounts: number[]): number;"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/cart.ts",
+                  "qualifiedName": "cartTotal"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/discount.ts",
+                  "qualifiedName": "applyDiscount"
+                },
+                "kind": "call"
+              }
+            ],
+            "inputTypes": [
+              "number[]"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/discount.ts",
+                "qualifiedName": "applyDiscount"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/discount.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    "-export function applyDiscount(total: number): number {",
+                    "-  return total * 0.9;",
+                    "+export function applyDiscount(total: number, rate: number): number {",
+                    "+  return total * (1 - rate);",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export function applyDiscount(total: number): number;",
+              "signatureAfter": "export function applyDiscount(total: number, rate: number): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/cart.ts",
+                  "qualifiedName": "cartTotal"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/discount.ts",
+                  "qualifiedName": "applyDiscount"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "number",
+              "number"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/price.ts",
+        "qualifiedName": "getPrice"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/price.ts",
+                "qualifiedName": "getPrice"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 5,
+                  "lines": [
+                    "-export function getPrice(id: string): number {",
+                    "-  return id.length * 10;",
+                    "+export function getPrice(id: string, withTax = true): number {",
+                    "+  const net = id.length * 10;",
+                    "+",
+                    "+  return withTax ? net * 1.21 : net;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export function getPrice(id: string): number;",
+              "signatureAfter": "export function getPrice(id: string, withTax = true): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/api.generated.ts",
+                  "qualifiedName": "basketRoute"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "getPrice"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/api.generated.ts",
+                  "qualifiedName": "exportRoute"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "getPrice"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/api.generated.ts",
+                  "qualifiedName": "invoiceRoute"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "getPrice"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/api.generated.ts",
+                  "qualifiedName": "productRoute"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "getPrice"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/api.generated.ts",
+                  "qualifiedName": "searchRoute"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/price.ts",
+                  "qualifiedName": "getPrice"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/stock.ts",
+        "qualifiedName": "countStock"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/stock.ts",
+                "qualifiedName": "countStock"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/stock.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    "-export function countStock(id: string): number {",
+                    "-  return id.length;",
+                    "+export function countStock(id: string, warehouse = 'main'): number {",
+                    "+  return id.length + warehouse.length;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "signature-changed",
+              "signatureBefore": "export function countStock(id: string): number;",
+              "signatureAfter": "export function countStock(id: string, warehouse = \"main\"): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/api.generated.ts",
+                  "qualifiedName": "stockRoute"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/stock.ts",
+                  "qualifiedName": "countStock"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "vite.config.ts",
+                  "qualifiedName": "default"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/stock.ts",
+                  "qualifiedName": "countStock"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/api.generated.ts",
+      "reason": "generated"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "vite.config.ts",
+      "reason": "config"
+    }
+  ],
+  "testChanges": [],
+  "context": {
+    "symbols": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "basketRoute"
+        },
+        "incomingDistance": 1,
+        "line": 4,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "exportRoute"
+        },
+        "incomingDistance": 1,
+        "line": 8,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "invoiceRoute"
+        },
+        "incomingDistance": 1,
+        "line": 12,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "productRoute"
+        },
+        "incomingDistance": 1,
+        "line": 16,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "searchRoute"
+        },
+        "incomingDistance": 1,
+        "line": 20,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "stockRoute"
+        },
+        "incomingDistance": 1,
+        "line": 24,
+        "affectedBySignatureChange": true
+      },
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "vite.config.ts",
+          "qualifiedName": "default"
+        },
+        "incomingDistance": 1,
+        "line": 3,
+        "affectedBySignatureChange": true
+      }
+    ],
+    "edges": [],
+    "frontier": [
+      {
+        "symbol": {
+          "repoId": "repo",
+          "filePath": "src/price.ts",
+          "qualifiedName": "getPrice"
+        },
+        "reasons": [
+          "caller-cap"
+        ],
+        "line": 1,
+        "hiddenCallers": 1
+      }
+    ]
+  },
+  "unresolvedEdges": [],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "basketRoute"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/price.ts",
+          "qualifiedName": "getPrice"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 5,
+            "column": 15
+          },
+          "end": {
+            "line": 5,
+            "column": 23
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "exportRoute"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/price.ts",
+          "qualifiedName": "getPrice"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 15
+          },
+          "end": {
+            "line": 9,
+            "column": 23
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "invoiceRoute"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/price.ts",
+          "qualifiedName": "getPrice"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 13,
+            "column": 15
+          },
+          "end": {
+            "line": 13,
+            "column": 23
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "productRoute"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/price.ts",
+          "qualifiedName": "getPrice"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 17,
+            "column": 15
+          },
+          "end": {
+            "line": 17,
+            "column": 23
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "searchRoute"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/price.ts",
+          "qualifiedName": "getPrice"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 21,
+            "column": 15
+          },
+          "end": {
+            "line": 21,
+            "column": 23
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/api.generated.ts",
+          "qualifiedName": "stockRoute"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/stock.ts",
+          "qualifiedName": "countStock"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 25,
+            "column": 15
+          },
+          "end": {
+            "line": 25,
+            "column": 25
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/cart.ts",
+          "qualifiedName": "cartTotal"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/discount.ts",
+          "qualifiedName": "applyDiscount"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 9
+          },
+          "end": {
+            "line": 4,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "vite.config.ts",
+          "qualifiedName": "default"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/stock.ts",
+          "qualifiedName": "countStock"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 3,
+            "column": 34
+          },
+          "end": {
+            "line": 3,
+            "column": 44
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "callers-not-updated",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/price.ts",
+        "qualifiedName": "getPrice"
+      }
+    },
+    {
+      "kind": "widely-used",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/price.ts",
+        "qualifiedName": "getPrice"
+      },
+      "users": 6
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "e3517fbb5335f2d1b8d6431ffcb95a4cb9b9222e",
+    "headRef": "9ef1a3b30e45bf27b404163257813c4284b5687c",
+    "baseCommit": "e3517fbb5335f2d1b8d6431ffcb95a4cb9b9222e",
+    "headCommit": "9ef1a3b30e45bf27b404163257813c4284b5687c",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}
