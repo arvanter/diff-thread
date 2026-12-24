@@ -65,6 +65,7 @@ const FIELDS = [
   'set-aside line',
   'path of a lost import',
   'lost import',
+  'folder name',
 ] as const;
 
 type Field = (typeof FIELDS)[number];
@@ -78,7 +79,7 @@ function hostilePackage(): ReviewPackage {
   const gone = symbolAt('new.ts', hostile('removed name'));
   const between = symbolAt(hostile('circle path'), hostile('circle name'));
   const unplaced = symbolAt(hostile('unplaced path'), hostile('unplaced name'));
-  const other = symbolAt('other.ts', hostile('other story name'));
+  const other = symbolAt(`${hostile('folder name')}/other.ts`, hostile('other story name'));
   const onTheWay = symbolAt(hostile('path on the way'), hostile('name on the way'));
   const owner = symbolAt(piece.filePath, hostile('owner of a line'));
   const code = markedFile(piece.filePath, [`+${hostile('line of code')}`, '+']);
@@ -130,6 +131,8 @@ function hostilePackage(): ReviewPackage {
           uses: [useAt(3, { filePath: hostile('path of a use') })],
         },
         { edge: call(piece, onTheWay), uses: [useAt(1)] },
+        { edge: call(piece, other), uses: [useAt(1)] },
+        { edge: call(other, piece), uses: [useAt(1)] },
         { edge: call(onTheWay, gone), uses: [useAt(1, { side: Side.base })] },
       ],
       testChanges: [
@@ -261,6 +264,14 @@ async function* views(): AsyncGenerator<string> {
 
   fireEvent.click(screen.getByRole('button', { name: 'Reading order' }));
   yield 'Reading order';
+
+  fireEvent.click(screen.getByRole('button', { name: 'By folder' }));
+  yield 'Map by folder';
+
+  for (const row of document.body.querySelectorAll('.use-row')) {
+    fireEvent.click(row);
+    yield 'The links to another folder';
+  }
 }
 
 describe('hostile text on the page', () => {

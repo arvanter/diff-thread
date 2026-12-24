@@ -14,9 +14,16 @@ export function hasFact({ notes }: MapNode, kind: FactKind): boolean {
   return notes.facts.some((fact) => fact.kind === kind);
 }
 
+export function countWithFact(nodes: readonly MapNode[], kind: FactKind): number {
+  return nodes.filter((node) => hasFact(node, kind)).length;
+}
+
 /** The kinds of fact that something in the change has. */
-export function mapFacts(groups: readonly FactGroup[], trees: readonly StoryTree[]): MapFact[] {
-  const nodes = trees.flatMap((tree) => tree.nodes);
+export function mapFacts(
+  groups: readonly FactGroup[],
+  boxes: readonly Pick<StoryTree, 'nodes'>[],
+): MapFact[] {
+  const nodes = boxes.flatMap((box) => box.nodes);
 
   return groups
     .filter(({ found }) => found.length > 0)

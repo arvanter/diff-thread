@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { modified, packageOf, story, symbolAt } from '../../../web/test/helpers/review-package.js';
@@ -14,6 +14,7 @@ import {
   showMapOf,
   type OpenChange,
 } from './helpers/open-change.js';
+import { isFocusInSight } from './helpers/focus-in-sight.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
 import { textsTooLarge } from './helpers/texts-too-large.js';
 
@@ -21,17 +22,6 @@ import { textsTooLarge } from './helpers/texts-too-large.js';
 let hostileText: OpenChange;
 /** Has three stories, unchanged code on the way and a tag. */
 let signatureChange: OpenChange;
-
-/** Whether nothing hides the card that has the focus, or the name in a story's title. */
-function isFocusInSight(page: Page): Promise<boolean> {
-  return page.locator(':focus').evaluate((focused) => {
-    const shown = focused.querySelector('h2 .name-line') ?? focused;
-    const { left, right, top, bottom } = shown.getBoundingClientRect();
-    const corners = [left + 8, right - 8].flatMap((x) => [top + 8, bottom - 8].map((y) => [x, y]));
-
-    return corners.every(([x = 0, y = 0]) => focused.contains(document.elementFromPoint(x, y)));
-  });
-}
 
 test.beforeAll(async () => {
   hostileText = await openChange('hostile-text', { installed: 'installed' });

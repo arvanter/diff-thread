@@ -1,5 +1,8 @@
 import type { FactKind } from '@diffthread/core/types';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
+import type { Folder, FolderLevel, FolderSpot, FolderUse } from '../model/folders.js';
+import { LINK_ENDS } from '../model/followed-code.js';
+import type { MapFact } from '../model/map-facts.js';
 import { PickedKind, type Picked } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
@@ -13,6 +16,8 @@ export interface MapSpot {
   card?: string;
 }
 
+export type Spot = MapSpot | FolderSpot;
+
 /** The id of the text that says how much of the map is lit. */
 export const STATUS_ID = 'map-status';
 
@@ -22,8 +27,9 @@ export const MAP_ID = 'map-moving';
 /** The id of what a screen reader says of a card that is on the path. */
 export const ON_PATH_ID = 'map-on-path';
 
-export function elementIdOf({ story, card }: MapSpot): string {
-  return `map-${card ?? String(story)}`;
+/** On the map by folder, or by story. */
+export function elementIdOf(spot: Spot): string {
+  return `map-${spot.card ?? ('folder' in spot ? spot.folder.id : String(spot.story))}`;
 }
 
 /** How the map goes to a spot. */
@@ -38,6 +44,14 @@ export const Arrival = {
 
 export type Arrival = (typeof Arrival)[keyof typeof Arrival];
 
+export interface FolderView {
+  /** Whether the map is by folder now, and not by story. */
+  isShown: boolean;
+  level: FolderLevel;
+  /** Of all levels. */
+  open: ReadonlySet<Folder>;
+}
+
 export interface MapState {
   /** What the reviewer follows: its path stands out, and the rest is dimmed. */
   picked?: Picked;
@@ -46,6 +60,8 @@ export interface MapState {
   /** The only kind of fact whose cards are not dimmed. */
   shownFact?: FactKind;
   areOthersShown: boolean;
+  /** Absent until the map was by folder once. */
+  byFolder?: FolderView;
   /** Where the map still has to go. */
   target?: MapSpot;
   arrival?: Arrival;
@@ -57,13 +73,17 @@ export function isStoryPicked({ picked }: MapState, story: ReviewStory): boolean
   return picked?.kind === PickedKind.story && picked.story === story;
 }
 
+function hasBoxesOpen({ pieceCount }: Review): boolean {
+  return pieceCount <= MOST_PIECES_OPENED;
+}
+
 function numbersOf(stories: readonly ReviewStory[]): ReadonlySet<number> {
   return new Set(stories.map(({ number }) => number));
 }
 
-export function firstMapState({ pieceCount, stories }: Review): MapState {
+export function firstMapState(review: Review): MapState {
   return {
-    openStories: numbersOf(pieceCount > MOST_PIECES_OPENED ? [] : stories),
+    openStories: numbersOf(hasBoxesOpen(review) ? review.stories : []),
     mode: CardMode.compact,
     areOthersShown: false,
   };
@@ -85,6 +105,85 @@ export function openAll(state: MapState, stories: readonly ReviewStory[]): MapSt
 
 export function closeAll(state: MapState): MapState {
   return { ...state, openStories: numbersOf([]) };
+}
+
+/** The level that is on the map now; undefined while that is by story. */
+export function shownLevel({ byFolder }: Pick<MapState, 'byFolder'>): FolderLevel | undefined {
+  return byFolder?.isShown === true ? byFolder.level : undefined;
+}
+
+export function shownFacts(review: Review, state: MapState): readonly MapFact[] {
+  return shownLevel(state)?.mapFacts ?? review.mapFacts;
+}
+
+/** Between the map by story and the one by folder, which is as the reviewer left it. */
+export function toggleFolders(state: MapState, review: Review): MapState {
+  const { byFolder } = state;
+  const [level] = review.folderLevels;
+
+  if (byFolder !== undefined) {
+    return { ...state, byFolder: { ...byFolder, isShown: !byFolder.isShown } };
+  }
+
+  const folders = review.folderLevels.flatMap((each) => each.folders);
+
+  return level === undefined
+    ? state
+    : {
+        ...state,
+        byFolder: { isShown: true, level, open: new Set(hasBoxesOpen(review) ? folders : []) },
+      };
+}
+
+function changeFolders(state: MapState, change: Partial<FolderView>): MapState {
+  return state.byFolder === undefined
+    ? state
+    : { ...state, byFolder: { ...state.byFolder, ...change } };
+}
+
+export function showLevel(state: MapState, level: FolderLevel): MapState {
+  return changeFolders(state, { level });
+}
+
+export function toggleFolder(state: MapState, folder: Folder): MapState {
+  const open = new Set(state.byFolder?.open);
+
+  if (!open.delete(folder)) {
+    open.add(folder);
+  }
+
+  return changeFolders(state, { open });
+}
+
+export const LevelStep = { up: -1, down: 1 } as const;
+
+export type LevelStep = (typeof LevelStep)[keyof typeof LevelStep];
+
+/** The level above or below the shown one; undefined at the last one, and by story. */
+export function levelNextTo(
+  review: Review,
+  state: MapState,
+  step: LevelStep,
+): FolderLevel | undefined {
+  const level = shownLevel(state);
+
+  return level && review.folderLevels[review.folderLevels.indexOf(level) + step];
+}
+
+/** At the shown level only. */
+export function openFolders(state: MapState): MapState {
+  const { open = [], level } = state.byFolder ?? {};
+
+  return changeFolders(state, { open: new Set([...open, ...(level?.folders ?? [])]) });
+}
+
+/** At the shown level only. */
+export function closeFolders(state: MapState): MapState {
+  const { open = [], level } = state.byFolder ?? {};
+
+  return changeFolders(state, {
+    open: new Set([...open].filter((folder) => level?.folders.includes(folder) !== true)),
+  });
 }
 
 export function showCards(state: MapState, mode: CardMode): MapState {
@@ -125,13 +224,38 @@ export function togglePath(state: MapState, story: ReviewStory): MapState {
       };
 }
 
+/** Also for the same links at another level, where the folders can have other paths. */
+export function isUsePicked({ picked }: MapState, { links }: FolderUse): boolean {
+  return (
+    picked?.kind === PickedKind.folders &&
+    picked.links.length === links.length &&
+    picked.links.every((link, index) => link === links[index])
+  );
+}
+
+/** Follows the links from one folder to another, or lets them go. */
+export function toggleUse(state: MapState, use: FolderUse): MapState {
+  const { from, to, links } = use;
+  const filesOnlyAt = LINK_ENDS.filter((end) => use[end].hasFoldersInside);
+
+  return isUsePicked(state, use)
+    ? clearPicked(state)
+    : pick(state, {
+        kind: PickedKind.folders,
+        from: from.path,
+        to: to.path,
+        ...(filesOnlyAt.length === 0 ? {} : { filesOnlyAt }),
+        links,
+      });
+}
+
 /** The last thing that is asked for counts, so that nothing is followed any more. */
 export function showFact(state: MapState, kind: FactKind): MapState {
   return { ...clearPicked(state), shownFact: kind };
 }
 
 /**
- * Whether a card or a story stands out for the fact that is picked; undefined when that isn't asked.
+ * Whether a card or a box stands out for the fact that is picked; undefined when that isn't asked.
  * While a path is followed, it is the path that says what is dimmed.
  */
 export function factMark(
@@ -181,25 +305,49 @@ export function cardOf(
   return cards.find(({ story }) => story === near) ?? cards[0];
 }
 
+/**
+ * With the box of the spot open on the map that is shown, and nothing changed on the other. The
+ * same state when it is open already: a new one would place all of the map again.
+ */
+function withOpenBox(state: MapState, { story, card }: MapSpot): MapState {
+  const level = shownLevel(state);
+
+  if (level === undefined) {
+    return state.openStories.has(story)
+      ? state
+      : { ...state, openStories: new Set([...state.openStories, story]) };
+  }
+
+  const open = state.byFolder?.open ?? new Set();
+  const spot = level.spotOf(card);
+
+  return spot === undefined || open.has(spot.folder)
+    ? state
+    : changeFolders(state, { open: new Set([...open, spot.folder]) });
+}
+
 function moveTo(state: MapState, target: MapSpot, arrival: Arrival): MapState {
-  return {
-    ...state,
-    openStories: new Set([...state.openStories, target.story]),
-    target,
-    arrival,
-  };
+  return { ...withOpenBox(state, target), target, arrival };
 }
 
+/** To a card on the map that is shown, or to a story, which is only on the map by story. */
 export function goTo(state: MapState, target: MapSpot): MapState {
-  return moveTo(state, target, Arrival.visit);
+  const shown = target.card === undefined ? changeFolders(state, { isShown: false }) : state;
+
+  return moveTo(shown, target, Arrival.visit);
 }
 
-/** Keeps the card of the open code in sight. */
+/** Keeps the card of the open code in sight, and opens its box for that. */
 export function follow(state: MapState, card: MapSpot): MapState {
   return moveTo(state, card, Arrival.follow);
 }
 
-/** To a card, or to the title of its story if that was closed. */
+/** Moves the map no further than it takes to see the card, or its box if that is closed. */
+export function keepInSight(state: MapState, card: MapSpot | undefined): MapState {
+  return card === undefined ? state : { ...state, target: card, arrival: Arrival.follow };
+}
+
+/** To a card, or to the title of its box if that was closed. */
 export function comeBack(state: MapState, card: MapSpot): MapState {
   return { ...state, target: card, arrival: Arrival.comeBack };
 }

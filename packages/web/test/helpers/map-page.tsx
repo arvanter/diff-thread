@@ -95,6 +95,16 @@ function pixelsOf(element: HTMLElement): number[] {
   return [left, top, width, height].map((value) => Number.parseFloat(value));
 }
 
+/** What the page says about what is lit. */
+export function status(): string {
+  return textOf(screen.getByRole('status'));
+}
+
+/** Of the path, in front of the boxes. */
+export function pathLines(): number {
+  return movingMap().querySelectorAll('.path-on-top .line').length;
+}
+
 export function boxesOnMap(selector: string): number[][] {
   return [...movingMap().querySelectorAll<HTMLElement>(selector)].map(pixelsOf);
 }

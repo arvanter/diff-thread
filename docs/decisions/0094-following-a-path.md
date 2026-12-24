@@ -4,6 +4,7 @@
 - **Date:** 2026-12-23 (DT-032).
 - Supersedes part of [0092 The map of the stories](0092-the-map-of-the-stories.md): while the reviewer follows a path, every link on it is drawn, also one that otherwise needs the button or goes through code without a card
 - Supersedes part of [0093 The code panel](0093-the-code-panel.md): a link's hidden lines open around each of its places whatever the length of the code, the focus also goes to a link's place or a circle's title, and a line of the map or a circle opens the panel too
+- Partly superseded by [0097 The map by folder](0097-the-map-by-folder.md): by folder, the links from one folder to another can be followed too, and the lit line of a link between two cards opens it
 
 ## Context and Problem Statement
 

@@ -4,6 +4,7 @@ import { closedSize } from '../../src/map/box-text.js';
 import { CardMode, cardSize, cardText } from '../../src/map/card-text.js';
 import {
   drawAcross,
+  drawFacing,
   layoutOf,
   type Box,
   type MapLayout,
@@ -231,6 +232,12 @@ describe('a line across the map', () => {
     expect(middle.x).toBeCloseTo((x1 + 3 * x2 + 3 * x3 + x4) / 8);
     expect(middle.y).toBeCloseTo((y1 + 3 * y2 + 3 * y3 + y4) / 8);
   });
+
+  it('goes below the boxes between two at the same height, also on the way back', () => {
+    expect(drawAcross(box(0, 0), box(256, 0)).middle.y).toBe(30);
+    expect(drawAcross(box(0, 0), box(900, 0)).middle.y).toBe(60);
+    expect(drawAcross(box(0, 0), box(-600, 0)).middle.y).toBe(60);
+  });
 });
 
 describe('the map of a change', () => {
@@ -258,5 +265,52 @@ describe('the map of a change', () => {
     const [view] = VIEWS;
 
     expect(view && layoutIn(bigChange(), view)).toEqual(view && layoutIn(bigChange(), view));
+  });
+});
+
+describe('a line between folders, or between cards in them', () => {
+  const box = (x: number, y: number): Box => ({ x, y, width: 100, height: 40 });
+
+  const endsOf = (from: Box, to: Box): (string | undefined)[] => {
+    const { line, head } = drawFacing(from, to);
+
+    return [/^M[^C]*/u.exec(line)?.[0], head];
+  };
+
+  it('joins the sides that face each other', () => {
+    expect(endsOf(box(0, 0), box(300, 0))).toEqual(['M100 20', 'M300 20l-9 -5v10z']);
+    expect(endsOf(box(300, 0), box(0, 0))).toEqual(['M300 30', 'M100 30l9 -5v10z']);
+  });
+
+  it('does so for two boxes that touch', () => {
+    expect(endsOf(box(0, 0), box(100, 0))).toEqual(['M100 20', 'M100 20l-9 -5v10z']);
+    expect(endsOf(box(100, 0), box(0, 0))).toEqual(['M100 30', 'M100 30l9 -5v10z']);
+  });
+
+  it('goes below the boxes between two at the same height, to the right and to the left', () => {
+    expect(drawFacing(box(0, 0), box(200, 0)).middle.y).toBe(20);
+    expect(drawFacing(box(0, 0), box(900, 0)).middle.y).toBe(50);
+    expect(drawFacing(box(200, 0), box(0, 0)).middle.y).toBe(30);
+    expect(drawFacing(box(900, 0), box(0, 0)).middle.y).toBe(60);
+  });
+
+  it('goes along the left of two boxes above each other', () => {
+    expect(endsOf(box(0, 0), box(40, 200))).toEqual(['M0 20', 'M40 220l-9 -5v10z']);
+    expect(endsOf(box(40, 200), box(0, 0))).toEqual(['M40 230', 'M0 30l-9 -5v10z']);
+  });
+
+  it('keeps the ways there and back apart along the left, so that each can be pressed', () => {
+    const [down, up] = [
+      drawFacing(box(0, 0), box(0, 56)).middle,
+      drawFacing(box(0, 56), box(0, 0)).middle,
+    ];
+
+    expect(Math.abs(down.x - up.x)).toBeGreaterThanOrEqual(14);
+  });
+
+  it('is halfway on its line, whichever way that goes', () => {
+    expect(drawFacing(box(0, 0), box(300, 100)).middle.x).toBe(196);
+    expect(drawFacing(box(300, 0), box(0, 100)).middle.x).toBe(204);
+    expect(drawFacing(box(0, 0), box(0, 200)).middle).toEqual({ x: -34, y: 120 });
   });
 });

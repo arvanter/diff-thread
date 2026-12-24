@@ -8,7 +8,7 @@ import {
   type SymbolId,
 } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
-import { nameInWords } from '../../src/code-words.js';
+import { nameInWords, type WordsNamesAndPaths } from '../../src/code-words.js';
 import { layoutOf } from '../../src/map/layout.js';
 import { pathOnMap } from '../../src/map/path-on-map.js';
 import { pathWords } from '../../src/map/path-words.js';
@@ -24,6 +24,7 @@ import {
   sharedStep,
   story,
   symbolAt,
+  symbolIn,
   unchanged,
   useAt,
 } from '../helpers/review-package.js';
@@ -81,6 +82,18 @@ function changeWith({
   });
 }
 
+function wordsOf(title: WordsNamesAndPaths): string {
+  return title
+    .map((part) => {
+      if (typeof part === 'string') {
+        return part;
+      }
+
+      return 'path' in part ? `[${part.path}]` : nameInWords(part);
+    })
+    .join('');
+}
+
 function wordsFor(situation: Situation, pick: (review: Review) => Picked): string {
   const review = reviewOf(changeWith(situation));
   const layout = layoutOf(review.trees, {
@@ -92,9 +105,8 @@ function wordsFor(situation: Situation, pick: (review: Review) => Picked): strin
   const path = review.pathOf(picked);
 
   const { title, about } = pathWords({ picked, path, onMap: pathOnMap(layout, path) });
-  const names = title.map((part) => (typeof part === 'string' ? part : nameInWords(part)));
 
-  return `${names.join('')}: ${about}`;
+  return `${wordsOf(title)}: ${about}`;
 }
 
 function codeNamed({ trees }: Review, name: string): CodeRef {
@@ -249,6 +261,93 @@ describe('what the page says about a path', () => {
 
     expect(wordsFor({ edgeUses, frontier: [stopAt('log')] }, code('send'))).toBe(
       'Path of send: 2 changed pieces of code, in story 1. It may be longer: at 1 piece not all links were loaded.',
+    );
+  });
+});
+
+describe('what the page says about the links between two folders', () => {
+  const between =
+    (from: string, to: string) =>
+    ({ folderLevels }: Review): Picked => {
+      const use = folderLevels
+        .at(-1)
+        ?.folders.flatMap(({ uses }) => uses)
+        .find((found) => found.from.path === from && found.to.path === to);
+
+      if (use === undefined) {
+        throw new Error(`${from} doesn’t use ${to}.`);
+      }
+
+      return { kind: PickedKind.folders, from, to, links: use.links };
+    };
+
+  const inFolders = (...links: string[]): Review => {
+    const paths = ['src/a/one', 'src/a/two', 'src/b/three', 'four'];
+
+    return reviewOf(
+      packageOf({
+        stories: paths.map((path) => story(modified(symbolIn(path)))),
+        edgeUses: linksBetween(symbolIn)(...links),
+      }),
+    );
+  };
+
+  const wordsAbout = (review: Review, picked: Picked): string => {
+    const { title, about } = pathWords({
+      picked,
+      path: review.pathOf(picked),
+      onMap: { withoutCard: 0, lines: [] },
+    });
+
+    return `${wordsOf(title)}: ${about}`;
+  };
+
+  it('is how many there are, with both paths, and what is at their ends', () => {
+    const review = inFolders('src/a/one > src/b/three', 'src/a/two > src/b/three');
+
+    expect(wordsAbout(review, between('src/a', 'src/b')(review))).toBe(
+      '2 links from [src/a] to [src/b]: 3 changed pieces of code, in 3 stories.',
+    );
+  });
+
+  it('names the top folder in words of the page', () => {
+    const review = inFolders('src/a/one > four', 'four > src/b/three');
+
+    expect(wordsAbout(review, between('src/a', '')(review))).toBe(
+      '1 link from [src/a] to the top folder: 2 changed pieces of code, in 2 stories.',
+    );
+    expect(wordsAbout(review, between('', 'src/b')(review))).toBe(
+      '1 link from the top folder to [src/b]: 2 changed pieces of code, in 2 stories.',
+    );
+  });
+
+  it.each([
+    { filesOnlyAt: ['from'], which: 'the first folder' },
+    { filesOnlyAt: ['to'], which: 'the second folder' },
+    { filesOnlyAt: ['from', 'to'], which: 'both folders' },
+  ] as const)(
+    'says when the files further in are not meant, in $which',
+    ({ filesOnlyAt, which }) => {
+      const review = inFolders('src/a/one > src/b/three');
+      const picked = between('src/a', 'src/b')(review);
+
+      expect(wordsAbout(review, Object.assign(picked, { filesOnlyAt }))).toBe(
+        `1 link from [src/a] to [src/b]: 2 changed pieces of code, in 2 stories. Only the files directly in ${which} are meant, not those further in.`,
+      );
+    },
+  );
+
+  it('says once that only the old code had them', () => {
+    const [old, some] = [
+      inFolders('src/a/one - src/b/three', 'src/a/two - src/b/three'),
+      inFolders('src/a/one - src/b/three', 'src/a/two > src/b/three'),
+    ];
+
+    expect(wordsAbout(old, between('src/a', 'src/b')(old))).toBe(
+      '2 old links from [src/a] to [src/b]: 3 changed pieces of code, in 3 stories.',
+    );
+    expect(wordsAbout(some, between('src/a', 'src/b')(some))).toBe(
+      '2 links from [src/a] to [src/b]: 3 changed pieces of code, in 3 stories. 1 of its links is only in the old code.',
     );
   });
 });

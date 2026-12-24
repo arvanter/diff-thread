@@ -6,7 +6,7 @@ export interface Box extends Size {
   y: number;
 }
 
-/** Counts from the corner of its story's box, as links do. */
+/** Counts from the corner of the box it is in, as the links of a story do. */
 export interface PlacedCard extends Box {
   node: MapNode;
 }
@@ -24,11 +24,15 @@ export interface Curve extends Drawing {
 
 export interface PlacedLink extends MapLink, Drawing {}
 
-export interface PlacedStory extends Box {
-  tree: StoryTree;
+/** With a story or a folder in it. */
+export interface PlacedBox extends Box {
   isOpen: boolean;
-  /** Empty for a closed story, like its links. */
+  /** Empty for a closed box. */
   cards: PlacedCard[];
+}
+
+export interface PlacedStory extends PlacedBox {
+  tree: StoryTree;
   /** The links of the reading order. */
   steps: PlacedLink[];
   others: PlacedLink[];
@@ -54,16 +58,23 @@ export const BOX_TOP = 56;
 
 const BOX_EDGE = 24;
 const CLOSED_IN_A_ROW = 3;
-const STORY_GAP = 20;
+const BOX_GAP = 20;
 const BEND = 8;
 const LEAN = 72;
+const LOOP = 40;
+const LOOP_BACK = 20;
 const HEAD_LENGTH = 8;
 const OTHERS_LOWER_BY = 10;
 
 /** How much of its sag a cubic curve has halfway. */
 const CURVE_AT_MIDDLE = 0.75;
 
-function placeCards(nodes: readonly MapNode[], sizeOf: MapSizes['ofCard']): PlacedCard[] {
+/** Below `top` in their box. */
+export function placeCards(
+  nodes: readonly MapNode[],
+  sizeOf: MapSizes['ofCard'],
+  top = BOX_TOP,
+): PlacedCard[] {
   const cards = nodes.map((node) => ({ node, ...sizeOf(node) }));
   const columnWidth = Math.max(0, ...cards.map(({ width }) => width)) + COLUMN_GAP;
   const rowHeights: number[] = [];
@@ -73,11 +84,11 @@ function placeCards(nodes: readonly MapNode[], sizeOf: MapSizes['ofCard']): Plac
   }
 
   const middles: number[] = [];
-  let top = BOX_TOP;
+  let rowTop = top;
 
   for (const height of rowHeights) {
-    middles.push(top + height / 2);
-    top += height + ROW_GAP;
+    middles.push(rowTop + height / 2);
+    rowTop += height + ROW_GAP;
   }
 
   return cards.map((card) => ({
@@ -91,8 +102,24 @@ function middleOf({ y, height }: Box): number {
   return y + height / 2;
 }
 
-function headAt(x: number, y: number): string {
-  return `M${String(x)} ${String(y)}l-9 -5v10z`;
+const Direction = { right: 1, left: -1 } as const;
+
+type Direction = (typeof Direction)[keyof typeof Direction];
+
+interface End extends Pick<Box, 'x' | 'y'> {
+  way: Direction;
+}
+
+function headAt({ x, y, way }: End): string {
+  return `M${String(x)} ${String(y)}l${String(-9 * way)} -5v10z`;
+}
+
+function startOf(box: Box, way: Direction): End {
+  return { x: way === Direction.right ? box.x + box.width : box.x, y: middleOf(box), way };
+}
+
+function endOf(box: Box, way: Direction): End {
+  return { x: way === Direction.right ? box.x : box.x + box.width, y: middleOf(box), way };
 }
 
 function pathOf(...parts: readonly (string | number)[]): string {
@@ -109,41 +136,91 @@ export function drawStep(from: Box, to: Box): Drawing {
 
   return {
     line: pathOf('M', x1, y1, ...(y1 === y2 ? [] : down), 'H', x2 - HEAD_LENGTH),
-    head: headAt(x2, y2),
+    head: headAt(endOf(to, Direction.right)),
   };
 }
 
 interface Shape {
   lean: number;
-  /** Whether it goes below what is between two boxes at the same height. */
-  isLow: boolean;
+  /** How far below both ends it is pulled. */
+  sag: number;
 }
 
-function drawCurve(from: Box, to: Box, { lean, isLow }: Shape): Curve {
-  const [x1, y1] = [from.x + from.width, middleOf(from) + OTHERS_LOWER_BY];
-  const [x2, y2] = [to.x, middleOf(to) + OTHERS_LOWER_BY];
-  const sag = isLow && y1 === y2 ? from.height : 0;
-  const end = x2 - HEAD_LENGTH;
+function drawCurve(start: End, end: End, { lean, sag }: Shape): Curve {
+  const tip = end.x - end.way * HEAD_LENGTH;
+  const [leanOut, leanIn] = [start.way * lean, end.way * lean];
 
   return {
-    line: pathOf('M', x1, y1, 'C', x1 + lean, y1 + sag, end - lean, y2 + sag, end, y2),
-    head: headAt(x2, y2),
-    middle: { x: (x1 + end) / 2, y: (y1 + y2) / 2 + sag * CURVE_AT_MIDDLE },
+    line: pathOf(
+      ...['M', start.x, start.y, 'C', start.x + leanOut, start.y + sag],
+      ...[tip - leanIn, end.y + sag, tip, end.y],
+    ),
+    head: headAt(end),
+    middle: {
+      x: (start.x + tip + (leanOut - leanIn) * CURVE_AT_MIDDLE) / 2,
+      y: (start.y + end.y) / 2 + sag * CURVE_AT_MIDDLE,
+    },
   };
 }
 
+/** Below what is between two boxes at the same height. */
+function sagBetween(from: Box, to: Box): number {
+  return middleOf(from) === middleOf(to) ? from.height : 0;
+}
+
+/** Straight to a box next to it, and below what is between them to one further on. */
+function drawAlong(from: Box, to: Box, way: Direction): Curve {
+  const [start, end] = [startOf(from, way), endOf(to, way)];
+  const room = (end.x - start.x) * way;
+  const isFar = room < 0 || room >= 2 * LEAN;
+
+  return drawCurve(
+    start,
+    end,
+    isFar ? { lean: LEAN, sag: sagBetween(from, to) } : { lean: room / 2, sag: 0 },
+  );
+}
+
+/** Leaves the middle of a card to the lines of the reading order. */
+function lower(box: Box): Box {
+  return { ...box, y: box.y + OTHERS_LOWER_BY };
+}
+
 export function drawOther(from: Box, to: Box): Drawing {
-  const { line, head } = drawCurve(from, to, { lean: LEAN, isLow: true });
+  const [start, end] = [lower(from), lower(to)];
+  const { line, head } = drawCurve(startOf(start, Direction.right), endOf(end, Direction.right), {
+    lean: LEAN,
+    sag: sagBetween(start, end),
+  });
 
   return { line, head };
 }
 
-/** Between any two boxes on the map: straight to one next to the other, and below what is between them. */
+/** Between any two cards or closed boxes on the map by story. */
 export function drawAcross(from: Box, to: Box): Curve {
-  const room = to.x - from.x - from.width;
-  const isFar = room < 0 || room >= 2 * LEAN;
+  return drawAlong(lower(from), lower(to), Direction.right);
+}
 
-  return drawCurve(from, to, { lean: isFar ? LEAN : room / 2, isLow: isFar });
+/**
+ * The same on the map by folder: between the sides that face each other, or along the left of two boxes above each other. To the
+ * left it is lower, and up it is nearer, so that the ways there and back don't share a line.
+ */
+export function drawFacing(from: Box, to: Box): Curve {
+  if (to.x >= from.x + from.width) {
+    return drawAlong(from, to, Direction.right);
+  }
+
+  if (to.x + to.width <= from.x) {
+    return drawAlong(lower(from), lower(to), Direction.left);
+  }
+
+  const isUp = to.y < from.y;
+  const [start, end] = isUp ? [lower(from), lower(to)] : [from, to];
+
+  return drawCurve(startOf(start, Direction.left), endOf(end, Direction.right), {
+    lean: isUp ? LOOP_BACK : LOOP,
+    sag: 0,
+  });
 }
 
 function placeLinks(
@@ -159,6 +236,14 @@ function placeLinks(
   });
 }
 
+/** Of an open box, which is never narrower than when it is closed. */
+export function sizeAround(cards: readonly PlacedCard[], closedWidth: number): Size {
+  return {
+    width: Math.max(closedWidth, ...cards.map(({ x, width }) => x + width + BOX_EDGE)),
+    height: Math.max(...cards.map(({ y, height }) => y + height + BOX_EDGE)),
+  };
+}
+
 function openStory(tree: StoryTree, sizes: MapSizes): SizedStory {
   const cards = placeCards(tree.nodes, sizes.ofCard);
   const cardOf = new Map(cards.map((card) => [card.node, card]));
@@ -169,11 +254,7 @@ function openStory(tree: StoryTree, sizes: MapSizes): SizedStory {
   return {
     tree,
     isOpen: true,
-    width: Math.max(
-      sizes.ofClosed(tree).width,
-      ...cards.map(({ x, width }) => x + width + BOX_EDGE),
-    ),
-    height: Math.max(...cards.map(({ y, height }) => y + height + BOX_EDGE)),
+    ...sizeAround(cards, sizes.ofClosed(tree).width),
     cards,
     steps: placeLinks(steps, cardOf, drawStep),
     others: placeLinks(tree.others, cardOf, drawOther),
@@ -201,27 +282,41 @@ function rowsOf(stories: readonly SizedStory[]): SizedStory[][] {
   return rows;
 }
 
+interface PlacedBoxes<T> extends Size {
+  boxes: (T & Pick<Box, 'x' | 'y'>)[];
+}
+
+/** With `gap` between two boxes in a row, and between two rows. */
+export function placeRows<T extends Size>(
+  rows: readonly (readonly T[])[],
+  gap: number,
+): PlacedBoxes<T> {
+  const boxes: PlacedBoxes<T>['boxes'] = [];
+  let top = 0;
+
+  for (const row of rows) {
+    let left = 0;
+
+    for (const box of row) {
+      boxes.push({ ...box, x: left, y: top });
+      left += box.width + gap;
+    }
+
+    top += Math.max(...row.map(({ height }) => height)) + gap;
+  }
+
+  return {
+    boxes,
+    width: Math.max(0, ...boxes.map(({ x, width }) => x + width)),
+    height: Math.max(0, top - gap),
+  };
+}
+
 export function layoutOf(trees: readonly StoryTree[], sizes: MapSizes): MapLayout {
   const sized = trees.map((tree) =>
     sizes.isOpen(tree.story.number) ? openStory(tree, sizes) : closedStory(tree, sizes),
   );
-  const stories: PlacedStory[] = [];
-  let top = 0;
+  const { boxes: stories, ...size } = placeRows(rowsOf(sized), BOX_GAP);
 
-  for (const row of rowsOf(sized)) {
-    let left = 0;
-
-    for (const story of row) {
-      stories.push({ ...story, x: left, y: top });
-      left += story.width + STORY_GAP;
-    }
-
-    top += Math.max(...row.map(({ height }) => height)) + STORY_GAP;
-  }
-
-  return {
-    stories,
-    width: Math.max(0, ...stories.map(({ x, width }) => x + width)),
-    height: Math.max(0, top - STORY_GAP),
-  };
+  return { stories, ...size };
 }

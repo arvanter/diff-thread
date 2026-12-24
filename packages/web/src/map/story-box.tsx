@@ -1,26 +1,24 @@
-import type { FactKind } from '@diffthread/core/types';
 import { useId, type JSX } from 'react';
-import { amount, amountOfLines, amountReviewed } from '../amounts.js';
+import { amountReviewed } from '../amounts.js';
 import type { LineOpener } from '../code/panel-actions.js';
 import { nameInWords } from '../code-words.js';
-import { LineCounts } from '../line-counts.js';
 import { lookupBy } from '../model/collections.js';
 import { storyWarnings, type FactGroup } from '../model/facts.js';
-import { hasFact } from '../model/map-facts.js';
+import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import type { ReviewStory } from '../model/stories.js';
 import { SourceText } from '../source-text.js';
 import { StoryWarnings } from '../story-warnings.js';
 import {
   PATH_BUTTON_ROOM,
-  SIZE_LINE_HEIGHT,
   TITLE_LINE_HEIGHT,
-  cardsWith,
   closedTitle,
   openTitle,
   pathButtonPlace,
   whatIsOnPath,
 } from './box-text.js';
+import { BoxSize, SizeLine } from './box-size.js';
+import { BoxTitle } from './box-title.js';
 import { Card, type CardActions } from './card.js';
 import type { PlacedStory } from './layout.js';
 import { elementIdOf, factMark, isStoryPicked, type MapSpot, type MapState } from './map-state.js';
@@ -35,10 +33,6 @@ interface StoryProps {
   /** Absent while nothing is followed. */
   path: PathOnMap | undefined;
   reviewed: Reviewed;
-}
-
-function countCards({ tree }: PlacedStory, kind: FactKind): number {
-  return tree.nodes.filter((node) => hasFact(node, kind)).length;
 }
 
 const OpenTitle = ({ story: { tree, width } }: Pick<StoryProps, 'story'>): JSX.Element => {
@@ -68,30 +62,25 @@ const StoryTitle = ({ story, aboutIds, onToggle, onFocus }: StoryTitleProps): JS
   const { part, lines, whole } = closedTitle(tree.story);
 
   return (
-    <h2>
-      <button
-        type="button"
-        id={elementIdOf(spot)}
-        aria-expanded={isOpen}
-        aria-label={`Story ${String(number)}: ${nameInWords(tree.story.first.change.symbol)}`}
-        aria-describedby={aboutIds.length === 0 ? undefined : aboutIds.join(' ')}
-        onClick={(event) => {
-          if (!isSecondPress(event)) {
-            onToggle(number);
-          }
-        }}
-        onFocus={({ currentTarget }) => {
-          onFocus(spot, currentTarget);
-        }}
-      >
-        <b>{number}</b>{' '}
-        {isOpen ? (
-          <OpenTitle story={story} />
-        ) : (
-          <NameLines part={part} lines={lines} whole={whole} lineHeight={TITLE_LINE_HEIGHT} />
-        )}
-      </button>
-    </h2>
+    <BoxTitle
+      id={elementIdOf(spot)}
+      label={`Story ${String(number)}: ${nameInWords(tree.story.first.change.symbol)}`}
+      isOpen={isOpen}
+      aboutIds={aboutIds}
+      onToggle={() => {
+        onToggle(number);
+      }}
+      onFocus={(title) => {
+        onFocus(spot, title);
+      }}
+    >
+      <b>{number}</b>{' '}
+      {isOpen ? (
+        <OpenTitle story={story} />
+      ) : (
+        <NameLines part={part} lines={lines} whole={whole} lineHeight={TITLE_LINE_HEIGHT} />
+      )}
+    </BoxTitle>
   );
 };
 
@@ -133,19 +122,17 @@ const StorySize = ({
   state: { shownFact },
   path,
 }: Omit<StoryProps, 'reviewed'>): JSX.Element => {
-  const { number, pieces, lines } = story.tree.story;
+  const { story: size, nodes } = story.tree;
 
-  if (path?.closedStories.has(number) === true) {
-    return <>{whatIsOnPath(path.piecesIn.get(number), story.tree)}</>;
-  }
-
-  return shownFact === undefined || path !== undefined ? (
-    <>
-      {amount(pieces.length, 'piece')}, <LineCounts lines={lines} />
-      <span className="visually-hidden">{amountOfLines(lines)}</span>
-    </>
+  return path?.closedStories.has(size.number) === true ? (
+    <>{whatIsOnPath(path.piecesIn.get(size.number), { ...size, nodes })}</>
   ) : (
-    <>{cardsWith(shownFact, countCards(story, shownFact))}</>
+    <BoxSize
+      pieces={size.pieces}
+      lines={size.lines}
+      nodes={nodes}
+      countedFact={path === undefined ? shownFact : undefined}
+    />
   );
 };
 
@@ -154,9 +141,9 @@ const ClosedStory = ({ facts, ...props }: ClosedStoryProps): JSX.Element => {
 
   return (
     <>
-      <p className="story-size" style={{ height: SIZE_LINE_HEIGHT }}>
+      <SizeLine>
         <StorySize {...props} />
-      </p>
+      </SizeLine>
       {warnings.length === 0 ? null : (
         <ul className="story-warnings">
           <StoryWarnings warnings={warnings} />
@@ -213,7 +200,7 @@ export const StoryBox = ({
   const { story, state, path, reviewed, onFocus } = props;
   const { isOpen, x, y, width, height, tree } = story;
   const { shownFact } = state;
-  const hasShownFact = shownFact !== undefined && countCards(story, shownFact) > 0;
+  const hasShownFact = shownFact !== undefined && countWithFact(tree.nodes, shownFact) > 0;
   const [sizeId, countId] = [useId(), useId()];
   const hasCount = reviewed.size > 0;
 

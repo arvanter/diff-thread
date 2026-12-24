@@ -2,7 +2,9 @@ import { EdgeKind, symbolIdToKey, type Edge, type Walkthrough } from '@diffthrea
 import type { CodeRef } from './code-refs.js';
 import { lookupBy } from './collections.js';
 
-export type LinkEnd = 'from' | 'to';
+export const LINK_ENDS = ['from', 'to'] as const;
+
+export type LinkEnd = (typeof LINK_ENDS)[number];
 
 /** Whether the analysis went on from code to all that it uses (`to`), or to all that uses it (`from`). */
 export type IsFollowed = (code: CodeRef, end: LinkEnd) => boolean;

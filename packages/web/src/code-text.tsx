@@ -5,7 +5,7 @@ import {
   nameWords,
   pathAndLine,
   splitAfterDots,
-  type WordsAndNames,
+  type WordsNamesAndPaths,
 } from './code-words.js';
 import type { CodeRef } from './model/code-refs.js';
 import type { SpotLines } from './model/code-spots.js';
@@ -28,11 +28,19 @@ export const CodeName = ({ symbol }: { symbol: SymbolId }): JSX.Element => {
   );
 };
 
-export const TextWithNames = ({ words }: { words: WordsAndNames }): JSX.Element => (
+export const TextWithNames = ({ words }: { words: WordsNamesAndPaths }): JSX.Element => (
   <>
-    {words.map((part, index) =>
-      typeof part === 'string' ? part : <CodeName key={index} symbol={part} />,
-    )}
+    {words.map((part, index) => {
+      if (typeof part === 'string') {
+        return part;
+      }
+
+      return 'path' in part ? (
+        <SourceText key={index}>{part.path}</SourceText>
+      ) : (
+        <CodeName key={index} symbol={part} />
+      );
+    })}
   </>
 );
 

@@ -2,7 +2,7 @@ import type { FactKind } from '@diffthread/core/types';
 import { amount } from '../amounts.js';
 import { nameWords } from '../code-words.js';
 import type { ReviewStory } from '../model/stories.js';
-import type { StoryTree } from '../model/story-tree.js';
+import type { MapNode } from '../model/story-tree.js';
 import { FACT_WORDS } from '../words.js';
 import type { Size } from './card-text.js';
 import { cutEnd, nameLines, roomFor, widthOf } from './fit-text.js';
@@ -24,11 +24,13 @@ export const PATH_BUTTON_ROOM = 56;
 export const PATH_BUTTON_SIZE: Size = { width: 48, height: 24 };
 
 export const CLOSED_WIDTH = 340;
+export const CLOSED_PADDING = 12;
+export const TITLE_FONT_SIZE = 14;
 
-const CLOSED_PADDING = 12;
+/** Of the title of a closed box. */
+export const MOST_CLOSED_LINES = 2;
+
 const SIDES_AND_NUMBER = 76;
-const TITLE_FONT_SIZE = 14;
-const MOST_CLOSED_LINES = 2;
 
 function titleRoom(width: number): number {
   return roomFor(width - SIDES_AND_NUMBER, TITLE_FONT_SIZE);
@@ -59,9 +61,12 @@ export function cardsWith(kind: FactKind, count: number): string {
 }
 
 /** `1 of 2 pieces on the path`; without a count, only code between the pieces is on it. */
-export function whatIsOnPath(count: number | undefined, { story, nodes }: StoryTree): string {
+export function whatIsOnPath(
+  count: number | undefined,
+  { pieces, nodes }: Pick<ReviewStory, 'pieces'> & { nodes: readonly MapNode[] },
+): string {
   if (count !== undefined) {
-    return `${String(count)} of ${amount(story.pieces.length, 'piece')} on the path`;
+    return `${String(count)} of ${amount(pieces.length, 'piece')} on the path`;
   }
 
   return nodes.some(({ code }) => code.setAside !== undefined)
@@ -84,7 +89,7 @@ export function pathButtonPlace(
   };
 }
 
-function titleHeight({ part, lines }: TitleText): number {
+export function titleHeight({ part, lines }: TitleText): number {
   return (lines.length + (part === undefined ? 0 : 1)) * TITLE_LINE_HEIGHT;
 }
 

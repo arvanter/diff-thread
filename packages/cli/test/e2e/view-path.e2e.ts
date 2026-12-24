@@ -19,14 +19,17 @@ import {
   boxOf,
   button,
   closeChanges,
+  litCards,
   mapOf,
   nextFrames,
   openChange,
   panelOf,
   showMap,
   showMapOf,
+  statusOf,
   type OpenChange,
 } from './helpers/open-change.js';
+import { middleOfLine } from './helpers/middle-of-line.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
 import { tabTo } from './helpers/tab-to.js';
 import { textsTooLarge } from './helpers/texts-too-large.js';
@@ -41,26 +44,6 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(closeChanges);
-
-function statusOf(page: Page): Locator {
-  return page.getByRole('main').getByRole('status');
-}
-
-function litCards(page: Page): Locator {
-  return page.locator('.card[data-is-on-path="true"]');
-}
-
-/** The middle of the first of its lines that can be pressed, on the screen. */
-async function middleOfLine(line: Locator): Promise<{ x: number; y: number }> {
-  return line.evaluate((element) => {
-    const path = element as SVGPathElement;
-    const { x, y } = path.getPointAtLength(path.getTotalLength() / 2);
-    const matrix = path.getScreenCTM() ?? new DOMMatrix();
-    const point = new DOMPoint(x, y).matrixTransform(matrix);
-
-    return { x: point.x, y: point.y };
-  });
-}
 
 test('a story, a card, a link and a circle are followed and let go with the keyboard alone', async ({
   page,

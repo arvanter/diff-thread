@@ -1,12 +1,14 @@
 import type { JSX } from 'react';
 import { amount } from '../amounts.js';
 import { TextWithNames } from '../code-text.js';
+import type { FolderLevel } from '../model/folders.js';
 import type { MapFact } from '../model/map-facts.js';
 import type { Review } from '../model/review.js';
 import type { PageMemory } from '../page-memory.js';
 import { Tool } from '../tool.js';
 import { cardsWith } from './box-text.js';
-import { MAP_ID, STATUS_ID, clearPicked } from './map-state.js';
+import { MAP_ID, STATUS_ID, clearPicked, shownFacts, shownLevel } from './map-state.js';
+import { COVERS_CHANGE } from './folder-text.js';
 import { pathWords } from './path-words.js';
 import type { ShownPath } from './shown-path.js';
 
@@ -31,6 +33,16 @@ const PathStatus = ({ shownPath }: { shownPath: ShownPath }): JSX.Element => {
   );
 };
 
+const STORIES_HINT =
+  'Pick a card, or “Path” in a story, to see what it leads to and what leads to it.';
+
+function foldersHint({ folders }: FolderLevel): string {
+  const hasUses = folders.some(({ uses }) => uses.length > 0);
+  const orLinks = hasUses ? ', or a line under a folder’s name to see those links' : '';
+
+  return `Pick a card to see its path${orLinks}. ${COVERS_CHANGE}`;
+}
+
 export interface MapStatusProps {
   review: Review;
   memory: Pick<PageMemory, 'state' | 'change'>;
@@ -40,12 +52,13 @@ export interface MapStatusProps {
 /** What is lit on the map, and how to light all of it again. */
 export const MapStatus = ({ review, memory, shownPath }: MapStatusProps): JSX.Element => {
   const { state, change } = memory;
-  const shown = review.mapFacts.find(({ kind }) => kind === state.shownFact);
+  const level = shownLevel(state);
+  const shown = shownFacts(review, state).find(({ kind }) => kind === state.shownFact);
 
   return (
     <div className="map-status note">
       {shown === undefined && shownPath === undefined ? (
-        <p>Pick a card, or “Path” in a story, to see what it leads to and what leads to it.</p>
+        <p>{level === undefined ? STORIES_HINT : foldersHint(level)}</p>
       ) : null}
       <p id={STATUS_ID} role="status">
         {shown === undefined ? null : wordsAbout(shown)}

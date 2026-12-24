@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { cardNotes } from '../../src/model/card-notes.js';
 import { codeLinks } from '../../src/model/code-links.js';
 import { codeRefs, type CodeRef } from '../../src/model/code-refs.js';
-import { connectionsOf } from '../../src/model/connections.js';
+import { connectionsOf, type Connection } from '../../src/model/connections.js';
 import { factGroups } from '../../src/model/facts.js';
 import { followedCode } from '../../src/model/followed-code.js';
 import { gapGroups } from '../../src/model/gaps.js';
@@ -51,6 +51,7 @@ const linked = linksBetween(nameAt);
 interface Paths {
   refTo: (symbol: SymbolId, isOldCode?: boolean) => CodeRef;
   stories: ReviewStory[];
+  connections: Connection[];
   pathOf: (picked: Picked) => CodePath;
   pathOfCode: (symbol: SymbolId) => CodePath;
   pathOfLink: (from: SymbolId, to: SymbolId) => CodePath;
@@ -65,8 +66,9 @@ function pathsIn(parts: Partial<Walkthrough>): Paths {
     gaps: gapGroups(walkthrough, stories),
     frontier: walkthrough.context.frontier,
   });
+  const connections = connectionsOf(codeLinks(walkthrough, stories));
   const pathOf = codePaths({
-    connections: connectionsOf(codeLinks(walkthrough, stories)),
+    connections,
     trees: storyTrees(walkthrough, stories, notesOf),
     notesOf,
     isFollowed: followedCode(walkthrough),
@@ -75,6 +77,7 @@ function pathsIn(parts: Partial<Walkthrough>): Paths {
   return {
     refTo: (symbol, isOldCode = false) => refTo(symbol, { isOldCode }),
     stories,
+    connections,
     pathOf,
     pathOfCode: (symbol) => pathOf({ kind: PickedKind.code, code: refTo(symbol) }),
     pathOfLink: (from, to) => pathOf({ kind: PickedKind.link, from: refTo(from), to: refTo(to) }),
@@ -517,5 +520,23 @@ describe('where a path may go on', () => {
     expect([pathOfLink(main, pay), ofCircle].map(({ withGap }) => withGap)).toEqual([[], []]);
     expect([pathOfLink(main, pay), ofCircle].map(({ withStop }) => withStop)).toEqual([[], []]);
     expect(pathOfLink(pay, clock).withStop.map(nameOf)).toEqual(['clock']);
+  });
+});
+
+describe('the path of the links between two folders', () => {
+  it('is those links and the code at their ends, and goes no further', () => {
+    const { pathOf, connections } = pathsIn({
+      stories: FIVE,
+      edgeUses: [
+        ...linked('main > page', 'page > pay', 'main - pay', 'pay > send'),
+        missing(page, 'here()'),
+      ],
+    });
+    const links = connections.filter(({ to }) => nameOf(to) === 'pay');
+    const path = pathOf({ kind: PickedKind.folders, from: 'src/a', to: 'src/b', links });
+
+    expect(namesOf(path)).toEqual(['main', 'page', 'pay']);
+    expect(linksOf(path)).toEqual(['page > pay', 'main - pay']);
+    expect([path.withGap, path.withStop]).toEqual([[], []]);
   });
 });

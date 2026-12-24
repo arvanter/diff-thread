@@ -1,53 +1,34 @@
 import type { JSX } from 'react';
-import type { LineOpener } from '../code/panel-actions.js';
+
 import type { Review } from '../model/review.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
-import type { CardActions } from './card.js';
-import type { MapLayout } from './layout.js';
-import type { PageMemory } from '../page-memory.js';
-import {
-  ON_PATH_ID,
-  goTo,
-  isStoryPicked,
-  spotOf,
-  togglePath,
-  toggleStory,
-  type MapSpot,
-} from './map-state.js';
+import { BoxesOnMap, type OnMapProps } from './both-maps.js';
+import type { MapByStory } from './drawn-map.js';
+import { goTo, isStoryPicked, spotOf, togglePath, toggleStory, type MapSpot } from './map-state.js';
 import { PathOnTop } from './path-lines.js';
-import type { PathOnMap } from './path-on-map.js';
 import { StoryBox } from './story-box.js';
 import { useShowFocused, useSteadyMap, useTarget } from './use-map-moves.js';
 import { boxInFocus, boxOfPathButton } from './view.js';
 
-export interface StoriesOnMapProps
-  extends
-    Pick<PageMemory, 'state' | 'change' | 'placeRef' | 'reviewed'>,
-    Pick<CardActions, 'onOpen'> {
+interface StoriesOnMapProps extends OnMapProps {
   review: Review;
-  layout: MapLayout;
-  /** Absent while nothing is followed. */
-  path: PathOnMap | undefined;
-  /** The card whose code is open beside the map. */
-  openedCard: MapSpot | undefined;
-  onOpenLine: LineOpener;
+  map: MapByStory;
 }
 
 export const StoriesOnMap = ({
   review: { facts, trees },
   state,
   change,
-  placeRef,
+  placesRef,
   reviewed,
-  layout,
-  path,
+  map: { layout, path },
   openedCard,
   ...openers
 }: StoriesOnMapProps): JSX.Element => {
-  const keptRef = useSteadyMap(layout, placeRef);
+  const keptRef = useSteadyMap<MapSpot>(layout, placesRef);
   const { onBlur, showFocused } = useShowFocused(state);
 
-  useTarget(layout, { state, change });
+  useTarget(layout, { state, change }, (target) => target);
 
   const onToggle = (story: number): void => {
     keptRef.current = { story };
@@ -67,10 +48,7 @@ export const StoriesOnMap = ({
   };
 
   return (
-    <div className="stories" data-picked={state.picked?.kind} onBlur={onBlur}>
-      <span id={ON_PATH_ID} hidden>
-        On the path
-      </span>
+    <BoxesOnMap picked={state.picked} onBlur={onBlur}>
       {layout.stories.map((story) => (
         <StoryBox
           key={story.tree.story.number}
@@ -93,6 +71,6 @@ export const StoriesOnMap = ({
         />
       ))}
       {path === undefined ? null : <PathOnTop lines={path.lines} size={layout} />}
-    </div>
+    </BoxesOnMap>
   );
 };

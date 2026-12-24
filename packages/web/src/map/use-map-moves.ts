@@ -8,9 +8,18 @@ import {
   type RefObject,
 } from 'react';
 import type { Size } from './card-text.js';
-import type { Box, MapLayout } from './layout.js';
+import type { AnyLayout } from './both-maps.js';
+import type { Box } from './layout.js';
+import type { FolderLevel } from '../model/folders.js';
 import type { PageMemory } from '../page-memory.js';
-import { Arrival, arrive, elementIdOf, type MapSpot, type MapState } from './map-state.js';
+import {
+  Arrival,
+  arrive,
+  elementIdOf,
+  type MapSpot,
+  type MapState,
+  type Spot,
+} from './map-state.js';
 import {
   FULL_SIZE,
   boxInFocus,
@@ -137,33 +146,43 @@ export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView
  * Keeps the map steady on the screen when `layout` changes, as `placeAfter` says. The spot in the
  * ref it returns is kept once, and comes into view when it was out of sight.
  */
-export function useSteadyMap(
-  layout: MapLayout,
-  placeRef: PageMemory['placeRef'],
-): RefObject<MapSpot | undefined> {
+export function useSteadyMap<Kept extends Spot>(
+  layout: AnyLayout,
+  placesRef: PageMemory['placesRef'],
+  level?: FolderLevel,
+): RefObject<Kept | undefined> {
   const { getViewport, setViewport } = useReactFlow();
   const show = useShowBox();
   const measure = useMeasure();
-  const drawnRef = useRef<MapLayout>(undefined);
-  const keptRef = useRef<MapSpot>(undefined);
+  const isDrawnRef = useRef(false);
+  const keptRef = useRef<Kept>(undefined);
 
   useLayoutEffect(() => {
     const window = measure();
-    const before = drawnRef.current;
+    const last = placesRef.current.get(level);
     const kept = keptRef.current;
     const title = kept && boxOfSpot(layout, kept);
+    const place =
+      last === undefined
+        ? firstView(layout, window)
+        : placeAfter(
+            {
+              place: isDrawnRef.current ? getViewport() : last.place,
+              window,
+              before: last.layout,
+              after: layout,
+            },
+            kept,
+          );
 
-    void setViewport(
-      before === undefined
-        ? (placeRef.current ?? firstView(layout, window))
-        : placeAfter({ place: getViewport(), window, before, after: layout }, kept),
-    );
+    placesRef.current.set(level, { place, layout });
+    void setViewport(place);
 
     if (kept && title && isOutOfSight(title, getViewport(), window)) {
       show(boxInFocus(layout, kept));
     }
 
-    drawnRef.current = layout;
+    isDrawnRef.current = true;
     keptRef.current = undefined;
   }, [layout]);
 
@@ -171,7 +190,7 @@ export function useSteadyMap(
 }
 
 /** Keeps a spot that is in sight there when the map gets smaller. */
-export function useKeptInSight(layout: MapLayout, spot: MapSpot | undefined, window: Size): void {
+export function useKeptInSight(layout: AnyLayout, spot: Spot | undefined, window: Size): void {
   const { getViewport } = useReactFlow();
   const show = useShowBox();
   const windowRef = useRef(window);
@@ -211,19 +230,20 @@ export function useShowFocused({ arrival }: Pick<MapState, 'arrival'>): ShownFoc
   };
 }
 
-/** The card, or the title of its story while that is closed. */
-function focusOn(spot: MapSpot): void {
+/** The card, or the title of its box while that is closed. */
+function focusOn(spot: Spot): void {
+  const title = 'folder' in spot ? { folder: spot.folder } : { story: spot.story };
   const found =
-    document.getElementById(elementIdOf(spot)) ??
-    document.getElementById(elementIdOf({ story: spot.story }));
+    document.getElementById(elementIdOf(spot)) ?? document.getElementById(elementIdOf(title));
 
   found?.focus();
 }
 
 /** Goes to the spot the map still has to go to, once that is drawn. */
 export function useTarget(
-  layout: MapLayout,
+  layout: AnyLayout,
   { state: { target, arrival }, change }: Pick<PageMemory, 'state' | 'change'>,
+  spotHere: (target: MapSpot) => Spot | undefined,
 ): void {
   const show = useShowBox();
 
@@ -232,14 +252,18 @@ export function useTarget(
       return;
     }
 
-    if (arrival === Arrival.visit) {
-      show(boxToShow(layout, target));
-    } else {
-      show(boxInFocus(layout, target), moveIntoView);
-    }
+    const spot = spotHere(target);
 
-    if (arrival !== Arrival.follow) {
-      focusOn(target);
+    if (spot !== undefined) {
+      if (arrival === Arrival.visit) {
+        show(boxToShow(layout, spot));
+      } else {
+        show(boxInFocus(layout, spot), moveIntoView);
+      }
+
+      if (arrival !== Arrival.follow) {
+        focusOn(spot);
+      }
     }
 
     change(arrive);

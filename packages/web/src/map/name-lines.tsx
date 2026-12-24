@@ -6,10 +6,18 @@ interface NameLinesProps {
   lines: readonly string[];
   whole: string;
   lineHeight: number;
+  /** Whether they are words of the page, and not a name in the reviewed code. */
+  isOurs?: boolean;
 }
 
 /** The lines a name was broken into, each as high as the layout counted. */
-export const NameLines = ({ part, lines, whole, lineHeight }: NameLinesProps): JSX.Element => (
+export const NameLines = ({
+  part,
+  lines,
+  whole,
+  lineHeight,
+  isOurs = false,
+}: NameLinesProps): JSX.Element => (
   <span className="name-lines" {...(lines.join('') === whole ? {} : { title: whole })}>
     {part === undefined ? null : (
       <span className="name-part" style={{ height: lineHeight }}>
@@ -18,7 +26,7 @@ export const NameLines = ({ part, lines, whole, lineHeight }: NameLinesProps): J
     )}
     {lines.map((line, index) => (
       <span key={index} className="name-line" style={{ height: lineHeight }}>
-        <SourceText>{line}</SourceText>
+        {isOurs ? line : <SourceText>{line}</SourceText>}
       </span>
     ))}
   </span>

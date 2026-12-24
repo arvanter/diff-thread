@@ -10,6 +10,7 @@ import { lookupBy } from './collections.js';
 import { connectionKey, connectionsOf, type Connection } from './connections.js';
 import { editorTargets, type ToOpen } from './editor-target.js';
 import { factGroups, type FactGroup } from './facts.js';
+import { folderLevels, type FolderLevel } from './folders.js';
 import { followedCode } from './followed-code.js';
 import { gapMarks, type GapMark } from './gap-marks.js';
 import { gapGroups, type GapGroup } from './gaps.js';
@@ -52,6 +53,8 @@ export interface Review {
   /** What the map shows of each story, in the order of `stories`. */
   trees: StoryTree[];
   mapFacts: MapFact[];
+  /** The same cards by folder, from the highest level to the deepest; empty without a card. */
+  folderLevels: FolderLevel[];
   pathOf: PathOf;
   runWarnings: string[];
   unplaced: UnplacedChange[];
@@ -90,6 +93,7 @@ export function reviewOf(reviewPackage: ReviewPackage): Review {
     gaps,
     trees,
     mapFacts: mapFacts(facts, trees),
+    folderLevels: folderLevels({ trees, facts, connections }),
     pathOf: codePaths({
       connections,
       trees,

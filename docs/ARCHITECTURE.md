@@ -166,8 +166,19 @@ map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `review-page.tsx`, so it lasts while another section is open. See
 DECISIONS.md, "The map of the stories".
 
-What the reviewer follows (a story, a piece of code, a link or a circle) is
-one value in the map's state. In `model/`, `code-links.ts` and
+The map can also be grouped by folder. `model/folders.ts` works out the
+levels once for a change: at each level the folders with their cards, sizes,
+warnings and links to other folders, and which card here stands for a card of
+a story. `folder-text.ts` and `folder-layout.ts` do what `box-text.ts` and
+`layout.ts` do for stories, and `path-on-folders.ts` what `path-on-map.ts`
+does; lines through code without a card come from `path-ways.ts` for both.
+`drawn-map.ts` places the one of the two maps that the state asks for, and
+`story-map.tsx` draws it, by `stories-on-map.tsx` or `folders-on-map.tsx`;
+what both of these share is in `both-maps.tsx`. See
+DECISIONS.md, "The map by folder".
+
+What the reviewer follows (a story, a piece of code, a link, a circle or the
+links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
 `connections.ts` make the one list of links, each with its places, that the
 panel's lists and the paths share, and in which a line of the map is looked
 up; `paths.ts` says which code and links are on a path and, with
@@ -626,6 +637,10 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-path.e2e.ts` follows a story, a card, a link and a circle: by
   keyboard alone, by a press on a line of the map, with forced colors, and
   with axe on each state in light and dark.
+- `view-folders.e2e.ts` does the same for the map by folder: by keyboard
+  alone and back to the stories, that no two boxes, cards or rows overlap at
+  any level, that what has the focus is in sight on a small map, a press on a
+  line between folders and on one between cards, forced colors, and axe.
 - `view-marks.e2e.ts` marks code as reviewed and opens it in a stand-in
   editor, whose arguments it reads: also after the file was changed and
   removed, by keyboard alone and with forced colors. It runs axe with a mark

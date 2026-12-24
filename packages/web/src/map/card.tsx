@@ -84,8 +84,8 @@ const CardFace = ({ node, text, isReviewed }: CardFaceProps): JSX.Element => {
 };
 
 export interface CardActions {
-  /** Goes to the card of a piece that another story shows. */
-  onGoTo: (piece: Piece) => void;
+  /** Goes to the card of a piece that another story shows; absent on a map without tags. */
+  onGoTo?: (piece: Piece) => void;
   /** With a circle that closes at the code, to show that in place of the code. */
   onOpen: (code: CodeRef, card: MapSpot, circle?: readonly CodeRef[]) => void;
   onFocus: (spot: MapSpot, element: Element) => void;
@@ -177,7 +177,7 @@ const CardButton = ({
       data-is-on-path={isOnPath}
       onClick={() => {
         if (kind === MapNodeKind.tag && code.piece !== undefined) {
-          onGoTo(code.piece);
+          onGoTo?.(code.piece);
         } else {
           onOpen(code, spot);
         }
