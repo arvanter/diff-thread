@@ -113,6 +113,8 @@ export function factRows(
       return [{ kind: RowKind.warning, words: title }];
     case FactKind.circularDependency:
       return [circleRow(notes, CardMode.detailed)];
+    case FactKind.noChangedTest:
+      return [{ kind: RowKind.fact, words: `${title} imports it` }];
     case FactKind.widelyUsed:
       return [
         {

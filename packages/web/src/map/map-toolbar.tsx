@@ -18,12 +18,13 @@ interface MapToolbarProps extends MapStatusProps {
 
 const ShowOnly = (props: MapToolbarProps): JSX.Element => {
   const { review, memory } = props;
-  const { mapFacts } = review;
+  const { facts, mapFacts } = review;
+  const notGiven = facts.filter(({ lostImports }) => lostImports !== undefined);
   const { shownFact } = memory.state;
 
   return (
     <div className="map-toolbar">
-      {mapFacts.length === 0 ? null : (
+      {mapFacts.length + notGiven.length === 0 ? null : (
         <Tools title="Show only">
           {mapFacts.map(({ kind, cards }) => (
             <Tool
@@ -33,6 +34,11 @@ const ShowOnly = (props: MapToolbarProps): JSX.Element => {
                 memory.change((state) => toggleFact(state, kind));
               }}
             >{`${FACT_WORDS[kind].title} (${String(cards.length)})`}</Tool>
+          ))}
+          {notGiven.map(({ kind }) => (
+            <Tool key={kind} isOff title="The overview says why">
+              {`${FACT_WORDS[kind].title} (not given)`}
+            </Tool>
           ))}
         </Tools>
       )}

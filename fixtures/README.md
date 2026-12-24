@@ -38,6 +38,8 @@ scenario the pipeline needs to get right.
 | `callers-not-updated` | A changed signature and who was updated for it: `getPrice` gains a parameter, and its five callers in the regenerated `api.generated.ts` fill the caller cap, so the one caller nobody updated, `checkout`, is only counted; `countStock` changes too, but its only callers are in that generated file and in the changed `vite.config.ts`; `applyDiscount`'s caller `cartTotal` changes with it. Only `getPrice` has the fact `callers-not-updated` |
 | `circular-dependency` | Circles of calls: the changed `orders` calls the unchanged `stock`, which calls `orders` back; the changed `planTrip` reaches `bookHotel` through `byCar` or `byTrain`, and `bookHotel` calls `planTrip` (one closing link and two paths of the same length: the one through `byTrain`, which is declared first, is given). Not listed: `Folder` and `Document`, which name each other only as types; the unchanged `ping` and `pong`; and `countdown`, whose only circle is itself |
 | `widely-used` | How many symbols use a changed one: `formatMoney` has seven users, two past the caller cap and one that names it only in a `typeof` type; the interface `Money` has three, all as a type, and since none of them changed it also has the fact `callers-not-updated`; `pad` has two, so it is not listed, and neither is the unchanged `currency`, however many use it |
+| `changed-tests` | Which changed code no changed test imports: `test/shop.test.ts` changes and imports `price` and the class `Basket` through the barrel `src/index.ts`, so `Basket.add` counts too; the added `test/loaded.test.ts` loads `src/later.ts` with `import()` and `src/required.ts` with `require()`. `no-changed-test` is on `round`, which only `price` calls, on `label`, which only the unchanged `test/label.test.ts` imports, and on `tax`, which only the deleted `test/tax.test.ts` imported; not on the removed `old`, nor on the loose code of `src/start.ts` |
+| `lost-test-import` | A changed test whose import leads nowhere: `count` changes and no test imports it, but `test/order.test.ts` imports `../src/order`, which does not exist, and the added `test/locale.test.ts` loads a path that is worked out while running. Both are in `unresolvedTestImports`, and nothing has the fact `no-changed-test` |
 | `left-out` | Changed files whose content the review package leaves out, each with its reason: `src/prices.ts` (`rounded` changes) and its test `src/prices.test.ts` are saved as Latin-1, so they are not UTF-8 (`£`, `à`, `é`), and the config file `.prettierrc` is saved as UTF-16, which git takes for binary. The Walkthrough still lists all three, and `rounded` still has its lines |
 | `letter-case` | File names that change only in the case of their letters, which macOS and Windows treat as one name: `basket.ts` is renamed to `Basket.ts` while `total` changes; `invoice.ts` is rewritten as `Invoice.ts`, so git reports a deleted and an added file, and both declare `invoice`. `checkout`, in the unchanged part of `shop.ts`, calls it. Each symbol has only its own file's lines, on every OS |
 
@@ -89,9 +91,13 @@ once. A `gap` is on exactly the symbols an unresolved edge starts in, and
 distinct symbols with a use of it in the new code (the old code for a
 removed symbol), plus its hidden callers. `callers-not-updated` is on
 every changed signature with an unchanged caller outside the changed
-generated and config files, and otherwise only where a caller is hidden. A
-circle's path goes round once, over calls and references in the new code,
-from a changed symbol to the start of its closing link and back.
+generated and config files, and otherwise only where a caller is hidden.
+`no-changed-test` is on nothing while `unresolvedTestImports` has an entry,
+and otherwise on every changed symbol that is still there, has a name to
+import, is attached to no added or modified test, and is not in the
+fixture's own list of what its tests load with a call. A circle's path goes
+round once, over calls and references in the new code, from a changed symbol
+to the start of its closing link and back.
 
 The two review packages are the same bytes. Each is checked against the
 fixture's diff and folders (`test/helpers/package-checks.ts`): the ranges

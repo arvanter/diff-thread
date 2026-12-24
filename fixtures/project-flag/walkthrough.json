@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -87,6 +87,7 @@
     }
   ],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [],
     "edges": [],
@@ -94,7 +95,16 @@
   },
   "unresolvedEdges": [],
   "edgeUses": [],
-  "facts": [],
+  "facts": [
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "apps/web/src/main.ts",
+        "qualifiedName": "greet"
+      }
+    }
+  ],
   "symbolRanges": [
     {
       "symbol": {

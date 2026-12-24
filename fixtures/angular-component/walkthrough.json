@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -833,6 +833,7 @@
     }
   ],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -1389,7 +1390,48 @@
       ]
     }
   ],
-  "facts": [],
+  "facts": [
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/added/added.component.ts",
+        "qualifiedName": "AddedComponent"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/broken/broken.component.ts",
+        "qualifiedName": "BrokenComponent"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/inline/inline.component.ts",
+        "qualifiedName": "InlineComponent"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/profile/profile.component.ts",
+        "qualifiedName": "ProfileComponent"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/app/user-card/user-card.component.ts",
+        "qualifiedName": "UserCardComponent.save"
+      }
+    }
+  ],
   "symbolRanges": [
     {
       "symbol": {

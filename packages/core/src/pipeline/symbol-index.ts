@@ -379,6 +379,19 @@ export function namespaceName(node: ts.ModuleDeclaration): string {
   return ts.isIdentifier(node.name) ? node.name.text : textOf(node.name);
 }
 
+/** The qualified name of a namespace, with those it is written in. */
+export function namespacePath(declaration: ts.ModuleDeclaration): string {
+  const names: string[] = [];
+
+  for (let node: ts.Node = declaration; !ts.isSourceFile(node); node = node.parent) {
+    if (ts.isModuleDeclaration(node)) {
+      names.unshift(namespaceName(node));
+    }
+  }
+
+  return names.join('.');
+}
+
 function visitNamespaceBody(node: ts.ModuleDeclaration, prefix: string, index: IndexBuilder): void {
   const inner: Scope = { prefix: `${prefix}${namespaceName(node)}.`, topLevel: false };
   const { body } = node;

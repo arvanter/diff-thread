@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -228,6 +228,7 @@
   ],
   "mechanicalChanges": [],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [],
     "edges": [],
@@ -305,7 +306,32 @@
       ]
     }
   ],
-  "facts": [],
+  "facts": [
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/distance.ts",
+        "qualifiedName": "distance"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/draw.ts",
+        "qualifiedName": "draw"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/point.ts",
+        "qualifiedName": "Point"
+      }
+    }
+  ],
   "symbolRanges": [
     {
       "symbol": {

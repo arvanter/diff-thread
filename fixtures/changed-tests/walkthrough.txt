@@ -1,0 +1,41 @@
+DiffThread walkthrough of repo
+Base: 5bbf85209fbd3b704301e97e08f8f83d24f1b576 (merge-base 5bbf85209fbd3b704301e97e08f8f83d24f1b576)
+Head: 6bf2b8a87621d6af232da49f7556b73b1eb90429 (6bf2b8a87621d6af232da49f7556b73b1eb90429)
+Tsconfig: tsconfig.json
+
+Stories (7)
+
+Story 1: Basket.add
+  Basket.add (method, modified) src/basket.ts:7
+
+Story 2: loadedLater
+  loadedLater (function, modified) src/later.ts:2
+
+Story 3: old
+  old (function, removed) src/old.ts:1 in the old code
+
+Story 4: price
+  price (function, modified) src/price.ts:2
+    round (function, modified) src/price.ts:6
+
+Story 5: required
+  required (function, modified) src/required.ts:2
+
+Story 6: <module>
+  <module> (module, modified) src/start.ts:3
+    label (function, modified) src/label.ts:2
+
+Story 7: tax
+  tax (function, modified) src/tax.ts:2
+
+Mechanical changes: none
+
+Test changes (4)
+  test/loaded.test.ts tests no changed code
+  test/old.test.ts tests old (src/old.ts)
+  test/shop.test.ts tests Basket.add (src/basket.ts), price (src/price.ts)
+  test/tax.test.ts tests tax (src/tax.ts)
+
+Unresolved references: none
+
+Warnings: none

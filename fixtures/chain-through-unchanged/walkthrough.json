@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -139,6 +139,7 @@
   ],
   "mechanicalChanges": [],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -217,7 +218,24 @@
       ]
     }
   ],
-  "facts": [],
+  "facts": [
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/a.ts",
+        "qualifiedName": "a"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/c.ts",
+        "qualifiedName": "c"
+      }
+    }
+  ],
   "symbolRanges": [
     {
       "symbol": {

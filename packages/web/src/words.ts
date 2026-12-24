@@ -31,10 +31,21 @@ export const FACT_WORDS: Readonly<Record<FactKind, Explained>> = {
     meaning:
       'This code uses something, but the code alone doesn’t say what. One piece of code can have more than one: the Gaps section lists them all.',
   },
+  [FactKind.noChangedTest]: {
+    title: 'No changed test',
+    meaning:
+      'No test file that this change adds or modifies imports this code. Older tests may still cover it, and so may a test that gets to it through other code. Importing a class counts for all its methods. Code that isn’t exported mostly has this mark too, as a test can’t import it directly.',
+  },
   [FactKind.widelyUsed]: {
     title: 'Widely used',
     meaning: `At least ${String(WIDELY_USED_THRESHOLD)} pieces of code use this, so a mistake here reaches further.`,
   },
+};
+
+/** What a kind of fact is never given to, where that isn't clear from its meaning. */
+export const FACT_LIMITS: Readonly<Partial<Record<FactKind, string>>> = {
+  [FactKind.noChangedTest]:
+    'Deleted tests don’t count. Removed code, templates, styles and the loose code of a file never have this mark.',
 };
 
 export const GAP_WORDS: Readonly<Record<UnresolvedReason, Explained>> = {
@@ -98,7 +109,8 @@ export const SET_ASIDE_WORDS: Readonly<Record<SetAsideKind, Explained>> = {
   },
   [SetAsideKind.tests]: {
     title: 'Tests',
-    meaning: 'Changed test files, each with the changed code it tests.',
+    meaning:
+      'Changed test files, deleted ones too, each with the changed code it imports by name. A test can also run or load a file without naming anything in it, which isn’t listed here.',
   },
   [SetAsideKind.outsideDeclarations]: {
     title: 'Imports and other lines around the code',

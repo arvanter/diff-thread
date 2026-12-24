@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -322,6 +322,7 @@
   ],
   "mechanicalChanges": [],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -760,6 +761,30 @@
         "repoId": "repo",
         "filePath": "src/money.ts",
         "qualifiedName": "Money"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/format-money.ts",
+        "qualifiedName": "formatMoney"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/money.ts",
+        "qualifiedName": "Money"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/pad.ts",
+        "qualifiedName": "pad"
       }
     },
     {

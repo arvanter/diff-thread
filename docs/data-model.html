@@ -3,7 +3,7 @@
   DiffThread data model: snapshot of the Walkthrough schema from the
   2026-11-19 design-decision review (data-model decisions 3a-3e), plus the
   2026-11-21 DT-001 planning decisions. Items badged DT-001, DT-003, DT-004, DT-005,
-  DT-006, DT-007a, DT-013, DT-021, DT-023, DT-027 and DT-028 are IMPLEMENTED (schema 0.16.0); items badged with later tickets are still PROPOSED.
+  DT-006, DT-007a, DT-013, DT-021, DT-023, DT-027, DT-028 and DT-034 are IMPLEMENTED (schema 0.17.0); items badged with later tickets are still PROPOSED.
   The source of truth is packages/core/src/types/. Update this file in the same
   PR as any type change; /review republishes it to the claude.ai artifact
   https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF (see CLAUDE.md, "Data model
@@ -393,7 +393,7 @@
           The shape of the <code>Walkthrough</code> JSON once decisions 3a–3e are applied, compared
           with the types in <code>packages/core/src/types/</code>. Changes badged
           <b class="b new">DT-001</b>, DT-003, DT-004, DT-005, DT-006, DT-007a, DT-013, DT-021,
-          DT-023, DT-027 and DT-028 are implemented (schema 0.16.0); later tickets are still
+          DT-023, DT-027, DT-028 and DT-034 are implemented (schema 0.17.0); later tickets are still
           proposals. Select an entity to highlight what it references and what references it.
         </p>
       </div>
@@ -444,7 +444,7 @@
                 <ul>
                   <li class="chg">
                     <code>schemaVersion</code><span class="t">string</span
-                    ><b class="b chg">0.16.0 · DT-028</b>
+                    ><b class="b chg">0.17.0 · DT-034</b>
                   </li>
                   <li data-ref="RepoRef"><code>repos</code><span class="t">RepoRef[]</span></li>
                   <li data-ref="Story"><code>stories</code><span class="t">Story[]</span></li>
@@ -453,6 +453,10 @@
                   </li>
                   <li data-ref="TestChange">
                     <code>testChanges</code><span class="t">TestChange[]</span>
+                  </li>
+                  <li class="new" data-ref="UnresolvedTestImport">
+                    <code>unresolvedTestImports</code><span class="t">UnresolvedTestImport[]</span
+                    ><b class="b new">DT-034</b>
                   </li>
                   <li class="new" data-ref="ContextGraph">
                     <code>context</code><span class="t">ContextGraph</span
@@ -599,6 +603,10 @@
                     <code>users</code><span class="t">number · 3 or more</span
                     ><b class="b new">DT-027</b>
                   </li>
+                  <div class="variant">kind: 'no-changed-test'</div>
+                  <li class="new" data-ref="SymbolId">
+                    <code>symbol</code><span class="t">SymbolId</span><b class="b new">DT-034</b>
+                  </li>
                 </ul>
                 <div class="note">
                   What a reviewer can check about a changed symbol, never a score. The kinds are
@@ -607,6 +615,9 @@
                   <code>widely-used</code> from <code>WIDELY_USED_THRESHOLD</code> (3) users up, and
                   callers past the caller cap count. A circle is listed once per closing link, at
                   the first of its changed symbols the stories show, with its shortest path.
+                  <code>no-changed-test</code> is on nothing while
+                  <code>unresolvedTestImports</code> has an entry, and never on a removed symbol, a
+                  template, a stylesheet or a file's loose code.
                 </div>
               </article>
 
@@ -1023,6 +1034,28 @@
                 <div class="note">
                   One entry per changed test and story change it imports, or one unattached entry.
                   Test files are never graph nodes or story steps.
+                </div>
+              </article>
+
+              <article class="card is-new" data-entity="UnresolvedTestImport" tabindex="0">
+                <header>
+                  <span class="name">UnresolvedTestImport</span
+                  ><span class="hb"
+                    ><b class="b new">DT-034</b
+                    ><span class="file">unresolved-test-import.ts</span></span
+                  >
+                </header>
+                <ul>
+                  <li><code>repoId</code><span class="t">string</span></li>
+                  <li><code>filePath</code><span class="t">string · the test, on head</span></li>
+                  <li>
+                    <code>specifier</code
+                    ><span class="t">string · the path, or the whole call</span>
+                  </li>
+                </ul>
+                <div class="note">
+                  An import in an added or modified test that couldn't be followed to its end, so
+                  what it brings in isn't known. Sorted by its fields, in this order.
                 </div>
               </article>
             </div>
@@ -1491,6 +1524,20 @@
               <li>
                 A page imports core's types, constants and helpers from
                 <code>@diffthread/core/types</code>, which needs no Node.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>DT-034 · no changed test</h3>
+            <ul>
+              <li>
+                A fifth kind of <code>Fact</code>, <code>no-changed-test</code>: a changed symbol
+                that no added or modified test file imports.
+              </li>
+              <li>
+                New required <code>Walkthrough.unresolvedTestImports</code>: the imports of those
+                tests that couldn't be followed. While it has an entry, the fact is given to
+                nothing. <code>SCHEMA_VERSION</code> goes to 0.17.0.
               </li>
             </ul>
           </section>

@@ -248,7 +248,10 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         |
         v
   [core]   bucketMechanical -----> { storyChanges: SymbolChange[],
-        |                           mechanicalChanges, testChanges }
+        |                           mechanicalChanges, testChanges,
+        |                           changedTests: { imported, unresolved } }
+        |                         (changedTests: run-only, for findFacts; `unresolved` also
+        |                          goes into the Walkthrough)
         |
         v
   [core]   buildChangeGraph -----> ChangeGraph { edges, context, typeInfo, warnings,
@@ -343,7 +346,10 @@ component's inline `template:`),
 `resource-owners` (one side's owner of each linked file, with each linking
 class's decorator-string offsets) and
 `resource-changes` (slices and classifies the hunks of linked files). Links
-are read on every run. Besides the changes, the stage returns
+are read on every run. `angular-resource-links` shares two files with
+`bucket-mechanical`: `stored-files` (a path as it is stored on one side, the
+same on every file system; `edge-targets`' `TargetSide` holds it) and
+`value-in` (an expression without the parentheses and types around it). Besides the changes, the stage returns
 `resourceOwners` (the classes that use each changed template or style
 symbol), `linkedResources` (every linked file of each side with its symbol,
 its classes under that side's paths and, for each class, the offsets of the
@@ -428,20 +434,29 @@ from one that resolved to no file. `util/` holds `slashed` (backslashes to
 forward slashes), which the loader and this stage both use.
 
 `bucket-mechanical` sorts the changes into the stories and the mechanical
-and test buckets; see DECISIONS.md, "Mechanical and test buckets". One
-internal file is private to it, not exported from the pipeline barrel:
-`test-imports` (the repo symbols a test file imports, through the
-loader's `resolveModule` and the checker). It shares `file-rules` (the
-lockfile, generated, config and test-file name rules, and `isScriptFile`,
-which the mapper's files also use) with `build-change-graph`, whose
-`edge-targets` treats a test file as external (DECISIONS.md, "Test files
-are outside the graph"), and `head-paths` (a renamed file's head path, and
-its base path from that) with `build-change-graph`, `resource-changes` and
-`collect-code`. It names a test's
-imports with `edge-targets`' `TargetSide`, and counts changed lines through
-`file-diffs`, with `changedLineNumbers`, which sits beside `DiffHunk` in
-`types/diff.ts` and is exported from core so the CLI and its end-to-end
-test number lines the same way.
+and test buckets; see DECISIONS.md, "Mechanical and test buckets". Six
+internal files are private to it, not exported from the pipeline barrel:
+`test-imports` (the repo symbols a test file imports by name, for
+`testChanges`, and all that it reaches, for the fact `no-changed-test`),
+`import-requests` (the imports and loads written in a file), `passed-on`
+(what a file exports from other files), `imported-code` (the code behind an
+import, through the loader's `resolveModule` and the checker),
+`exported-code` (what an exported name stands for, and what its value holds)
+and `without-code` (whether an import that finds nothing can't hold reviewed
+code). It shares
+`is-under` (whether a symbol is written inside another) with `find-facts`;
+`file-rules` (the lockfile, generated, config and test-file name rules, and
+`isScriptFile`, which the mapper's files also use) with
+`build-change-graph`, whose `edge-targets` treats a test file as external
+(DECISIONS.md, "Test files are outside the graph"); and `head-paths` (a
+renamed file's head path, and its base path from that) with
+`build-change-graph`, `resource-changes` and `collect-code`. It names a
+test's imports with `edge-targets` (`TargetSide`, `isAlias` and
+`moduleSpecifierOf`) and `symbol-index` (the path of a namespace), writes out
+a load whose path is worked out while running with `edge-hints`, and counts
+changed lines through `file-diffs`, with `changedLineNumbers`, which sits beside
+`DiffHunk` in `types/diff.ts` and is exported from core so the CLI and its
+end-to-end test number lines the same way.
 
 `find-entry-points` and `order-stories` share one internal file, not
 exported from the pipeline barrel: `story-links` (the links between changed
@@ -460,9 +475,10 @@ shared by three or more stories, depth first in children order. Both use
 
 `find-facts` works out what a reviewer can check about the changed symbols
 (`Walkthrough.facts`): callers that were not updated, circular
-dependencies, gaps and wide use. It is the last stage that makes the
-Walkthrough, and searches no code: it reads the changes, the graph with its
-run-only `directCallers`, the stories and the mechanical changes. One internal file is private to it, not
+dependencies, gaps, wide use and code that no changed test imports. It is
+the last stage that makes the Walkthrough, and searches no code: it reads
+the changes, the graph with its run-only `directCallers`, the stories, the
+mechanical changes and what the changed tests import. One internal file is private to it, not
 exported from the pipeline barrel: `circles` (which links close a circle,
 and the shortest way round, given the links as pairs of keys, the changed
 symbols in the order the stories show them and the order that breaks ties).
@@ -470,7 +486,7 @@ It shares `full-steps` (the symbols that steps show in full, in order), also
 outside the barrel, with `order-stories`: each checks that no change is
 missing from the stories. An unchanged symbol counts as declared at
 `line-span`'s start of a line.
-See DECISIONS.md, "Review facts: what each one means".
+See DECISIONS.md, "Review facts: what each one means" and "No changed test".
 
 `collect-code` runs only for a review package, and is the one stage that
 reads the finished Walkthrough. From the two checkout folders it reads the
@@ -510,8 +526,8 @@ Defined in `packages/core/src/types/`, one file per concept
 (`repo.ts`, `symbol.ts`, `diff.ts`, `file-diff.ts`, `side.ts`,
 `source-position.ts`, `edge.ts`, `edge-uses.ts`, `unresolved-reason.ts`,
 `symbol-ranges.ts`, `context-symbol.ts`, `frontier.ts`, `context-graph.ts`,
-`step.ts`, `story.ts`, `mechanical-change.ts`, `test-change.ts`, `fact.ts`,
-`walkthrough.ts`, the review package's `left-out-reason.ts`,
+`step.ts`, `story.ts`, `mechanical-change.ts`, `test-change.ts`,
+`unresolved-test-import.ts`, `fact.ts`, `walkthrough.ts`, the review package's `left-out-reason.ts`,
 `file-code.ts`, `set-aside-file.ts` and `review-package.ts`, and
 the runtime-only `vcs-adapter.ts`). The Walkthrough is treated as a versioned
 public contract — see `SCHEMA_VERSION` in `schema-version.ts`; bump it on

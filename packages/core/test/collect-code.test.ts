@@ -123,6 +123,7 @@ function walkthroughOf(change: Change, files: readonly FileDiff[]): Walkthrough 
     stories: shown.map((file) => storyOf(file.hunks)),
     mechanicalChanges: [...(change.mechanicalChanges ?? [])],
     testChanges: [],
+    unresolvedTestImports: [],
     context: { symbols: [], edges: [], frontier: [] },
     unresolvedEdges: [],
     edgeUses: [],

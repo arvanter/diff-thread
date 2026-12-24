@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-23 (DT-027).
+- Partly superseded by [0096 No changed test](0096-no-changed-test.md): there are five kinds of fact, and `findFacts` also reads what the changed tests import
 
 ## Context and Problem Statement
 

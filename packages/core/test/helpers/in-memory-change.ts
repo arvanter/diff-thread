@@ -16,7 +16,7 @@ export interface InMemoryChange {
   outsideProject?: readonly string[];
   /** Added to `strict: true` on both sides. */
   compilerOptions?: ts.CompilerOptions;
-  /** Looks source files up whatever the case of their letters, as on macOS and Windows. */
+  /** Finds files whatever the case of their letters, as on macOS and Windows. */
   ignoresCase?: boolean;
 }
 
@@ -41,6 +41,24 @@ class FileSystem extends InMemoryFileSystemHost {
     return !this.#ignoresCase;
   }
 
+  isStoredAs(path: string): boolean {
+    return super.fileExistsSync(path);
+  }
+
+  override fileExistsSync(path: string): boolean {
+    const cut = path.lastIndexOf('/');
+    const [folder, name] = [path.slice(0, cut), path.slice(cut + 1).toLowerCase()];
+
+    return (
+      super.fileExistsSync(path) ||
+      (this.#ignoresCase &&
+        super.directoryExistsSync(folder) &&
+        super
+          .readDirSync(folder)
+          .some((entry) => entry.isFile && entry.name.toLowerCase().endsWith(`/${name}`)))
+    );
+  }
+
   override readFileSync(path: string, encoding?: string): string {
     const text = super.readFileSync(path, encoding);
 
@@ -58,8 +76,9 @@ const NO_NEWLINE = '\\ No newline at end of file';
 
 function loadSide(root: string, files: Files, options: SideOptions): LoadedSide {
   const { outside } = options;
+  const fileSystem = new FileSystem(options.ignoresCase);
   const project = new Project({
-    fileSystem: new FileSystem(options.ignoresCase),
+    fileSystem,
     compilerOptions: { strict: true, ...options.compilerOptions },
   });
 
@@ -68,6 +87,10 @@ function loadSide(root: string, files: Files, options: SideOptions): LoadedSide 
   }
 
   project.saveSync();
+
+  for (const path of outside.filter(isScriptFile)) {
+    project.getSourceFile(`${root}/${path}`)?.forget();
+  }
 
   const projectFiles = Object.keys(files)
     .filter((path) => isScriptFile(path) && !outside.includes(path))
@@ -82,9 +105,16 @@ function loadSide(root: string, files: Files, options: SideOptions): LoadedSide 
     resolvedImport: (containingFile, specifier) =>
       ts.resolveModuleName(specifier, containingFile, project.getCompilerOptions(), host)
         .resolvedModule?.resolvedFileName,
-    resolveModule: (file, specifier) =>
-      ts.resolveModuleName(specifier, file.fileName, project.getCompilerOptions(), host)
-        .resolvedModule?.resolvedFileName,
+    resolveModule: (file, specifier) => {
+      const resolved = ts.resolveModuleName(
+        specifier,
+        file.fileName,
+        project.getCompilerOptions(),
+        host,
+      ).resolvedModule?.resolvedFileName;
+
+      return resolved !== undefined && fileSystem.isStoredAs(resolved) ? resolved : undefined;
+    },
   };
 }
 

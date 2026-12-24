@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -413,6 +413,7 @@
     }
   ],
   "testChanges": [],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -955,6 +956,46 @@
         "repoId": "repo",
         "filePath": "src/legacy.ts",
         "qualifiedName": "LegacyError"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "AppError.constructor"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/errors.ts",
+        "qualifiedName": "Conflict"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "LegacyBase"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/legacy.ts",
+        "qualifiedName": "LegacyError"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/save.ts",
+        "qualifiedName": "save"
       }
     },
     {

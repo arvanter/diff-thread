@@ -3,17 +3,26 @@ import {
   findEntryPoints,
   findFacts,
   orderStories,
+  type ChangedTestImports,
   type FindFactsOptions,
 } from '../src/pipeline/index.js';
 import {
   ChangeKind,
   FactKind,
   MechanicalReason,
+  SymbolKind,
   WIDELY_USED_THRESHOLD,
   type Fact,
   type MechanicalChange,
+  type UnresolvedTestImport,
 } from '../src/types/index.js';
-import { nameOf, reversedEdges, storyGraph, type StoryGraphSpec } from './helpers/story-graph.js';
+import {
+  nameOf,
+  reversedEdges,
+  storyGraph,
+  symbolOf,
+  type StoryGraphSpec,
+} from './helpers/story-graph.js';
 
 const signatureChanged = (name: string): { name: string; changes: readonly ChangeKind[] } => ({
   name,
@@ -23,6 +32,15 @@ const signatureChanged = (name: string): { name: string; changes: readonly Chang
 function setAside(filePath: string, reason: MechanicalReason): MechanicalChange {
   return { repoId: 'repo', filePath, reason };
 }
+
+const LOST_IMPORT: UnresolvedTestImport = {
+  repoId: 'repo',
+  filePath: 'src/lost.test.ts',
+  specifier: './lost',
+};
+
+/** Without an answer to what the changed tests import, unless a test says it. */
+const TESTS_NOT_KNOWN: ChangedTestImports = { imported: [], unresolved: [LOST_IMPORT] };
 
 function optionsOf(
   spec: StoryGraphSpec,
@@ -35,13 +53,14 @@ function optionsOf(
     graph,
   });
 
-  return { changes, graph, stories, mechanicalChanges };
+  return { changes, graph, stories, mechanicalChanges, changedTests: TESTS_NOT_KNOWN };
 }
 
 function describeFact(fact: Fact): string {
   switch (fact.kind) {
     case FactKind.callersNotUpdated:
     case FactKind.gap:
+    case FactKind.noChangedTest:
       return `${fact.kind} ${nameOf(fact.symbol)}`;
     case FactKind.widelyUsed:
       return `${fact.kind} ${nameOf(fact.symbol)} ${String(fact.users)}`;
@@ -52,6 +71,13 @@ function describeFact(fact: Fact): string {
 
 function factsOf(spec: StoryGraphSpec, mechanicalChanges: MechanicalChange[] = []): string[] {
   return findFacts(optionsOf(spec, mechanicalChanges)).map(describeFact);
+}
+
+interface TestedOptions {
+  /** By the names of a `StoryGraphSpec`. */
+  imported?: readonly string[];
+  unresolved?: UnresolvedTestImport[];
+  kinds?: Readonly<Record<string, SymbolKind>>;
 }
 
 describe('findFacts: callers not updated', () => {
@@ -308,6 +334,90 @@ describe('findFacts: widely used', () => {
   });
 });
 
+describe('findFacts: no changed test', () => {
+  function noChangedTest(
+    spec: StoryGraphSpec,
+    { imported = [], unresolved = [], kinds = {} }: TestedOptions = {},
+  ): string[] {
+    const options = optionsOf(spec);
+    const changes = options.changes.map((change) => ({
+      ...change,
+      kind: kinds[nameOf(change.symbol)] ?? change.kind,
+    }));
+
+    return findFacts({
+      ...options,
+      changes,
+      changedTests: { imported: imported.map(symbolOf), unresolved },
+    })
+      .filter(({ kind }) => kind === FactKind.noChangedTest)
+      .map(describeFact);
+  }
+
+  it('is given to each changed symbol that no changed test imports, and to no unchanged one', () => {
+    const spec = { changed: ['b', 'a', 'c'], edges: ['a -> b', 'a -> other'] };
+
+    expect(noChangedTest(spec, { imported: ['c', 'other'] })).toEqual([
+      'no-changed-test a',
+      'no-changed-test b',
+    ]);
+    expect(noChangedTest(spec)).toHaveLength(3);
+  });
+
+  it('is not given to what is written inside something a test imports, only to names alike', () => {
+    const changed = ['Cart', 'Cart.add', 'Cart.add.inner', 'Cartoon', 'src/b.ts#Cart.add'];
+
+    expect(noChangedTest({ changed }, { imported: ['Cart'] })).toEqual([
+      'no-changed-test src/b.ts#Cart.add',
+      'no-changed-test Cartoon',
+    ]);
+    expect(noChangedTest({ changed: ['Cart', 'Cart.add'] }, { imported: ['Cart.add'] })).toEqual([
+      'no-changed-test Cart',
+    ]);
+  });
+
+  it('is not given to removed code, and is given once to a name removed and added again', () => {
+    const changed = [
+      { name: 'gone', changes: [ChangeKind.removed] },
+      { name: 'moved', changes: [ChangeKind.removed, ChangeKind.added] },
+    ];
+
+    expect(noChangedTest({ changed })).toEqual(['no-changed-test moved']);
+  });
+
+  it('is not given to a template, a stylesheet or loose code, which no test imports by name', () => {
+    const kinds = {
+      'Page.<template>': SymbolKind.template,
+      'Page.<styles>': SymbolKind.styles,
+      '<module>': SymbolKind.module,
+      Page: SymbolKind.class,
+    };
+
+    expect(noChangedTest({ changed: Object.keys(kinds) }, { kinds })).toEqual([
+      'no-changed-test Page',
+    ]);
+  });
+
+  it('is given to no symbol at all while an import of a changed test is not resolved', () => {
+    const spec = { changed: ['a', 'b'] };
+
+    expect(noChangedTest(spec, { unresolved: [LOST_IMPORT] })).toEqual([]);
+    expect(noChangedTest(spec, { imported: ['a'], unresolved: [LOST_IMPORT] })).toEqual([]);
+  });
+
+  it('stands between the gaps and the widely used code', () => {
+    const options = optionsOf({
+      changed: ['a'],
+      edges: ['x -> a', 'y -> a', 'z -> a'],
+      gaps: ['a ? one()'],
+    });
+
+    expect(
+      findFacts({ ...options, changedTests: { imported: [], unresolved: [] } }).map(describeFact),
+    ).toEqual(['gap a', 'no-changed-test a', 'widely-used a 3']);
+  });
+});
+
 describe('findFacts: a symbol removed and added again', () => {
   it('has each fact once, about its new code', () => {
     expect(
@@ -393,6 +503,7 @@ describe('findFacts: order', () => {
       graph: reversedEdges(options.graph),
       stories: options.stories,
       mechanicalChanges: [...options.mechanicalChanges].reverse(),
+      changedTests: options.changedTests,
     });
 
     expect(facts.map(describeFact)).toEqual([

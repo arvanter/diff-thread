@@ -5,6 +5,7 @@ export const FactKind = {
   circularDependency: 'circular-dependency',
   gap: 'gap',
   widelyUsed: 'widely-used',
+  noChangedTest: 'no-changed-test',
 } as const;
 
 export type FactKind = (typeof FactKind)[keyof typeof FactKind];
@@ -48,6 +49,19 @@ export type Fact =
   | {
       /** An entry of `Walkthrough.unresolvedEdges` starts in the symbol. */
       kind: typeof FactKind.gap;
+      symbol: SymbolId;
+    }
+  | {
+      /**
+       * No added or modified test file imports the symbol, or something it
+       * is written inside. A test file that did not change may still import
+       * it, and a test may reach it through other code. Given to no symbol
+       * while `Walkthrough.unresolvedTestImports` has an entry, and never to
+       * a removed symbol, a template, a stylesheet or a file's loose code.
+       * Not the reverse of `Walkthrough.testChanges`: that also has deleted
+       * tests, and leaves out what a test runs or loads without naming it.
+       */
+      kind: typeof FactKind.noChangedTest;
       symbol: SymbolId;
     }
   | {

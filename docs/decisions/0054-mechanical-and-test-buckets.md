@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-13 (DT-006).
 - Partly superseded by [0056 Partial-file mechanical entries carry their hunks](0056-partial-file-mechanical-entries-carry-their-hunks.md): formatting-only, not-in-project and outside-declarations entries list the lines they cover
+- Partly superseded by [0096 No changed test](0096-no-changed-test.md): what a changed test is attached to through a namespace, a file under one name, `export =`, `module.exports =` or a default export
 
 ## Context and Problem Statement
 

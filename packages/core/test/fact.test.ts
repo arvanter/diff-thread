@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { FactKind, WIDELY_USED_THRESHOLD } from '../src/types/index.js';
 
 describe('fact value sets', () => {
-  it('has exactly the four fact kinds', () => {
+  it('has exactly the five fact kinds', () => {
     expect(Object.values(FactKind)).toEqual([
       'callers-not-updated',
       'circular-dependency',
       'gap',
       'widely-used',
+      'no-changed-test',
     ]);
   });
 

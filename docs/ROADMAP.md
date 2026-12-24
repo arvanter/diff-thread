@@ -33,8 +33,9 @@ of each piece beside it, its gaps and what was set aside (`packages/web`,
 Vite and React, with React Flow to move and zoom the map). A story, a piece
 of code, a link or a circle can be followed through the map and the code.
 Code can be marked as reviewed and opened in the reviewer's editor.
-Still to come: judging the page on real changes (story 8), and the changes
-no changed test imports with a view by folder (story 10).
+Code that no changed test imports is marked, though not as a warning.
+Still to come: judging the page on real changes (story 8), and a view of
+the map by folder (the rest of story 10).
 
 The page shows only what one run of the analysis collected. Exploring past
 the context frontier M1 marks is not in this version (see the technical

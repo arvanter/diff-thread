@@ -208,6 +208,23 @@ describe('code panel: a piece of code', () => {
     );
   });
 
+  it('says that no changed test imports the code, and what that doesn’t mean', () => {
+    const { walkthrough, ...rest } = smallChange();
+    const facts = [{ kind: FactKind.noChangedTest, symbol: pay }];
+
+    showMap({ ...rest, walkthrough: { ...walkthrough, facts } });
+    openCard(/^pay, Gap/);
+
+    const about = [...panel().querySelectorAll<HTMLElement>('.code-notes li')].filter((note) =>
+      textOf(note).startsWith('No changed test'),
+    );
+
+    expect(about.map(textOf)).toEqual([
+      'No changed test. No test file that this change adds or modifies imports this code. Older tests may still cover it, and so may a test that gets to it through other code. Importing a class counts for all its methods. Code that isn’t exported mostly has this mark too, as a test can’t import it directly.',
+    ]);
+    expect(about.map(({ className }) => className)).toEqual(['']);
+  });
+
   it('writes out each circle that closes there, and no other', () => {
     const { walkthrough, ...rest } = smallChange();
     const circlesHere = (): string[][] =>

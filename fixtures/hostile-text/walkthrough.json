@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.16.0",
+  "schemaVersion": "0.17.0",
   "repos": [
     {
       "id": "repo"
@@ -447,6 +447,7 @@
       }
     }
   ],
+  "unresolvedTestImports": [],
   "context": {
     "symbols": [
       {
@@ -778,6 +779,14 @@
         "repoId": "repo",
         "filePath": "src/&lt;b&gt;'onload='.ts",
         "qualifiedName": "Message.'<img src=x onerror=hacked=1>'"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/&lt;b&gt;'onload='.ts",
+        "qualifiedName": "Handlers"
       }
     },
     {

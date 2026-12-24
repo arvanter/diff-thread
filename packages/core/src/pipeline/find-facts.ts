@@ -4,6 +4,7 @@ import {
   FactKind,
   MechanicalReason,
   Side,
+  SymbolKind,
   WIDELY_USED_THRESHOLD,
   symbolIdToKey,
   type Fact,
@@ -13,10 +14,12 @@ import {
   type SymbolId,
 } from '../types/index.js';
 import { compareCodePoints } from '../util/index.js';
+import type { ChangedTestImports } from './bucket-mechanical.js';
 import type { ChangeGraph, DeclarationPosition } from './build-change-graph.js';
 import { findCircles, type Link } from './circles.js';
 import { keysShownInFull } from './full-steps.js';
 import { compareDeclarations } from './graph-positions.js';
+import { isUnder } from './is-under.js';
 import { FILE_START } from './line-span.js';
 
 export interface FindFactsOptions {
@@ -25,11 +28,18 @@ export interface FindFactsOptions {
   graph: ChangeGraph;
   stories: Story[];
   mechanicalChanges: MechanicalChange[];
+  changedTests: ChangedTestImports;
 }
 
 const SET_ASIDE_REASONS: ReadonlySet<MechanicalReason> = new Set([
   MechanicalReason.generated,
   MechanicalReason.config,
+]);
+
+const NEVER_IMPORTED_BY_NAME: ReadonlySet<SymbolKind> = new Set([
+  SymbolKind.template,
+  SymbolKind.styles,
+  SymbolKind.module,
 ]);
 
 function fileKey({ repoId, filePath }: { repoId: string; filePath: string }): string {
@@ -125,6 +135,22 @@ function gaps({ edges }: ChangeGraph): Fact[] {
   return [...symbols.values()].map((symbol) => ({ kind: FactKind.gap, symbol }));
 }
 
+function noChangedTest({ changes, changedTests }: FindFactsOptions): Fact[] {
+  const { imported, unresolved } = changedTests;
+
+  if (unresolved.length > 0) {
+    return [];
+  }
+
+  const importable = changes.filter(
+    ({ change, kind }) => change !== ChangeKind.removed && !NEVER_IMPORTED_BY_NAME.has(kind),
+  );
+
+  return [...changedSymbols(importable).values()]
+    .filter((symbol) => !imported.some((target) => isUnder(symbol, target)))
+    .map((symbol) => ({ kind: FactKind.noChangedTest, symbol }));
+}
+
 function usersOn(side: Side, graph: ChangeGraph): ReadonlyMap<string, ReadonlySet<string>> {
   const users = new Map<string, Set<string>>();
 
@@ -183,6 +209,7 @@ export function findFacts(options: FindFactsOptions): Fact[] {
     ...callersNotUpdated(options),
     ...circularDependencies(options),
     ...gaps(options.graph),
+    ...noChangedTest(options),
     ...widelyUsed(options),
   ].sort(compareFacts);
 }

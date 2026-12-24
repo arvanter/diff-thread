@@ -1,0 +1,20 @@
+DiffThread walkthrough of repo
+Base: 83aeccbb79594c909b8402cfbfcc07461d2d2b5f (merge-base 83aeccbb79594c909b8402cfbfcc07461d2d2b5f)
+Head: 636a612ddfe8eca954168e6ad23aaf3ace3f01ca (636a612ddfe8eca954168e6ad23aaf3ace3f01ca)
+Tsconfig: tsconfig.json
+
+Stories (1)
+
+Story 1: count
+  count (function, modified) src/stock.ts:2
+
+Mechanical changes: none
+
+Test changes (2)
+  test/locale.test.ts tests no changed code
+  test/order.test.ts tests no changed code
+
+Unresolved references: none
+
+Warnings (1)
+  test `test/order.test.ts`: import `../src/order` did not resolve, so it may be linked to fewer changes

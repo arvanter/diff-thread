@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "0.17.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/stock.ts",
+        "qualifiedName": "count"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/stock.ts",
+                "qualifiedName": "count"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/stock.ts",
+                  "oldStart": 1,
+                  "oldLines": 3,
+                  "newStart": 1,
+                  "newLines": 3,
+                  "lines": [
+                    " export function count(items: number[]): number {",
+                    "-  return items.length;",
+                    "+  return items.length * 2;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function count(items: number[]): number;"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [
+              "number[]"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [],
+  "testChanges": [
+    {
+      "attached": false,
+      "repoId": "repo",
+      "filePath": "test/locale.test.ts"
+    },
+    {
+      "attached": false,
+      "repoId": "repo",
+      "filePath": "test/order.test.ts"
+    }
+  ],
+  "unresolvedTestImports": [
+    {
+      "repoId": "repo",
+      "filePath": "test/locale.test.ts",
+      "specifier": "import(`../src/locale/${name}`)"
+    },
+    {
+      "repoId": "repo",
+      "filePath": "test/order.test.ts",
+      "specifier": "../src/order"
+    }
+  ],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [],
+  "edgeUses": [],
+  "facts": [],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/stock.ts",
+        "qualifiedName": "count"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/stock.ts",
+          "startLine": 1,
+          "endLine": 3
+        },
+        {
+          "side": "head",
+          "filePath": "src/stock.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "83aeccbb79594c909b8402cfbfcc07461d2d2b5f",
+    "headRef": "636a612ddfe8eca954168e6ad23aaf3ace3f01ca",
+    "baseCommit": "83aeccbb79594c909b8402cfbfcc07461d2d2b5f",
+    "headCommit": "636a612ddfe8eca954168e6ad23aaf3ace3f01ca",
+    "project": "tsconfig.json",
+    "warnings": [
+      "test `test/order.test.ts`: import `../src/order` did not resolve, so it may be linked to fewer changes"
+    ]
+  }
+}

@@ -283,6 +283,10 @@ button.row {
   min-width: 0;
 }
 
+.row-reason {
+  display: block;
+}
+
 .text-link,
 a.row .row-title,
 button.row .code-name {
