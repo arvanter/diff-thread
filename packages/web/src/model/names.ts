@@ -6,10 +6,21 @@ export interface SymbolName {
   text: string;
 }
 
+function markerOf(kind: SymbolKind): string {
+  return `<${kind}>`;
+}
+
 const PARTS = [SymbolKind.module, SymbolKind.template, SymbolKind.styles].map((kind) => ({
-  marker: `<${kind}>`,
+  marker: markerOf(kind),
   part: SYMBOL_WORDS[kind],
 }));
+
+const SHARED_FILES = [SymbolKind.template, SymbolKind.styles].map(markerOf);
+
+/** Whether it is a template or styles file that several components link. */
+export function isSharedFile({ qualifiedName }: SymbolId): boolean {
+  return SHARED_FILES.includes(qualifiedName);
+}
 
 function fileName(filePath: string): string {
   return filePath.slice(filePath.lastIndexOf('/') + 1);

@@ -8,12 +8,15 @@ export function amountOfPieces(count: number): string {
   return amount(count, 'piece of code', 'pieces of code');
 }
 
-export function storyNumbers(numbers: readonly number[]): string {
-  const last = String(numbers.at(-1));
+/** `a`, `a and b`, or `a, b and c`. */
+export function listOf(items: readonly string[]): string {
+  const last = items.slice(-1);
 
-  return numbers.length === 1
-    ? `story ${last}`
-    : `stories ${numbers.slice(0, -1).join(', ')} and ${last}`;
+  return [items.slice(0, -1).join(', '), ...last].filter((part) => part !== '').join(' and ');
+}
+
+export function storyNumbers(numbers: readonly number[]): string {
+  return `${numbers.length === 1 ? 'story' : 'stories'} ${listOf(numbers.map(String))}`;
 }
 
 export function amountOfLines({ added, removed }: ChangedLines, none = 'no changed line'): string {

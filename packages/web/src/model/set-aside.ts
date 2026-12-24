@@ -103,8 +103,9 @@ function unnamedEntries(context: Context): SetAsideEntry[] {
 }
 
 function testEntries(context: Context): SetAsideEntry[] {
-  const { testChanges, context: unchanged } = context.reviewPackage.walkthrough;
-  const refTo = codeRefs(context.stories, unchanged.symbols);
+  const { walkthrough } = context.reviewPackage;
+  const { testChanges } = walkthrough;
+  const refTo = codeRefs(context.stories, walkthrough);
   const testsIn = lookupBy(testChanges, fileKey);
 
   return uniqueBy(testChanges, fileKey).map((file) => ({

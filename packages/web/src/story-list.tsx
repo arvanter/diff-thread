@@ -1,27 +1,14 @@
 import type { JSX } from 'react';
-import { amount, amountOfLines, amountOfPieces, storyNumbers } from './amounts.js';
+import { amountOfLines, amountOfPieces, storyNumbers } from './amounts.js';
 import { CodeName, PlaceText } from './code-text.js';
+import { DotLegend } from './dot-legend.js';
 import { Dot } from './dot.js';
+import { MapLink } from './map-link.js';
 import { storyWarnings, type FactGroup } from './model/facts.js';
 import type { Piece, ReviewStory } from './model/stories.js';
-import { FACT_WORDS } from './words.js';
+import { StoryWarnings } from './story-warnings.js';
 
 const MOST_NAMED_DOTS = 8;
-
-const Legend = (): JSX.Element => (
-  <ul className="legend">
-    <li>
-      <Dot lines={{ added: 3, removed: 0 }} /> Changed code
-    </li>
-    <li>
-      <Dot lines={{ added: 3, removed: 0 }} isWarned /> Changed code with a warning
-    </li>
-    <li>
-      <Dot lines={{ added: 0, removed: 0 }} /> <Dot lines={{ added: 8, removed: 0 }} /> Bigger means
-      more changed lines
-    </li>
-  </ul>
-);
 
 interface DotsProps {
   pieces: readonly Piece[];
@@ -59,9 +46,11 @@ function sizeOf({ pieces, lines }: ReviewStory): string {
 interface StoryItemProps {
   story: ReviewStory;
   facts: readonly FactGroup[];
+  /** Goes to a story on the map. */
+  onOpen: (storyNumber: number) => void;
 }
 
-const StoryItem = ({ story, facts }: StoryItemProps): JSX.Element => {
+const StoryItem = ({ story, facts, onOpen }: StoryItemProps): JSX.Element => {
   const { first, leadsInto, number, pieces, usedBy } = story;
   const warnings = storyWarnings(story, facts);
   const dots = { pieces, warned: warnings.flatMap((warning) => warning.pieces) };
@@ -69,8 +58,14 @@ const StoryItem = ({ story, facts }: StoryItemProps): JSX.Element => {
   return (
     <li className="story">
       <h3>
-        <span className="visually-hidden">Story </span>
-        {number} <CodeName symbol={first.change.symbol} />
+        <MapLink
+          onOpen={() => {
+            onOpen(number);
+          }}
+        >
+          <span className="visually-hidden">Story</span> {number}{' '}
+          <CodeName symbol={first.change.symbol} />
+        </MapLink>
       </h3>{' '}
       <PlaceText place={first.place} />
       <p>
@@ -80,9 +75,7 @@ const StoryItem = ({ story, facts }: StoryItemProps): JSX.Element => {
       </p>
       {warnings.length === 0 ? null : (
         <ul aria-label="Warnings in this story" className="chips">
-          {warnings.map(({ kind, pieces: { length } }) => (
-            <li key={kind}>{`${FACT_WORDS[kind].title}: ${amount(length, 'piece')}`}</li>
-          ))}
+          <StoryWarnings warnings={warnings} />
         </ul>
       )}
       {pieces.length > MOST_NAMED_DOTS ? <BareDots {...dots} /> : <NamedDots {...dots} />}
@@ -90,22 +83,24 @@ const StoryItem = ({ story, facts }: StoryItemProps): JSX.Element => {
   );
 };
 
-interface StoryListProps {
+interface StoryListProps extends Pick<StoryItemProps, 'facts' | 'onOpen'> {
   stories: readonly ReviewStory[];
-  facts: readonly FactGroup[];
 }
 
-export const StoryList = ({ stories, facts }: StoryListProps): JSX.Element => (
+export const StoryList = ({ stories, facts, onOpen }: StoryListProps): JSX.Element => (
   <section className="story-list">
     <h2>Stories, in reading order</h2>
     {stories.length === 0 ? (
       <p>There are no stories in this change.</p>
     ) : (
       <>
-        <Legend />
+        <p className="note">Pick a story to see it on the map.</p>
+        <ul className="legend">
+          <DotLegend />
+        </ul>
         <ol className="stories">
           {stories.map((story) => (
-            <StoryItem key={story.number} story={story} facts={facts} />
+            <StoryItem key={story.number} story={story} facts={facts} onOpen={onOpen} />
           ))}
         </ol>
       </>

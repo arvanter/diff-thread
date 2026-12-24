@@ -300,10 +300,10 @@ responsible for it. To set it up, see
 
 - Vitest. `pnpm test` runs everything (run `pnpm build` first). Page
   components (`*.test.tsx`) run in jsdom.
-- One Playwright test, `pnpm test:e2e`, packs and installs the CLI, opens
-  its page in Chromium and runs an axe accessibility check, on Linux and
-  macOS only (run `pnpm build` first; see [Run the checks](#5-run-the-checks)
-  for the one-time browser install).
+- The Playwright tests, `pnpm test:e2e`, pack and install the CLI, open its
+  page in Chromium and run axe accessibility checks, on Linux and macOS
+  only (run `pnpm build` first; see [Run the checks](#5-run-the-checks) for
+  the one-time browser install).
 - New fixtures go in `fixtures/<scenario-name>/` as plain `base/`/`head/`
   source folders — see `fixtures/README.md` for the format and the
   existing scenario list before adding a new one (check it isn't already

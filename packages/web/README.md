@@ -6,8 +6,9 @@ CLI's build copies the built page into the `diffthread` package, which
 serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
 page and the local server").
 
-Today it has an overview of the change, its gaps, and what was set aside.
-The map and the code panel come with the later stories of the M2 epic,
+Today it has an overview of the change, a map of its stories, its gaps,
+and what was set aside. The code panel comes with the later stories of the
+M2 epic,
 [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 ## Where things are
@@ -18,6 +19,9 @@ The map and the code panel come with the later stories of the M2 epic,
   functions, no React.
 - `src/app.tsx` loads and handles failures, `src/review-page.tsx` holds the
   sections, and each section has a file of its own.
+- `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`
+  and `view.ts` are plain functions; the components only draw what these
+  say (see `docs/DECISIONS.md`, "The map of the stories").
 - `src/words.ts` holds what the page calls each kind of fact, gap and
   set-aside file.
 
@@ -58,5 +62,10 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
 - **Bundled packages need licenses we can ship under MIT.** Vite writes
   their licenses to `THIRD-PARTY-NOTICES.md`, and a test checks every
   bundled package is in it.
+- **React Flow only moves and zooms the map.** It gets no nodes and no
+  edges, and nothing on the map is measured in the browser.
+- **`react-compiler-runtime` is React's own:** React Flow asks for that
+  package, which only passes on what React 19 has itself, so
+  `vite.config.js` points it at `react/compiler-runtime`.
 - Components are `const` arrow functions: the naming rule allows
   PascalCase for variables, not for functions.

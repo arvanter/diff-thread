@@ -8,6 +8,7 @@ import {
 } from '@diffthread/core/types';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/app.js';
+import { standInForResizeObserver } from './helpers/resize-observer.js';
 import {
   REPO,
   fullStep,
@@ -16,6 +17,7 @@ import {
   modified,
   packageOf,
   removed,
+  sharedStep,
   story,
   symbolAt,
   unchanged,
@@ -48,6 +50,9 @@ const FIELDS = [
   'set-aside old path',
   'test old path',
   'unnamed path',
+  'other story name',
+  'name on the way',
+  'path on the way',
 ] as const;
 
 type Field = (typeof FIELDS)[number];
@@ -61,6 +66,8 @@ function hostilePackage(): ReviewPackage {
   const gone = symbolAt('new.ts', hostile('removed name'));
   const between = symbolAt(hostile('circle path'), hostile('circle name'));
   const unplaced = symbolAt(hostile('unplaced path'), hostile('unplaced name'));
+  const other = symbolAt('other.ts', hostile('other story name'));
+  const onTheWay = symbolAt(hostile('path on the way'), hostile('name on the way'));
   const { metadata } = packageOf().walkthrough;
   const setAside = { repoId: REPO, status: FileDiffStatus.modified, hunks: [] };
 
@@ -70,8 +77,16 @@ function hostilePackage(): ReviewPackage {
       stories: [
         story(
           modified(piece, hunkOf(piece.filePath, 1, 0)),
-          fullStep({ ...removed(gone, hunkOf('new.ts', 0, 1)), oldFilePath: hostile('old path') }),
+          {
+            ...fullStep(
+              { ...removed(gone, hunkOf('new.ts', 0, 1)), oldFilePath: hostile('old path') },
+              1,
+            ),
+            via: [onTheWay],
+          },
+          sharedStep(other, 1),
         ),
+        story(modified(other)),
       ],
       facts: [
         { kind: FactKind.callersNotUpdated, symbol: gone },
@@ -83,7 +98,11 @@ function hostilePackage(): ReviewPackage {
         },
         { kind: FactKind.widelyUsed, symbol: piece, users: 3 },
       ],
-      context: { symbols: [unchanged(between, 3)], edges: [], frontier: [] },
+      context: {
+        symbols: [unchanged(between, 3), unchanged(onTheWay, 4)],
+        edges: [],
+        frontier: [],
+      },
       edgeUses: [
         {
           edge: gap(piece, hostile('gap text'), UnresolvedReason.noSymbol),
@@ -151,11 +170,25 @@ function attributeValues(): string[] {
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
+  standInForResizeObserver();
 });
 
 afterEach(() => {
   cleanup();
 });
+
+/** Each section as it opens, and the map once more with all there is to say on its cards. */
+async function* views(): AsyncGenerator<string> {
+  for (const link of screen.getAllByRole('link', { name: /^(Overview|Map|Gaps|Set aside) ?/ })) {
+    fireEvent.click(link);
+    await screen.findByRole('link', { name: link.textContent, current: 'page' });
+    yield link.textContent;
+  }
+
+  fireEvent.click(screen.getByRole('link', { name: 'Map' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Detailed' }));
+  yield 'Map, detailed';
+}
 
 describe('hostile text on the page', () => {
   it('is shown as the characters it is, in every section', async () => {
@@ -165,12 +198,9 @@ describe('hostile text on the page', () => {
     render(<App host={{ loadPackage: async () => Promise.resolve(reviewPackage) }} />);
     await screen.findByRole('navigation');
 
-    for (const link of screen.getAllByRole('link', { name: /^(Overview|Gaps|Set aside) ?/ })) {
-      fireEvent.click(link);
-      await screen.findByRole('link', { name: link.textContent, current: 'page' });
-
+    for await (const _view of views()) {
       const texts = textNodes().map(({ data }) => data);
-      const page = document.body.textContent;
+      const page = [...texts, ...attributeValues()].join('\n');
 
       expect([...texts, ...attributeValues()].filter((text) => HIDDEN.test(text))).toEqual([]);
       expect(document.body.querySelectorAll('img, script, b[onfocus], [onerror]')).toHaveLength(0);

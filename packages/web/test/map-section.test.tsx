@@ -1,0 +1,744 @@
+import { cleanup, screen, within } from '@testing-library/react';
+import {
+  EdgeKind,
+  FactKind,
+  FrontierReason,
+  MechanicalReason,
+  Side,
+  UnresolvedReason,
+  type StoryStep,
+  type Walkthrough,
+} from '@diffthread/core/types';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  boxesOnMap,
+  linesOnMap,
+  movingMap,
+  press,
+  showMap,
+  stopNamed,
+  stopNames,
+  stops,
+  tool,
+} from './helpers/map-page.js';
+import { itemsOf, textOf } from './helpers/page-text.js';
+import {
+  REPO,
+  added,
+  call,
+  fullStep,
+  gap,
+  hunkOf,
+  modified,
+  packageOf,
+  removed,
+  sharedStep,
+  story,
+  symbolAt,
+  unchanged,
+  useAt,
+} from './helpers/review-package.js';
+
+const refund = symbolAt('src/orders.controller.ts', 'OrdersController.refund');
+const orderClosed = symbolAt('src/order.ts', 'orderClosed');
+const settle = symbolAt('src/refund.service.ts', 'RefundService.settle');
+const book = symbolAt('src/ledger.ts', 'Ledger.book');
+const money = symbolAt('src/money.ts', 'Money');
+
+const EDGES = [
+  call(refund, orderClosed),
+  call(orderClosed, settle),
+  call(settle, book),
+  call(refund, money),
+  call(refund, book),
+  gap(book, 'this.sink.write(...)', UnresolvedReason.callbackProperty),
+];
+
+const PARTS: Partial<Walkthrough> = {
+  stories: [
+    story(
+      modified(refund, hunkOf(refund.filePath, 12, 3)),
+      { ...fullStep(added(settle, hunkOf(settle.filePath, 8, 0)), 1), via: [orderClosed] },
+      fullStep(modified(book), 2),
+      sharedStep(money, 1),
+    ),
+    story(removed(money, hunkOf(money.filePath, 0, 5))),
+  ],
+  edgeUses: EDGES.map((edge) => ({ edge, uses: [useAt(3)] })),
+  facts: [
+    { kind: FactKind.callersNotUpdated, symbol: settle },
+    { kind: FactKind.circularDependency, from: book, to: refund, path: [refund, book, refund] },
+    { kind: FactKind.circularDependency, from: money, to: money, path: [money, money] },
+    { kind: FactKind.gap, symbol: book },
+    { kind: FactKind.widelyUsed, symbol: money, users: 4 },
+  ],
+  context: {
+    symbols: [unchanged(orderClosed, 31)],
+    edges: [],
+    frontier: [{ symbol: book, reasons: [FrontierReason.callerCap], line: 5, hiddenCallers: 7 }],
+  },
+};
+
+const PACKAGE = packageOf(PARTS);
+
+/** One story of 21 pieces and one of a single piece. */
+function largePackage(): ReturnType<typeof packageOf> {
+  const more = Array.from({ length: 20 }, (_, index) => {
+    const symbol = symbolAt('src/more.ts', `more${String(index)}`);
+
+    return fullStep(modified(symbol, hunkOf(symbol.filePath, 2, 1)), 1);
+  });
+
+  return packageOf({
+    ...PARTS,
+    stories: [
+      story(modified(refund, hunkOf(refund.filePath, 12, 3)), ...more),
+      story(removed(money, hunkOf(money.filePath, 0, 5))),
+    ],
+  });
+}
+
+const dimmed = (): string[] =>
+  [...movingMap().querySelectorAll('[data-has-fact="false"]')].map(
+    (card) => card.getAttribute('aria-label') ?? textOf(card),
+  );
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('map: a change without stories', () => {
+  it('says that there is no map, and why', () => {
+    const page = showMap(
+      packageOf({
+        mechanicalChanges: [
+          { repoId: REPO, filePath: 'pnpm-lock.yaml', reason: MechanicalReason.lockfile },
+        ],
+      }),
+    );
+
+    expect(textOf(screen.getByRole('heading', { level: 1 }))).toBe('Map of the change');
+    expect(textOf(page)).toContain(
+      'There are no stories in this change, so there is no map. No piece of code changed. What did change is set aside.',
+    );
+  });
+});
+
+describe('map: stories and cards', () => {
+  it('has each story with its number and name, then its cards in reading order', () => {
+    showMap(PACKAGE);
+
+    expect(stopNames()).toEqual([
+      'Story 1: OrdersController.refund',
+      'OrdersController.refund, Circular dependency',
+      'orderClosed, unchanged, read from OrdersController.refund',
+      'RefundService.settle, Callers not updated, read from orderClosed',
+      'Ledger.book, Gap, read from RefundService.settle',
+      'Money, in story 2, read from OrdersController.refund',
+      'Story 2: Money',
+      'Money, Circular dependency',
+    ]);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((title) => textOf(title))).toEqual([
+      '1 OrdersController.refund',
+      '2 Money',
+    ]);
+  });
+
+  it('puts every box and card where the layout says', () => {
+    showMap(PACKAGE);
+
+    expect(boxesOnMap('.story-box')).toEqual([
+      [0, 0, 1104, 192],
+      [0, 212, 340, 128],
+    ]);
+    expect(boxesOnMap('.card')).toEqual([
+      [24, 56, 216, 48],
+      [304, 56, 216, 48],
+      [584, 56, 216, 48],
+      [864, 56, 216, 48],
+      [304, 120, 216, 48],
+      [24, 56, 216, 48],
+    ]);
+  });
+
+  it('draws the links of the reading order, and the others when they are asked for', () => {
+    showMap(PACKAGE);
+
+    const readingOrder = [
+      'M240 80H296',
+      'M520 80H576',
+      'M800 80H856',
+      'M240 80H264Q272 80 272 88V136Q272 144 280 144H296',
+    ];
+    const heads = ['M304 80', 'M584 80', 'M864 80', 'M304 144'].map((tip) => `${tip}l-9 -5v10z`);
+    const others = tool('Links', 'Other links (1)');
+
+    expect(linesOnMap().sort()).toEqual([...readingOrder, ...heads].sort());
+    expect(others.getAttribute('aria-pressed')).toBe('false');
+
+    press(others);
+
+    expect(linesOnMap().sort()).toEqual(
+      [...readingOrder, ...heads, 'M240 90C312 138 784 138 856 90', 'M864 90l-9 -5v10z'].sort(),
+    );
+    expect(others.getAttribute('aria-pressed')).toBe('true');
+    expect(stopNames()[1]).toBe(
+      'OrdersController.refund, Circular dependency, also uses Ledger.book',
+    );
+  });
+
+  it('has no button for other links when there are none', () => {
+    showMap(packageOf({ stories: [story(modified(refund))] }));
+
+    expect(tool('Cards', 'Compact')).toBeDefined();
+    expect(screen.queryByRole('group', { name: 'Links' })).toBeNull();
+  });
+
+  it('shows the names on the cards, and a word on what isn’t a changed piece of the story', () => {
+    showMap(PACKAGE);
+
+    expect([...movingMap().querySelectorAll('.card')].map(textOf)).toEqual([
+      'OrdersController.refund',
+      'orderClosedunchanged',
+      'RefundService.settle',
+      'Ledger.book',
+      'Moneyin story 2',
+      'Money',
+    ]);
+  });
+
+  it.each([
+    { reason: MechanicalReason.generated, words: 'in a changed generated file' },
+    { reason: MechanicalReason.config, words: 'in a changed settings file' },
+  ])('does not call code on the way unchanged when its file changed: $reason', (row) => {
+    const { repoId, filePath } = orderClosed;
+
+    showMap(packageOf({ ...PARTS, mechanicalChanges: [{ repoId, filePath, reason: row.reason }] }));
+
+    expect(stopNames()[2]).toBe(`orderClosed, ${row.words}, read from OrdersController.refund`);
+    expect(textOf(stopNamed(/^orderClosed/))).toBe(`orderClosed${row.words}`);
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(textOf(stopNamed(/^orderClosed/))).toBe(`orderClosedsrc/order.ts:31${row.words}`);
+  });
+
+  it('marks only the cards with a warning, by a ring', () => {
+    showMap(PACKAGE);
+
+    const ringed = [...movingMap().querySelectorAll('.card')].map(
+      (card) => card.querySelector('.dot-warned') !== null,
+    );
+
+    expect(ringed).toEqual([true, false, true, true, false, true]);
+    expect(movingMap().querySelectorAll('.card .dot')).toHaveLength(4);
+  });
+
+  it('marks unchanged code on the way too, when a circle closes there', () => {
+    const facts = [
+      {
+        kind: FactKind.circularDependency,
+        from: settle,
+        to: orderClosed,
+        path: [orderClosed, settle, orderClosed],
+      },
+    ];
+
+    showMap(packageOf({ ...PARTS, facts }));
+
+    const card = stopNamed(/^orderClosed/);
+
+    expect(card.getAttribute('aria-label')).toBe(
+      'orderClosed, unchanged, Circular dependency, read from OrdersController.refund',
+    );
+    expect(card.querySelector('.dot-warned')).not.toBeNull();
+  });
+});
+
+describe('map: a use that only the old code had', () => {
+  const changed: Partial<Walkthrough> = {
+    stories: [
+      story(
+        modified(refund),
+        fullStep(removed(money), 1),
+        fullStep(modified(settle), 1),
+        fullStep(modified(book), 2),
+      ),
+    ],
+    edgeUses: [
+      { edge: call(refund, money), uses: [useAt(3, { side: Side.base })] },
+      { edge: call(refund, settle), uses: [useAt(3)] },
+      { edge: call(settle, book), uses: [useAt(3)] },
+      { edge: call(settle, refund), uses: [useAt(3)] },
+      { edge: call(book, money), uses: [useAt(3, { side: Side.base })] },
+      { edge: call(book, refund), uses: [useAt(3, { side: Side.base })] },
+    ],
+  };
+
+  const oldLines = (): (string | null)[] =>
+    [...movingMap().querySelectorAll('[data-old-use="true"] .line')].map((line) =>
+      line.getAttribute('d'),
+    );
+
+  it('has a line of its own look, in the reading order and among the other links', () => {
+    showMap(packageOf(changed));
+
+    expect(oldLines()).toEqual(['M240 80H296']);
+
+    press(tool('Links', 'Other links (3)'));
+
+    expect(oldLines()).toHaveLength(2);
+    expect(oldLines()[0]?.match(/M/gu)).toHaveLength(2);
+    expect(linesOnMap()).toHaveLength(12);
+  });
+
+  it('is told to a screen reader as something of the old code', () => {
+    showMap(packageOf(changed));
+    press(tool('Links', 'Other links (3)'));
+
+    expect(stopNames().slice(1)).toEqual([
+      'OrdersController.refund',
+      'Money, read from OrdersController.refund, which used it in the old code',
+      'RefundService.settle, read from OrdersController.refund, also uses OrdersController.refund',
+      'Ledger.book, read from RefundService.settle, also used Money and OrdersController.refund in the old code',
+    ]);
+  });
+
+  it('is explained in the legend, which also says that such links are on the map', () => {
+    showMap(packageOf(changed));
+
+    const legend = screen.getByRole('region', { name: 'What the marks mean' });
+
+    expect(itemsOf(legend)).toContain('A use that only the old code had');
+    expect(legend.querySelectorAll('[data-old-use="true"]')).toHaveLength(1);
+    expect(textOf(legend)).toContain('Links to and from removed code are there all the same.');
+  });
+
+  it('is in the legend too when only another link is one', () => {
+    showMap(
+      packageOf({
+        stories: [story(modified(refund), fullStep(modified(settle), 1))],
+        edgeUses: [
+          { edge: call(refund, settle), uses: [useAt(3)] },
+          { edge: call(settle, refund), uses: [useAt(3, { side: Side.base })] },
+        ],
+      }),
+    );
+
+    expect(oldLines()).toEqual([]);
+    expect(itemsOf(screen.getByRole('region', { name: 'What the marks mean' }))).toContain(
+      'A use that only the old code had',
+    );
+  });
+});
+
+describe('map: compact and detailed cards', () => {
+  it('switches all cards, and back', () => {
+    showMap(PACKAGE);
+
+    const compact = movingMap().innerHTML;
+
+    expect(tool('Cards', 'Compact').getAttribute('aria-pressed')).toBe('true');
+    expect(tool('Cards', 'Detailed').getAttribute('aria-pressed')).toBe('false');
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(tool('Cards', 'Compact').getAttribute('aria-pressed')).toBe('false');
+    expect(tool('Cards', 'Detailed').getAttribute('aria-pressed')).toBe('true');
+    expect(boxesOnMap('.card').map(([, , width]) => width)).toEqual([280, 280, 280, 280, 280, 280]);
+
+    press(tool('Cards', 'Compact'));
+
+    expect(movingMap().innerHTML).toBe(compact);
+  });
+
+  it('says on a detailed card where the code is, what changed, its facts and where loading stopped', () => {
+    showMap(PACKAGE);
+    press(tool('Cards', 'Detailed'));
+
+    expect(stopNames().slice(1, 6)).toEqual([
+      'OrdersController.refund, src/orders.controller.ts:10, function, changed, 12 lines added, 3 removed, Circular dependency',
+      'orderClosed, src/order.ts:31, unchanged, read from OrdersController.refund',
+      'RefundService.settle, src/refund.service.ts:10, function, added, 8 lines added, Callers not updated, read from orderClosed',
+      'Ledger.book, src/ledger.ts, function, changed, no changed line, Gap: this.sink.write(...), 7 more callers were not loaded, read from RefundService.settle',
+      'Money, in story 2, read from OrdersController.refund',
+    ]);
+    expect([...movingMap().querySelectorAll('.card')].map(textOf)).toEqual([
+      'OrdersController.refundsrc/orders.controller.ts:10function, changed+12 −3Circular dependency',
+      'orderClosedsrc/order.ts:31unchanged',
+      'RefundService.settlesrc/refund.service.ts:10function, added+8 −0Callers not updated',
+      'Ledger.booksrc/ledger.tsfunction, changed+0 −0Gap:this.sink.write(...)7 more callers were not loaded',
+      'Moneyin story 2',
+      'Moneysrc/money.ts:10in the old codefunction, removed+0 −5Circular dependencyWidely used: 4 pieces used it',
+    ]);
+  });
+
+  it('gives a screen reader the whole of a text that is cut, and a tooltip', () => {
+    const long = symbolAt('src/long.ts', 'doEverything'.repeat(12));
+
+    showMap(packageOf({ stories: [story(modified(long))] }));
+
+    const card = stopNamed(long.qualifiedName);
+
+    expect(textOf(card)).toMatch(/^doEverything.*…$/);
+    expect(textOf(card).length).toBeLessThan(long.qualifiedName.length);
+    expect(within(card).getByTitle(long.qualifiedName)).toBeDefined();
+  });
+});
+
+describe('map: names and texts', () => {
+  const longName = symbolAt('src/long.ts', 'doEverything'.repeat(12));
+
+  it('calls a template after its component, on its card and on its story', () => {
+    showMap(
+      packageOf({ stories: [story(modified(symbolAt('src/card.html', 'Card.<template>')))] }),
+    );
+
+    expect(stopNames()).toEqual(['Story 1: template of Card', 'template of Card']);
+    expect(stops().map(textOf)).toEqual(['1 template of Card', 'template ofCard']);
+
+    press(tool('Stories', 'Close all'));
+
+    expect(stops().map(textOf)).toEqual(['1 template ofCard']);
+  });
+
+  it('has a tooltip for a path and a gap that are cut, which a screen reader gets whole', () => {
+    const filePath = `src/${'folder/'.repeat(8)}refund.service.ts`;
+    const settleAll = symbolAt(filePath, 'settleAll');
+    const hint = `this.${'sink.'.repeat(12)}write(...)`;
+    const edge = gap(settleAll, hint, UnresolvedReason.callbackProperty);
+
+    showMap(
+      packageOf({
+        stories: [
+          story(modified(settleAll, hunkOf(filePath, 2, 1)), fullStep(modified(refund), 1)),
+        ],
+        edgeUses: [{ edge, uses: [useAt(3)] }],
+        facts: [{ kind: FactKind.gap, symbol: settleAll }],
+      }),
+    );
+    press(tool('Cards', 'Detailed'));
+
+    const card = stopNamed(/^settleAll/);
+
+    expect(card.getAttribute('aria-label')).toContain(`${filePath}:10`);
+    expect(card.getAttribute('aria-label')).toContain(`Gap: ${hint}`);
+    expect(textOf(within(card).getByTitle(`${filePath}:10`))).toMatch(
+      /^….*refund\.service\.ts:10$/,
+    );
+    expect(textOf(within(card).getByTitle(hint))).toMatch(/^this\.sink.*…$/);
+    expect(stopNamed(/^OrdersController/).querySelectorAll('[title]')).toHaveLength(0);
+  });
+
+  it('has a tooltip for the name of an open story that is cut', () => {
+    showMap(packageOf({ stories: [story(modified(longName))] }));
+
+    const title = stopNamed(/^Story 1/);
+
+    expect(textOf(title)).toMatch(/^1 doEverything.*…$/);
+    expect(within(title).getByTitle(longName.qualifiedName)).toBeDefined();
+  });
+
+  it('gives every line on a card the height that the layout counted for it', () => {
+    showMap(
+      packageOf({
+        ...PARTS,
+        stories: [...(PARTS.stories ?? []), story(modified(longName))],
+      }),
+    );
+    press(tool('Cards', 'Detailed'));
+
+    const heightOf = (element: Element): number =>
+      Number.parseFloat((element as HTMLElement).style.height);
+    const cards = [...movingMap().querySelectorAll('.card')];
+    const contents = cards.map((card) =>
+      [...card.querySelectorAll('.name-line, .card-row')].map(heightOf),
+    );
+
+    expect(cards).toHaveLength(7);
+    expect(contents.map((heights) => heights.reduce((sum, height) => sum + height, 20))).toEqual(
+      cards.map(heightOf),
+    );
+  });
+
+  it('has dots that grow with the changed lines, up to what a card has room for', () => {
+    const withLines = (name: string, count: number): StoryStep =>
+      fullStep(modified(symbolAt('src/a.ts', name), hunkOf('src/a.ts', count, 0)), 1);
+
+    showMap(
+      packageOf({ stories: [story(modified(refund), withLines('a', 4), withLines('b', 9000))] }),
+    );
+
+    expect(
+      [...movingMap().querySelectorAll<HTMLElement>('.card .dot')].map(({ style }) => style.width),
+    ).toEqual(['12px', '16px', '28px']);
+  });
+
+  it('is read out once: each card by its name, and only the filter speaks by itself', () => {
+    const page = showMap(PACKAGE);
+
+    expect(
+      within(movingMap())
+        .getAllByRole('group')
+        .map((card) => card.getAttribute('aria-label')),
+    ).toEqual(stopNames().filter((name) => !/^Story|in story/.test(name)));
+    expect(
+      [...movingMap().querySelectorAll('.card > *, .story-box > svg')].filter(
+        (part) => part.getAttribute('aria-hidden') !== 'true',
+      ),
+    ).toEqual([]);
+    expect(stopNamed('Story 2: Money').getAttribute('aria-describedby')).toBeNull();
+    expect(page.querySelectorAll('[aria-live], [role="status"]')).toHaveLength(1);
+  });
+
+  it('names the other links only on the cards that have them', () => {
+    showMap(PACKAGE);
+    press(tool('Links', 'Other links (1)'));
+
+    expect(stopNames().filter((name) => name.includes('also uses'))).toHaveLength(1);
+  });
+});
+
+describe('map: showing one kind of fact', () => {
+  it('has a button for each kind that something has, with the number of cards', () => {
+    showMap(PACKAGE);
+
+    expect(
+      within(screen.getByRole('group', { name: 'Show only' }))
+        .getAllByRole('button')
+        .map((button) => [textOf(button), button.getAttribute('aria-pressed')]),
+    ).toEqual([
+      ['Callers not updated (1)', 'false'],
+      ['Circular dependency (2)', 'false'],
+      ['Gap (1)', 'false'],
+      ['Widely used (1)', 'false'],
+    ]);
+  });
+
+  it('has none of these buttons when there are no facts', () => {
+    showMap(packageOf({ stories: [story(modified(refund))] }));
+
+    expect(tool('Cards', 'Compact')).toBeDefined();
+    expect(screen.queryByRole('group', { name: 'Show only' })).toBeNull();
+  });
+
+  it('dims the other cards, says how many have it, and shows everything when it is picked again', () => {
+    showMap(PACKAGE);
+
+    const widelyUsed = tool('Show only', /^Widely used/);
+
+    expect(dimmed()).toEqual([]);
+
+    press(widelyUsed);
+
+    expect(widelyUsed.getAttribute('aria-pressed')).toBe('true');
+    expect(dimmed()).toEqual([
+      'OrdersController.refund, Circular dependency',
+      'orderClosed, unchanged, read from OrdersController.refund',
+      'RefundService.settle, Callers not updated, read from orderClosed',
+      'Ledger.book, Gap, read from RefundService.settle',
+      'Money, in story 2, read from OrdersController.refund',
+    ]);
+    expect(stopNamed(/^Money, C/).getAttribute('aria-label')).toBe(
+      'Money, Circular dependency, Widely used: 4 pieces used it',
+    );
+    expect(textOf(screen.getByRole('status'))).toBe('Widely used: on 1 card.');
+
+    press(widelyUsed);
+
+    expect(dimmed()).toEqual([]);
+    expect(textOf(screen.getByRole('status'))).toBe('');
+  });
+
+  it('is also said with the heading, which has the focus after a click in the overview', () => {
+    showMap(PACKAGE);
+
+    const describedBy = screen.getByRole('heading', { level: 1 }).getAttribute('aria-describedby');
+
+    expect(document.getElementById(describedBy ?? '')).toBe(screen.getByRole('status'));
+    cleanup();
+    showMap(packageOf({}));
+    expect(screen.getByRole('heading', { level: 1 }).hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('says on a closed story how many of its cards have the fact', () => {
+    showMap(PACKAGE);
+    press(tool('Stories', 'Close all'));
+    press(tool('Show only', /^Callers not updated/));
+
+    expect([...movingMap().querySelectorAll('.story-size')].map(textOf)).toEqual([
+      'Callers not updated: on 1 card',
+      'Callers not updated: on no card',
+    ]);
+    expect(dimmed()).toHaveLength(1);
+    expect(dimmed()[0]).toContain('Money');
+  });
+
+  it('says how many of the facts are in code that is not on the map', () => {
+    const elsewhere = symbolAt('src/elsewhere.ts', 'elsewhere');
+
+    showMap(
+      packageOf({
+        ...PARTS,
+        facts: [
+          { kind: FactKind.gap, symbol: book },
+          { kind: FactKind.gap, symbol: elsewhere },
+        ],
+      }),
+    );
+    press(tool('Show only', 'Gap (1)'));
+
+    expect(textOf(screen.getByRole('status'))).toBe(
+      'Gap: on 1 card. 1 more is in code that isn’t on the map. The overview has them all.',
+    );
+  });
+});
+
+describe('map: closed stories', () => {
+  it('start closed above 20 changed pieces, each with its pieces, lines and warnings', () => {
+    showMap(largePackage());
+
+    expect(stopNames()).toEqual(['Story 1: OrdersController.refund', 'Story 2: Money']);
+    expect(
+      screen.getByRole('button', {
+        name: 'Story 1: OrdersController.refund',
+        expanded: false,
+        description: '21 pieces, 52 lines added, 23 removed Circular dependency: 1 piece',
+      }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('button', {
+        name: 'Story 2: Money',
+        expanded: false,
+        description: '1 piece, 5 lines removed Circular dependency: 1 piece',
+      }),
+    ).toBeDefined();
+    expect(boxesOnMap('.story-box')).toEqual([
+      [0, 0, 340, 88],
+      [360, 0, 340, 88],
+    ]);
+  });
+
+  it('open and close one by one, by the same button', () => {
+    showMap(largePackage());
+
+    const title = stopNamed('Story 2: Money');
+
+    title.focus();
+    press(title);
+
+    expect(stopNames()).toEqual([
+      'Story 1: OrdersController.refund',
+      'Story 2: Money',
+      'Money, Circular dependency',
+    ]);
+    expect(stopNamed('Story 2: Money')).toBe(title);
+    expect(document.activeElement).toBe(title);
+    expect(title.getAttribute('aria-expanded')).toBe('true');
+
+    press(title);
+
+    expect(stopNames()).toEqual(['Story 1: OrdersController.refund', 'Story 2: Money']);
+  });
+
+  it('open and close all together', () => {
+    showMap(largePackage());
+    press(tool('Stories', 'Open all'));
+
+    expect(movingMap().querySelectorAll('.card')).toHaveLength(22);
+
+    press(tool('Stories', 'Close all'));
+
+    expect(movingMap().querySelectorAll('.card')).toHaveLength(0);
+  });
+
+  it('open when the reviewer picks a tag for one of its cards', () => {
+    showMap(PACKAGE);
+    press(stopNamed('Story 2: Money'));
+
+    expect(stopNames()).not.toContain('Money, Circular dependency');
+
+    press(stopNamed(/^Money, in story 2/));
+
+    expect(stopNames()).toContain('Money, Circular dependency');
+  });
+});
+
+describe('map: the legend', () => {
+  const card = symbolAt('src/card.ts', 'Card');
+  const OTHER_WAY =
+    'From a template or styles file that components share, an arrow means the opposite: the second piece uses the first.';
+
+  it.each(['<template>', '<styles>'])(
+    'says that the arrow from a file that components share means the opposite: %s',
+    (part) => {
+      const shared = symbolAt('src/shared.css', part);
+
+      showMap(
+        packageOf({
+          stories: [story(modified(shared), fullStep(modified(card), 1))],
+          edgeUses: [{ edge: { ...call(shared, card), kind: EdgeKind.reference }, uses: [] }],
+        }),
+      );
+
+      expect(textOf(screen.getByRole('region', { name: 'What the marks mean' }))).toContain(
+        OTHER_WAY,
+      );
+    },
+  );
+
+  it('explains the frame of a card that has what was picked, and that a tag never gets it', () => {
+    showMap(PACKAGE);
+
+    expect(textOf(screen.getByRole('region', { name: 'What the marks mean' }))).toContain(
+      'Under “Show only”, a card that has what you picked gets a thick frame. A tag never does: look at the card it leads to.',
+    );
+  });
+
+  it('says where unchanged code has a card, and that code without one says nothing', () => {
+    showMap(PACKAGE);
+
+    const legend = textOf(screen.getByRole('region', { name: 'What the marks mean' }));
+
+    expect(legend).toContain(
+      'Unchanged code has a card only on the way from one changed piece to the next.',
+    );
+    expect(legend).toContain('Loading may also have stopped at code that has no card.');
+  });
+
+  it.each(['<module>', 'Card.<template>'])('doesn’t say so for the links of %s', (name) => {
+    showMap(
+      packageOf({
+        stories: [story(modified(symbolAt('src/card.ts', name)), fullStep(modified(card), 1))],
+      }),
+    );
+
+    expect(textOf(screen.getByRole('region', { name: 'What the marks mean' }))).not.toContain(
+      'the opposite',
+    );
+  });
+
+  it('explains every mark and line, and says what is not on the map', () => {
+    showMap(PACKAGE);
+
+    const legend = screen.getByRole('region', { name: 'What the marks mean' });
+
+    expect(itemsOf(legend)).toEqual([
+      'Changed code',
+      'Changed code with a warning',
+      'Bigger means more changed lines',
+      'Unchanged code on the way',
+      'Code that another story shows: pick it to go there',
+      'Read next: the first piece uses the second',
+      'Other uses, drawn with the button “Other links”',
+      '+3 −1 Lines added and removed',
+      'Doesn’t have what you picked under “Show only”',
+    ]);
+    expect(textOf(legend)).toContain(
+      'Not on the map: links through unchanged code to a piece that was already read, links the change removed, and uses in unchanged code around the change.',
+    );
+    expect(textOf(legend)).toContain(
+      'Code past the limits of the analysis may be missing: a detailed card says where loading stopped.',
+    );
+  });
+});

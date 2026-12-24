@@ -1,0 +1,73 @@
+import type { FactKind } from '@diffthread/core/types';
+import { amountOfLines, listOf } from '../amounts.js';
+import { nameInWords } from '../code-words.js';
+import { WARNING_KINDS } from '../model/facts.js';
+import type { MapLink, MapNode } from '../model/story-tree.js';
+import { FACT_WORDS } from '../words.js';
+import { CardMode, RowKind, cardText, factRows, type CardRow } from './card-text.js';
+
+interface LabelOptions {
+  mode: CardMode;
+  shownFact: FactKind | undefined;
+  /** From this card, while they are drawn. */
+  otherLinks: readonly MapLink[];
+}
+
+function rowWords(row: CardRow): string {
+  switch (row.kind) {
+    case RowKind.place:
+      return row.place.whole;
+    case RowKind.change:
+      return `${row.words}, ${amountOfLines(row.lines)}`;
+    case RowKind.words:
+    case RowKind.fact:
+      return row.words;
+    case RowKind.warning:
+      return row.gap === undefined ? row.words : `${row.words} ${row.gap.whole}`;
+  }
+}
+
+function factsShownWithoutWords(node: MapNode, shownFact: FactKind | undefined): string[] {
+  return node.notes.facts.flatMap((fact) => {
+    if (fact.kind === shownFact) {
+      return factRows(node, fact).map(rowWords);
+    }
+
+    return WARNING_KINDS.includes(fact.kind) ? [FACT_WORDS[fact.kind].title] : [];
+  });
+}
+
+function readFrom({ from, isOldUse }: MapNode): string[] {
+  if (from === undefined) {
+    return [];
+  }
+
+  const words = `read from ${nameInWords(from.code.symbol)}`;
+
+  return isOldUse ? [words, 'which used it in the old code'] : [words];
+}
+
+function otherUses(links: readonly MapLink[]): string[] {
+  const namesOf = (isOldUse: boolean): string =>
+    listOf(
+      links
+        .filter((link) => link.isOldUse === isOldUse)
+        .map(({ to }) => nameInWords(to.code.symbol)),
+    );
+  const [uses, used] = [namesOf(false), namesOf(true)];
+
+  return [
+    ...(uses === '' ? [] : [`also uses ${uses}`]),
+    ...(used === '' ? [] : [`also used ${used} in the old code`]),
+  ];
+}
+
+export function cardLabel(node: MapNode, { mode, shownFact, otherLinks }: LabelOptions): string {
+  return [
+    nameInWords(node.code.symbol),
+    ...cardText(node, mode).rows.map(rowWords),
+    ...(mode === CardMode.compact ? factsShownWithoutWords(node, shownFact) : []),
+    ...readFrom(node),
+    ...otherUses(otherLinks),
+  ].join(', ');
+}

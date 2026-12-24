@@ -1,7 +1,5 @@
-import { execFile, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -10,17 +8,24 @@ import {
   buildFixtureRepo,
   type FixtureRepo,
 } from '../../../core/test/helpers/build-fixture-repo.js';
+import {
+  installedFolder,
+  startView,
+  stopView,
+  type RunningView,
+} from './helpers/installed-command.js';
+import { logOf, refuseOthers } from './helpers/page-log.js';
 
 const execFileAsync = promisify(execFile);
 const PACKAGES = path.resolve(import.meta.dirname, '../../..');
 const FIXTURE = path.resolve(PACKAGES, '../fixtures/hostile-text');
-const PACKED = ['vcs-git', 'core', 'cli'];
 
 const BASE_BRANCH = '<b>base</b>';
 const HEAD_BRANCH = '<img/src=x/onerror=hacked=8>';
 
 const SECTIONS = [
   { hash: '#overview', link: 'Overview', heading: HEAD_BRANCH, groups: 4 },
+  { hash: '#map', link: 'Map', heading: 'Map of the change', groups: 0 },
   { hash: '#gaps', link: 'Gaps (2)', heading: 'What DiffThread couldn’t work out', groups: 0 },
   { hash: '#set-aside', link: 'Set aside (5)', heading: 'Set aside from the stories', groups: 5 },
 ];
@@ -33,53 +38,11 @@ const GIT_STATE = [
   ['cat-file', '--batch-all-objects', '--batch-check'],
 ];
 
-interface Exit {
-  code: number | null;
-  signal: NodeJS.Signals | null;
-}
-
-interface RunningView {
-  child: ChildProcess;
-  printed: Promise<string>;
-  exit: Promise<Exit>;
-  output: { stdout: string; stderr: string };
-}
-
-let folder = '';
 let installed = '';
 let repo: FixtureRepo | undefined;
 let stateBefore: string[] = [];
 let view: RunningView | undefined;
 let address = '';
-
-async function packAndInstall(): Promise<string> {
-  const packs = path.join(folder, 'packs');
-  const app = path.join(folder, 'app');
-
-  await mkdir(packs);
-  await mkdir(app);
-
-  for (const name of PACKED) {
-    await execFileAsync('pnpm', ['pack', '--pack-destination', packs], {
-      cwd: path.join(PACKAGES, name),
-    });
-  }
-
-  await writeFile(path.join(app, 'package.json'), '{ "name": "view-e2e", "private": true }\n');
-  await execFileAsync(
-    'npm',
-    [
-      'install',
-      '--no-audit',
-      '--no-fund',
-      '--no-package-lock',
-      ...readdirSync(packs).map((name) => path.join(packs, name)),
-    ],
-    { cwd: app },
-  );
-
-  return path.join(app, 'node_modules', 'diffthread');
-}
 
 async function gitIn(repoRoot: string, args: string[]): Promise<string> {
   return (await execFileAsync('git', args, { cwd: repoRoot })).stdout;
@@ -93,41 +56,6 @@ async function repoState({ repoRoot }: FixtureRepo): Promise<string[]> {
   }
 
   return state;
-}
-
-function startView(repoRoot: string): RunningView {
-  const manifest = JSON.parse(readFileSync(path.join(installed, 'package.json'), 'utf8')) as {
-    bin: Record<string, string>;
-  };
-  const bin = path.join(installed, manifest.bin.diffthread ?? '');
-  const refs = ['--base', BASE_BRANCH, '--head', HEAD_BRANCH];
-  const child = spawn(process.execPath, [bin, 'view', ...refs, '--no-open'], {
-    cwd: repoRoot,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  const exit = new Promise<Exit>((resolve) => {
-    child.once('exit', (code, signal) => resolve({ code, signal }));
-  });
-  const output = { stdout: '', stderr: '' };
-
-  child.stderr.on('data', (chunk: Buffer) => {
-    output.stderr += chunk.toString();
-  });
-
-  const printed = new Promise<string>((resolve, reject) => {
-    child.stdout.on('data', (chunk: Buffer) => {
-      output.stdout += chunk.toString();
-
-      if (output.stdout.includes('\n')) {
-        resolve(output.stdout.slice(0, output.stdout.indexOf('\n')));
-      }
-    });
-    void exit.then(({ code }) => {
-      reject(new Error(`diffthread view exited with ${String(code)} first: ${output.stderr}`));
-    });
-  });
-
-  return { child, printed, exit, output };
 }
 
 function packageFiles(): string[] {
@@ -154,27 +82,23 @@ async function openGroups(page: Page): Promise<number> {
 }
 
 test.beforeAll(async () => {
-  test.setTimeout(300_000);
-  folder = await mkdtemp(path.join(os.tmpdir(), 'diffthread-e2e-'));
-  installed = await packAndInstall();
+  installed = installedFolder();
   repo = await buildFixtureRepo(FIXTURE, { installed: 'installed' });
 
   await gitIn(repo.repoRoot, ['branch', BASE_BRANCH, repo.baseRef]);
   await gitIn(repo.repoRoot, ['branch', HEAD_BRANCH, repo.headRef]);
   stateBefore = await repoState(repo);
 
-  view = startView(repo.repoRoot);
+  view = startView(repo.repoRoot, { base: BASE_BRANCH, head: HEAD_BRANCH });
   address = await view.printed;
 });
 
 test.afterAll(async () => {
-  if (view?.child.exitCode === null && view.child.signalCode === null) {
-    view.child.kill();
-    await view.exit;
+  if (view !== undefined) {
+    await stopView(view);
   }
 
   await repo?.cleanup();
-  await rm(folder, { recursive: true, force: true });
 });
 
 test('the command says what it is doing, and prints nothing but the address', async () => {
@@ -195,15 +119,9 @@ test('the command says what it is doing, and prints nothing but the address', as
 test('every section shows hostile text as text, offline, accessible in light and dark', async ({
   page,
 }) => {
-  const requests: string[] = [];
-  const messages: string[] = [];
+  const { messages, requests } = logOf(page);
 
-  page.on('request', (request) => requests.push(request.url()));
-  page.on('console', (message) => messages.push(`${message.type()}: ${message.text()}`));
-  page.on('pageerror', (error) => messages.push(`page error: ${error.message}`));
-  await page.route('**/*', async (route) =>
-    route.request().url().startsWith(address) ? route.continue() : route.abort(),
-  );
+  await refuseOthers(page, address);
 
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
@@ -221,12 +139,16 @@ test('every section shows hostile text as text, offline, accessible in light and
         link,
         violations: results.violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]),
       }).toEqual({ colorScheme, link, violations: [] });
-      await expect(page.locator('body :is(img, script, iframe, svg, u, marquee)')).toHaveCount(0);
+      await expect(
+        page.locator('body :is(img, script, iframe, u, marquee), body svg:not(.story-lines)'),
+      ).toHaveCount(0);
       expect(await hackedIn(page)).toBeUndefined();
     }
 
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(SECTIONS[2]?.heading ?? '');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      SECTIONS.at(-1)?.heading ?? '',
+    );
   }
 
   expect(await hackedIn(page)).toBeUndefined();
@@ -241,9 +163,9 @@ test('every section shows hostile text as text, offline, accessible in light and
 test('the page works by keyboard alone, with a visible focus', async ({ page }) => {
   await page.goto(address);
 
-  const stops = page.locator('a, summary');
+  const stops = page.locator(':is(a, button, summary, [tabindex="0"]):visible');
 
-  await expect(stops).toHaveCount(SECTIONS.length + 4 + 3);
+  await expect(stops).toHaveCount(SECTIONS.length + 1 + 4 + 1 + 3);
 
   for (const { hash, heading } of SECTIONS) {
     await page.goto(`${address}${hash}`);
@@ -267,7 +189,7 @@ test('the page works by keyboard alone, with a visible focus', async ({ page }) 
 
   await page.goto(address);
   await page.getByRole('link', { name: 'Gaps (2)' }).press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(SECTIONS[1]?.heading ?? '');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(SECTIONS[2]?.heading ?? '');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEAD_BRANCH);

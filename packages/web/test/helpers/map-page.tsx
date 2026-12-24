@@ -1,0 +1,115 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReviewPackage } from '@diffthread/core/types';
+import { createRef, type JSX } from 'react';
+import { useMapMemory } from '../../src/map/map-memory.js';
+import { MapSection } from '../../src/map/map-section.js';
+import { reviewOf, type Review } from '../../src/model/review.js';
+import { textOf } from './page-text.js';
+import { standInForResizeObserver } from './resize-observer.js';
+
+const heading = createRef<HTMLHeadingElement>();
+
+const SectionWithMemory = ({ review }: { review: Review }): JSX.Element => (
+  <MapSection review={review} headingRef={heading} map={useMapMemory(review)} />
+);
+
+/** Draws the section by itself, as on the first visit. */
+export function showMap(reviewPackage: ReviewPackage): HTMLElement {
+  standInForResizeObserver();
+  render(<SectionWithMemory review={reviewOf(reviewPackage)} />);
+
+  return screen.getByRole('main');
+}
+
+/** The part of the map that moves. */
+export function movingMap(): HTMLElement {
+  return screen.getByRole('application');
+}
+
+function namedAs(element: Element): string {
+  return element.getAttribute('aria-label') ?? textOf(element);
+}
+
+/** What the keyboard stops at on the map, in the order of the page. */
+export function stops(): HTMLElement[] {
+  return [
+    ...movingMap().querySelectorAll<HTMLElement>('.story-box button, .story-box [tabindex="0"]'),
+  ];
+}
+
+export function stopNames(): string[] {
+  return stops().map(namedAs);
+}
+
+export function stopNamed(name: string | RegExp): HTMLElement {
+  const [found, ...more] = stops().filter((stop) =>
+    typeof name === 'string' ? namedAs(stop) === name : name.test(namedAs(stop)),
+  );
+
+  if (found === undefined || more.length > 0) {
+    throw new Error(`${found === undefined ? 'Nothing' : 'More than one stop'} is ${String(name)}`);
+  }
+
+  return found;
+}
+
+/** Without the key, jsdom doesn't always take the focus for one the keyboard gave. */
+export function tabTo(stop: HTMLElement): void {
+  fireEvent.keyDown(document.body, { key: 'Tab' });
+  act(() => {
+    stop.focus();
+  });
+}
+
+/** A button beside the map, by the name of its group. */
+export function tool(group: string, name: string | RegExp): HTMLElement {
+  return within(screen.getByRole('group', { name: group })).getByRole('button', { name });
+}
+
+export function press(button: HTMLElement): void {
+  fireEvent.click(button);
+}
+
+function pixelsOf(element: HTMLElement): number[] {
+  const { left, top, width, height } = element.style;
+
+  return [left, top, width, height].map((value) => Number.parseFloat(value));
+}
+
+export function boxesOnMap(selector: string): number[][] {
+  return [...movingMap().querySelectorAll<HTMLElement>(selector)].map(pixelsOf);
+}
+
+/** Each line and arrow head as an SVG path. */
+export function linesOnMap(): string[] {
+  return [...movingMap().querySelectorAll('svg path')].flatMap((path) =>
+    (path.getAttribute('d') ?? '').split(/(?=M)/u),
+  );
+}
+
+/** How the map is moved and zoomed: its own corner on the screen, and its scale. */
+export function viewNow(): { x: number; y: number; zoom: number } {
+  const style = movingMap().querySelector<HTMLElement>('.react-flow__viewport')?.style.transform;
+  const [x = NaN, y = NaN, zoom = NaN] = (style ?? '')
+    .split(/translate\(|px, ?|px\) scale\(|\)/u)
+    .filter((part) => part !== '')
+    .map(Number);
+
+  return { x, y, zoom };
+}
+
+/** Where a story's title or a card is on the screen: left, top, right, bottom. */
+export function onScreen(stop: HTMLElement): number[] {
+  const { x, y, zoom } = viewNow();
+  const [storyLeft = NaN, storyTop = NaN] = pixelsOf(stop.closest('.story-box') ?? stop);
+  const [left = NaN, top = NaN, width = NaN, height = NaN] = stop.classList.contains('card')
+    ? pixelsOf(stop)
+    : [0, 0, 0, 0];
+
+  return [
+    x + (storyLeft + left) * zoom,
+    y + (storyTop + top) * zoom,
+    x + (storyLeft + left + width) * zoom,
+    y + (storyTop + top + height) * zoom,
+  ].map((value) => Math.round(value));
+}

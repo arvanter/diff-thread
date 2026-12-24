@@ -1,8 +1,8 @@
-export function lookupBy<T>(
+export function lookupBy<T, K>(
   items: readonly T[],
-  keyOf: (item: T) => string,
-): (key: string) => readonly T[] {
-  const groups = new Map<string, T[]>();
+  keyOf: (item: T) => K,
+): (key: K) => readonly T[] {
+  const groups = new Map<K, T[]>();
 
   for (const item of items) {
     const key = keyOf(item);

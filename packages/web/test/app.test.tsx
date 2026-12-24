@@ -1,8 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MechanicalReason, UnresolvedReason, type ReviewPackage } from '@diffthread/core/types';
+import {
+  FactKind,
+  MechanicalReason,
+  UnresolvedReason,
+  type ReviewPackage,
+} from '@diffthread/core/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.js';
 import { NoAnswerError } from '../src/review-host.js';
+import { bigChange } from './helpers/big-change.js';
+import { onScreen, press, stopNamed, stopNames, tool, viewNow } from './helpers/map-page.js';
+import { standInForResizeObserver } from './helpers/resize-observer.js';
 import {
   REPO,
   gap,
@@ -29,6 +37,7 @@ const PACKAGE = packageOf({
 });
 
 const SECTIONS = [
+  { link: 'Map', hash: '#map', heading: 'Map of the change' },
   { link: 'Gaps (2)', hash: '#gaps', heading: 'What DiffThread couldn’t work out' },
   { link: 'Set aside (3)', hash: '#set-aside', heading: 'Set aside from the stories' },
   { link: 'Overview', hash: '#overview', heading: 'feat/order-refunds' },
@@ -36,6 +45,7 @@ const SECTIONS = [
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/');
+  standInForResizeObserver();
 });
 
 afterEach(() => {
@@ -147,10 +157,16 @@ describe('page: sections', () => {
 
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Overview', '#overview'],
+      ['Map', '#map'],
       ['Gaps (2)', '#gaps'],
       ['Set aside (3)', '#set-aside'],
     ]);
-    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['page', null, null]);
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([
+      'page',
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('shows the section of a link, marks the link and moves the focus to the section’s heading', async () => {
@@ -200,5 +216,136 @@ describe('page: sections', () => {
     await open();
 
     expect(heading().textContent).toBe('feat/order-refunds');
+  });
+});
+
+describe('page: from the overview to the map, and back', () => {
+  const { walkthrough, ...rest } = bigChange(3);
+
+  const CHANGE = {
+    ...rest,
+    walkthrough: {
+      ...walkthrough,
+      facts: [
+        ...walkthrough.stories.map(({ entryPoint }) => ({
+          kind: FactKind.callersNotUpdated,
+          symbol: entryPoint,
+        })),
+        ...walkthrough.facts,
+      ],
+    },
+  };
+
+  const FIRST_STOPS = [
+    'Story 1: Story0Service.handle0',
+    'Story 2: Story1Service.handle0',
+    'Story 3: Story2Service.handle0',
+  ];
+
+  async function goToSection(link: string | HTMLElement, title: string): Promise<void> {
+    press(typeof link === 'string' ? screen.getByRole('link', { name: link }) : link);
+    await screen.findByRole('heading', { level: 1, name: title });
+  }
+
+  function linkToFact(title: string): HTMLElement {
+    const summary = screen.getByText(title).closest('details');
+
+    return within(summary ?? document.body).getByRole('link', {
+      name: 'Show only these on the map',
+      hidden: true,
+    });
+  }
+
+  it('opens a story on the map and moves the focus to it, once', async () => {
+    await open(Promise.resolve(CHANGE));
+    await goToSection('Story 2 Story1Service.handle0', 'Map of the change');
+
+    const title = stopNamed('Story 2: Story1Service.handle0');
+
+    expect(document.activeElement).toBe(title);
+    expect(title.getAttribute('aria-expanded')).toBe('true');
+    expect(stopNames()).not.toEqual(FIRST_STOPS);
+    expect(stopNames()).toEqual(expect.arrayContaining(FIRST_STOPS));
+
+    fireEvent.keyDown(title, { key: 'ArrowDown' });
+    fireEvent.keyDown(title, { key: '+' });
+
+    const placeLeft = viewNow();
+    const stopsLeft = stopNames();
+
+    await goToSection('Overview', 'feat/order-refunds');
+    await goToSection('Map', 'Map of the change');
+
+    expect(document.activeElement).toBe(heading());
+    expect(viewNow()).toEqual(placeLeft);
+    expect(stopNames()).toEqual(stopsLeft);
+  });
+
+  it('shows a story it goes to from its title down, with the cards below it', async () => {
+    await open(Promise.resolve(CHANGE));
+    await goToSection('Story 3 Story2Service.handle0', 'Map of the change');
+
+    expect(onScreen(stopNamed('Story 3: Story2Service.handle0')).slice(0, 2)).toEqual([24, 24]);
+  });
+
+  it('shows one kind of fact on the map, also when that kind was shown already', async () => {
+    await open(Promise.resolve(CHANGE));
+
+    for (let times = 0; times < 2; times += 1) {
+      await goToSection(linkToFact('Callers not updated'), 'Map of the change');
+
+      expect(document.activeElement).toBe(heading());
+      expect(tool('Show only', /^Callers not updated/).getAttribute('aria-pressed')).toBe('true');
+      expect(tool('Show only', /^Gap/).getAttribute('aria-pressed')).toBe('false');
+      expect(stopNames()).toEqual(FIRST_STOPS);
+
+      await goToSection('Overview', 'feat/order-refunds');
+    }
+  });
+
+  it('keeps what was chosen on the map while the page is open', async () => {
+    await open(Promise.resolve(CHANGE));
+    await goToSection('Map', 'Map of the change');
+
+    press(tool('Cards', 'Detailed'));
+    press(tool('Links', /^Other links/));
+    press(tool('Show only', /^Gap/));
+    press(stopNamed('Story 3: Story2Service.handle0'));
+
+    const stopsLeft = stopNames();
+
+    await goToSection('Gaps (6)', 'What DiffThread couldn’t work out');
+    await goToSection('Map', 'Map of the change');
+
+    expect(stopNames()).toEqual(stopsLeft);
+    expect(stopNames().length).toBeGreaterThan(FIRST_STOPS.length);
+    expect(
+      screen
+        .getAllByRole('button', { pressed: true })
+        .map((button) => button.textContent.replace(/ \(\d+\)/, '')),
+    ).toEqual(['Detailed', 'Other links', 'Gap']);
+  });
+
+  it.each([{ altKey: true }, { ctrlKey: true }, { shiftKey: true }])(
+    'opens the map as it is for a click that the browser has a use of its own for: %o',
+    async (keys) => {
+      await open(Promise.resolve(CHANGE));
+      fireEvent.click(screen.getByRole('link', { name: 'Story 2 Story1Service.handle0' }), keys);
+      await screen.findByRole('heading', { level: 1, name: 'Map of the change' });
+
+      expect(stopNames()).toEqual(FIRST_STOPS);
+    },
+  );
+
+  it('opens the map as it is for a click that asks for a new tab or window', async () => {
+    await open(Promise.resolve(CHANGE));
+
+    const link = screen.getByRole('link', { name: 'Story 2 Story1Service.handle0' });
+
+    fireEvent.click(link, { metaKey: true });
+    await screen.findByRole('heading', { level: 1, name: 'Map of the change' });
+
+    expect(document.activeElement).toBe(heading());
+    expect(stopNames()).toEqual(FIRST_STOPS);
   });
 });
