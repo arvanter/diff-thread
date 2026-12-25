@@ -4,6 +4,7 @@
 - **Date:** 2026-12-23 (DT-033).
 - Supersedes part of [0065 Local server for `diffthread view`](0065-local-server-for-diffthread-view.md): a POST that opens the editor is answered too
 - Supersedes part of [0090 `diffthread view` analyses, then serves one review package](0090-diffthread-view-analyses-then-serves-one-review-package.md): what the reviewer's own copies of the files are gets an answer too
+- Partly superseded by [0098 The map, laid out by what uses what](0098-the-map-laid-out-by-what-uses-what.md): on the map a file counts its reviewed cards, in place of the marks on tags and the count in a story's box
 
 ## Context and Problem Statement
 

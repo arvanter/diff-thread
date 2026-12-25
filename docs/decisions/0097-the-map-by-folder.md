@@ -4,6 +4,7 @@
 - **Date:** 2026-12-23 (DT-034).
 - Supersedes part of [0092 The map of the stories](0092-the-map-of-the-stories.md): the map can also be grouped by folder, with one card for each piece of code, no tags, and counted lines between the folders in place of the reading order
 - Supersedes part of [0094 Following a path](0094-following-a-path.md): by folder, the links from one folder to another can be followed too, and the lit line of a link between two cards opens it
+- Partly superseded by [0098 The map, laid out by what uses what](0098-the-map-laid-out-by-what-uses-what.md): it is a choice beside the map by what uses what and not beside the map by story, a pick there lights what is further on softer, a line that stands for more than one link lists them, and going to a story stays by folder
 
 ## Context and Problem Statement
 

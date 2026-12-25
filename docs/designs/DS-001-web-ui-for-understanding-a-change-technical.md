@@ -3,10 +3,10 @@
 **Design:** [DS-001 (#42)](https://github.com/arvanter/diff-thread/issues/42)
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Status:** `Signed Off`
-**Signed off:** 2026-12-15
+**Signed off:** 2026-12-15, and again on 2026-12-24 with TD4 and TD12 changed
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-15
-**Updated:** 2026-12-20
+**Updated:** 2026-12-25
 
 ---
 
@@ -116,12 +116,14 @@ sequenceDiagram
 - **Class and template links:** a class's link to its template or styles points to the `templateUrl`, `styleUrl` or inline entry in its decorator. A shared template's link back to a class has no exact line, and the page says so.
 - **Story order doesn't change:** it keeps using today's earliest positions. Template positions never feed it.
 
-### TD4 — Our own layout, drawn with React Flow
+### TD4 — Our own layout, moved and zoomed with React Flow
 
-- **Options considered:** A — our own tree layout; B — `@dagrejs/dagre` (MIT); C — `elkjs` (EPL-2.0 or GPL-3.0-or-later)
-- **Chosen:** A, refined over time
-- **Why:** story steps already form a tree in reading order. Each story is a box; steps run down in reading order and move right with depth, with unchanged code placed on the path. B and C choose their own order to reduce crossings, and ELK's model order can be scrambled ([ELK blog](https://eclipse.dev/elk/blog/posts/2023/23-01-09-constraining-the-model.html), 2023-01). No source was found on hand-written layouts for this case (uncited), so it is judged on the six real changes. Layout is one pure function, so it can be replaced.
-- **Same layout every time:** card sizes are computed from content and mode, never measured in the browser.
+- **Options considered:** A — our own tree layout, one tree for each story; B — `@dagrejs/dagre` (MIT); C — `elkjs` (EPL-2.0 or GPL-3.0-or-later); D — our own layout by what uses what, with boxes of files on a big change
+- **Chosen:** D, changed on 2026-12-24 (was A, refined over time)
+- **Why:** A follows the reading order, but on a large change it gives a thin column that can't be read. This repo's own change for the map by folder has 293 cards, its whole map fits at less than 5 %, and one of its 12 stories holds 245 of the 278 changed pieces. With D it opens as 9 boxes with 29 lines, at 69 %. B and C choose their own order to reduce crossings, and ELK's model order can be scrambled ([ELK blog](https://eclipse.dev/elk/blog/posts/2023/23-01-09-constraining-the-model.html), 2023-01). They were not tried: D did what was asked without a new dependency. Other layouts of our own were, and the [design of the map](DS-001-map-layout.md) says how they did.
+- **Rules:** in the design of the map, with every number, and in decision record [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md). Layout stays a few pure functions, so it can be replaced.
+- **Same layout every time:** card sizes are computed from content and mode, never measured in the browser. The places are worked out for a fixed room, whatever the window.
+- **Until it is built** the page keeps A.
 
 ### TD5 — Our own code view, with a pluggable highlighter
 
@@ -180,29 +182,29 @@ sequenceDiagram
 
 ### TD12 — Starting values
 
-- Stories start closed above 20 cards. Adjusted after the trial on the six real changes.
+- A change is small when all its compact cards fit at 60 % or more in a room of 1390 × 631 pixels. It then opens with every card, and any other with boxes of files. This replaces "stories start closed above 20 cards" (2026-12-24), which the page keeps until the new map is built. Folders keep that rule.
 - The command shows progress while the analysis runs (4 to 10 seconds on real changes), then prints the address and opens the browser. `--no-open` only prints it.
 - Reviewed marks live in the page's memory only. Nothing is written to disk, so the "Read-only tool" rule holds.
 - Opening a saved review package is not in this epic.
 
 ## Technical risks
 
-| Risk                                                                                 | Impact                                                      | Mitigation                                                                                                                                        |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The layout is crowded or crossed on a large change                                   | The map fails where it matters most                         | Trial on the six real changes before the code panel is built; faded links until selection; dagre as the fallback                                  |
-| 100 to 300 cards are slow: no reliable numbers were found                            | R13 not met                                                 | Measure in the map step at 135 changed and 200 context cards, and above that, since direct neighbours are never cut; closed stories draw no cards |
-| Another website reads the code from the local server                                 | Private code leaks                                          | TD7, with tests that send a wrong Host, Origin and key                                                                                            |
-| Code under review runs in the page                                                   | The page can be taken over                                  | Text-only rendering, content security policy, a fixture with hostile names and code                                                               |
-| Circles or callers past the limits are missing                                       | A path looks complete when it isn't                         | The page shows where loading stopped and how many callers are hidden                                                                              |
-| A link deleted inside a modified symbol is not recorded when its target still exists | The reviewer doesn't see that a call was removed            | The deleted line is still shown in the code; the page states the limit                                                                            |
-| Every use in the output makes the JSON large                                         | Slower page and `--json`                                    | Measure the growth in step 1. Large files outside the project are DT-020 (#37), a separate ticket; step 5 measures whether it is needed           |
-| Use positions are recorded twice or change story order                               | Wrong highlights, changed output                            | Deduplicate by position; a test that story order is unchanged on every fixture                                                                    |
-| Output depends on `Map` order or the machine                                         | Breaks determinism                                          | Explicit sorting; determinism lint rules extended to facts and layout; byte-identical tests on both systems                                       |
-| Line endings: CRLF, or a lone `\r`                                                   | Highlights on the wrong line                                | One `\n`-only rule everywhere, template positions converted to it, with fixtures                                                                  |
-| DiffThread reads one tsconfig per run                                                | Its own pull requests that touch core and web need two runs | Known limit, already on the roadmap                                                                                                               |
-| A busy card's path lights most of a large map (D4)                                   | The highlight says nothing                                  | Checked on the six real changes in step 7; D4 can be reopened                                                                                     |
-| Circle warnings are common on real code                                              | The warning stops standing out                              | Counted in step 2, before the page shows them                                                                                                     |
-| Blank-line changes (DT-022 (#41)) appear as odd pieces of code                       | The map and code panel look broken                          | Land DT-022 before step 5                                                                                                                         |
+| Risk                                                                                 | Impact                                                      | Mitigation                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The layout is crowded or crossed on a large change                                   | The map fails where it matters most                         | It was, with a tree for each story. Boxes of files (TD4) were tried on seven real changes: at most 29 lines between boxes, and at most 10 crossings of the lines that a pick lights. Tried again on six real changes once built                            |
+| 100 to 300 cards are slow: no reliable numbers were found                            | R13 not met                                                 | Measure at 135 changed and 200 context cards, and above that, since direct neighbours are never cut. The new layout takes about 80 milliseconds for 293 cards and draws files, not cards, on a big change. Every card at once is measured when it is built |
+| Another website reads the code from the local server                                 | Private code leaks                                          | TD7, with tests that send a wrong Host, Origin and key                                                                                                                                                                                                     |
+| Code under review runs in the page                                                   | The page can be taken over                                  | Text-only rendering, content security policy, a fixture with hostile names and code                                                                                                                                                                        |
+| Circles or callers past the limits are missing                                       | A path looks complete when it isn't                         | The page shows where loading stopped and how many callers are hidden                                                                                                                                                                                       |
+| A link deleted inside a modified symbol is not recorded when its target still exists | The reviewer doesn't see that a call was removed            | The deleted line is still shown in the code; the page states the limit                                                                                                                                                                                     |
+| Every use in the output makes the JSON large                                         | Slower page and `--json`                                    | Measure the growth in step 1. Large files outside the project are DT-020 (#37), a separate ticket; step 5 measures whether it is needed                                                                                                                    |
+| Use positions are recorded twice or change story order                               | Wrong highlights, changed output                            | Deduplicate by position; a test that story order is unchanged on every fixture                                                                                                                                                                             |
+| Output depends on `Map` order or the machine                                         | Breaks determinism                                          | Explicit sorting; determinism lint rules extended to facts and layout; byte-identical tests on both systems                                                                                                                                                |
+| Line endings: CRLF, or a lone `\r`                                                   | Highlights on the wrong line                                | One `\n`-only rule everywhere, template positions converted to it, with fixtures                                                                                                                                                                           |
+| DiffThread reads one tsconfig per run                                                | Its own pull requests that touch core and web need two runs | Known limit, already on the roadmap                                                                                                                                                                                                                        |
+| A busy card's path lights most of a large map (D4)                                   | The highlight says nothing                                  | It did: a type with 10 users lit 178 of the 332 cards and tags on this repo's own change. D4 changed on 2026-12-24: direct links in full, what is further on softer                                                                                        |
+| Circle warnings are common on real code                                              | The warning stops standing out                              | Counted in step 2, before the page shows them                                                                                                                                                                                                              |
+| Blank-line changes (DT-022 (#41)) appear as odd pieces of code                       | The map and code panel look broken                          | Land DT-022 before step 5                                                                                                                                                                                                                                  |
 
 ## Implementation steps
 
@@ -226,13 +228,18 @@ sequenceDiagram
 - Step 0 also updates the recorded docs: ROADMAP.md (M2 has started; expanding past the context limits is not in this version), ARCHITECTURE.md and the CLI thinness convention (the CLI may host the local server, still no analysis), and DECISIONS.md.
 - Keyboard use and meaning without color (R15) are part of every page step; step 8 checks them as a whole.
 - Steps 9 and 10 are nice-to-haves and can move out without affecting the rest. Syntax coloring is a ticket outside this epic (TD5).
+- The map of steps 5, 7 and 10 got a new layout on 2026-12-24 (TD4). The stories that build it are in EP-002 (#44).
 
 ## Requirement changes
 
-| Requirement | Problem                                                                                                     | What the user decided                                                         | Design re-signed |
-| ----------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------- |
-| R10         | Keeping marks between runs means writing outside temporary folders, which the "Read-only tool" rule forbids | Changed to marks that last while the page is open; saving them may come later | 2026-12-15       |
-| R11         | Test links are known by import only, so "use" can't be checked                                              | Changed to "no changed test imports", with a note about classes               | 2026-12-15       |
+| Requirement | Problem                                                                                                     | What the user decided                                                                                                                                  | Design re-signed |
+| ----------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| R10         | Keeping marks between runs means writing outside temporary folders, which the "Read-only tool" rule forbids | Changed to marks that last while the page is open; saving them may come later                                                                          | 2026-12-15       |
+| R11         | Test links are known by import only, so "use" can't be checked                                              | Changed to "no changed test imports", with a note about classes                                                                                        | 2026-12-15       |
+| R2          | On a large change the map by story is a thin column that can't be read, and closed stories show no links    | Changed to boxes of files that mostly use each other, or every card, with a switch, and Focus on a box or a card. The stories stand above the map (D8) | 2026-12-24       |
+| R6          | A busy card's whole path lights most of the map                                                             | Changed to direct links in full and what is further on softer (D4), with what comes in and what goes out told apart, and a line that lists its links   | 2026-12-24       |
+| R16         | It was a second way to group the map by story, and that map goes                                            | Changed to: by folder instead of by what uses what. Selecting works the same there                                                                     | 2026-12-24       |
+| R8, R9      | On the new map a card in a group has room for its name and one short line                                   | Changed to short words on small cards, "2 gaps" and "circular", with the full story one press away                                                     | 2026-12-25       |
 
 ## Change Log
 
@@ -245,3 +252,5 @@ sequenceDiagram
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Clearer diagram labels for what "code" means. Signed off                                                                                                                                                                                                                                                                                                     |
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Epic EP-002 (#44) created                                                                                                                                                                                                                                                                                                                                    |
 | 2026-12-20 | Jj Van Stone (jjvanstone) | Implementation steps matched to EP-002's Stories table: step 0 (the empty page, first half of step 4) and step 1b (Angular templates, split from step 1) added, steps 1 and 4 reworded, step 2 depends on 1b and step 4 on 0 and 3. TD3: DT-021 was split into DT-021 and DT-023, not widened                                                                |
+| 2026-12-24 | Jj Van Stone (jjvanstone) | A new layout for the map, from the trial DT-035 (#83): TD4 with its heading, TD12, three risks, and R2, R6 and R16 under Requirement changes                                                                                                                                                                                                                 |
+| 2026-12-25 | Jj Van Stone (jjvanstone) | From the review of DT-035 (#83): R8 and R9 under Requirement changes, when folders start closed under TD12, and the name of record 0098 under TD4                                                                                                                                                                                                            |
