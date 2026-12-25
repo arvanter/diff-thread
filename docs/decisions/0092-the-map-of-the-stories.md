@@ -5,6 +5,7 @@
 - Supersedes part of [0066 The page ships inside the CLI package](0066-the-page-ships-inside-the-cli-package.md): the notices list leaves out packages of types and `react-compiler-runtime`, which the page doesn't bundle
 - Partly superseded by [0094 Following a path](0094-following-a-path.md): while the reviewer follows a path, every link on it is drawn, also one that otherwise needs the button or goes through code without a card
 - Partly superseded by [0097 The map by folder](0097-the-map-by-folder.md): the map can also be grouped by folder, with one card for each piece of code, no tags, and counted lines between the folders in place of the reading order
+- Partly superseded by [0098 The map, laid out by what uses what](0098-the-map-laid-out-by-what-uses-what.md): the map shows boxes of files that mostly use each other, or every card, in place of the stories, and with that which cards there are, where they stand, which lines are drawn, how a big change opens, what a card says, how removed and unchanged code look, what stays put and what is kept of the reviewer's choices
 
 ## Context and Problem Statement
 

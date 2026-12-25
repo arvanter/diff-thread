@@ -36,7 +36,10 @@ Code can be marked as reviewed and opened in the reviewer's editor.
 Code that no changed test imports is marked, though not as a warning.
 The map can also be grouped by folder, to see which parts of the
 repository the change ties together.
-Still to come: judging the page on real changes (story 8).
+Still to come: a map laid out by what uses what in place of the one by story,
+with boxes of files on a big change (agreed, see
+[DS-001-map-layout.md](designs/DS-001-map-layout.md)); a design system for
+the page; and judging the page on real changes (story 8).
 
 The page shows only what one run of the analysis collected. Exploring past
 the context frontier M1 marks is not in this version (see the technical
