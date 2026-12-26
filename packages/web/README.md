@@ -108,10 +108,12 @@ Its styles are a CSS Module: a file whose names belong to one component. The
 build gives them other names, so two components can't get in each other's way.
 `src/ui/section-tabs.tsx` is an example.
 
-- **The component and its module have the same name and stand side by side** in
-  `src/ui/`. A family shares one file, such as a button and the group it stands
-  in. No other file imports the module, and the component imports it last, after
-  all other files. The styles of what holds a component then come after its own.
+- **The component and its module have the same name and stand side by side:** a
+  shared one in `src/ui/`, and one that belongs to the map alone in the map's
+  folder, as `box-line.tsx` in `src/map/boxes/`. A family shares one file, such as
+  a button and the group it stands in. No other file imports the module, and the
+  component imports it last, after all other files. The styles of what holds a
+  component then come after its own.
 - **An element that needs a look has one style name.** Its kinds and states are
   attributes: those for a screen reader, such as `aria-current`, and otherwise
   `data-` ones. A test finds the state by them too.

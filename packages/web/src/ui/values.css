@@ -39,6 +39,8 @@
   --dash-old: 7 4;
   --dash-circle: 10 4;
   --dash-through: 1 6;
+  --dash-through-strong: 1 9;
+  --dash-through-stripe: 1 12;
 
   --time-quick: 120ms;
   --time-move: 240ms;

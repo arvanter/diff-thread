@@ -24,6 +24,7 @@ export const SHARED_PARTS = {
   tick: `:is(${CARD} > span > [aria-hidden="true"])`,
   dot: '[data-is-warned]',
   ring: '[data-is-warned="true"]',
+  lineOfBoxes: 'g[data-width]',
   unseenWords: '.visually-hidden',
   viewport: '.react-flow__viewport',
 } as const;
