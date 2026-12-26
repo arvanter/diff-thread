@@ -1,10 +1,11 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
+import { SHARED_PARTS } from '../../../../web/test/helpers/parts.js';
 
 const PRESSED_OR_TITLE = 'button, a, summary, h1, h2, h3, h4';
 
 /** The map scrolls and zooms, so it is asked about in another way. A tick says nothing alone. */
-const ELSEWHERE = '[role="application"], [aria-hidden="true"], .visually-hidden';
+const ELSEWHERE = `[role="application"], [aria-hidden="true"], ${SHARED_PARTS.unseenWords}`;
 
 /** Words that leave a frame or the window without a tooltip, things that cover each other, and a page that is too wide. */
 export function cutOrCovered(page: Page): Promise<string[]> {

@@ -35,6 +35,7 @@ import {
 } from '../helpers/map-page.js';
 import { markedFile } from '../helpers/marked-file.js';
 import { itemsOf, partNamed, textOf } from '../helpers/page-text.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import {
   REPO,
   added,
@@ -215,9 +216,9 @@ describe('code panel: a piece of code', () => {
     showMap({ ...rest, walkthrough: { ...walkthrough, facts } });
     openCard(/^pay, Gap/);
 
-    const about = [...panel().querySelectorAll<HTMLElement>('.code-notes li')].filter((note) =>
-      textOf(note).startsWith('No changed test'),
-    );
+    const about = within(within(panel()).getByRole('list', { name: 'Good to know' }))
+      .getAllByRole('listitem')
+      .filter((note) => textOf(note).startsWith('No changed test'));
 
     expect(about.map(textOf)).toEqual([
       'No changed test. No test file that this change adds or modifies imports this code. Older tests may still cover it, and so may a test that gets to it through other code. Importing a class counts for all its methods. Code that isn’t exported mostly has this mark too, as a test can’t import it directly.',
@@ -854,7 +855,7 @@ describe('code panel: what code uses and what uses it', () => {
     const [marked, ...more] = stops().filter((stop) => stop.hasAttribute('aria-current'));
 
     expect(more).toEqual([]);
-    expect(marked?.closest('.story-box')).toBe(stopNamed(/^third/).closest('.story-box'));
+    expect(marked?.closest(SHARED_PARTS.box)).toBe(stopNamed(/^third/).closest(SHARED_PARTS.box));
   });
 
   it('opens another piece of which changed lines are in view, by the label above them', () => {

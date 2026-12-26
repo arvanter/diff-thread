@@ -23,6 +23,7 @@ import {
   tool,
 } from '../helpers/map-page.js';
 import { itemsOf, textOf } from '../helpers/page-text.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import {
   REPO,
   added,
@@ -154,11 +155,11 @@ describe('map: stories and cards', () => {
   it('puts every box and card where the layout says', () => {
     showMap(WITHOUT_CIRCLES);
 
-    expect(boxesOnMap('.story-box')).toEqual([
+    expect(boxesOnMap(SHARED_PARTS.box)).toEqual([
       [0, 0, 1104, 194],
       [0, 218, 340, 130],
     ]);
-    expect(boxesOnMap('.card')).toEqual([
+    expect(boxesOnMap(SHARED_PARTS.card)).toEqual([
       [24, 58, 216, 48],
       [304, 58, 216, 48],
       [584, 58, 216, 48],
@@ -208,7 +209,7 @@ describe('map: stories and cards', () => {
   it('shows the names on the cards, and a word on what isn’t a changed piece of the story', () => {
     showMap(WITHOUT_CIRCLES);
 
-    expect([...movingMap().querySelectorAll('.card')].map(textOf)).toEqual([
+    expect([...movingMap().querySelectorAll(SHARED_PARTS.card)].map(textOf)).toEqual([
       'OrdersController.refund',
       'orderClosedunchanged',
       'RefundService.settle',
@@ -237,12 +238,14 @@ describe('map: stories and cards', () => {
   it('marks only the cards with a warning, by a ring', () => {
     showMap(PACKAGE);
 
-    const ringed = [...movingMap().querySelectorAll('.card')].map(
-      (card) => card.querySelector('.dot-warned') !== null,
+    const ringed = [...movingMap().querySelectorAll(SHARED_PARTS.card)].map(
+      (card) => card.querySelector(SHARED_PARTS.ring) !== null,
     );
 
     expect(ringed).toEqual([true, false, true, true, false, true]);
-    expect(movingMap().querySelectorAll('.card .dot')).toHaveLength(4);
+    expect(movingMap().querySelectorAll(`${SHARED_PARTS.card} ${SHARED_PARTS.dot}`)).toHaveLength(
+      4,
+    );
   });
 
   it('marks unchanged code on the way too, when a circle closes there', () => {
@@ -262,7 +265,7 @@ describe('map: stories and cards', () => {
     expect(card.getAttribute('aria-label')).toBe(
       'orderClosed, unchanged, Circular dependency, read from OrdersController.refund',
     );
-    expect(card.querySelector('.dot-warned')).not.toBeNull();
+    expect(card.querySelector(SHARED_PARTS.ring)).not.toBeNull();
   });
 });
 
@@ -356,7 +359,9 @@ describe('map: compact and detailed cards', () => {
 
     expect(tool('Cards', 'Compact').getAttribute('aria-pressed')).toBe('false');
     expect(tool('Cards', 'Detailed').getAttribute('aria-pressed')).toBe('true');
-    expect(boxesOnMap('.card').map(([, , width]) => width)).toEqual([280, 280, 280, 280, 280, 280]);
+    expect(boxesOnMap(SHARED_PARTS.card).map(([, , width]) => width)).toEqual([
+      280, 280, 280, 280, 280, 280,
+    ]);
 
     press(tool('Cards', 'Compact'));
 
@@ -374,7 +379,7 @@ describe('map: compact and detailed cards', () => {
       'Ledger.book, src/ledger.ts, function, changed, no changed line, Gap: this.sink.write(...), 7 more callers were not loaded, read from RefundService.settle',
       'Money, in story 2, read from OrdersController.refund',
     ]);
-    expect([...movingMap().querySelectorAll('.card')].map(textOf)).toEqual([
+    expect([...movingMap().querySelectorAll(SHARED_PARTS.card)].map(textOf)).toEqual([
       'OrdersController.refundsrc/orders.controller.ts:10function, changed+12 −3Circular dependency',
       'orderClosedsrc/order.ts:31unchanged',
       'RefundService.settlesrc/refund.service.ts:10function, added+8 −0Callers not updated',
@@ -407,7 +412,7 @@ describe('map: a circular dependency', () => {
       showMap(PACKAGE);
       press(tool('Cards', mode));
 
-      const chips = [...movingMap().querySelectorAll('.card .chip')].map(textOf);
+      const chips = [...movingMap().querySelectorAll(SHARED_PARTS.chip)].map(textOf);
 
       expect(chips.filter((text) => text === 'Circular dependency')).toHaveLength(2);
       expect(buttonNames()).toEqual([
@@ -446,8 +451,8 @@ describe('map: a circular dependency', () => {
   it('has its button over the chip and the names, inside the card', () => {
     showMap(PACKAGE);
 
-    expect(boxesOnMap('.card').slice(0, 1)).toEqual([[24, 58, 216, 120]]);
-    expect(boxesOnMap('.circle-button').slice(0, 1)).toEqual([[36, 102, 192, 72]]);
+    expect(boxesOnMap(SHARED_PARTS.card).slice(0, 1)).toEqual([[24, 58, 216, 120]]);
+    expect(boxesOnMap(SHARED_PARTS.circleButton).slice(0, 1)).toEqual([[36, 102, 192, 72]]);
   });
 
   it('has the whole of a long one and of a long name in the name of its button', () => {
@@ -538,7 +543,7 @@ describe('map: names and texts', () => {
 
     const heightOf = (element: Element): number =>
       Number.parseFloat((element as HTMLElement).style.height);
-    const cards = [...movingMap().querySelectorAll('.card')];
+    const cards = [...movingMap().querySelectorAll(SHARED_PARTS.card)];
     const contents = cards.map((card) =>
       [...card.querySelectorAll('.name-line, .card-row')].map(heightOf),
     );
@@ -558,7 +563,9 @@ describe('map: names and texts', () => {
     );
 
     expect(
-      [...movingMap().querySelectorAll<HTMLElement>('.card .dot')].map(({ style }) => style.width),
+      [
+        ...movingMap().querySelectorAll<HTMLElement>(`${SHARED_PARTS.card} ${SHARED_PARTS.dot}`),
+      ].map(({ style }) => style.width),
     ).toEqual(['12px', '16px', '28px']);
   });
 
@@ -568,13 +575,13 @@ describe('map: names and texts', () => {
     expect(
       within(movingMap())
         .getAllByRole('button')
-        .filter((button) => button.classList.contains('card'))
+        .filter((button) => button.matches(SHARED_PARTS.card))
         .map((card) => card.getAttribute('aria-label')),
     ).toEqual(stopNames().filter((name) => !name.startsWith('Story')));
     expect(
-      [...movingMap().querySelectorAll('.card > *, .story-box > svg')].filter(
-        (part) => part.getAttribute('aria-hidden') !== 'true',
-      ),
+      [
+        ...movingMap().querySelectorAll(`${SHARED_PARTS.card} > *, ${SHARED_PARTS.box} > svg`),
+      ].filter((part) => part.getAttribute('aria-hidden') !== 'true'),
     ).toEqual([]);
     expect(stopNamed('Story 2: Money').getAttribute('aria-describedby')).toBeNull();
     expect(page.querySelectorAll('[aria-live], [role="status"]')).toHaveLength(1);
@@ -611,8 +618,8 @@ describe('map: showing one kind of fact', () => {
 
     const card = stopNamed(/^RefundService\.settle/);
 
-    expect(card.querySelector('.dot')).not.toBeNull();
-    expect(card.querySelector('.dot-warned')).toBeNull();
+    expect(card.querySelector(SHARED_PARTS.dot)).not.toBeNull();
+    expect(card.querySelector(SHARED_PARTS.ring)).toBeNull();
 
     press(tool('Show only', 'No changed test (1)'));
 
@@ -740,7 +747,7 @@ describe('map: closed stories', () => {
         description: '1 piece, 5 lines removed Circular dependency: 1 piece',
       }),
     ).toBeDefined();
-    expect(boxesOnMap('.story-box')).toEqual([
+    expect(boxesOnMap(SHARED_PARTS.box)).toEqual([
       [0, 0, 340, 90],
       [364, 0, 340, 90],
     ]);
@@ -772,11 +779,11 @@ describe('map: closed stories', () => {
     showMap(largePackage());
     press(tool('Stories', 'Open all'));
 
-    expect(movingMap().querySelectorAll('.card')).toHaveLength(22);
+    expect(movingMap().querySelectorAll(SHARED_PARTS.card)).toHaveLength(22);
 
     press(tool('Stories', 'Close all'));
 
-    expect(movingMap().querySelectorAll('.card')).toHaveLength(0);
+    expect(movingMap().querySelectorAll(SHARED_PARTS.card)).toHaveLength(0);
   });
 
   it('open when the reviewer picks a tag for one of its cards', () => {

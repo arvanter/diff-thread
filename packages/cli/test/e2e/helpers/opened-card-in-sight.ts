@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
+import { SHARED_PARTS } from '../../../../web/test/helpers/parts.js';
 import { boxOf, mapOf } from './open-change.js';
 
 /** Whether all of the card whose code is open is in the window of the map. */
 export async function isOpenedCardInSight(page: Page): Promise<boolean> {
-  const card = await boxOf(page.locator('.card[aria-current="true"]'));
+  const card = await boxOf(page.locator(`${SHARED_PARTS.card}[aria-current="true"]`));
   const map = await boxOf(mapOf(page));
 
   return (

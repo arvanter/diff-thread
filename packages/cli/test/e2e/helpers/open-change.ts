@@ -2,6 +2,7 @@ import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
 import { buildFixtureRepo } from '../../../../core/test/helpers/build-fixture-repo.js';
+import { SHARED_PARTS } from '../../../../web/test/helpers/parts.js';
 import { startView, stopView } from './installed-command.js';
 
 /** Room for the map and the code beside it. */
@@ -86,7 +87,7 @@ export function statusOf(page: Page): Locator {
 }
 
 export function litCards(page: Page): Locator {
-  return page.locator('.card[data-is-on-path="true"]');
+  return page.locator(`${SHARED_PARTS.card}[data-is-on-path="true"]`);
 }
 
 export function button(page: Page, name: string | RegExp): Locator {

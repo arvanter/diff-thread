@@ -5,6 +5,7 @@ import type { ReviewPackage } from '@diffthread/core/types';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { linksBetween } from '../../../web/test/helpers/linked.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { modified, packageOf, story, symbolIn } from '../../../web/test/helpers/review-package.js';
 import {
   HIGH,
@@ -58,35 +59,36 @@ function changeWithLongPaths(): ReviewPackage {
 async function showFolders(page: Page, reviewPackage: ReviewPackage): Promise<void> {
   await showMapOf(page, served, reviewPackage);
   await button(page, 'By folder').click();
-  await expect(page.locator('.folder-box').first()).toBeVisible();
+  await expect(page.locator(SHARED_PARTS.folderBox).first()).toBeVisible();
 }
 
 /** Each two that share room on the screen, of the boxes of folders or of what is in one. */
 function overlaps(page: Page): Promise<string[]> {
-  return page.locator('.stories').evaluate((map) => {
-    const isApart = (one: DOMRect, other: DOMRect): boolean =>
-      one.right <= other.left + 1 ||
-      other.right <= one.left + 1 ||
-      one.bottom <= other.top + 1 ||
-      other.bottom <= one.top + 1;
-    const overlapsOf = (elements: readonly Element[]): string[] =>
-      elements.flatMap((one, index) =>
-        elements
-          .slice(index + 1)
-          .filter((other) => !isApart(one.getBoundingClientRect(), other.getBoundingClientRect()))
-          .map((other) => `${one.textContent} and ${other.textContent}`),
-      );
-    const boxes = Array.from(map.querySelectorAll('.folder-box'));
+  const { folderBox, warning, folderLink, card } = SHARED_PARTS;
 
-    return [
-      ...overlapsOf(boxes),
-      ...boxes.flatMap((box) =>
-        overlapsOf(
-          Array.from(box.querySelectorAll('h2, .story-size, .story-warnings li, .use-row, .card')),
-        ),
-      ),
-    ];
-  });
+  return page.locator('.stories').evaluate(
+    (map, { folderBox, inside }) => {
+      const isApart = (one: DOMRect, other: DOMRect): boolean =>
+        one.right <= other.left + 1 ||
+        other.right <= one.left + 1 ||
+        one.bottom <= other.top + 1 ||
+        other.bottom <= one.top + 1;
+      const overlapsOf = (elements: readonly Element[]): string[] =>
+        elements.flatMap((one, index) =>
+          elements
+            .slice(index + 1)
+            .filter((other) => !isApart(one.getBoundingClientRect(), other.getBoundingClientRect()))
+            .map((other) => `${one.textContent} and ${other.textContent}`),
+        );
+      const boxes = Array.from(map.querySelectorAll(folderBox));
+
+      return [
+        ...overlapsOf(boxes),
+        ...boxes.flatMap((box) => overlapsOf(Array.from(box.querySelectorAll(inside)))),
+      ];
+    },
+    { folderBox, inside: `h2, .story-size, ${warning}, ${folderLink}, ${card}` },
+  );
 }
 
 test('the map by folder is used with the keyboard alone, and by story all is as it was', async ({
@@ -138,11 +140,11 @@ test('code opened from its second story has its one card by folder, which gets t
 }) => {
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, changeInFolders());
-  await page.locator('.story-box').nth(1).getByRole('button', { name: /^log/ }).click();
+  await page.locator(SHARED_PARTS.box).nth(1).getByRole('button', { name: /^log/ }).click();
   await expect(panelOf(page)).toBeVisible();
   await button(page, 'By folder').click();
 
-  const card = button(page, /^log/).and(page.locator('.card'));
+  const card = button(page, /^log/).and(page.locator(SHARED_PARTS.card));
 
   await expect(card).toHaveCount(1);
   await expect(card).toHaveAttribute('aria-current', 'true');
@@ -155,7 +157,7 @@ test('the card whose code is open stays in sight when the map gets smaller', asy
   await page.setViewportSize(HIGH);
   await showFolders(page, changeInFolders());
 
-  const card = button(page, /^tax/).and(page.locator('.card'));
+  const card = button(page, /^tax/).and(page.locator(SHARED_PARTS.card));
 
   await card.click();
   await expect(panelOf(page)).toBeVisible();
@@ -169,12 +171,12 @@ test('what has the focus comes into sight, on a small map too', async ({ page })
   await showFolders(page, changeInFolders());
   await mapOf(page).focus();
 
-  const stops = page.locator('.folder-box button');
+  const stops = page.locator(`${SHARED_PARTS.folderBox} button`);
 
   for (let count = await stops.count(); count > 0; count -= 1) {
     await page.keyboard.press('Tab');
 
-    const focused = page.locator('.folder-box button:focus');
+    const focused = page.locator(`${SHARED_PARTS.folderBox} button:focus`);
 
     await expect(focused).toHaveCSS('outline-style', 'solid');
     await expect
@@ -254,15 +256,15 @@ test('between closed folders the lit line goes behind the boxes, and is as stron
   await expect(behind).toHaveCount(1);
   await expect(behind).toHaveCSS('opacity', '1');
   await expect(page.locator('.path-on-top .line')).toHaveCount(0);
-  await expect(page.locator('.folder-box[data-is-on-path="true"]')).toHaveCount(2);
+  await expect(page.locator(`${SHARED_PARTS.folderBox}[data-is-on-path="true"]`)).toHaveCount(2);
   expect(
-    await behind.evaluate((line) => {
-      const box = document.querySelector('.folder-box');
+    await behind.evaluate((line, folderBox) => {
+      const box = document.querySelector(folderBox);
 
       return box === null
         ? undefined
         : line.compareDocumentPosition(box) === Node.DOCUMENT_POSITION_FOLLOWING;
-    }),
+    }, SHARED_PARTS.folderBox),
   ).toBe(true);
 });
 
@@ -276,7 +278,7 @@ test('the zoom buttons are in the window, by story and by folder, however wide t
 
     for (const isByFolder of [true, false]) {
       await button(page, 'By folder').click();
-      await expect(page.locator('.folder-box')).toHaveCount(isByFolder ? 3 : 0);
+      await expect(page.locator(SHARED_PARTS.folderBox)).toHaveCount(isByFolder ? 3 : 0);
 
       const zoom = await button(page, 'Whole map').boundingBox();
 
@@ -307,11 +309,11 @@ test('forced colors tell apart the row that is picked and the folders on its pat
   await picked.click();
   await page.mouse.move(0, 0);
   expect(await lookOf(picked)).not.toBe(await lookOf(other));
-  await expect(page.locator('.folder-box[data-is-on-path="true"]').first()).toHaveCSS(
+  await expect(page.locator(`${SHARED_PARTS.folderBox}[data-is-on-path="true"]`).first()).toHaveCSS(
     'border-top-width',
     '3px',
   );
-  await expect(page.locator('.folder-box[data-is-on-path="false"]')).toHaveCSS(
+  await expect(page.locator(`${SHARED_PARTS.folderBox}[data-is-on-path="false"]`)).toHaveCSS(
     'border-top-width',
     '1px',
   );

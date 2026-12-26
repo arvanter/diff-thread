@@ -14,6 +14,7 @@ import {
 } from '../helpers/map-page.js';
 import { goToSection, openMap, waitForMap } from '../helpers/map-of-app.js';
 import { itemsOf, textOf } from '../helpers/page-text.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import { smallChange } from '../helpers/small-change.js';
 
 const MARK = 'Mark as reviewed';
@@ -47,11 +48,11 @@ function mark(card: string | RegExp): void {
 }
 
 function countsOnMap(): string[] {
-  return [...movingMap().querySelectorAll('.reviewed-count')].map(textOf);
+  return [...movingMap().querySelectorAll(SHARED_PARTS.reviewedCount)].map(textOf);
 }
 
 function cardsWithSign(): (string | null)[] {
-  return [...movingMap().querySelectorAll('.card')]
+  return [...movingMap().querySelectorAll(SHARED_PARTS.card)]
     .filter((card) => textOf(card).includes(SIGN))
     .map((card) => card.getAttribute('aria-label'));
 }
@@ -133,7 +134,7 @@ describe('reviewed marks: in the code panel', () => {
       `${SIGN} refund function, changed, reviewed +1 −1 1 line added, 1 removed`,
     ]);
     expect(rows.filter((row) => row.includes('reviewed'))).toHaveLength(1);
-    expect(panel().querySelector('.reviewed-sign')?.getAttribute('aria-hidden')).toBe('true');
+    expect(within(panel()).getByText(SIGN).getAttribute('aria-hidden')).toBe('true');
   });
 
   it('lasts in all sections, until the page is loaded again', async () => {
@@ -198,11 +199,13 @@ describe('reviewed marks: on the map', () => {
     await showChange();
     press(stopNamed(/^pay, Callers/));
 
-    const before = ['.story-box', '.card', '.path-button'].map(boxesOnMap);
+    const before = [SHARED_PARTS.box, SHARED_PARTS.card, SHARED_PARTS.pathButton].map(boxesOnMap);
 
     press(inPanel(MARK));
 
-    expect(['.story-box', '.card', '.path-button'].map(boxesOnMap)).toEqual(before);
+    expect([SHARED_PARTS.box, SHARED_PARTS.card, SHARED_PARTS.pathButton].map(boxesOnMap)).toEqual(
+      before,
+    );
   });
 
   it('says beside the title how much of the change is reviewed, but not in full screen', async () => {

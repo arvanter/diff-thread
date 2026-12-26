@@ -156,6 +156,19 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
     any color of the list;
   - `line` on an outline or an underline, where it is too faint, and a strength
     on words. Neither is allowed.
+- **A test finds a part of the page by what it is,** and never by the name of
+  its style: by its role and name, by its words or by a data attribute. Inside
+  such a part, where something stands tells it too.
+  - `test/helpers/parts.ts` has the selectors for the parts that the page shares,
+    for the tests here and for the browser tests in `packages/cli/test/e2e`. A
+    part that isn't there is found by its role and name.
+  - `test/finders.test.ts` reads all these tests, and names each place that looks
+    for a style or asks which styles something has.
+  - What may still be found that way stands in `test/helpers/style-names.ts`: the
+    names of parts that aren't in `parts.ts`, and a few others, each with its
+    reason. A name whose style moves to a CSS Module has to leave the list.
+  - The test doesn't see a selector that is put together from pieces, or a name
+    that has no style.
 - **The page keeps the reader's place in code itself** (`code-place.ts`). The
   browser guesses the height of long code it hasn't drawn, so anything that
   scrolls there goes through that file. Only `panel-focus.ts` measures too, to

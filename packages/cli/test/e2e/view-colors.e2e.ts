@@ -91,8 +91,6 @@ const VIEWS = [
   { change: changeWithLostCode, section: 'gaps', presses: ['lost'] },
 ];
 
-const DOT = 'span > span > [aria-hidden="true"]:empty';
-
 const COLOR_SCHEMES = ['light', 'dark'] as const;
 
 async function lookAround(
@@ -329,7 +327,7 @@ test('the dot of a dimmed card is as gray as its words in high contrast colors',
   await showMapOf(page, served, smallChange());
   await button(page, /^Callers not updated \(/).click();
 
-  const dots = await page.locator(`${PARTS.card}${DIMMED}:has(${DOT})`).evaluateAll(
+  const dots = await page.locator(`${PARTS.card}${DIMMED}:has(${PARTS.dot})`).evaluateAll(
     (cards, dotOfCard) =>
       cards.map((card) => {
         const { borderTopWidth, borderTopColor, backgroundColor } = getComputedStyle(
@@ -342,7 +340,7 @@ test('the dot of a dimmed card is as gray as its words in high contrast colors',
           isGray: getComputedStyle(card).color === (isRing ? borderTopColor : backgroundColor),
         };
       }),
-    DOT,
+    PARTS.dot,
   );
 
   expect(dots.filter(({ isGray }) => !isGray)).toEqual([]);

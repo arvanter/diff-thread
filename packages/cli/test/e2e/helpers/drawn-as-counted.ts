@@ -1,43 +1,20 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 import { CARD_SIDE } from '../../../../web/src/map/card-text.js';
+import { COUNTED, SHARED_PARTS } from '../../../../web/test/helpers/parts.js';
 import { mapOf } from './open-change.js';
 
-const BOX = '[data-open]';
-const CARD = 'button[data-kind]';
-const BUTTON = 'button:not([data-kind])';
-const CIRCLE_BUTTON = `${BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`;
-
-/** The map writes the height that it counted for a line in its `style`, and no width. */
-const COUNTED = '[style*="height"]:not([style*="width"])';
-
-/**
- * How each part of the map is found: by what it is, what it says or where it stands, and by the
- * name of a style only where nothing else is there.
- */
 export const PARTS = {
-  viewport: '.react-flow__viewport',
-  box: BOX,
-  storyBox: `${BOX}:has(> h2 > [aria-label^="Story "])`,
-  folderBox: `${BOX}:has(> h2 > :is([aria-label^="Folder "], [aria-label^="Files directly in "], [aria-label="The top folder"]))`,
+  ...SHARED_PARTS,
   title: 'h2 > button',
   titleLine: `h2 ${COUNTED}`,
-  openTitle: `${BOX}[data-open="true"] > h2 > button > b + span`,
-  reviewedCount: 'h2 + p',
-  boxSize: `${BOX} > div > p`,
-  warning: `${BOX} > div li`,
-  pathButton: `${BUTTON}[aria-label^="Path of story "]`,
-  folderLink: `${BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
-  card: CARD,
-  cardWords: `${CARD} > span`,
-  nameLine: `${CARD} > span > span ${COUNTED}`,
-  wordsAboveName: `:is(${CARD} > span > span, h2) ${COUNTED}:not(:last-child, :has(bdi))`,
-  row: `${CARD} > span > ${COUNTED}`,
-  chip: `${CARD} > span > ${COUNTED} > :only-child:not(:has(> bdi))`,
-  tick: `${CARD} > span > [aria-hidden="true"]`,
-  circleButton: CIRCLE_BUTTON,
-  circleLine: `${CIRCLE_BUTTON} > ${COUNTED}`,
-  unseenWords: '.visually-hidden',
+  openTitle: `${SHARED_PARTS.box}[data-open="true"] > h2 > button > b + span`,
+  boxSize: `${SHARED_PARTS.box} > div > p`,
+  cardWords: `${SHARED_PARTS.card} > span`,
+  nameLine: `${SHARED_PARTS.card} > span > span ${COUNTED}`,
+  wordsAboveName: `:is(${SHARED_PARTS.card} > span > span, h2) ${COUNTED}:not(:last-child, :has(bdi))`,
+  row: `${SHARED_PARTS.card} > span > ${COUNTED}`,
+  circleLine: `${SHARED_PARTS.circleButton} > ${COUNTED}`,
 } as const;
 
 type Part = keyof typeof PARTS;

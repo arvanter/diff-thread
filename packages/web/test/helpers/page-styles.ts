@@ -89,8 +89,8 @@ export async function declarationsIn(file: string, css: string): Promise<StyleDe
   return declarations;
 }
 
-function filesNamed(ending: string): string[] {
-  return readdirSync(SOURCE, { recursive: true, encoding: 'utf8' })
+export function filesNamed(ending: string, folder = SOURCE): string[] {
+  return readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .map(normalizePath)
     .filter((file) => file.endsWith(ending))
     .sort((a, b) => (a < b ? -1 : 1));
@@ -100,11 +100,17 @@ function textOfFile(file: string): string {
   return readFileSync(path.join(SOURCE, file), 'utf8');
 }
 
-/** By file, from `src/`. */
-export function pageCode(): Record<string, string> {
-  const files = [...filesNamed('.ts'), ...filesNamed('.tsx')];
+/** By file, from the folder. */
+export function codeIn(folder: string): Record<string, string> {
+  const files = [...filesNamed('.ts', folder), ...filesNamed('.tsx', folder)];
 
-  return Object.fromEntries(files.map((file) => [file, textOfFile(file)]));
+  return Object.fromEntries(
+    files.map((file) => [file, readFileSync(path.join(folder, file), 'utf8')]),
+  );
+}
+
+export function pageCode(): Record<string, string> {
+  return codeIn(SOURCE);
 }
 
 export async function pageStyles(): Promise<StyleDeclaration[]> {

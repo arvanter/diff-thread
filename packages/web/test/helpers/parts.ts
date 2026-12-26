@@ -1,0 +1,29 @@
+/** The map writes the height that it counted for a line in its `style`, and no width. */
+export const COUNTED = '[style*="height"]:not([style*="width"])';
+
+const BOX = '[data-open]';
+const CARD = 'button[data-kind]';
+const OTHER_BUTTON = 'button:not([data-kind])';
+
+/**
+ * How the tests of both packages find the parts that the page shares: by what each is, what it says
+ * or where it stands, and by the name of a style only where nothing else is there. Each can stand
+ * behind another selector, such as that of a card.
+ */
+export const SHARED_PARTS = {
+  box: BOX,
+  storyBox: `${BOX}:has(> h2 > [aria-label^="Story "])`,
+  folderBox: `${BOX}:has(> h2 > :is([aria-label^="Folder "], [aria-label^="Files directly in "], [aria-label="The top folder"]))`,
+  reviewedCount: `:is(${BOX} > p)`,
+  warning: `:is(${BOX} > div li)`,
+  pathButton: `${OTHER_BUTTON}[aria-label^="Path of story "]`,
+  folderLink: `${OTHER_BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
+  circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
+  card: CARD,
+  chip: `:is(${CARD} > span > ${COUNTED} > :only-child:not(:has(> bdi)))`,
+  tick: `:is(${CARD} > span > [aria-hidden="true"])`,
+  dot: '[data-is-warned]',
+  ring: '[data-is-warned="true"]',
+  unseenWords: '.visually-hidden',
+  viewport: '.react-flow__viewport',
+} as const;
