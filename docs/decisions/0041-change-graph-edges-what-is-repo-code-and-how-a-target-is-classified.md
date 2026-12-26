@@ -8,6 +8,7 @@
 - Partly superseded by [0061 Uses of properties, accessors and enums](0061-uses-of-properties-accessors-and-enums.md): a `reference` also goes to an enum and to a class property or accessor
 - Partly superseded by [0076 Change graph edges: a class without a constructor calls the one it inherits](0076-change-graph-edges-a-class-without-a-constructor-calls-the-one-it-inherits.md): a class that declares no constructor also gets a `call` edge to the nearest constructor up its chain
 - Partly superseded by [0070 Uses: where each link and gap sits](0070-uses-where-each-link-and-gap-sits.md): a dotted name is judged where the whole name sits
+- Partly superseded by [0099 React's state setters are external](0099-react-s-state-setters-are-external.md): a call to the setter of React's `useState` gives no edge, though it goes through a local variable
 
 ## Context and Problem Statement
 

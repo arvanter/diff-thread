@@ -34,6 +34,7 @@ import {
   buildFixtureRepo,
   type FixtureRepoOptions,
 } from '../../core/test/helpers/build-fixture-repo.js';
+import { reviewOf } from '../../web/src/model/review.js';
 import { formatAsJson } from '../src/format-json.js';
 import { formatAsText } from '../src/format-text.js';
 import {
@@ -63,6 +64,8 @@ interface FixtureCase {
   lostImports?: readonly string[];
   /** The code that no changed test imports, written out by hand for the fixtures about it. */
   untested?: readonly string[];
+  /** The code that a gap starts in, written out by hand for the fixture about it. */
+  withGap?: readonly string[];
 }
 
 const INSTALLED: FixtureRepoOptions = { installed: 'installed' };
@@ -125,6 +128,24 @@ const FIXTURES: readonly (readonly [string, FixtureCase])[] = [
   ['project-flag', { project: 'apps/web/tsconfig.app.json' }],
   ['property-reads', {}],
   ['react-components', { repo: INSTALLED }],
+  [
+    'react-state',
+    {
+      repo: INSTALLED,
+      withGap: [
+        'src/not-followed.tsx#Both',
+        'src/not-followed.tsx#FromCallback',
+        'src/not-followed.tsx#FromMap',
+        'src/not-followed.tsx#FromOtherPackage',
+        'src/not-followed.tsx#FromOwnHook',
+        'src/not-followed.tsx#FromReducer',
+        'src/not-followed.tsx#FromRef',
+        'src/not-followed.tsx#HeldByState',
+        'src/not-followed.tsx#Reassigned',
+        'src/own-state.tsx#FromOwnState',
+      ],
+    },
+  ],
   ['shared-helper', {}],
   ['signature-change', {}],
   ['simple-call-chain', {}],
@@ -738,6 +759,13 @@ function factsBreakingRules(walkthrough: Walkthrough): string[] {
   return [...callersNotUpdatedProblems(walkthrough), ...circleProblems(walkthrough)];
 }
 
+function symbolsWithGapWarning(reviewPackage: ReviewPackage): string[] {
+  const gaps = reviewOf(reviewPackage).facts.find(({ kind }) => kind === FactKind.gap);
+  const symbols = (gaps?.found ?? []).map(({ code }) => symbolIdToKey(code.symbol));
+
+  return [...new Set(symbols)].sort(byCodePoint);
+}
+
 function leakedRoots(output: string, roots: readonly string[]): string[] {
   const forms = roots.flatMap((root) => [
     root,
@@ -857,6 +885,19 @@ describe('fixture walkthroughs', () => {
       const [reviewPackage] = runs.packages;
 
       expect(reviewPackage && pageTableProblems(reviewPackage)).toEqual([]);
+    });
+
+    it('warns on the page of a gap in exactly the code that one starts in', () => {
+      const [reviewPackage] = runs.packages;
+      const { unresolvedEdges } = runs.first.walkthrough;
+      const withGap = new Set(unresolvedEdges.map(({ from }) => symbolIdToKey(from)));
+      const warned = reviewPackage && symbolsWithGapWarning(reviewPackage);
+
+      expect(warned).toEqual([...withGap].sort(byCodePoint));
+
+      if (fixture.withGap !== undefined) {
+        expect(warned).toEqual(fixture.withGap.map((name) => `repo:${name}`));
+      }
     });
 
     it('gives the page a link for every line on the map and every step of a circle, with its places in the code that uses the other', () => {
