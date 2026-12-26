@@ -135,9 +135,9 @@ editor".
 ### Inside the page
 
 The page gets its data through one interface, `ReviewHost`
-(`review-host.ts`): `loadPackage()`, `lookAtFiles()`, which says what the
+(`host/review-host.ts`): `loadPackage()`, `lookAtFiles()`, which says what the
 reviewer's own copies of the files are, and `openInEditor()`.
-`local-host.ts` implements it for `diffthread view`, by requests to
+`host/local-host.ts` implements it for `diffthread view`, by requests to
 addresses next to the page.
 
 `model/` turns the package into a `Review`, what the page shows: each
@@ -147,14 +147,14 @@ plain functions without React. They count, group and look up. Four things
 they work out themselves: which changed lines of the set-aside files are in
 no story and no group (`set-aside-files.ts`), how the cards of a story hang
 together on the map (`story-tree.ts`), how the two sides of a file line up
-(`code-rows.ts`), and what is on a path (`paths.ts`). `app.tsx` loads the
+(`code-rows.ts`), and what is on a path (`paths.ts`). `app/app.tsx` loads the
 package and shows one of two messages when that fails: nothing answers,
-or the page can't show the answer. `review-page.tsx` holds the sections
-(`overview.tsx`, `map/map-section.tsx`, `gaps-section.tsx`,
-`set-aside-section.tsx`); the open one is the address's hash, so links and
+or the page can't show the answer. `app/review-page.tsx` holds the sections
+(`overview/overview.tsx`, `map/map-section.tsx`, `lists/gaps-section.tsx`,
+`lists/set-aside-section.tsx`); the open one is the address's hash, so links and
 the browser's Back button work. The
 names and explanations of every kind of fact, gap and set-aside file are in
-`words.ts`.
+`text/words.ts`.
 
 `map/` draws the map. Plain functions work out all of it, so the same
 change gives the same map: `model/story-tree.ts` which cards and links each
@@ -162,8 +162,8 @@ story has, `card-text.ts` which lines of text a card shows and so its size,
 `layout.ts` where each box, card and line stands, and `view.ts` where the
 map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `use-map-moves.ts`). What the reviewer chose, such as the open stories
-(`map-state.ts`), is kept in `page-memory.ts`, which belongs to
-`review-page.tsx`, so it lasts while another section is open. See
+(`map-state.ts`), is kept in `app/page-memory.ts`, which belongs to
+`app/review-page.tsx`, so it lasts while another section is open. See
 DECISIONS.md, "The map of the stories".
 
 The map can also be grouped by folder. `model/folders.ts` works out the
@@ -187,9 +187,9 @@ each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
-What is reviewed is a set of pieces in `page-memory.ts`, so it lasts until
+What is reviewed is a set of pieces in `app/page-memory.ts`, so it lasts until
 the page is loaded again; `model/reviewed.ts` marks and counts them.
-`editor.ts` asks for the state of the files, again on coming back to the page
+`host/editor.ts` asks for the state of the files, again on coming back to the page
 while one can't be opened, and hands it, with the way to open one, to the
 button in the code panel, and `model/editor-target.ts`
 says which file and line belong to a piece of code, or why there is none.
@@ -216,7 +216,7 @@ output: the place that names a piece of code, the stories that hold the
 rest of a set-aside file, and the code a test file tests. The page can't
 import the CLI, and core's types hold no display rules. A test compares the
 two over every fixture. The words of the answers about the editor are written
-twice too, in `review-host.ts` and in the command's `files-to-open.ts` and
+twice too, in `host/review-host.ts` and in the command's `files-to-open.ts` and
 `editor-requests.ts`; a test compares those as well.
 
 Text from the reviewed change (names, paths, refs, messages) is shown

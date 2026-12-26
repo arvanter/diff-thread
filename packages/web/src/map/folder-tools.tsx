@@ -1,8 +1,8 @@
 import { useId, type JSX } from 'react';
 import { openStep } from '../code/panel-state.js';
 import type { Review } from '../model/review.js';
-import type { PageMemory } from '../page-memory.js';
-import { Tool, Tools } from '../tool.js';
+import type { PageMemory } from '../app/page-memory.js';
+import { Tool, Tools } from '../ui/tool.js';
 import {
   LevelStep,
   closeFolders,

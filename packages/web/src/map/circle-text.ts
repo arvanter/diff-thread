@@ -1,8 +1,8 @@
 import { FactKind } from '@diffthread/core/types';
-import { amount } from '../amounts.js';
-import { nameInWords } from '../code-words.js';
+import { amount } from '../text/amounts.js';
+import { nameInWords } from '../text/code-words.js';
 import type { CodeRef } from '../model/code-refs.js';
-import { FACT_WORDS } from '../words.js';
+import { FACT_WORDS } from '../text/words.js';
 import { cutName, roomFor, type CutText } from './fit-text.js';
 
 /** A name of a circle, or how much is left out. */

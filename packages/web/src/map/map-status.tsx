@@ -1,11 +1,11 @@
 import type { JSX } from 'react';
-import { amount } from '../amounts.js';
-import { TextWithNames } from '../code-text.js';
+import { amount } from '../text/amounts.js';
+import { TextWithNames } from '../text/code-text.js';
 import type { FolderLevel } from '../model/folders.js';
 import type { MapFact } from '../model/map-facts.js';
 import type { Review } from '../model/review.js';
-import type { PageMemory } from '../page-memory.js';
-import { Tool } from '../tool.js';
+import type { PageMemory } from '../app/page-memory.js';
+import { Tool } from '../ui/tool.js';
 import { cardsWith } from './box-text.js';
 import { MAP_ID, STATUS_ID, clearPicked, shownFacts, shownLevel } from './map-state.js';
 import { COVERS_CHANGE } from './folder-text.js';

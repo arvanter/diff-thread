@@ -1,5 +1,5 @@
 import type { ReviewPackage } from '@diffthread/core/types';
-import { OpenAnswer, type ReviewHost } from '../../src/review-host.js';
+import { OpenAnswer, type ReviewHost } from '../../src/host/review-host.js';
 
 /** Gives this package, knows nothing of the files on disk, and opens every one it is asked for. */
 export function hostWith(

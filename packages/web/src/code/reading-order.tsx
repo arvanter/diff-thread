@@ -1,11 +1,11 @@
 import type { JSX } from 'react';
-import { amountOfLines } from '../amounts.js';
-import { CodeName } from '../code-text.js';
-import { LineCounts } from '../line-counts.js';
+import { amountOfLines } from '../text/amounts.js';
+import { CodeName } from '../text/code-text.js';
+import { LineCounts } from '../ui/line-counts.js';
 import type { Reviewed } from '../model/reviewed.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
-import { ReviewedSign } from '../reviewed-sign.js';
-import { CHANGE_WORDS, SYMBOL_WORDS } from '../words.js';
+import { ReviewedSign } from '../ui/reviewed-sign.js';
+import { CHANGE_WORDS, SYMBOL_WORDS } from '../text/words.js';
 
 interface ReadingOrderProps {
   stories: readonly ReviewStory[];

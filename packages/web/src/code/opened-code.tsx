@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import { codeOf } from '../model/code-refs.js';
 import type { Review } from '../model/review.js';
 import { CodeLinks } from './code-links.js';

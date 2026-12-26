@@ -1,6 +1,6 @@
 import { useReactFlow, useViewportStore } from '@xyflow/react';
 import type { JSX } from 'react';
-import { Tool } from '../tool.js';
+import { Tool } from '../ui/tool.js';
 import type { Size } from './card-text.js';
 import { useMapWindow } from './use-map-moves.js';
 import { FULL_SIZE, wholeMap } from './view.js';

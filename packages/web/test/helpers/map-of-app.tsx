@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { App } from '../../src/app.js';
-import type { ReviewHost } from '../../src/review-host.js';
+import { App } from '../../src/app/app.js';
+import type { ReviewHost } from '../../src/host/review-host.js';
 import { press, stops } from './map-page.js';
 import { standInForResizeObserver } from './resize-observer.js';
 

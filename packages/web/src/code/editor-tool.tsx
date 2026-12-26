@@ -1,9 +1,9 @@
 import { useContext, useId, useState, type JSX } from 'react';
-import { pathAndLine } from '../code-words.js';
-import { EditorContext, cannotBeOpened, type Editor } from '../editor.js';
+import { pathAndLine } from '../text/code-words.js';
+import { EditorContext, cannotBeOpened, type Editor } from '../host/editor.js';
 import type { EditorTarget, NoTarget } from '../model/editor-target.js';
-import { RefusedError } from '../review-host.js';
-import { Tool } from '../tool.js';
+import { RefusedError } from '../host/review-host.js';
+import { Tool } from '../ui/tool.js';
 import { EditorNews, NewsWords, WHY_OFF, type WhyOff } from './editor-words.js';
 
 const TEXT = 'Open in editor';

@@ -1,5 +1,5 @@
 import { SymbolKind, type SymbolId } from '@diffthread/core/types';
-import { SYMBOL_WORDS } from '../words.js';
+import { SYMBOL_WORDS } from '../text/words.js';
 
 export interface SymbolName {
   part?: string;

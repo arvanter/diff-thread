@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
-import { CodeName } from '../code-text.js';
-import { nameInWords } from '../code-words.js';
+import { CodeName } from '../text/code-text.js';
+import { nameInWords } from '../text/code-words.js';
 import type { CodeRef } from '../model/code-refs.js';
-import { Tool } from '../tool.js';
+import { Tool } from '../ui/tool.js';
 import { Turn } from './panel-state.js';
 
 interface StepToolsProps {

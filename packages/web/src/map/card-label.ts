@@ -1,9 +1,9 @@
 import { FactKind } from '@diffthread/core/types';
-import { amountOfLines, listOf } from '../amounts.js';
-import { nameInWords } from '../code-words.js';
+import { amountOfLines, listOf } from '../text/amounts.js';
+import { nameInWords } from '../text/code-words.js';
 import { WARNING_KINDS } from '../model/facts.js';
 import type { MapLink, MapNode } from '../model/story-tree.js';
-import { FACT_WORDS } from '../words.js';
+import { FACT_WORDS } from '../text/words.js';
 import { CardMode, RowKind, cardText, factRows, type CardRow } from './card-text.js';
 
 interface LabelOptions {

@@ -2,7 +2,7 @@ import type { CodeRow } from '../model/code-rows.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { uniqueBy } from '../model/collections.js';
 import { LineEnd } from '../model/line-ends.js';
-import { HIDDEN, escaped } from '../visible.js';
+import { HIDDEN, escaped } from '../text/visible.js';
 
 export const SegmentKind = {
   plain: 'plain',

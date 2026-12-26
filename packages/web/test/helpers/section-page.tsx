@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { createElement, createRef, type FunctionComponent, type JSX } from 'react';
 import type { Review } from '../../src/model/review.js';
-import { usePageMemory } from '../../src/page-memory.js';
-import type { SectionProps } from '../../src/section.js';
+import { usePageMemory } from '../../src/app/page-memory.js';
+import type { SectionProps } from '../../src/app/section.js';
 
 const heading = createRef<HTMLHeadingElement>();
 

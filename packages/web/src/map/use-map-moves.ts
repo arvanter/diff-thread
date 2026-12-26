@@ -11,7 +11,7 @@ import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import type { Box } from './layout.js';
 import type { FolderLevel } from '../model/folders.js';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import {
   Arrival,
   arrive,

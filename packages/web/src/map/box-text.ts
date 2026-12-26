@@ -1,9 +1,9 @@
 import type { FactKind } from '@diffthread/core/types';
-import { amount } from '../amounts.js';
-import { nameWords } from '../code-words.js';
+import { amount } from '../text/amounts.js';
+import { nameWords } from '../text/code-words.js';
 import type { ReviewStory } from '../model/stories.js';
 import type { MapNode } from '../model/story-tree.js';
-import { FACT_WORDS } from '../words.js';
+import { FACT_WORDS } from '../text/words.js';
 import type { Size } from './card-text.js';
 import { cutEnd, nameLines, roomFor, widthOf } from './fit-text.js';
 

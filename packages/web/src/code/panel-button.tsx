@@ -1,6 +1,6 @@
 import { useEffect, useRef, type JSX } from 'react';
-import type { PageMemory } from '../page-memory.js';
-import { Tool } from '../tool.js';
+import type { PageMemory } from '../app/page-memory.js';
+import { Tool } from '../ui/tool.js';
 import { PanelLayout, closePanel, giveFocus, openReadingOrder } from './panel-state.js';
 
 /** Opens the panel at the reading order, and closes it. */

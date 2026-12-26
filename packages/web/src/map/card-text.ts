@@ -1,12 +1,12 @@
 import { ChangeKind, FactKind } from '@diffthread/core/types';
-import { amount, callersNotLoaded } from '../amounts.js';
-import { nameWords, pathAndLine } from '../code-words.js';
+import { amount, callersNotLoaded } from '../text/amounts.js';
+import { nameWords, pathAndLine } from '../text/code-words.js';
 import type { CardFact, CardNotes } from '../model/card-notes.js';
 import type { ChangedLines } from '../model/changed-lines.js';
 import type { Place } from '../model/places.js';
 import { MapNodeKind, type MapNode } from '../model/story-tree.js';
-import { visible } from '../visible.js';
-import { CHANGE_WORDS, FACT_WORDS, SET_ASIDE_CODE_WORDS, SYMBOL_WORDS } from '../words.js';
+import { visible } from '../text/visible.js';
+import { CHANGE_WORDS, FACT_WORDS, SET_ASIDE_CODE_WORDS, SYMBOL_WORDS } from '../text/words.js';
 import { CIRCLE_LINE_HEIGHT, circleLines, circleTitle, type CircleLine } from './circle-text.js';
 import { cutEnd, cutStart, nameLines, roomFor, type CutText } from './fit-text.js';
 

@@ -1,5 +1,5 @@
 import { Side, type FileCode, type ReviewPackage } from '@diffthread/core/types';
-import type { EditorPlace } from '../review-host.js';
+import type { EditorPlace } from '../host/review-host.js';
 import type { CodeFile, CodeFiles } from './code-files.js';
 import { isOnlyInOldCode, type CodeRef } from './code-refs.js';
 import type { CodeSpot } from './code-spots.js';
