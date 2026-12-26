@@ -1,8 +1,7 @@
-/// <reference lib="dom" />
 import { expect, test, type Page } from '@playwright/test';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
-import { TO_BE_SEEN, drawnMap } from './helpers/drawn-as-counted.js';
+import { PARTS, TO_BE_SEEN, drawnMap } from './helpers/drawn-as-counted.js';
 import {
   HIGH,
   button,
@@ -66,22 +65,33 @@ const MAPS = [
 ];
 
 /** What the presses above lead to, by story and by folder: the looks that have frames of their own. */
-const LOOKS = ['.story-box:not(.folder-box)', '.folder-box'].flatMap((box) => [
-  ...['true', 'false'].map((isOpen) => `${box}[data-open="${isOpen}"]`),
-  ...['true', 'false'].map((isLit) => `${box}[data-is-on-path="${isLit}"]`),
-  ...['true', 'false'].map((isLit) => `${box}[data-has-fact="${isLit}"]`),
-  `[data-picked="circle"] ${box}[data-is-on-path="true"]`,
-  `${box} .card[aria-current="true"] + .circle-button`,
-  `${box} .card[data-is-on-path="true"]`,
-  `${box} .card[data-has-fact="true"]`,
-  `${box} .card[data-has-fact="true"][data-is-on-path="false"]`,
-  `${box} .card[data-kind="unchanged"]`,
-  `${box} .card[style*="width: 216px"]`,
-  `${box} .card[style*="width: 280px"]`,
-  `${box} .name-part`,
-  `${box} .reviewed-count`,
-  `${box} .reviewed-sign`,
-]);
+const LOOKS = [PARTS.storyBox, PARTS.folderBox].flatMap((box) => {
+  const card = `${box} ${PARTS.card}`;
+
+  return [
+    ...['true', 'false'].map((isOpen) => `${box}[data-open="${isOpen}"]`),
+    ...['true', 'false'].map((isLit) => `${box}[data-is-on-path="${isLit}"]`),
+    ...['true', 'false'].map((isLit) => `${box}[data-has-fact="${isLit}"]`),
+    `[data-picked="circle"] ${box}[data-is-on-path="true"]`,
+    `${card}[aria-current="true"] + ${PARTS.circleButton}`,
+    `${card}[data-is-on-path="true"]`,
+    `${card}[data-has-fact="true"]`,
+    `${card}[data-has-fact="true"][data-is-on-path="false"]`,
+    `${card}[data-kind="unchanged"]`,
+    `${card}[style*="width: 216px"]`,
+    `${card}[style*="width: 280px"]`,
+    `${box} ${PARTS.wordsAboveName}`,
+    `${box} ${PARTS.reviewedCount}:text("reviewed")`,
+    `${box} ${PARTS.tick}:text("✓")`,
+    `${box} ${PARTS.chip}:text("circular dependenc")`,
+  ];
+});
+
+async function looksOn(page: Page): Promise<string[]> {
+  const amounts = await Promise.all(LOOKS.map((look) => page.locator(look).count()));
+
+  return LOOKS.filter((_, index) => amounts[index] !== 0);
+}
 
 async function pressEverything(page: Page): Promise<{ wrong: string[]; neverSeen: string[] }> {
   const allWrong: string[] = [];
@@ -98,13 +108,9 @@ async function pressEverything(page: Page): Promise<{ wrong: string[]; neverSeen
       await nextFrames(page);
 
       const { seen, wrong } = await drawnMap(page);
-      const looks = await page.evaluate(
-        (each) => each.filter((look) => document.querySelector(look) !== null),
-        LOOKS,
-      );
 
       allWrong.push(...wrong.map((what) => `after “${String(press)}”, ${what}`));
-      [...seen, ...looks].forEach((what) => allSeen.add(what));
+      [...seen, ...(await looksOn(page))].forEach((what) => allSeen.add(what));
     }
   }
 

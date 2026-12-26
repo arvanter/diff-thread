@@ -1,29 +1,64 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
+import { mapOf } from './open-change.js';
 
-/** What has its counted height in its `style`, or in that of its row, and whether a line fills it. */
-const LINES = {
-  '.name-lines > *': true,
-  '.circle-line': true,
-  '.story-size': true,
-  '.card-row': false,
-  '.card-row > .chip': false,
-  '.use-row': false,
-};
+const BOX = '[data-open]';
+const CARD = 'button[data-kind]';
+const BUTTON = 'button:not([data-kind])';
+const CIRCLE_BUTTON = `${BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`;
+
+/** The map writes the height that it counted for a line in its `style`, and no width. */
+const COUNTED = '[style*="height"]:not([style*="width"])';
+
+/**
+ * How each part of the map is found: by what it is, what it says or where it stands, and by the
+ * name of a style only where nothing else is there.
+ */
+export const PARTS = {
+  viewport: '.react-flow__viewport',
+  box: BOX,
+  storyBox: `${BOX}:has(> h2 > [aria-label^="Story "])`,
+  folderBox: `${BOX}:has(> h2 > :is([aria-label^="Folder "], [aria-label^="Files directly in "], [aria-label="The top folder"]))`,
+  title: 'h2 > button',
+  titleLine: `h2 ${COUNTED}`,
+  openTitle: `${BOX}[data-open="true"] > h2 > button > b + span`,
+  reviewedCount: 'h2 + p',
+  boxSize: `${BOX} > div > p`,
+  warning: `${BOX} > div li`,
+  pathButton: `${BUTTON}[aria-label^="Path of story "]`,
+  folderLink: `${BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
+  card: CARD,
+  nameLine: `${CARD} > span > span ${COUNTED}`,
+  wordsAboveName: `:is(${CARD} > span > span, h2) ${COUNTED}:not(:last-child, :has(bdi))`,
+  row: `${CARD} > span > ${COUNTED}`,
+  chip: `${CARD} > span > ${COUNTED} > :only-child:not(:has(> bdi))`,
+  tick: `${CARD} > span > [aria-hidden="true"]`,
+  circleButton: CIRCLE_BUTTON,
+  circleLine: `${CIRCLE_BUTTON} > ${COUNTED}`,
+  unseenWords: '.visually-hidden',
+} as const;
+
+type Part = keyof typeof PARTS;
+
+/** As high as was counted; the other lines only have to fit. */
+const FILLED_LINES: Part[] = ['titleLine', 'nameLine', 'circleLine', 'boxSize'];
+
+/** What has its counted height in its `style`, or in that of its row. */
+const LINES: Part[] = [...FILLED_LINES, 'row', 'chip', 'folderLink'];
 
 /** Of these only the words count, and not the room after them. */
-const WORDS = ['h2 .name-lines > *', 'h2 button > .name-line', '.story-size'];
+const WORDS: Part[] = ['titleLine', 'openTitle', 'boxSize'];
 
 /** None may cover another one, or leave the box it is in. */
-const THINGS = [
+const THINGS: Part[] = [
   ...WORDS,
-  '.story-warnings li',
-  '.reviewed-count',
-  '.path-button',
-  '.use-row',
-  '.card',
-  '.card .reviewed-sign',
-  '.circle-button',
+  'warning',
+  'reviewedCount',
+  'pathButton',
+  'folderLink',
+  'card',
+  'tick',
+  'circleButton',
 ];
 
 const PLACES = {
@@ -35,8 +70,8 @@ const PLACES = {
 
 /** What the rules find although it is meant to be so, and why, as long as the two still touch. */
 const ON_PURPOSE = {
-  '.card + .circle-button': 'The button writes out the circles of the row it lies on.',
-  '.reviewed-count and the edge of its box': 'It lies on the edge, where no words are.',
+  'card + circleButton': 'The button writes out the circles of the row it lies on.',
+  'reviewedCount and the edge of its box': 'It lies on the edge, where no words are.',
 };
 
 function heightOf(line: string): string {
@@ -45,7 +80,7 @@ function heightOf(line: string): string {
 
 /** What a test has to come across: a rule or an exception that meets nothing says nothing. */
 export const TO_BE_SEEN = [
-  ...Object.keys(LINES).map(heightOf),
+  ...LINES.map(heightOf),
   ...THINGS,
   ...Object.values(PLACES),
   ...Object.keys(ON_PURPOSE),
@@ -62,9 +97,10 @@ type Place = Record<'left' | 'right' | 'top' | 'bottom', number>;
 
 export function drawnMap(page: Page): Promise<DrawnMap> {
   const rules = {
-    lines: Object.entries(LINES).map(([line, isFilled]) => ({
+    parts: PARTS,
+    lines: LINES.map((line) => ({
       line,
-      isFilled,
+      isFilled: FILLED_LINES.includes(line),
       what: heightOf(line),
     })),
     things: THINGS.map((thing) => ({ thing, isWords: WORDS.includes(thing) })),
@@ -72,11 +108,9 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     onPurpose: Object.keys(ON_PURPOSE),
   };
 
-  return page.locator('.stories').evaluate((map, { lines, things, places, onPurpose }) => {
+  return mapOf(page).evaluate((map, { parts, lines, things, places, onPurpose }) => {
     const seen = new Set<string>();
     const wrong: string[] = [];
-    const viewport = map.closest('.react-flow__viewport') ?? map;
-    const zoom = new DOMMatrixReadOnly(getComputedStyle(viewport).transform).a;
 
     /** Then the frame of a card on a circle is thicker than its padding makes room for. */
     const isHighContrast = matchMedia('(forced-colors: active)').matches;
@@ -93,6 +127,8 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
 
       return first;
     };
+
+    const zoom = new DOMMatrixReadOnly(getComputedStyle(one(map, parts.viewport)).transform).a;
 
     const pixels = (element: Element, ...properties: string[]): number =>
       properties
@@ -116,7 +152,7 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       const ends: number[] = [];
 
       while (texts.nextNode() !== null) {
-        if (texts.currentNode.parentElement?.closest('.visually-hidden') === null) {
+        if (texts.currentNode.parentElement?.closest(parts.unseenWords) === null) {
           words.selectNodeContents(texts.currentNode);
           ends.push(...Array.from(words.getClientRects(), ({ right }) => right / zoom));
         }
@@ -161,7 +197,7 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     };
 
     const endOfLines = (box: Element): number => {
-      const last = all(box, '.story-size, .story-warnings li').at(-1);
+      const last = all(box, `${parts.boxSize}, ${parts.warning}`).at(-1);
 
       return last === undefined ? NaN : placeOf(last).bottom + pixels(last, 'margin-bottom');
     };
@@ -179,10 +215,10 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     const comparePlaces = (box: HTMLElement): void => {
       const isOpen = box.dataset.open === 'true';
 
-      for (const button of all(box, '.circle-button')) {
+      for (const button of all(box, parts.circleButton)) {
         const { height } = button.style;
         const card = button.previousElementSibling ?? box;
-        const row = placeOf(one(card, `.card-row[style*="height: ${height}"]`));
+        const row = placeOf(one(card, `${parts.row}[style*="height: ${height}"]`));
         const { left, right, top, bottom } = placeOf(button);
         const sides: [number, number][] = [
           [row.left, left],
@@ -196,20 +232,20 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
         ]);
       }
 
-      for (const button of all(box, '.path-button')) {
-        const line = one(box, isOpen ? 'h2 button > .name-line' : '.story-size');
+      for (const button of all(box, parts.pathButton)) {
+        const line = one(box, isOpen ? parts.openTitle : parts.boxSize);
         const { top, bottom } = placeOf(button);
         const middle = placeOf(line).top + pixels(line, 'line-height') / 2;
 
         meet(places.path, line, [[middle, (top + bottom) / 2]]);
       }
 
-      for (const link of all(box, '.use-row').slice(0, 1)) {
+      for (const link of all(box, parts.folderLink).slice(0, 1)) {
         meet(places.uses, link, [[endOfLines(box), placeOf(link).top]]);
       }
 
-      if (!isOpen && !box.matches('.folder-box')) {
-        const title = one(box, 'h2 button');
+      if (!isOpen && !box.matches(parts.folderBox)) {
+        const title = one(box, parts.title);
         const end = endOfLines(box) + pixels(title, 'padding-top');
 
         meet(places.end, title, [[end, placeOf(box).bottom + pixels(box, 'border-top-width')]]);
@@ -220,7 +256,7 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       const edge = placeOf(box);
       const frame = pixels(box, 'border-top-width');
       const found = things.flatMap(({ thing, isWords }) =>
-        all(box, thing).map((element) => ({
+        all(box, parts[thing]).map((element) => ({
           thing,
           element,
           place: placeOf(element, isWords ? endOfWords(element) : undefined),
@@ -258,12 +294,12 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     };
 
     for (const line of lines) {
-      all(map, line.line).forEach((element) => {
+      all(map, parts[line.line]).forEach((element) => {
         compareLine(element, line);
       });
     }
 
-    for (const box of all(map, '.story-box')) {
+    for (const box of all(map, parts.box)) {
       comparePlaces(box);
       compareThings(box);
     }
