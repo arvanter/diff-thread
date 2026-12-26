@@ -1,9 +1,9 @@
 import type { JSX } from 'react';
-import { piecesReviewed } from '../amounts.js';
+import { piecesReviewed } from '../text/amounts.js';
 import { PanelLayout, leaveFull } from '../code/panel-state.js';
 import { countInChange } from '../model/reviewed.js';
-import type { SectionProps } from '../section.js';
-import { whyNoStories } from '../why-no-stories.js';
+import type { SectionProps } from '../app/section.js';
+import { whyNoStories } from '../text/why-no-stories.js';
 import { STATUS_ID } from './map-state.js';
 import { StoryMap } from './story-map.js';
 

@@ -1,5 +1,5 @@
-import { amount, listOf, numberInWords } from '../amounts.js';
-import { circlePath, linkInWords, type WordsNamesAndPaths } from '../code-words.js';
+import { amount, listOf, numberInWords } from '../text/amounts.js';
+import { circlePath, linkInWords, type WordsNamesAndPaths } from '../text/code-words.js';
 import { isUnchanged, type CodeRef } from '../model/code-refs.js';
 import { uniqueBy } from '../model/collections.js';
 import { connectionKey } from '../model/connections.js';

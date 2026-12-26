@@ -21,14 +21,14 @@ describe('the title of a story’s box', () => {
       'OrdersController.refund',
     ]);
     expect(closedTitle(storyNamed(LONG))).toEqual({
-      lines: ['RefundNotificationController.', 'loadEverythingThatStepOneNee…'],
+      lines: ['RefundNotification', 'Controller.loadEverythingT…'],
       whole: LONG,
     });
   });
 
   it('takes one line when the box is open, with more of the name in a wider box', () => {
     expect(openTitle(storyNamed(LONG), 340)).toEqual({
-      lines: ['RefundNotificationController…'],
+      lines: ['RefundNotificationControll…'],
       whole: LONG,
     });
     expect(openTitle(storyNamed(LONG), 640).lines).toEqual([LONG]);
@@ -43,7 +43,7 @@ describe('the title of a story’s box', () => {
     });
     expect(openTitle(template, 340)).toMatchObject({
       part: 'template of',
-      lines: ['OrderCardWithAVe…'],
+      lines: ['OrderCardWithA…'],
     });
   });
 });
@@ -53,12 +53,12 @@ describe('the size of a closed box', () => {
     const short = storyNamed('pay');
 
     expect([0, 1, 3].map((warnings) => closedSize(short, warnings))).toEqual([
-      { width: 340, height: 64 },
-      { width: 340, height: 88 },
-      { width: 340, height: 136 },
+      { width: 340, height: 66 },
+      { width: 340, height: 90 },
+      { width: 340, height: 138 },
     ]);
-    expect(closedSize(storyNamed(LONG), 0).height).toBe(84);
-    expect(closedSize(storyNamed('OrderCard.<template>'), 0).height).toBe(84);
+    expect(closedSize(storyNamed(LONG), 0).height).toBe(88);
+    expect(closedSize(storyNamed('OrderCard.<template>'), 0).height).toBe(88);
   });
 });
 
@@ -70,7 +70,7 @@ describe('the place of the button for the path of a story', () => {
   it('is right after the title of an open story, however wide its box is', () => {
     expect(leftIn(short, 5000)).toBe(leftIn(short, 340));
     expect(leftIn(short, 340)).toBeLessThan(120);
-    expect(leftIn(long, 5000)).toBeGreaterThan(leftIn(short, 5000) + (LONG.length - 3) * 8.4);
+    expect(leftIn(long, 5000)).toBeGreaterThan(leftIn(short, 5000) + (LONG.length - 3) * 9);
     expect(leftIn(long, 5000)).toBeLessThan(700);
   });
 
@@ -91,6 +91,6 @@ describe('the place of the button for the path of a story', () => {
     const topOf = (story: ReviewStory, isOpen: boolean): number =>
       pathButtonPlace(story, { width: 340, isOpen }).top;
 
-    expect([topOf(short, true), topOf(short, false), topOf(long, false)]).toEqual([10, 30, 50]);
+    expect([topOf(short, true), topOf(short, false), topOf(long, false)]).toEqual([11, 32, 54]);
   });
 });

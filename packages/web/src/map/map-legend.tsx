@@ -1,12 +1,12 @@
 import { useId, type JSX } from 'react';
-import { DotLegend } from '../dot-legend.js';
-import { LineCounts } from '../line-counts.js';
+import { DotLegend } from '../ui/dot-legend.js';
+import { LineCounts } from '../ui/line-counts.js';
 import { isUnchanged } from '../model/code-refs.js';
 import type { FolderLevel } from '../model/folders.js';
 import { isSharedFile } from '../model/names.js';
 import { PickedKind } from '../model/paths.js';
 import { MapNodeKind, type MapLink, type StoryTree } from '../model/story-tree.js';
-import { ReviewedSign } from '../reviewed-sign.js';
+import { ReviewedSign } from '../ui/reviewed-sign.js';
 import { COVERS_CHANGE } from './folder-text.js';
 import { PathMarks } from './path-marks.js';
 import type { ShownPath } from './shown-path.js';

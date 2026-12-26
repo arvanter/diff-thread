@@ -36,7 +36,7 @@ import {
   showMapOf,
   type OpenChange,
 } from './helpers/open-change.js';
-import { openGroups } from './helpers/open-groups.js';
+import { openAllIn } from './helpers/open-groups.js';
 import { isOpenedCardInSight } from './helpers/opened-card-in-sight.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
 
@@ -703,22 +703,6 @@ test('the code panel works by keyboard alone, with a visible focus', async ({ pa
   expect(reached).toEqual(names);
   await expect(panelOf(page).locator(':focus')).toHaveCount(0);
 });
-
-/** Opens all that the list of a section can open. */
-async function openAllIn(page: Page, link: RegExp): Promise<void> {
-  await page.getByRole('link', { name: link }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-
-  await openGroups(page);
-
-  const entries = page.locator('main button[aria-expanded]');
-
-  for (let index = 0; index < (await entries.count()); index += 1) {
-    await entries.nth(index).click();
-  }
-
-  await expect(page.locator('main [aria-expanded="false"]')).toHaveCount(0);
-}
 
 const PLACES_OF_CODE = [
   { place: 'code with a gap', go: (page: Page) => button(page, /, Gap/).first().press('Enter') },

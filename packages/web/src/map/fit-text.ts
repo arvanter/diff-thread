@@ -1,4 +1,4 @@
-import { splitAfterDots } from '../code-words.js';
+import { splitAfterDots } from '../text/code-words.js';
 
 export interface CutText {
   shown: string;

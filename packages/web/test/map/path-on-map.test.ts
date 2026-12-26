@@ -109,7 +109,7 @@ describe('a path in one open story', () => {
   });
 
   it('leaves out a line between two of its cards that the path doesn’t follow', () => {
-    expect(linesOf(pathFrom('b'))).toEqual(['link M224 76H280', 'link M488 76H544']);
+    expect(linesOf(pathFrom('b'))).toEqual(['link M224 78H280', 'link M488 78H544']);
   });
 
   it('has the line of the story also when that leads from a shared template to what uses it', () => {
@@ -123,8 +123,8 @@ describe('a path in one open story', () => {
   it('has a line of its own for a link against the one that the map has', () => {
     const both = mapOf([story(modified(at('a')), step('b', 1))], ['a > b', 'b > a']);
 
-    expect(linesOf(both.pathOf('a', 'b'))).toEqual(['link M224 76H280']);
-    expect(linesOf(both.pathOf('b', 'a'))).toEqual(['link M488 86C560 126 -56 126 16 86']);
+    expect(linesOf(both.pathOf('a', 'b'))).toEqual(['link M224 78H280']);
+    expect(linesOf(both.pathOf('b', 'a'))).toEqual(['link M488 88C560 128 -56 128 16 88']);
   });
 
   it('says how many pieces of the story are on it', () => {
@@ -145,10 +145,10 @@ describe('a path into another story', () => {
 
     expect(idsOf(path)).toEqual(['1-0', '1-1', '1-2', '2-1', '2-2']);
     expect(linesOf(path)).toEqual([
-      'link M224 76H280',
-      'link M224 76H248Q256 76 256 84V124Q256 132 264 132H280',
-      'link M488 272H544',
-      'same-code M488 86C560 86 208 282 280 282',
+      'link M224 78H280',
+      'link M224 78H248Q256 78 256 86V126Q256 134 264 134H280',
+      'link M488 280H544',
+      'same-code M488 88C560 88 208 290 280 290',
     ]);
     expect([...path.piecesIn]).toEqual([
       [1, 2],
@@ -160,7 +160,7 @@ describe('a path into another story', () => {
     const { pathFrom } = mapOf(STORIES, LINKS);
 
     expect(idsOf(pathFrom('b'))).toEqual(['2-0', '2-1', '2-2']);
-    expect(linesOf(pathFrom('b'))).toEqual(['link M224 272H280', 'link M488 272H544']);
+    expect(linesOf(pathFrom('b'))).toEqual(['link M224 280H280', 'link M488 280H544']);
   });
 
   it('ends at the box of a story that is closed, once', () => {
@@ -168,11 +168,11 @@ describe('a path into another story', () => {
     const path = pathFrom('a');
     const [, closed] = layout.stories;
 
-    expect(closed).toMatchObject({ isOpen: false, x: 0, y: 196, width: 300, height: 80 });
+    expect(closed).toMatchObject({ isOpen: false, x: 0, y: 202, width: 300, height: 80 });
     expect(idsOf(path)).toEqual(['1-0', '1-1', '1-2']);
     expect(path.lines.slice(-2).map(({ kind, head }) => `${kind} ${head}`)).toEqual([
-      'same-code M0 246l-9 -5v10z',
-      'link M0 246l-9 -5v10z',
+      'same-code M0 252l-9 -5v10z',
+      'link M0 252l-9 -5v10z',
     ]);
     expect([...path.piecesIn]).toEqual([
       [1, 2],
@@ -183,7 +183,7 @@ describe('a path into another story', () => {
   it('is one line between two closed stories, however many links there are', () => {
     const { pathFrom } = mapOf(STORIES, [...LINKS, 'x > d', 'a > d'], []);
 
-    expect(linesOf(pathFrom('a'))).toEqual(['link M300 50C310 50 302 50 312 50']);
+    expect(linesOf(pathFrom('a'))).toEqual(['link M300 50C312 50 304 50 316 50']);
     expect(idsOf(pathFrom('a'))).toEqual([]);
   });
 
@@ -199,8 +199,8 @@ describe('a path into another story', () => {
     const { pathFrom } = mapOf(STORIES, ['x > d', 'd > a']);
 
     expect(linesOf(pathFrom('d'))).toEqual([
-      'link M488 142C520 142 512 282 544 282',
-      'link M752 282C824 282 -56 86 16 86',
+      'link M488 144C520 144 512 290 544 290',
+      'link M752 290C824 290 -56 88 16 88',
     ]);
   });
 });
@@ -283,9 +283,9 @@ describe('a path through unchanged code', () => {
     const path = pathFrom('a');
 
     expect(linesOf(path)).toEqual([
-      'link M224 76H280',
-      'through M224 86C256 86 248 142 280 142',
-      'through M224 86C256 86 248 86 280 86',
+      'link M224 78H280',
+      'through M224 88C256 88 248 144 280 144',
+      'through M224 88C256 88 248 88 280 88',
     ]);
     expect(path.withoutCard).toBe(2);
   });

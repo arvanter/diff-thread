@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { NoTarget, type EditorTarget } from '../model/editor-target.js';
-import { FileState, OpenAnswer } from '../review-host.js';
-import { SourceText } from '../source-text.js';
+import { FileState, OpenAnswer } from '../host/review-host.js';
+import { SourceText } from '../text/source-text.js';
 
 /** Why there is nothing that the editor can open. */
 export type WhyOff = NoTarget | typeof FileState.missing | typeof FileState.outside;

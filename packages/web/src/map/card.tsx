@@ -1,12 +1,12 @@
 import type { JSX } from 'react';
-import { Dot } from '../dot.js';
-import { LineCounts } from '../line-counts.js';
+import { Dot } from '../ui/dot.js';
+import { LineCounts } from '../ui/line-counts.js';
 import type { CodeRef } from '../model/code-refs.js';
 import { WARNING_KINDS } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
 import type { Piece } from '../model/stories.js';
 import { MapNodeKind, type MapLink, type MapNode } from '../model/story-tree.js';
-import { ReviewedSign } from '../reviewed-sign.js';
+import { ReviewedSign } from '../ui/reviewed-sign.js';
 import { cardLabel } from './card-label.js';
 import {
   NAME_LINE_HEIGHT,

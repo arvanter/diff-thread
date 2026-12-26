@@ -1,7 +1,7 @@
 import type { FactKind } from '@diffthread/core/types';
 import type { JSX, ReactNode } from 'react';
-import { amount, amountOfLines } from '../amounts.js';
-import { LineCounts } from '../line-counts.js';
+import { amount, amountOfLines } from '../text/amounts.js';
+import { LineCounts } from '../ui/line-counts.js';
 import { countWithFact } from '../model/map-facts.js';
 import type { ReviewStory } from '../model/stories.js';
 import type { MapNode } from '../model/story-tree.js';

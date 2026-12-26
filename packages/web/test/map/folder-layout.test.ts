@@ -69,18 +69,18 @@ describe('the boxes of folders', () => {
     const [first] = layout.folders;
 
     expect(layout.folders.map(boxOf)).toEqual([
-      [0, 0, 512, 224],
-      [584, 0, 340, 64],
-      [0, 296, 340, 64],
+      [0, 0, 512, 226],
+      [584, 0, 340, 66],
+      [0, 298, 340, 66],
     ]);
-    expect(first?.uses.map(boxOf)).toEqual([[31, 52, 297, 24]]);
+    expect(first?.uses.map(boxOf)).toEqual([[29, 54, 299, 24]]);
     expect(first?.cards.map(boxOf)).toEqual([
-      [24, 104, 200, 40],
-      [288, 104, 200, 40],
-      [24, 160, 200, 40],
+      [24, 106, 200, 40],
+      [288, 106, 200, 40],
+      [24, 162, 200, 40],
     ]);
     expect(layout.folders.map(({ cards }) => cards.length)).toEqual([3, 0, 0]);
-    expect([layout.width, layout.height]).toEqual([924, 360]);
+    expect([layout.width, layout.height]).toEqual([924, 364]);
   });
 
   it('are three in a row when all are closed', () => {
@@ -91,7 +91,7 @@ describe('the boxes of folders', () => {
       [0, 0],
       [412, 0],
       [824, 0],
-      [0, 136],
+      [0, 138],
     ]);
   });
 
@@ -102,16 +102,16 @@ describe('the boxes of folders', () => {
     const five = levelOf(['src/a/x', 'src/b/w', 'src/c/v', 'src/d/u', 'src/e/t']);
 
     expect(layout.folders.map(boxOf)).toEqual([
-      [0, 0, 340, 64],
-      [0, 136, 776, 252],
+      [0, 0, 340, 66],
+      [0, 138, 776, 254],
     ]);
     expect(
       folderLayoutOf(five.folders, { ...SIZES, isOpen: () => false })
         .folders.slice(3)
         .map(({ x, y }) => [x, y]),
     ).toEqual([
-      [0, 136],
-      [412, 136],
+      [0, 138],
+      [412, 138],
     ]);
   });
 
@@ -159,9 +159,9 @@ describe('the lines between folders', () => {
     expect(
       layout.lines.map(({ use, line, head }) => [use.from.path, use.to.path, line, head]),
     ).toEqual([
-      ['src/a', 'src/b', 'M328 64C370 64 362 26 404 26', 'M412 26l-9 -5v10z'],
-      ['src/a', 'src/c', 'M328 92C400 92 744 26 816 26', 'M824 26l-9 -5v10z'],
-      ['src/c', 'src/a', 'M855 74C783 74 420 36 348 36', 'M340 36l9 -5v10z'],
+      ['src/a', 'src/b', 'M328 66C370 66 362 27 404 27', 'M412 27l-9 -5v10z'],
+      ['src/a', 'src/c', 'M328 94C400 94 744 27 816 27', 'M824 27l-9 -5v10z'],
+      ['src/c', 'src/a', 'M853 76C781 76 420 37 348 37', 'M340 37l9 -5v10z'],
     ]);
   });
 
@@ -173,6 +173,6 @@ describe('the lines between folders', () => {
       [0, 512],
       [584, 340],
     ]);
-    expect(layout.lines.map(({ head }) => head)).toEqual(['M512 36l9 -5v10z']);
+    expect(layout.lines.map(({ head }) => head)).toEqual(['M512 37l9 -5v10z']);
   });
 });

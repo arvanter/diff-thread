@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { CardActions } from '../map/card.js';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import { cardOf, comeBack, follow, pick } from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { CodeSpot } from '../model/code-spots.js';

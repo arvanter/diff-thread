@@ -65,9 +65,9 @@ value is made there, and needs no new record.
   stand clear of the other lit lines or are left out, and the name of the
   line says the same.
 
-**On 2026-12-26, when this was decided, the page didn't look this way yet.**
-[DT-045 (#94)](https://github.com/arvanter/diff-thread/issues/94) brings the
-values and components into the page, and
+**On 2026-12-26, when this was decided, the page had the values, but not the
+rest.** [DT-045 (#94)](https://github.com/arvanter/diff-thread/issues/94)
+brings the components and their states into the page, and
 [DT-053 (#104)](https://github.com/arvanter/diff-thread/issues/104) builds
 the new map with them.
 

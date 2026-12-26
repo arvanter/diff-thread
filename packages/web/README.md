@@ -14,14 +14,21 @@ M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 ## Where things are
 
-- `src/review-host.ts` is the interface the page gets its data through, and
-  `src/local-host.ts` the one implementation: `diffthread view`'s server.
-  `src/editor.ts` is what the page knows of the reviewer's editor.
+`src/main.tsx` starts the page. Every other file in `src/` is in the folder
+of what it belongs to:
+
+- `src/app/` is the frame of the page. `app.tsx` loads and handles failures,
+  `review-page.tsx` holds the sections, and `section.ts` says which one is
+  open. What the reviewer chose or marked is in `page-memory.ts`. The icon and
+  the styles of the whole page are here too.
+- `src/host/` is the page's way to its data and to the editor.
+  `review-host.ts` is the interface the page gets its data through, and
+  `local-host.ts` the one implementation: `diffthread view`'s server.
+  `editor.ts` is what the page knows of the reviewer's editor.
 - `src/model/` turns a review package into what the page shows. Plain
   functions, no React.
-- `src/app.tsx` loads and handles failures, `src/review-page.tsx` holds the
-  sections, and each section has a file of its own. What the reviewer chose or
-  marked is in `src/page-memory.ts`.
+- `src/overview/` is the overview section.
+- `src/lists/` is the gaps section and the set-aside section.
 - `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`,
   `path-on-map.ts` and `view.ts` are plain functions; the components only draw
   what these say (see `docs/DECISIONS.md`, "The map of the stories" and
@@ -33,8 +40,45 @@ M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
   `CodeView`. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and
   `panel-state.ts` are plain functions (see `docs/DECISIONS.md`, "The code
   panel").
-- `src/words.ts` holds what the page calls each kind of fact, gap and
-  set-aside file.
+- `src/ui/` holds small components and helpers that several folders use, such
+  as `dot.tsx`.
+- `src/ui/values.css` is the list of the page's values, by name: text and fonts,
+  spaces, corners, lines and dashes, times, strengths, sizes to press and of
+  signs, and the colors, for light, dark and high contrast. No other style file gives one of these names a value,
+  and `test/page-styles.test.ts` checks it. What each is for stands in
+  `docs/designs/design-system.md`.
+- `src/ui/values.ts` is the same for the TypeScript: those of the sizes that it
+  counts with, by the same names. `test/values.test.ts` compares the two files.
+- `src/text/` is about words. `words.ts` holds what the page calls each kind
+  of fact, gap and set-aside file, and `source-text.tsx` and `visible.ts` show
+  text from the reviewed change safely.
+
+A new file goes in the first of these that fits:
+
+1. `app/` for the frame of the page: loading, failures, the header, which
+   section is open, and the icon and styles of the whole page, but not the
+   values they use. `page-memory.ts` there keeps the state of the page, but each
+   part of that state is written in the folder it belongs to, as in
+   `map/map-state.ts`. `host/` for the page's requests to the reviewer's machine:
+   for its data, for the state of the files, and to open one in the editor.
+2. `model/` for facts about the change, however they are drawn, and what helps
+   to work them out, without React and without sentences for the reader. Also
+   when only one folder uses them.
+3. `map/` for what has a meaning only on the map. `code/` for what shows lines
+   of code or belongs to the code panel. Both also when another folder uses it.
+   Their state, plain functions and words go there too, such as for the size of
+   a card or for which lines are open.
+4. A section's own folder for what only that folder uses. The gaps and set-aside
+   sections share `lists/`.
+5. `text/` for words that several folders use, the page's own or reviewed text
+   that has to be shown safely. `ui/` for everything else that several folders
+   use, the values of the styles included.
+
+A new test goes in the folder in `test/` with the name of the folder it tests.
+For a test that presses and reads the page, that is the part it presses and
+reads, or `test/app/` when it goes through the whole page. A test of a rule for
+all page code, such as what it may import, stands directly in `test/`. What
+tests share is in `test/helpers/`.
 
 ## Build and test
 
@@ -63,7 +107,7 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   characters that hide or reorder text (see `docs/DECISIONS.md`, "How the
   page shows reviewed text"). A line of code goes through `segmentsOf()`
   instead, which keeps its tabs and sets apart what it writes out. A new
-  place that shows some gets a field in `test/hostile-text.test.tsx`.
+  place that shows some gets a field in `test/app/hostile-text.test.tsx`.
 - **Everything comes from the local server.** No outside scripts, styles,
   fonts or images, and nothing inline: the server's content security
   policy blocks them, and `packages/cli/test/built-page.test.ts` checks the
@@ -76,6 +120,42 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   bundled package is in it.
 - **React Flow only moves and zooms the map.** It gets no nodes and no
   edges, and nothing on the map is measured in the browser.
+- **Every size, color, line and time comes from the list** in `values.css`.
+  - Pick one by what it is for, as `docs/designs/design-system.md` says it, and
+    not by its number. When nothing fits, take the nearest one.
+  - A new value needs a reason that a reader of the page would notice. "How to
+    use it" in that file says where it has to be added.
+  - A text size comes with its line and the size of code inside it:
+    `font-size: var(--text-label)`, `line-height: var(--text-label-line)` and
+    `--text-code: var(--text-caption)`.
+  - `test/page-styles.test.ts` names each value in the styles that is on no list,
+    and says which list to look in. Widths, heights and places that the content
+    needs, such as the width of a card, stay plain numbers.
+  - A component has no look of its own: only a width, a height or a place in its
+    `style`, no `stroke` or `fill`, and no size in a text. The same test checks it.
+  - The few values that have to differ stand in `test/helpers/listed-values.ts`,
+    and those of components in `test/helpers/component-looks.ts`, each with its
+    reason.
+  - The test doesn't see whether a name fits what it is used for, or a button
+    that is lower than the sizes to press. A person has to look at that.
+- **A size that the map counts with is a sum of the names in `values.ts`** when
+  it follows from a text or a space. A changed value changes there and in
+  `values.css`. Where the styles draw such a size with a plain number,
+  `packages/cli/test/e2e/view-sizes.e2e.ts` compares heights and places, and the
+  room at the sides of a card. Which sizes stay plain numbers is in
+  `docs/designs/design-system.md`, "Sizes that are no values".
+- **A color is only used for what it was measured for.** `test/contrast.test.ts`
+  measures the pairs that the design system allows, and every color and strength
+  is in one of them. `test/color-jobs.test.ts` checks that words, frames and
+  lines only have colors measured for that. These two don't see:
+  - which ground a word stands on when another rule fills it. On the real page,
+    axe measures words in light and dark, and
+    `packages/cli/test/e2e/view-colors.e2e.ts` in high contrast. That file also
+    measures the frames of what can be pressed;
+  - a mark that is drawn as a ground, such as a dot, because a ground may have
+    any color of the list;
+  - `line` on an outline or an underline, where it is too faint, and a strength
+    on words. Neither is allowed.
 - **The page keeps the reader's place in code itself** (`code-place.ts`). The
   browser guesses the height of long code it hasn't drawn, so anything that
   scrolls there goes through that file. Only `panel-focus.ts` measures too, to

@@ -4,7 +4,7 @@ import type { CodeRow } from '../model/code-rows.js';
 import type { Review } from '../model/review.js';
 import type { SetAsideKind } from '../model/set-aside.js';
 import type { UnplacedChange } from '../model/unplaced-change.js';
-import type { SectionProps } from '../section.js';
+import type { SectionProps } from '../app/section.js';
 import { CodeView } from './code-view.js';
 import { openedParts, withRows, type ShownRows } from './shown-rows.js';
 

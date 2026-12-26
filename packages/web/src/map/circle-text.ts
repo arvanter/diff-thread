@@ -1,19 +1,20 @@
 import { FactKind } from '@diffthread/core/types';
-import { amount } from '../amounts.js';
-import { nameInWords } from '../code-words.js';
+import { amount } from '../text/amounts.js';
+import { nameInWords } from '../text/code-words.js';
 import type { CodeRef } from '../model/code-refs.js';
-import { FACT_WORDS } from '../words.js';
+import { FACT_WORDS } from '../text/words.js';
+import { TEXT } from '../ui/values.js';
 import { cutName, roomFor, type CutText } from './fit-text.js';
 
 /** A name of a circle, or how much is left out. */
 export type CircleLine = { name: CutText; isStart: boolean } | { words: string };
 
-export const CIRCLE_LINE_HEIGHT = 16;
+export const CIRCLE_LINE_HEIGHT = TEXT.caption.line;
 
 /** Before each name that the one above it uses. */
 export const CIRCLE_ARROW = '→ ';
 
-const FONT_SIZE = 12;
+const FONT_SIZE = TEXT.caption.size;
 const MOST_NAMES = 6;
 const MOST_CIRCLES = 2;
 

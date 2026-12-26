@@ -1,12 +1,12 @@
 import { FactKind } from '@diffthread/core/types';
 import type { JSX, Ref } from 'react';
-import { amountOfLines } from '../amounts.js';
-import { CodeLine, CodeName, PlaceText } from '../code-text.js';
-import { nameInWords, outsideInWords } from '../code-words.js';
+import { amountOfLines } from '../text/amounts.js';
+import { CodeLine, CodeName, PlaceText } from '../text/code-text.js';
+import { nameInWords, outsideInWords } from '../text/code-words.js';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
 import type { Review } from '../model/review.js';
-import { Tool } from '../tool.js';
-import { CHANGE_WORDS, FACT_WORDS, SYMBOL_WORDS } from '../words.js';
+import { Tool } from '../ui/tool.js';
+import { CHANGE_WORDS, FACT_WORDS, SYMBOL_WORDS } from '../text/words.js';
 import { ColumnTools } from './code-view.js';
 import { EditorTool } from './editor-tool.js';
 import type { PanelActions } from './panel-actions.js';

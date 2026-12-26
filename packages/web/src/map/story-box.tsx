@@ -1,14 +1,14 @@
 import { useId, type JSX } from 'react';
-import { amountReviewed } from '../amounts.js';
+import { amountReviewed } from '../text/amounts.js';
 import type { LineOpener } from '../code/panel-actions.js';
-import { nameInWords } from '../code-words.js';
+import { nameInWords } from '../text/code-words.js';
 import { lookupBy } from '../model/collections.js';
 import { storyWarnings, type FactGroup } from '../model/facts.js';
 import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import type { ReviewStory } from '../model/stories.js';
-import { SourceText } from '../source-text.js';
-import { StoryWarnings } from '../story-warnings.js';
+import { SourceText } from '../text/source-text.js';
+import { StoryWarnings } from '../ui/story-warnings.js';
 import {
   PATH_BUTTON_ROOM,
   TITLE_LINE_HEIGHT,
@@ -24,7 +24,7 @@ import type { PlacedStory } from './layout.js';
 import { elementIdOf, factMark, isStoryPicked, type MapSpot, type MapState } from './map-state.js';
 import { NameLines } from './name-lines.js';
 import type { PathOnMap } from './path-on-map.js';
-import { isSecondPress } from '../second-press.js';
+import { isSecondPress } from '../ui/second-press.js';
 import { StoryLines } from './story-lines.js';
 
 interface StoryProps {

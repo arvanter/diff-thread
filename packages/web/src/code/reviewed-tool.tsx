@@ -1,12 +1,12 @@
 import { useId, type JSX } from 'react';
-import { amountReviewed } from '../amounts.js';
+import { amountReviewed } from '../text/amounts.js';
 import type { Review } from '../model/review.js';
 import { countInChange, toggleReviewed } from '../model/reviewed.js';
 import type { Piece } from '../model/stories.js';
-import type { PageMemory } from '../page-memory.js';
-import { ReviewedSign } from '../reviewed-sign.js';
-import { isSecondPress } from '../second-press.js';
-import { Tool } from '../tool.js';
+import type { PageMemory } from '../app/page-memory.js';
+import { ReviewedSign } from '../ui/reviewed-sign.js';
+import { isSecondPress } from '../ui/second-press.js';
+import { Tool } from '../ui/tool.js';
 
 export type Marks = Pick<PageMemory, 'reviewed' | 'changeReviewed'>;
 

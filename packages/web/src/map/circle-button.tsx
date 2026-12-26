@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { circleInWords, plainWords } from '../code-words.js';
+import { circleInWords, plainWords } from '../text/code-words.js';
 import type { CodeRef } from '../model/code-refs.js';
 import { PickedKind, type Picked } from '../model/paths.js';
 import { ROW_HEIGHTS, RowKind } from './card-text.js';

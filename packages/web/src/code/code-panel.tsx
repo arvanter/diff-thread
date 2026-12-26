@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import type { Review } from '../model/review.js';
 import { CircleBar } from './circle-bar.js';
 import { keepPlace, type CodePlace } from './code-place.js';

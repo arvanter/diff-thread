@@ -60,7 +60,7 @@ describe('the title of a folder', () => {
     const { lines, whole } = folderTitle(folder({ path: LONG }));
 
     expect(whole).toBe(LONG);
-    expect(lines).toEqual(['…ayment-methods/credit-card-form/', 'fields']);
+    expect(lines).toEqual(['…ut/components/payment-methods/', 'credit-card-form/fields']);
   });
 
   it('says that a folder with folders of its own has only the files next to them', () => {
@@ -117,8 +117,8 @@ describe('the height of a folder’s box', () => {
       }),
     );
 
-    expect(plain).toEqual({ toUses: 52, toCards: 76, closed: 64 });
-    expect(full).toEqual({ toUses: 116, toCards: 196, closed: 184 });
+    expect(plain).toEqual({ toUses: 54, toCards: 78, closed: 66 });
+    expect(full).toEqual({ toUses: 122, toCards: 202, closed: 190 });
   });
 });
 

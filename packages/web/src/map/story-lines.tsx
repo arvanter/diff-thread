@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { LineOpener } from '../code/panel-actions.js';
-import { isSecondPress } from '../second-press.js';
+import { isSecondPress } from '../ui/second-press.js';
 import type { Drawing, PlacedLink, PlacedStory } from './layout.js';
 
 export const LineKind = {

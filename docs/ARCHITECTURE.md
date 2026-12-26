@@ -135,9 +135,9 @@ editor".
 ### Inside the page
 
 The page gets its data through one interface, `ReviewHost`
-(`review-host.ts`): `loadPackage()`, `lookAtFiles()`, which says what the
+(`host/review-host.ts`): `loadPackage()`, `lookAtFiles()`, which says what the
 reviewer's own copies of the files are, and `openInEditor()`.
-`local-host.ts` implements it for `diffthread view`, by requests to
+`host/local-host.ts` implements it for `diffthread view`, by requests to
 addresses next to the page.
 
 `model/` turns the package into a `Review`, what the page shows: each
@@ -147,14 +147,14 @@ plain functions without React. They count, group and look up. Four things
 they work out themselves: which changed lines of the set-aside files are in
 no story and no group (`set-aside-files.ts`), how the cards of a story hang
 together on the map (`story-tree.ts`), how the two sides of a file line up
-(`code-rows.ts`), and what is on a path (`paths.ts`). `app.tsx` loads the
+(`code-rows.ts`), and what is on a path (`paths.ts`). `app/app.tsx` loads the
 package and shows one of two messages when that fails: nothing answers,
-or the page can't show the answer. `review-page.tsx` holds the sections
-(`overview.tsx`, `map/map-section.tsx`, `gaps-section.tsx`,
-`set-aside-section.tsx`); the open one is the address's hash, so links and
+or the page can't show the answer. `app/review-page.tsx` holds the sections
+(`overview/overview.tsx`, `map/map-section.tsx`, `lists/gaps-section.tsx`,
+`lists/set-aside-section.tsx`); the open one is the address's hash, so links and
 the browser's Back button work. The
 names and explanations of every kind of fact, gap and set-aside file are in
-`words.ts`.
+`text/words.ts`.
 
 `map/` draws the map. Plain functions work out all of it, so the same
 change gives the same map: `model/story-tree.ts` which cards and links each
@@ -162,9 +162,15 @@ story has, `card-text.ts` which lines of text a card shows and so its size,
 `layout.ts` where each box, card and line stands, and `view.ts` where the
 map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `use-map-moves.ts`). What the reviewer chose, such as the open stories
-(`map-state.ts`), is kept in `page-memory.ts`, which belongs to
-`review-page.tsx`, so it lasts while another section is open. See
+(`map-state.ts`), is kept in `app/page-memory.ts`, which belongs to
+`app/review-page.tsx`, so it lasts while another section is open. See
 DECISIONS.md, "The map of the stories".
+
+The sizes of text and the spaces that these functions count with are in
+`ui/values.ts`, and the styles have the same ones in `ui/values.css`. For one
+list, a build step would have to write the styles, or the page to read its own
+style file. So there are two: a unit test compares them, and a browser test
+compares heights and places on the drawn map with what was counted.
 
 The map can also be grouped by folder. `model/folders.ts` works out the
 levels once for a change: at each level the folders with their cards, sizes,
@@ -187,9 +193,9 @@ each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
-What is reviewed is a set of pieces in `page-memory.ts`, so it lasts until
+What is reviewed is a set of pieces in `app/page-memory.ts`, so it lasts until
 the page is loaded again; `model/reviewed.ts` marks and counts them.
-`editor.ts` asks for the state of the files, again on coming back to the page
+`host/editor.ts` asks for the state of the files, again on coming back to the page
 while one can't be opened, and hands it, with the way to open one, to the
 button in the code panel, and `model/editor-target.ts`
 says which file and line belong to a piece of code, or why there is none.
@@ -216,7 +222,7 @@ output: the place that names a piece of code, the stories that hold the
 rest of a set-aside file, and the code a test file tests. The page can't
 import the CLI, and core's types hold no display rules. A test compares the
 two over every fixture. The words of the answers about the editor are written
-twice too, in `review-host.ts` and in the command's `files-to-open.ts` and
+twice too, in `host/review-host.ts` and in the command's `files-to-open.ts` and
 `editor-requests.ts`; a test compares those as well.
 
 Text from the reviewed change (names, paths, refs, messages) is shown
@@ -610,7 +616,8 @@ runs against the built core package, so build before updating the
 snapshots (`pnpm build`, then `pnpm test -- -u`).
 
 The page is tested at three levels. Its model and components run in Vitest
-(jsdom for `*.test.tsx`), on ubuntu and windows like every other test. The
+(jsdom for `*.test.tsx`, and for a test that asks for it in its first
+line), on ubuntu and windows like every other test. The
 server, the `view` command and the built page are tested in Node against
 real sockets, and `built-page.test.ts` reads the real `dist/page`, so it
 too needs a build first.
@@ -641,6 +648,19 @@ folder. Each file then builds fixtures as repositories, runs
   alone and back to the stories, that no two boxes, cards or rows overlap at
   any level, that what has the focus is in sight on a small map, a press on a
   line between folders and on one between cards, forced colors, and axe.
+- `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
+  with, by story and by folder, also with forced colors: how high each line is,
+  what has to stand beside or below what, and that nothing covers another thing
+  or leaves its box. In a wide, a normal and a narrow window it also checks the
+  whole page: that no words are cut off and that nothing that can be pressed and
+  no heading is covered. Where the panel stands beside the map, the map ends
+  just above the edge of the window, or one row of tools higher in a narrow
+  one. It also presses beside the thin grip, and measures a link on a line of
+  its own.
+- `view-colors.e2e.ts` measures the colors that are drawn: that the frame of
+  what can be pressed can be seen in light and dark, what a frame says about a
+  path and "Show only", that only the main button is blue, and with forced
+  colors that every word and sign can be read and that what is left out is gray.
 - `view-marks.e2e.ts` marks code as reviewed and opens it in a stand-in
   editor, whose arguments it reads: also after the file was changed and
   removed, by keyboard alone and with forced colors. It runs axe with a mark

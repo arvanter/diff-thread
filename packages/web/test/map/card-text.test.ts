@@ -208,15 +208,15 @@ describe('the size of a card', () => {
     expect([1, 2, 3, 4].map((lines) => sizeOf(lines, [], CardMode.compact))).toEqual([
       [216, 48],
       [216, 48],
-      [216, 66],
-      [216, 84],
+      [216, 68],
+      [216, 88],
     ]);
   });
 
   it('counts a line above the name', () => {
     const name = { lines: ['One', 'Two'], whole: 'OneTwo' };
 
-    expect(cardSize({ part: 'template of', name, rows: [] }, CardMode.compact).height).toBe(66);
+    expect(cardSize({ part: 'template of', name, rows: [] }, CardMode.compact).height).toBe(68);
   });
 
   it('grows with each row below the name', () => {
@@ -357,9 +357,9 @@ describe('a circular dependency on a card', () => {
 
     expect(cardSize(without, CardMode.compact)).toEqual({ width: 216, height: 48 });
     expect(circlePlace(without, CardMode.compact)).toBeUndefined();
-    expect(cardSize(compact, CardMode.compact)).toEqual({ width: 216, height: 102 });
+    expect(cardSize(compact, CardMode.compact)).toEqual({ width: 216, height: 100 });
     expect(circlePlace(compact, CardMode.compact)).toEqual({ top: 24, height: 72 });
     expect(cardSize(detailed, CardMode.detailed)).toEqual({ width: 280, height: 148 });
-    expect(circlePlace(detailed, CardMode.detailed)).toEqual({ top: 66, height: 72 });
+    expect(circlePlace(detailed, CardMode.detailed)).toEqual({ top: 68, height: 72 });
   });
 });

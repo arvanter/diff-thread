@@ -1,9 +1,10 @@
 import type { FactKind } from '@diffthread/core/types';
-import { amount } from '../amounts.js';
-import { nameWords } from '../code-words.js';
+import { amount } from '../text/amounts.js';
+import { nameWords } from '../text/code-words.js';
 import type { ReviewStory } from '../model/stories.js';
 import type { MapNode } from '../model/story-tree.js';
-import { FACT_WORDS } from '../words.js';
+import { FACT_WORDS } from '../text/words.js';
+import { PRESS, SIGN, SPACE, STROKE, TEXT } from '../ui/values.js';
 import type { Size } from './card-text.js';
 import { cutEnd, nameLines, roomFor, widthOf } from './fit-text.js';
 
@@ -14,23 +15,33 @@ export interface TitleText {
   whole: string;
 }
 
-export const TITLE_LINE_HEIGHT = 20;
-export const SIZE_LINE_HEIGHT = 20;
-export const WARNING_LINE_HEIGHT = 24;
+export const TITLE_LINE_HEIGHT = TEXT.body.line;
+export const SIZE_LINE_HEIGHT = TEXT.label.line;
+export const WARNING_LINE_HEIGHT = TEXT.caption.line + 2 * SPACE.hair + SPACE.tight;
+
+const PATH_WORD_WIDTH = 30;
+
+export const PATH_BUTTON_SIZE: Size = {
+  width: PATH_WORD_WIDTH + 2 * SPACE.near + 2 * STROKE.frame,
+  height: PRESS['press-small'],
+};
 
 /** What the button for the path of a story takes from the room for its title. */
-export const PATH_BUTTON_ROOM = 56;
-
-export const PATH_BUTTON_SIZE: Size = { width: 48, height: 24 };
+export const PATH_BUTTON_ROOM = PATH_BUTTON_SIZE.width + SPACE.near;
 
 export const CLOSED_WIDTH = 340;
-export const CLOSED_PADDING = 12;
-export const TITLE_FONT_SIZE = 14;
+export const CLOSED_PADDING = SPACE.inside;
+export const TITLE_FONT_SIZE = TEXT.body.size;
 
 /** Of the title of a closed box. */
 export const MOST_CLOSED_LINES = 2;
 
-const SIDES_AND_NUMBER = 76;
+const LONGEST_NUMBER = '999 ';
+const SIDES_AND_NUMBER =
+  2 * SPACE.inside +
+  SIGN['icon-arrow'] +
+  SPACE.near +
+  Math.round(widthOf(LONGEST_NUMBER, TITLE_FONT_SIZE));
 
 function titleRoom(width: number): number {
   return roomFor(width - SIDES_AND_NUMBER, TITLE_FONT_SIZE);
@@ -74,6 +85,10 @@ export function whatIsOnPath(
     : 'Unchanged code on the path';
 }
 
+function raiseToMiddleOf(lineHeight: number): number {
+  return (PATH_BUTTON_SIZE.height - lineHeight) / 2;
+}
+
 /** Where the button for the path of a story is in its box: beside its title, or its size when closed. */
 export function pathButtonPlace(
   story: ReviewStory,
@@ -85,7 +100,9 @@ export function pathButtonPlace(
 
   return {
     left: isOpen ? Math.min(atEdge, SIDES_AND_NUMBER + widthOf(title, TITLE_FONT_SIZE)) : atEdge,
-    top: isOpen ? CLOSED_PADDING - 2 : CLOSED_PADDING + titleHeight(closedTitle(story)) - 2,
+    top: isOpen
+      ? CLOSED_PADDING - raiseToMiddleOf(TITLE_LINE_HEIGHT)
+      : CLOSED_PADDING + titleHeight(closedTitle(story)) - raiseToMiddleOf(SIZE_LINE_HEIGHT),
   };
 }
 

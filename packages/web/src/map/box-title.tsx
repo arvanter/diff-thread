@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import { isSecondPress } from '../second-press.js';
+import { isSecondPress } from '../ui/second-press.js';
 
 interface BoxTitleProps {
   id: string;

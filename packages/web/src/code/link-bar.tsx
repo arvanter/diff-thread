@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
-import { LinesText, TextWithNames } from '../code-text.js';
-import { UNKNOWN_PLACE, linkInWords } from '../code-words.js';
+import { LinesText, TextWithNames } from '../text/code-text.js';
+import { UNKNOWN_PLACE, linkInWords } from '../text/code-words.js';
 import { linesOfSpots } from '../model/code-spots.js';
 import type { Connection } from '../model/connections.js';
 import { OpenCodeTool, StepTools } from './bar-tools.js';

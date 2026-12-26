@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { SourceText } from '../source-text.js';
+import { SourceText } from '../text/source-text.js';
 import type { CutText } from './fit-text.js';
 
 export const Cut = ({ text: { shown, whole } }: { text: CutText }): JSX.Element => (

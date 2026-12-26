@@ -8,7 +8,7 @@ import { EditorAnswer, type PageEditor } from '../src/editor-requests.js';
 import { OnDisk, type FileOnDisk } from '../src/files-to-open.js';
 import { EditorOutcome, type EditorPlace } from '../src/open-in-editor.js';
 import { startViewServer, type ViewServer } from '../src/view-server.js';
-import { FileState, OpenAnswer } from '../../web/src/review-host.js';
+import { FileState, OpenAnswer } from '../../web/src/host/review-host.js';
 import { NO_EDITOR, portIsFree } from './helpers/local-server.js';
 
 const PAGE_MARKER = 'PAGE-MARKER';
