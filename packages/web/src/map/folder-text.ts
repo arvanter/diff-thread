@@ -1,5 +1,6 @@
 import { amount } from '../text/amounts.js';
 import { visible } from '../text/visible.js';
+import { PRESS, SPACE, TEXT } from '../ui/values.js';
 import { isUnchanged } from '../model/code-refs.js';
 import type { Folder, FolderUse } from '../model/folders.js';
 import {
@@ -28,19 +29,19 @@ export const COVERS_CHANGE =
   'The map covers the change and the code near it, not the whole repository.';
 
 /** Of a button for the links to another folder, and of that with the room around it. */
-export const USE_BUTTON_HEIGHT = 24;
-export const USE_ROW_HEIGHT = 28;
+export const USE_BUTTON_HEIGHT = PRESS['press-small'];
+export const USE_ROW_HEIGHT = USE_BUTTON_HEIGHT + SPACE.tight;
 
 /** From the left edge of a box to its title, and to what stands under that. */
 export const FOLDER_INDENT = 31;
 
 export const USE_BUTTON_WIDTH = CLOSED_WIDTH - FOLDER_INDENT - CLOSED_PADDING;
 
-const USE_FONT_SIZE = 12;
-const USE_BUTTON_SIDES = 8;
+const USE_FONT_SIZE = TEXT.caption.size;
+const USE_BUTTON_SIDES = SPACE.near;
 
 /** Between the title of an open box, or the links under it, and its cards. */
-const ABOVE_CARDS = 24;
+const ABOVE_CARDS = SPACE.part;
 
 export function folderTitle({ path, hasFoldersInside }: Folder): TitleText {
   const whole = visible(folderName(path));

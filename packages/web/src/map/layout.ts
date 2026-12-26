@@ -1,4 +1,6 @@
 import type { MapLink, MapNode, StoryTree } from '../model/story-tree.js';
+import { SPACE } from '../ui/values.js';
+import { TITLE_LINE_HEIGHT } from './box-text.js';
 import type { Size } from './card-text.js';
 
 export interface Box extends Size {
@@ -51,12 +53,12 @@ export interface MapSizes {
 type SizedStory = Omit<PlacedStory, 'x' | 'y'>;
 
 const COLUMN_GAP = 64;
-const ROW_GAP = 16;
+const ROW_GAP = SPACE.apart;
 
 /** The room for its title, above the cards of an open story. */
-export const BOX_TOP = 56;
+export const BOX_TOP = SPACE.inside + TITLE_LINE_HEIGHT + SPACE.part;
 
-const BOX_EDGE = 24;
+const BOX_EDGE = SPACE.part;
 const CLOSED_IN_A_ROW = 3;
 const BOX_GAP = 20;
 const BEND = 8;

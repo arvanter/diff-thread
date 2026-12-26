@@ -9,6 +9,7 @@ import { isInRun, rowsInRuns, type RowRun } from '../model/row-runs.js';
 import type { Piece } from '../model/stories.js';
 import { SourceText } from '../text/source-text.js';
 import { Tool } from '../ui/tool.js';
+import { TEXT } from '../ui/values.js';
 import { visible } from '../text/visible.js';
 import { CodeTable, type CodeTableProps, type KeyedRow, type TableLook } from './code-table.js';
 import { useFocusOnRow } from './focus-on-row.js';
@@ -18,8 +19,7 @@ import { firstRows, hiddenRuns, showRows, wholeFile, type OpenedPart } from './s
 import { Columns, TableRowKind, tableRows, type TableRow } from './table-rows.js';
 
 const ROWS_PER_TABLE = 500;
-/** In pixels, as in the styles. */
-const LINE_HEIGHT = 20;
+const LINE_HEIGHT = TEXT.label.line;
 
 /** The sides of which a file has lines. */
 function sidesOf({ rows }: CodeFile): Side[] {
