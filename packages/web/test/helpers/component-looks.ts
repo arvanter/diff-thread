@@ -24,9 +24,9 @@ const EXCEPTIONS = [
     why: 'The row of the card that the button lies over.',
   },
   {
-    file: 'map/story-box.tsx',
-    code: 'pathButtonPlace(tree.story, story)',
-    why: 'Where the map counted the button for a path to be.',
+    file: 'ui/tool.tsx',
+    code: 'place',
+    why: 'Where the map counted a small button to be. Its type asks for a place and a size alone.',
   },
   {
     file: 'code/code-table.tsx',
