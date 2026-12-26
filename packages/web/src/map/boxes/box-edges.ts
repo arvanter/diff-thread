@@ -1,5 +1,7 @@
 import type { Box } from '../layout.js';
 import {
+  isAcross,
+  isForward,
   laneAhead,
   laneAt,
   STEP,
@@ -36,34 +38,37 @@ export interface BoxEdges {
   taken: Set<number>;
 }
 
-/** Along an edge, in pixels, and how many steps off its middle. */
-function spotsOn(length: number): { along: number; stepsOff: number }[] {
+/** Along an edge, a step apart, in pixels and in steps off its middle. */
+export function spotsOn(length: number, firstStep: number): { along: number; stepsOff: number }[] {
   const steps = length / STEP;
   const most = Math.max(LEAST_STEPS_FROM_MIDDLE, (MIDDLE_PART * steps) / 2);
 
-  return Array.from({ length: Math.max(0, steps - 1) }, (_, i) => ({
-    along: (i + 1) * STEP,
-    stepsOff: Math.abs(i + 1 - steps / 2),
-  })).filter(({ stepsOff }) => stepsOff <= most);
+  return Array.from({ length: Math.max(0, steps + 1 - 2 * firstStep) }, (_, i) => firstStep + i)
+    .map((step) => ({ along: step * STEP, stepsOff: Math.abs(step - steps / 2) }))
+    .filter(({ stepsOff }) => stepsOff <= most);
 }
 
-function placesOn(grid: LaneGrid, { x, y, width, height }: Box): EdgePlace[] {
-  const placeAt = (at: Point, way: Way, cost: number): EdgePlace => {
-    const lane = laneAhead(grid, laneAt(grid, at, way), STRAIGHT_STEPS);
+export function pointOnEdge({ x, y, width, height }: Box, way: Way, along: number): Point {
+  return isAcross(way)
+    ? { x: isForward(way) ? x + width : x, y: y + along }
+    : { x: x + along, y: isForward(way) ? y + height : y };
+}
 
-    return { lane, toNext: toTheSide(grid, lane), cost, at };
-  };
+function placesOn(grid: LaneGrid, box: Box): EdgePlace[] {
+  const placesAt = (ways: readonly Way[], length: number, stepCost: number): EdgePlace[] =>
+    spotsOn(length, 1).flatMap(({ along, stepsOff }) =>
+      ways.map((way) => {
+        const at = pointOnEdge(box, way, along);
+        const lane = laneAhead(grid, laneAt(grid, at, way), STRAIGHT_STEPS);
 
-  const sides = spotsOn(height).flatMap(({ along, stepsOff }) => [
-    placeAt({ x: x + width, y: y + along }, Way.right, stepsOff * EDGE_COST.offMiddleOfSide),
-    placeAt({ x, y: y + along }, Way.left, stepsOff * EDGE_COST.offMiddleOfSide),
-  ]);
-  const topAndBottom = spotsOn(width).flatMap(({ along, stepsOff }) => [
-    placeAt({ x: x + along, y: y + height }, Way.down, stepsOff * EDGE_COST.offMiddleOfTopOrBottom),
-    placeAt({ x: x + along, y }, Way.up, stepsOff * EDGE_COST.offMiddleOfTopOrBottom),
-  ]);
+        return { lane, toNext: toTheSide(grid, lane), cost: stepsOff * stepCost, at };
+      }),
+    );
 
-  return [...sides, ...topAndBottom];
+  return [
+    ...placesAt([Way.right, Way.left], box.height, EDGE_COST.offMiddleOfSide),
+    ...placesAt([Way.down, Way.up], box.width, EDGE_COST.offMiddleOfTopOrBottom),
+  ];
 }
 
 export function boxEdgesOf(grid: LaneGrid, boxes: readonly Box[]): BoxEdges {
