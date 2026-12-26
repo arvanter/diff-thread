@@ -193,6 +193,11 @@ each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
+On the map with boxes of files, which the page doesn't show yet, words stand on
+the lines beside a pick. `map/pick/line-words.ts` says where. It uses plain
+arithmetic, without a root or an angle, and stops after a number of tries and
+never after a time, so every computer finds the same places.
+
 What is reviewed is a set of pieces in `app/page-memory.ts`, so it lasts until
 the page is loaded again; `model/reviewed.ts` marks and counts them.
 `host/editor.ts` asks for the state of the files, again on coming back to the page

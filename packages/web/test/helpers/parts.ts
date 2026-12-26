@@ -25,6 +25,8 @@ export const SHARED_PARTS = {
   dot: '[data-is-warned]',
   ring: '[data-is-warned="true"]',
   lineOfBoxes: 'g[data-width]',
+  layerOfLines: 'g[data-strength]',
+  wordsOnLine: '[data-is-in-row]',
   unseenWords: '.visually-hidden',
   viewport: '.react-flow__viewport',
 } as const;

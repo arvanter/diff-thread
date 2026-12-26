@@ -1,8 +1,9 @@
 import { cleanup, render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BoxLine } from '../../../src/map/boxes/box-line.js';
+import { BoxLine, LineState } from '../../../src/map/boxes/box-line.js';
 import { LineWidth, shapeOf } from '../../../src/map/boxes/line-shape.js';
+import { LinkWay } from '../../../src/model/link-way.js';
 import { SHARED_PARTS } from '../../helpers/parts.js';
 
 type Line = ComponentProps<typeof BoxLine>;
@@ -74,5 +75,36 @@ describe('a line between two boxes', () => {
     const { line, heads } = shapeOf({ ...LINE, ...both });
 
     expect(show(both).map(drawn)).toEqual([[line, heads]]);
+  });
+});
+
+describe('a line beside a pick', () => {
+  const LIT = { state: LineState.lit, way: LinkWay.in };
+  const FURTHER = { state: LineState.further, way: LinkWay.both };
+  const DIMMED = { state: LineState.dimmed };
+  const PICKED = { state: LineState.picked };
+
+  it.each([
+    ['lit', { look: LIT }, ['in', 'false', 'false', 'false']],
+    ['further on', { look: FURTHER }, ['both', 'true', 'false', 'false']],
+    ['dimmed', { look: DIMMED }, [null, 'false', 'true', 'false']],
+    ['picked', { look: PICKED }, [null, 'false', 'false', 'true']],
+    ['none of these', {}, [null, 'false', 'false', 'false']],
+  ])('says that it is %s', (_, line, look) => {
+    const names = ['data-lit', 'data-is-further', 'data-is-dimmed', 'data-is-picked'];
+
+    expect(show(line).map((each) => names.map((name) => each.getAttribute(name)))).toEqual([look]);
+  });
+
+  it.each([
+    ['lit', LIT, [LineWidth.lit, LineWidth.strong, LineWidth.stripe, LineWidth.stripe]],
+    ['further on', FURTHER, Array(4).fill(LineWidth.link)],
+    ['dimmed', DIMMED, Object.values(LineWidth)],
+    ['picked', PICKED, [LineWidth.lit, LineWidth.strong, LineWidth.stripe, LineWidth.stripe]],
+  ])('is as wide as it should be when it is %s, and so are its head and its dot', (_, look, as) => {
+    const lines = show(...Object.values(LineWidth).map((width) => ({ width, look })));
+
+    expect(lines.map((line) => line.getAttribute('data-width'))).toEqual(as);
+    expect(lines.map(drawn)).toEqual(show(...as.map((width: LineWidth) => ({ width }))).map(drawn));
   });
 });
