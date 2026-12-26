@@ -67,8 +67,8 @@ function boxLinksOf({ links, withLine }: GroupsToPlace): BoxLink[] {
   return links.map((link) => {
     const [first, second] = [withLine.indexOf(link.first), withLine.indexOf(link.second)];
 
-    if (first >= second) {
-      throw new Error('The first group of a link stands after the second one');
+    if (first < 0 || first >= second) {
+      throw new Error('A link is not between a group of the map and a later one');
     }
 
     return {

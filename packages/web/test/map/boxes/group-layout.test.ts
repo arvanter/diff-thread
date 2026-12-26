@@ -247,11 +247,14 @@ describe('a map, compact and detailed', () => {
     expect([...(other?.lines ?? [])].reverse()).toEqual(one?.lines);
   });
 
-  it('is not worked out for a link whose first group stands after the second', () => {
+  it('is not worked out for a link whose first group is missing, or stands after the second', () => {
     const { groups, links } = groupsOf(['a', 'b'], 'a/a > b/b');
 
     expect(() => groupLayouts({ groups: [...groups].reverse(), links })(CardMode.compact)).toThrow(
-      'The first group of a link stands after the second one',
+      'A link is not between a group of the map and a later one',
+    );
+    expect(() => groupLayouts({ groups: groups.slice(1), links })(CardMode.compact)).toThrow(
+      'A link is not between a group of the map and a later one',
     );
   });
 });
@@ -280,7 +283,25 @@ describe.each(BOTH)('a map with boxes without a line, %s', (mode) => {
     expect(last?.group.namedAfter).toBeUndefined();
     expect(last?.files).toHaveLength(80);
     expect(new Set(last?.files.map(({ x }) => x)).size).toBeGreaterThan(3);
+    expect(new Set(last?.files.map(({ y }) => y)).size).toBeGreaterThan(3);
     expect(overlappingBoxes(groups)).toEqual([]);
+  });
+
+  it('has the files on their own after another box without a line', () => {
+    const alone = Array.from({ length: 30 }, (_, i) => `z${String(i)}/z${String(i)}`);
+    const change = grouped(madeUpChange(['a/a', 'b/b', ...alone], 'a/a > b/b'));
+    const { groups } = groupLayouts(change)(mode);
+    const [pair, last] = groups;
+
+    expect(groups.map(({ files }) => files.length)).toEqual([2, 30]);
+    expect(last?.group.namedAfter).toBeUndefined();
+    expect(pair && [pair.x, pair.y]).toEqual([0, 0]);
+    expect(overlappingBoxes(groups)).toEqual([]);
+
+    for (const { files, width, height } of groups) {
+      expect(Math.max(...files.map((file) => file.x + file.width))).toBeLessThan(width);
+      expect(Math.max(...files.map((file) => file.y + file.height))).toBeLessThan(height);
+    }
   });
 
   it('is only these when no box has a line', () => {
@@ -313,14 +334,14 @@ describe.each(BOTH)('a map with boxes without a line, %s', (mode) => {
   });
 });
 
-describe('the map of 60 groups', () => {
+describe.each(BOTH)('the map of 60 groups, %s', (mode) => {
   const files = Array.from({ length: 60 }, (_, i) => `g${String(i)}`);
   const links = files.slice(1, 40).map((file, i) => {
     const used = files[Math.floor(i / 3)] ?? '';
 
     return `${file}/${file} > ${used}/${used}`;
   });
-  const layout = groupLayouts(groupsOf(files, ...links))(CardMode.compact);
+  const layout = groupLayouts(groupsOf(files, ...links))(mode);
 
   it('has a place for each, on top of no other', () => {
     expect(layout.groups).toHaveLength(60);

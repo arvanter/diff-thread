@@ -2,7 +2,7 @@ import type { Size } from '../card-text.js';
 import { fillRows, placeRows, type Box } from '../layout.js';
 import { ROUNDING, zoomInRoom } from './arrangement-cost.js';
 import { sizeOnGrid } from './columns.js';
-import { ofBox } from './lane-grid.js';
+import { ofBox, type Point } from './lane-grid.js';
 import { GAPS, type ShapedBox } from './linked-boxes.js';
 import { areaOf, type BoxesAndLines } from './map-area.js';
 
@@ -16,8 +16,9 @@ interface Rows extends Size {
   boxes: ShapedBox[];
 }
 
-interface Placing {
-  boxes: ShapedBox[];
+/** The rows, from this place on. */
+interface Placing extends Point {
+  rows: Rows;
   zoom: number;
 }
 
@@ -39,24 +40,37 @@ function rowsFor(boxes: readonly SizedBox[], widthOfOthers: number): Rows[] {
   return widths.map((width) => placeRows(fillRows(boxes, { width, gap: GAP }), GAP));
 }
 
-function moved(boxes: readonly ShapedBox[], across: number, down: number): ShapedBox[] {
-  return boxes.map((box) => ({ ...box, x: box.x + across, y: box.y + down }));
+/** Many files stand as high in one column more, and then the box is the same again. */
+function withoutRepeats(tries: readonly SizedBox[][]): SizedBox[][] {
+  return tries.filter((boxes, i) => {
+    const before = tries[i - 1];
+
+    return !boxes.every(({ width, height }, box) => {
+      const same = before?.[box];
+
+      return width === same?.width && height === same.height;
+    });
+  });
 }
 
-function placingsWith({ boxes, ...rows }: Rows, others: Box): Placing[] {
+function placingsWith(rows: Rows, others: Box): Placing[] {
   const below = others.height === 0 ? 0 : others.height + GAPS.down;
   const beside = others.width === 0 ? 0 : others.width + GAPS.across;
 
   return [
     {
-      boxes: moved(boxes, others.x, others.y + below),
+      rows,
+      x: others.x,
+      y: others.y + below,
       zoom: zoomInRoom({
         width: Math.max(others.width, rows.width),
         height: below + rows.height,
       }),
     },
     {
-      boxes: moved(boxes, others.x + beside, others.y),
+      rows,
+      x: others.x + beside,
+      y: others.y,
       zoom: zoomInRoom({
         width: beside + rows.width,
         height: Math.max(others.height, rows.height),
@@ -76,12 +90,19 @@ export function placeWithoutLine(
 ): ShapedBox[] {
   const area = areaOf(others);
   const mostShapes = Math.max(0, ...sizes.map(({ length }) => length));
-  const placings = Array.from({ length: mostShapes }, (_, shape) => withShape(sizes, shape))
+  const tries = Array.from({ length: mostShapes }, (_, shape) => withShape(sizes, shape));
+  const [first, ...rest] = withoutRepeats(tries)
     .flatMap((boxes) => rowsFor(boxes, area.width))
     .flatMap((rows) => placingsWith(rows, area));
-  const [first, ...rest] = placings;
 
-  return first === undefined
-    ? []
-    : rest.reduce((best, next) => (next.zoom > best.zoom + ROUNDING ? next : best), first).boxes;
+  if (first === undefined) {
+    return [];
+  }
+
+  const best = rest.reduce(
+    (found, next) => (next.zoom > found.zoom + ROUNDING ? next : found),
+    first,
+  );
+
+  return best.rows.boxes.map((box) => ({ ...box, x: box.x + best.x, y: box.y + best.y }));
 }

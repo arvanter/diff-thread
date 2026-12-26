@@ -133,6 +133,26 @@ describe('the sizes of the boxes without a line', () => {
     ]);
   });
 
+  it('are the first of those that are the same', () => {
+    const shapes = [1, 2, 2, 2].map((columns) => ({
+      width: 216 * columns,
+      height: 1920 / columns,
+    }));
+
+    expect(placeWithoutLine([shapes], none).map(({ shape }) => shape)).toEqual([1]);
+    expect(
+      placeWithoutLine([[...shapes, { width: 648, height: 96 }]], none).map(({ shape }) => shape),
+    ).toEqual([4]);
+  });
+
+  it('are also tried where only the height is another', () => {
+    const asWideAsItsTitle = [...ofSize(432, 1920), ...ofSize(432, 960)];
+
+    expect(placeWithoutLine([asWideAsItsTitle], none)).toEqual([
+      { x: 0, y: 0, width: 432, height: 960, shape: 1 },
+    ]);
+  });
+
   it('are on the grid', () => {
     expect(placeWithoutLine([ofSize(211.04, 102)], none)).toEqual([
       { x: 0, y: 0, width: 216, height: 120, shape: 0 },
@@ -144,7 +164,14 @@ describe('a map of 14 boxes with one line', () => {
   it('fits at more than 60 %, with no box on top of another', () => {
     const linked: BoxesAndLines = {
       boxes: [boxAt(0, 0, [216, 240]), boxAt(348, 0, [216, 240])],
-      lines: [],
+      lines: [
+        {
+          points: [
+            { x: 216, y: 120 },
+            { x: 348, y: 120 },
+          ],
+        },
+      ],
     };
     const inThreeWays = [...ofSize(211, 230), ...ofSize(402, 158), ...ofSize(593, 122)];
     const rows = placeWithoutLine(

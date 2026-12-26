@@ -75,7 +75,7 @@ function mostColumns({ namedAfter, files }: FileGroup): number {
 
 /**
  * With its files in one column, in two and in three, but never more columns than files. The files
- * on their own can be hundreds, so they can have any number of columns.
+ * on their own can have any number of columns.
  */
 export function boxSizes(group: FileGroup, nameOf: FileNameOf, mode: CardMode): SizeInColumns[] {
   const { files } = group;
