@@ -156,6 +156,12 @@ Create ticket branches with no upstream
 that tracks `main` pushes straight to it. Nothing is committed or pushed
 before the review gate passes, and never without asking first.
 
+Open the PR only when it is ready for review: the review gate has passed,
+every check is green locally, and nothing in it, or in a PR it builds on,
+waits for an answer. No draft PRs. Until then the branch is pushed without a
+PR, which starts no CI, and its compare view shows the change. Every push to
+an open PR runs all of CI, so later changes to it go out in one push.
+
 ### Commit message format
 
 [Conventional Commits](https://www.conventionalcommits.org/):
