@@ -193,6 +193,11 @@ each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
+`map/pick/` has what a pick adds to any map, so far its glow (`glow.tsx`), which
+no map shows yet. The parts there only draw: the map says where each one stands,
+and puts it in its layer. The glow comes first on its ground, and all that stands
+there has a `position`, or the glow would lie above it.
+
 What is reviewed is a set of pieces in `app/page-memory.ts`, so it lasts until
 the page is loaded again; `model/reviewed.ts` marks and counts them.
 `host/editor.ts` asks for the state of the files, again on coming back to the page
@@ -226,13 +231,15 @@ twice too, in `host/review-host.ts` and in the command's `files-to-open.ts` and
 `editor-requests.ts`; a test compares those as well.
 
 The styles stand in three kinds of files. `ui/values.css` is the list of the
-values, by name. `app/styles.css` has the rules for the whole page, and for every
-part without a style file of its own. A shared component in `ui/` can have its
-styles in a CSS Module next to it, such as `ui/section-tabs.module.css`; Vite
-builds these into the one style file of the page and gives their names another
-form, so they can't meet the names of another file. A test compares the names in
-the styles with those that the components give. How such a component is written is
-in `packages/web/README.md`.
+values, by name. `app/styles.css` has the rules for the whole page, and for
+every part without a style file of its own. A component can have its styles in
+a CSS Module next to it: a shared one in `ui/`, such as
+`ui/section-tabs.module.css`, and one that belongs to the map alone in the
+map's folder, such as `map/pick/glow.module.css`; Vite builds these into the
+one style file of the page and gives their names another form, so they can't
+meet the names of another file. A test compares the names in the styles with
+those that the components give. How such a component is written is in
+`packages/web/README.md`.
 
 Text from the reviewed change (names, paths, refs, messages) is shown
 through `SourceText`, or `visible()` in a label, and a line of code through

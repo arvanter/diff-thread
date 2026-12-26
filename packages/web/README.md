@@ -30,9 +30,10 @@ of what it belongs to:
   functions, no React.
 - `src/overview/` is the overview section.
 - `src/lists/` is the gaps section and the set-aside section.
-- `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`,
-  `path-on-map.ts` and `view.ts` are plain functions; the components only draw
-  what these say (see `docs/DECISIONS.md`, "The map of the stories" and
+- `src/map/` is the map section, and `pick/` there is what a pick adds to any map.
+  `card-text.ts`, `layout.ts`, `map-state.ts`, `path-on-map.ts` and `view.ts` are
+  plain functions; the components only draw what these say (see
+  `docs/DECISIONS.md`, "The map of the stories" and
   "Following a path"). `folder-text.ts`, `folder-layout.ts` and
   `path-on-folders.ts` are those of the map by folder (see "The map by
   folder").
@@ -46,9 +47,10 @@ of what it belongs to:
   style file of its own has it next to it, as `section-tabs.tsx` has
   `section-tabs.module.css` (see "How a shared component is written").
 - `src/ui/values.css` is the list of the page's values, by name: text and fonts,
-  spaces, corners, lines and dashes, times, strengths, sizes to press and of
-  signs, and the colors, for light, dark and high contrast. No other style file gives one of these names a value,
-  and `test/page-styles.test.ts` checks it. What each is for stands in
+  spaces, corners, lines and dashes, times, strengths, the sizes of the glow of
+  a pick, sizes to press and of signs, and the colors, for light, dark and high
+  contrast. No other style file gives one of these names a value, and
+  `test/page-styles.test.ts` checks it. What each is for stands in
   `docs/designs/design-system.md`.
 - `src/ui/values.ts` is the same for the TypeScript: those of the sizes that it
   counts with, by the same names. `test/values.test.ts` compares the two files.
@@ -108,10 +110,12 @@ Its styles are a CSS Module: a file whose names belong to one component. The
 build gives them other names, so two components can't get in each other's way.
 `src/ui/section-tabs.tsx` is an example.
 
-- **The component and its module have the same name and stand side by side** in
-  `src/ui/`. A family shares one file, such as a button and the group it stands
-  in. No other file imports the module, and the component imports it last, after
-  all other files. The styles of what holds a component then come after its own.
+- **The component and its module have the same name and stand side by side:** a
+  shared one in `src/ui/`, and one that belongs to the map alone in the map's
+  folder, as `box-line.tsx` in `src/map/boxes/`. A family shares one file, such as
+  a button and the group it stands in. No other file imports the module, and the
+  component imports it last, after all other files. The styles of what holds a
+  component then come after its own.
 - **An element that needs a look has one style name.** Its kinds and states are
   attributes: those for a screen reader, such as `aria-current`, and otherwise
   `data-` ones. A test finds the state by them too.
