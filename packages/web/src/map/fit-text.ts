@@ -7,7 +7,9 @@ export interface CutText {
 
 const CUT = '…';
 const WIDEST_CHARACTER = 0.63;
+const LETTER_OF_WORDS = 0.545;
 const WIDE_FROM = 0x900;
+const NARROW_SIGNS = [CUT, '−'];
 const BETWEEN_WORDS = /(?<=[._/ -])|(?<=\P{Lu})(?=\p{Lu})/u;
 
 /** How many characters of a monospace font are sure to fit; a wide one, as in Chinese, takes two. */
@@ -17,7 +19,9 @@ export function roomFor(width: number, fontSize: number): number {
 
 function roomTakenBy(text: string): number {
   return Array.from(text).reduce(
-    (room, character) => room + ((character.codePointAt(0) ?? 0) < WIDE_FROM ? 1 : 2),
+    (room, character) =>
+      room +
+      ((character.codePointAt(0) ?? 0) < WIDE_FROM || NARROW_SIGNS.includes(character) ? 1 : 2),
     0,
   );
 }
@@ -25,6 +29,11 @@ function roomTakenBy(text: string): number {
 /** The most that a text in a monospace font can take. */
 export function widthOf(text: string, fontSize: number): number {
   return roomTakenBy(text) * fontSize * WIDEST_CHARACTER;
+}
+
+/** About what words in the font of the system take, which can be wider on some computers. */
+export function widthOfWords(words: string, fontSize: number): number {
+  return roomTakenBy(words) * fontSize * LETTER_OF_WORDS;
 }
 
 function charactersFor(room: number, characters: readonly string[]): string[] {
@@ -56,6 +65,22 @@ export function cutStart(text: string, room: number): string {
     : `${CUT}${charactersFor(room - 1, Array.from(text).reverse())
         .reverse()
         .join('')}`;
+}
+
+/** For names that differ only at their start, or only at their end. */
+export function cutMiddle(text: string, room: number): string {
+  if (roomTakenBy(text) <= room) {
+    return text;
+  }
+
+  const start = Math.floor((room - 1) / 2);
+  const characters = Array.from(text);
+
+  return [
+    ...charactersFor(start, characters),
+    CUT,
+    ...charactersFor(room - 1 - start, characters.reverse()).reverse(),
+  ].join('');
 }
 
 /** Keeps what comes after the last dot, which tells the names of one class apart. */

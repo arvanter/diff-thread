@@ -1,6 +1,7 @@
-import { codeKey, type CodeRef } from '../model/code-refs.js';
+import type { CodeRef } from '../model/code-refs.js';
 import { lookupBy, uniqueBy } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
+import { linksPast } from '../model/links-past.js';
 import type { Box, Curve, Drawing } from './layout.js';
 
 export const PathLineKind = {
@@ -45,50 +46,14 @@ export function between(from: readonly Stop[], to: readonly Stop[]): Pick<Way, '
   return pair === undefined || pair.from.id === pair.to.id ? [] : [pair];
 }
 
-type LinksFrom = (key: ReturnType<typeof codeKey>) => readonly Connection[];
-
-/** The code with a stop that a link leads to through code without one. */
-function reachedPast(link: Connection, linksFrom: LinksFrom, stopsOf: StopsOf): CodeRef[] {
-  const passed = [link.to];
-  const seen = new Set(passed.map(codeKey));
-  const reached: CodeRef[] = [];
-
-  for (const code of passed) {
-    for (const { to } of linksFrom(codeKey(code))) {
-      if (stopsOf(to).length > 0) {
-        reached.push(to);
-      } else if (!seen.has(codeKey(to))) {
-        seen.add(codeKey(to));
-        passed.push(to);
-      }
-    }
-  }
-
-  return uniqueBy(reached, codeKey);
-}
-
 export function waysThrough(links: readonly Connection[], stopsOf: StopsOf): Way[] {
-  const linksFrom = lookupBy(links, ({ from }) => codeKey(from));
-  const newLinksFrom = lookupBy(links, ({ from, isOldUse }) =>
-    isOldUse ? undefined : codeKey(from),
+  return linksPast(links, (code) => stopsOf(code).length > 0).flatMap(({ from, to, isOldUse }) =>
+    between(stopsOf(from), stopsOf(to)).map((ends) => ({
+      ...ends,
+      kind: PathLineKind.through,
+      isOldUse,
+    })),
   );
-
-  const waysPast = (link: Connection): Way[] => {
-    const inNewCode = new Set(
-      link.isOldUse ? [] : reachedPast(link, newLinksFrom, stopsOf).map(codeKey),
-    );
-
-    return reachedPast(link, linksFrom, stopsOf).flatMap((code) => {
-      const isOldUse = !inNewCode.has(codeKey(code));
-      const ends = between(stopsOf(link.from), stopsOf(code));
-
-      return ends.map((pair) => ({ ...pair, kind: PathLineKind.through, isOldUse }));
-    });
-  };
-
-  return links
-    .filter(({ from, to }) => stopsOf(from).length > 0 && stopsOf(to).length === 0)
-    .flatMap(waysPast);
 }
 
 type Draw = (from: Box, to: Box) => Curve;
