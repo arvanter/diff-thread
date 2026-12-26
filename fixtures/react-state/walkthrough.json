@@ -1,0 +1,2875 @@
+{
+  "schemaVersion": "0.17.0",
+  "repos": [
+    {
+      "id": "repo"
+    }
+  ],
+  "stories": [
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "task"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "task"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 5,
+                  "newLines": 4,
+                  "lines": [
+                    "+export function task(): void {",
+                    "+  document.title = 'done';",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function task(): void;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromCallback"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromRef"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "HeldByState"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "tasks"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [
+              "void"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "Toggle"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "Toggle"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 3,
+                  "oldLines": 4,
+                  "newStart": 8,
+                  "newLines": 6,
+                  "lines": [
+                    " export function Toggle() {",
+                    "-  const [open] = useState(false);",
+                    "+  const [open, setOpen] = useState(false);",
+                    " ",
+                    "-  return <button>{open ? 'Hide' : 'Show'}</button>;",
+                    "+  return <button onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button>;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "modified",
+              "signature": "export function Toggle();"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "OtherName"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "OtherName"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 6,
+                  "oldLines": 0,
+                  "newStart": 14,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function OtherName() {",
+                    "+  const [count, setCount] = useLocal(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(count + 1)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function OtherName();"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "FromDefault"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "FromDefault"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 6,
+                  "oldLines": 0,
+                  "newStart": 20,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function FromDefault() {",
+                    "+  const [count, setCount] = React.useState(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(count + 1)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromDefault();"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "FromNamespace"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "FromNamespace"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 6,
+                  "oldLines": 0,
+                  "newStart": 26,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function FromNamespace() {",
+                    "+  const [count, setCount] = ReactAll.useState(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(count + 1)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromNamespace();"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "SetterOnly"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "SetterOnly"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 6,
+                  "oldLines": 0,
+                  "newStart": 32,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function SetterOnly() {",
+                    "+  const [, setCount] = useState(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(1)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function SetterOnly();"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "InEffect"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "InEffect"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 6,
+                  "oldLines": 0,
+                  "newStart": 38,
+                  "newLines": 11,
+                  "lines": [
+                    "+export function InEffect() {",
+                    "+  const [text, setText] = useState('');",
+                    "+  const clear = () => setText('');",
+                    "+",
+                    "+  useEffect(() => {",
+                    "+    setText('ready');",
+                    "+  }, []);",
+                    "+",
+                    "+  return <button onClick={clear}>{text}</button>;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function InEffect();"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "OddName"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "OddName"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 6,
+                  "oldLines": 0,
+                  "newStart": 49,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function OddName() {",
+                    "+  const [open, flip] = useState(false);",
+                    "+",
+                    "+  return <button onClick={() => flip(!open)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function OddName();"
+            },
+            "incoming": [],
+            "outgoing": [],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "Counter"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "Counter"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 7,
+                  "oldLines": 1,
+                  "newStart": 55,
+                  "newLines": 5,
+                  "lines": [
+                    "+export function Counter() {",
+                    "+  const [count, setCount] = useState(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(addOne)}>{count}</button>;",
+                    " }"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function Counter();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "qualifiedName": "Counter"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "qualifiedName": "addOne"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/followed.tsx",
+                "qualifiedName": "addOne"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "oldStart": 1,
+                  "oldLines": 0,
+                  "newStart": 4,
+                  "newLines": 3,
+                  "lines": [
+                    "+export function addOne(count: number): number {",
+                    "+  return count + 1;",
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function addOne(count: number): number;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "qualifiedName": "Counter"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/followed.tsx",
+                  "qualifiedName": "addOne"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "number"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "HeldByState"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "HeldByState"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 11,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function HeldByState() {",
+                    "+  const [run] = useState(() => task);",
+                    "+",
+                    "+  return <button onClick={() => run()} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function HeldByState();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "HeldByState"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "HeldByState"
+                },
+                "toHint": "run(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/not-followed.tsx",
+            "qualifiedName": "task"
+          },
+          "renderedInStoryIndex": 0
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOwnHook"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "FromOwnHook"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 17,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function FromOwnHook() {",
+                    "+  const [, setName] = useStored('name');",
+                    "+",
+                    "+  return <button onClick={() => setName('Ada')} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromOwnHook();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromOwnHook"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/own-hooks.ts",
+                  "qualifiedName": "useStored"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromOwnHook"
+                },
+                "toHint": "setName(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/own-hooks.ts",
+                "qualifiedName": "useStored"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/own-hooks.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 3,
+                  "newLines": 10,
+                  "lines": [
+                    "+export function useStored(key: string): [string, (next: string) => void] {",
+                    "+  const [value, setValue] = useReactState('');",
+                    "+",
+                    "+  useEffect(() => {",
+                    "+    setValue(key);",
+                    "+  }, [key]);",
+                    "+",
+                    "+  return [value, setValue];",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function useStored(key: string): [\n    string,\n    (next: string) => void\n];"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromOwnHook"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/own-hooks.ts",
+                  "qualifiedName": "useStored"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "string"
+            ],
+            "outputTypes": [
+              "[ string, (next: string) => void ]"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromReducer"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "FromReducer"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 23,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function FromReducer() {",
+                    "+  const [, dispatch] = useReducer((count: number, step: number) => count + step, 0);",
+                    "+",
+                    "+  return <button onClick={() => dispatch(1)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromReducer();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromReducer"
+                },
+                "toHint": "dispatch(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromCallback"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "FromCallback"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 29,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function FromCallback() {",
+                    "+  const save = useCallback(() => task(), []);",
+                    "+",
+                    "+  return <button onClick={() => save()} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromCallback();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromCallback"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromCallback"
+                },
+                "toHint": "save(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/not-followed.tsx",
+            "qualifiedName": "task"
+          },
+          "renderedInStoryIndex": 0
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromRef"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "FromRef"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 35,
+                  "newLines": 7,
+                  "lines": [
+                    "+export function FromRef() {",
+                    "+  const latest = useRef(task);",
+                    "+  const run = latest.current;",
+                    "+",
+                    "+  return <button onClick={() => run()} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromRef();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromRef"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromRef"
+                },
+                "toHint": "run(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/not-followed.tsx",
+            "qualifiedName": "task"
+          },
+          "renderedInStoryIndex": 0
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromMap"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "FromMap"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 42,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function FromMap() {",
+                    "+  const run = tasks.get('save');",
+                    "+",
+                    "+  return <button onClick={() => run?.()} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromMap();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromMap"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "tasks"
+                },
+                "kind": "reference"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromMap"
+                },
+                "toHint": "run(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "tasks"
+              },
+              "kind": "variable",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 9,
+                  "newLines": 2,
+                  "lines": [
+                    "+const tasks = new Map([['save', task]]);",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "const tasks;"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromMap"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "tasks"
+                },
+                "kind": "reference"
+              }
+            ],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "tasks"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "task"
+                },
+                "kind": "reference"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 2,
+          "type": "shared-ref",
+          "symbol": {
+            "repoId": "repo",
+            "filePath": "src/not-followed.tsx",
+            "qualifiedName": "task"
+          },
+          "renderedInStoryIndex": 0
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Reassigned"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "Reassigned"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 48,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function Reassigned() {",
+                    "+  let [, setCount] = useState(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(1)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function Reassigned();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "Reassigned"
+                },
+                "toHint": "setCount(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOtherPackage"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "FromOtherPackage"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 54,
+                  "newLines": 6,
+                  "lines": [
+                    "+export function FromOtherPackage() {",
+                    "+  const [, setCount] = useOther(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(1)} />;",
+                    "+}",
+                    "+"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromOtherPackage();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "FromOtherPackage"
+                },
+                "toHint": "setCount(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Both"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/not-followed.tsx",
+                "qualifiedName": "Both"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 60,
+                  "newLines": 12,
+                  "lines": [
+                    "+export function Both({ onDone }: { onDone: () => void }) {",
+                    "+  const [, setCount] = useState(0);",
+                    "+",
+                    "+  return (",
+                    "+    <button",
+                    "+      onClick={() => {",
+                    "+        setCount(1);",
+                    "+        onDone();",
+                    "+      }}",
+                    "+    />",
+                    "+  );",
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function Both({ onDone }: {\n    onDone: () => void;\n});"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/not-followed.tsx",
+                  "qualifiedName": "Both"
+                },
+                "toHint": "onDone(...)",
+                "kind": "call",
+                "reason": "callback-parameter"
+              }
+            ],
+            "inputTypes": [
+              "{ onDone: () => void; }"
+            ],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    },
+    {
+      "entryPoint": {
+        "repoId": "repo",
+        "filePath": "src/own-state.tsx",
+        "qualifiedName": "FromOwnState"
+      },
+      "steps": [
+        {
+          "depth": 0,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/own-state.tsx",
+                "qualifiedName": "FromOwnState"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/own-state.tsx",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 3,
+                  "newLines": 5,
+                  "lines": [
+                    "+export function FromOwnState() {",
+                    "+  const [, setCount] = useState(0);",
+                    "+",
+                    "+  return <button onClick={() => setCount(1)} />;",
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function FromOwnState();"
+            },
+            "incoming": [],
+            "outgoing": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/own-state.tsx",
+                  "qualifiedName": "FromOwnState"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/own-hooks.ts",
+                  "qualifiedName": "useState"
+                },
+                "kind": "call"
+              },
+              {
+                "resolved": false,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/own-state.tsx",
+                  "qualifiedName": "FromOwnState"
+                },
+                "toHint": "setCount(...)",
+                "kind": "call",
+                "reason": "local-variable"
+              }
+            ],
+            "inputTypes": [],
+            "outputTypes": [],
+            "hasChangedTypes": false
+          }
+        },
+        {
+          "depth": 1,
+          "type": "full",
+          "step": {
+            "symbolChange": {
+              "symbol": {
+                "repoId": "repo",
+                "filePath": "src/own-hooks.ts",
+                "qualifiedName": "useState"
+              },
+              "kind": "function",
+              "hunks": [
+                {
+                  "repoId": "repo",
+                  "filePath": "src/own-hooks.ts",
+                  "oldStart": 0,
+                  "oldLines": 0,
+                  "newStart": 13,
+                  "newLines": 3,
+                  "lines": [
+                    "+export function useState(initial: number): [number, (next: number) => void] {",
+                    "+  return [initial, () => undefined];",
+                    "+}"
+                  ],
+                  "oldNoNewlineAtEnd": false,
+                  "newNoNewlineAtEnd": false
+                }
+              ],
+              "change": "added",
+              "signatureAfter": "export function useState(initial: number): [\n    number,\n    (next: number) => void\n];"
+            },
+            "incoming": [
+              {
+                "resolved": true,
+                "from": {
+                  "repoId": "repo",
+                  "filePath": "src/own-state.tsx",
+                  "qualifiedName": "FromOwnState"
+                },
+                "to": {
+                  "repoId": "repo",
+                  "filePath": "src/own-hooks.ts",
+                  "qualifiedName": "useState"
+                },
+                "kind": "call"
+              }
+            ],
+            "outgoing": [],
+            "inputTypes": [
+              "number"
+            ],
+            "outputTypes": [
+              "[ number, (next: number) => void ]"
+            ],
+            "hasChangedTypes": false
+          }
+        }
+      ]
+    }
+  ],
+  "mechanicalChanges": [
+    {
+      "repoId": "repo",
+      "filePath": "src/followed.tsx",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/followed.tsx",
+          "oldStart": 1,
+          "oldLines": 1,
+          "newStart": 1,
+          "newLines": 3,
+          "lines": [
+            "-import { useState } from 'react';",
+            "+import React, { useEffect, useState, useState as useLocal } from 'react';",
+            "+import * as ReactAll from 'react';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/not-followed.tsx",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "oldStart": 0,
+          "oldLines": 0,
+          "newStart": 1,
+          "newLines": 4,
+          "lines": [
+            "+import { useCallback, useReducer, useRef, useState } from 'react';",
+            "+import { useState as useOther } from 'other-state';",
+            "+import { useStored } from './own-hooks';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/own-hooks.ts",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/own-hooks.ts",
+          "oldStart": 0,
+          "oldLines": 0,
+          "newStart": 1,
+          "newLines": 2,
+          "lines": [
+            "+import { useEffect, useState as useReactState } from 'react';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    },
+    {
+      "repoId": "repo",
+      "filePath": "src/own-state.tsx",
+      "reason": "outside-declarations",
+      "hunks": [
+        {
+          "repoId": "repo",
+          "filePath": "src/own-state.tsx",
+          "oldStart": 0,
+          "oldLines": 0,
+          "newStart": 1,
+          "newLines": 2,
+          "lines": [
+            "+import { useState } from './own-hooks';",
+            "+"
+          ],
+          "oldNoNewlineAtEnd": false,
+          "newNoNewlineAtEnd": false
+        }
+      ]
+    }
+  ],
+  "testChanges": [],
+  "unresolvedTestImports": [],
+  "context": {
+    "symbols": [],
+    "edges": [],
+    "frontier": []
+  },
+  "unresolvedEdges": [
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Both"
+      },
+      "toHint": "onDone(...)",
+      "kind": "call",
+      "reason": "callback-parameter"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromCallback"
+      },
+      "toHint": "save(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromMap"
+      },
+      "toHint": "run(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOtherPackage"
+      },
+      "toHint": "setCount(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOwnHook"
+      },
+      "toHint": "setName(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromReducer"
+      },
+      "toHint": "dispatch(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromRef"
+      },
+      "toHint": "run(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "HeldByState"
+      },
+      "toHint": "run(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Reassigned"
+      },
+      "toHint": "setCount(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    },
+    {
+      "resolved": false,
+      "from": {
+        "repoId": "repo",
+        "filePath": "src/own-state.tsx",
+        "qualifiedName": "FromOwnState"
+      },
+      "toHint": "setCount(...)",
+      "kind": "call",
+      "reason": "local-variable"
+    }
+  ],
+  "edgeUses": [
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/followed.tsx",
+          "qualifiedName": "Counter"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/followed.tsx",
+          "qualifiedName": "addOne"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 58,
+            "column": 41
+          },
+          "end": {
+            "line": 58,
+            "column": 47
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "Both"
+        },
+        "toHint": "onDone(...)",
+        "kind": "call",
+        "reason": "callback-parameter"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 67,
+            "column": 8
+          },
+          "end": {
+            "line": 67,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromCallback"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "task"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 30,
+            "column": 33
+          },
+          "end": {
+            "line": 30,
+            "column": 37
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromCallback"
+        },
+        "toHint": "save(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 32,
+            "column": 32
+          },
+          "end": {
+            "line": 32,
+            "column": 36
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromMap"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "tasks"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 43,
+            "column": 14
+          },
+          "end": {
+            "line": 43,
+            "column": 19
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromMap"
+        },
+        "toHint": "run(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 45,
+            "column": 32
+          },
+          "end": {
+            "line": 45,
+            "column": 35
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromOtherPackage"
+        },
+        "toHint": "setCount(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 57,
+            "column": 32
+          },
+          "end": {
+            "line": 57,
+            "column": 40
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromOwnHook"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/own-hooks.ts",
+          "qualifiedName": "useStored"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 18,
+            "column": 22
+          },
+          "end": {
+            "line": 18,
+            "column": 31
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromOwnHook"
+        },
+        "toHint": "setName(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 20,
+            "column": 32
+          },
+          "end": {
+            "line": 20,
+            "column": 39
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromReducer"
+        },
+        "toHint": "dispatch(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 26,
+            "column": 32
+          },
+          "end": {
+            "line": 26,
+            "column": 40
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromRef"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "task"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 36,
+            "column": 24
+          },
+          "end": {
+            "line": 36,
+            "column": 28
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "FromRef"
+        },
+        "toHint": "run(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 39,
+            "column": 32
+          },
+          "end": {
+            "line": 39,
+            "column": 35
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "HeldByState"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "task"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 12,
+            "column": 31
+          },
+          "end": {
+            "line": 12,
+            "column": 35
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "HeldByState"
+        },
+        "toHint": "run(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 14,
+            "column": 32
+          },
+          "end": {
+            "line": 14,
+            "column": 35
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "Reassigned"
+        },
+        "toHint": "setCount(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 51,
+            "column": 32
+          },
+          "end": {
+            "line": 51,
+            "column": 40
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "tasks"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/not-followed.tsx",
+          "qualifiedName": "task"
+        },
+        "kind": "reference"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 9,
+            "column": 32
+          },
+          "end": {
+            "line": 9,
+            "column": 36
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": true,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/own-state.tsx",
+          "qualifiedName": "FromOwnState"
+        },
+        "to": {
+          "repoId": "repo",
+          "filePath": "src/own-hooks.ts",
+          "qualifiedName": "useState"
+        },
+        "kind": "call"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 4,
+            "column": 23
+          },
+          "end": {
+            "line": 4,
+            "column": 31
+          }
+        }
+      ]
+    },
+    {
+      "edge": {
+        "resolved": false,
+        "from": {
+          "repoId": "repo",
+          "filePath": "src/own-state.tsx",
+          "qualifiedName": "FromOwnState"
+        },
+        "toHint": "setCount(...)",
+        "kind": "call",
+        "reason": "local-variable"
+      },
+      "uses": [
+        {
+          "side": "head",
+          "start": {
+            "line": 6,
+            "column": 32
+          },
+          "end": {
+            "line": 6,
+            "column": 40
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Both"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromCallback"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromMap"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOtherPackage"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOwnHook"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromReducer"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromRef"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "HeldByState"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Reassigned"
+      }
+    },
+    {
+      "kind": "gap",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/own-state.tsx",
+        "qualifiedName": "FromOwnState"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "Counter"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "FromDefault"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "FromNamespace"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "InEffect"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "OddName"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "OtherName"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "SetterOnly"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "Toggle"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "addOne"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Both"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromCallback"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromMap"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOtherPackage"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOwnHook"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromReducer"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromRef"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "HeldByState"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Reassigned"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "task"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "tasks"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/own-hooks.ts",
+        "qualifiedName": "useState"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/own-hooks.ts",
+        "qualifiedName": "useStored"
+      }
+    },
+    {
+      "kind": "no-changed-test",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/own-state.tsx",
+        "qualifiedName": "FromOwnState"
+      }
+    },
+    {
+      "kind": "widely-used",
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "task"
+      },
+      "users": 4
+    }
+  ],
+  "symbolRanges": [
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "Counter"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 55,
+          "endLine": 59
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "FromDefault"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 20,
+          "endLine": 24
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "FromNamespace"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 26,
+          "endLine": 30
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "InEffect"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 38,
+          "endLine": 47
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "OddName"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 49,
+          "endLine": 53
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "OtherName"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 14,
+          "endLine": 18
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "SetterOnly"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 32,
+          "endLine": 36
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "Toggle"
+      },
+      "ranges": [
+        {
+          "side": "base",
+          "filePath": "src/followed.tsx",
+          "startLine": 3,
+          "endLine": 7
+        },
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 8,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/followed.tsx",
+        "qualifiedName": "addOne"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/followed.tsx",
+          "startLine": 4,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Both"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 60,
+          "endLine": 71
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromCallback"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 29,
+          "endLine": 33
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromMap"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 42,
+          "endLine": 46
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOtherPackage"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 54,
+          "endLine": 58
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromOwnHook"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 17,
+          "endLine": 21
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromReducer"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 23,
+          "endLine": 27
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "FromRef"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 35,
+          "endLine": 40
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "HeldByState"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 11,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "Reassigned"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 48,
+          "endLine": 52
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "task"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/not-followed.tsx",
+        "qualifiedName": "tasks"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/not-followed.tsx",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/own-hooks.ts",
+        "qualifiedName": "useState"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/own-hooks.ts",
+          "startLine": 13,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/own-hooks.ts",
+        "qualifiedName": "useStored"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/own-hooks.ts",
+          "startLine": 3,
+          "endLine": 11
+        }
+      ]
+    },
+    {
+      "symbol": {
+        "repoId": "repo",
+        "filePath": "src/own-state.tsx",
+        "qualifiedName": "FromOwnState"
+      },
+      "ranges": [
+        {
+          "side": "head",
+          "filePath": "src/own-state.tsx",
+          "startLine": 3,
+          "endLine": 7
+        }
+      ]
+    }
+  ],
+  "unclassifiedChanges": [],
+  "metadata": {
+    "baseRef": "416ef4fc8087c2246b97726cb8d0319489fdc2d9",
+    "headRef": "73942a1d0a6bb1338e5fd05c7413f85492470e49",
+    "baseCommit": "416ef4fc8087c2246b97726cb8d0319489fdc2d9",
+    "headCommit": "73942a1d0a6bb1338e5fd05c7413f85492470e49",
+    "project": "tsconfig.json",
+    "warnings": []
+  }
+}
