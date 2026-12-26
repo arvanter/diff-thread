@@ -35,6 +35,7 @@ scenario the pipeline needs to get right.
 | `hostile-text` | Names, paths and strings that hold HTML, for a page that must show them as text: the quoted methods of `Message` hold `<img …>`, `</script>` and an attribute's end, file names hold `&lt;` and quotes (Windows allows no `<`). It has every kind of fact: a changed method with two unchanged callers and three users, two methods that call each other, a computed member access and an import that does not resolve next to one that does (`installed/`); set aside are a test, an import, a rename, a config file and a Markdown file |
 | `inherited-constructor` | Classes that run a constructor they inherit (`errors.ts`): `AppError`'s constructor gains a parameter; `NotFound` and `MissingUser` (one and two levels down, no constructor of their own) are created by the unchanged `findUser` and `loadProfile` (`users.ts`); `Validation` declares its own constructor, and `EmailFormat` below it is created by the unchanged `checkEmail`; the added `Conflict` is thrown by the changed `save` (`save.ts`), so its story runs `save` → `Conflict` → `AppError.constructor`; the added `LegacyError` extends an `any`-typed base, an unresolved edge (`legacy.ts`) |
 | `react-components` | React function components linked through JSX, under `"jsx": "react-jsx"`: the changed `Card` (`card.tsx`) is rendered by the unchanged `Page` as `<Card title="Summary" />` and as `<Card>…</Card>`, three uses with the closing tag; the changed `Layout` renders the unchanged arrow component `Panel` on a line that does not change; the HTML tags (`<div>`, `<section>`, `<h2>`, `<aside>`) give no edge. Has an `installed/` overlay with a fake `react`: `jsx-runtime.d.ts`, which TypeScript imports by itself, and a `ReactNode` type |
+| `react-state` | Calls to the setter of React's `useState`, which is a package's function and no gap (`followed.tsx`): the changed `Toggle` calls it in a handler, and added components do so with `useState` under another name, as `React.useState` from a default and from a namespace import, with only the setter taken out, in an effect and an inner function, under a name that doesn't start with `set`, and with the repo's own `addOne`. What else is called through a local variable stays a gap (`not-followed.tsx`), one component each: a function that the state holds, the setter that the repo's own hook `useStored` gives back (`own-hooks.ts`), `dispatch`, what `useCallback` gives back, a function taken out of a ref and out of a `Map`, a setter in a `let`, and the `useState` of the installed `other-state` and of the repo itself (`own-state.tsx`); `Both` calls a setter and a prop, and only the prop is a gap. Has an `installed/` overlay with a fake `@types/react` and an `other-state` |
 | `callers-not-updated` | A changed signature and who was updated for it: `getPrice` gains a parameter, and its five callers in the regenerated `api.generated.ts` fill the caller cap, so the one caller nobody updated, `checkout`, is only counted; `countStock` changes too, but its only callers are in that generated file and in the changed `vite.config.ts`; `applyDiscount`'s caller `cartTotal` changes with it. Only `getPrice` has the fact `callers-not-updated` |
 | `circular-dependency` | Circles of calls: the changed `orders` calls the unchanged `stock`, which calls `orders` back; the changed `planTrip` reaches `bookHotel` through `byCar` or `byTrain`, and `bookHotel` calls `planTrip` (one closing link and two paths of the same length: the one through `byTrain`, which is declared first, is given). Not listed: `Folder` and `Document`, which name each other only as types; the unchanged `ping` and `pong`; and `countdown`, whose only circle is itself |
 | `widely-used` | How many symbols use a changed one: `formatMoney` has seven users, two past the caller cap and one that names it only in a `typeof` type; the interface `Money` has three, all as a type, and since none of them changed it also has the fact `callers-not-updated`; `pad` has two, so it is not listed, and neither is the unchanged `currency`, however many use it |
@@ -85,19 +86,19 @@ a whole word (for a constructor, it may be `super` or the class's
 `extends` entry) or is part of a gap's hint; a class's link to its own
 template or styles is a whole string literal; and an inexact use covers a
 whole string literal or the whole template file.
-It reads `facts` back the same way. They are sorted and each is listed
-once. A `gap` is on exactly the symbols an unresolved edge starts in, and
-`widely-used` on exactly the changed symbols with enough users: the
-distinct symbols with a use of it in the new code (the old code for a
-removed symbol), plus its hidden callers. `callers-not-updated` is on
-every changed signature with an unchanged caller outside the changed
-generated and config files, and otherwise only where a caller is hidden.
-`no-changed-test` is on nothing while `unresolvedTestImports` has an entry,
-and otherwise on every changed symbol that is still there, has a name to
-import, is attached to no added or modified test, and is not in the
-fixture's own list of what its tests load with a call. A circle's path goes
-round once, over calls and references in the new code, from a changed symbol
-to the start of its closing link and back.
+It reads `facts` back the same way. They are sorted and each is listed once. A
+`gap` is on exactly the symbols an unresolved edge starts in, the page warns of
+a gap on the same ones, and for `react-state` they are also written out by hand
+in the test. `widely-used` is on exactly the changed symbols with enough users:
+the distinct symbols with a use of it in the new code (the old code for a
+removed symbol), plus its hidden callers. `callers-not-updated` is on every
+changed signature with an unchanged caller outside the changed generated and
+config files, and otherwise only where a caller is hidden. `no-changed-test` is
+on nothing while `unresolvedTestImports` has an entry, and otherwise on every
+changed symbol that is still there, has a name to import, is attached to no
+added or modified test, and is not in the fixture's own list of what its tests
+load with a call. A circle's path goes round once, over calls and references in
+the new code, from a changed symbol to the start of its closing link and back.
 
 The two review packages are the same bytes. Each is checked against the
 fixture's diff and folders (`test/helpers/package-checks.ts`): the ranges
