@@ -1,0 +1,93 @@
+DiffThread walkthrough of repo
+Base: 416ef4fc8087c2246b97726cb8d0319489fdc2d9 (merge-base 416ef4fc8087c2246b97726cb8d0319489fdc2d9)
+Head: 73942a1d0a6bb1338e5fd05c7413f85492470e49 (73942a1d0a6bb1338e5fd05c7413f85492470e49)
+Tsconfig: tsconfig.json
+
+Stories (19)
+
+Story 1: task
+  task (function, added) src/not-followed.tsx:5
+
+Story 2: Toggle
+  Toggle (function, modified) src/followed.tsx:9
+
+Story 3: OtherName
+  OtherName (function, added) src/followed.tsx:14
+
+Story 4: FromDefault
+  FromDefault (function, added) src/followed.tsx:20
+
+Story 5: FromNamespace
+  FromNamespace (function, added) src/followed.tsx:26
+
+Story 6: SetterOnly
+  SetterOnly (function, added) src/followed.tsx:32
+
+Story 7: InEffect
+  InEffect (function, added) src/followed.tsx:38
+
+Story 8: OddName
+  OddName (function, added) src/followed.tsx:49
+
+Story 9: Counter
+  Counter (function, added) src/followed.tsx:55
+    addOne (function, added) src/followed.tsx:4
+
+Story 10: HeldByState
+  HeldByState (function, added) src/not-followed.tsx:11
+    task: shown in story 1
+
+Story 11: FromOwnHook
+  FromOwnHook (function, added) src/not-followed.tsx:17
+    useStored (function, added) src/own-hooks.ts:3
+
+Story 12: FromReducer
+  FromReducer (function, added) src/not-followed.tsx:23
+
+Story 13: FromCallback
+  FromCallback (function, added) src/not-followed.tsx:29
+    task: shown in story 1
+
+Story 14: FromRef
+  FromRef (function, added) src/not-followed.tsx:35
+    task: shown in story 1
+
+Story 15: FromMap
+  FromMap (function, added) src/not-followed.tsx:42
+    tasks (variable, added) src/not-followed.tsx:9
+      task: shown in story 1
+
+Story 16: Reassigned
+  Reassigned (function, added) src/not-followed.tsx:48
+
+Story 17: FromOtherPackage
+  FromOtherPackage (function, added) src/not-followed.tsx:54
+
+Story 18: Both
+  Both (function, added) src/not-followed.tsx:60
+
+Story 19: FromOwnState
+  FromOwnState (function, added) src/own-state.tsx:3
+    useState (function, added) src/own-hooks.ts:13
+
+Mechanical changes (4)
+  src/followed.tsx lines 1-3; old line 1: outside-declarations (the rest of this file is in story 2, 3, 4, 5, 6, 7, 8, 9)
+  src/not-followed.tsx lines 1-4: outside-declarations (the rest of this file is in story 1, 10, 11, 12, 13, 14, 15, 16, 17, 18)
+  src/own-hooks.ts lines 1-2: outside-declarations (the rest of this file is in story 11, 19)
+  src/own-state.tsx lines 1-2: outside-declarations (the rest of this file is in story 19)
+
+Test changes: none
+
+Unresolved references (10)
+  Both (src/not-followed.tsx) calls onDone(...): callback-parameter
+  FromCallback (src/not-followed.tsx) calls save(...): local-variable
+  FromMap (src/not-followed.tsx) calls run(...): local-variable
+  FromOtherPackage (src/not-followed.tsx) calls setCount(...): local-variable
+  FromOwnHook (src/not-followed.tsx) calls setName(...): local-variable
+  FromReducer (src/not-followed.tsx) calls dispatch(...): local-variable
+  FromRef (src/not-followed.tsx) calls run(...): local-variable
+  HeldByState (src/not-followed.tsx) calls run(...): local-variable
+  Reassigned (src/not-followed.tsx) calls setCount(...): local-variable
+  FromOwnState (src/own-state.tsx) calls setCount(...): local-variable
+
+Warnings: none
