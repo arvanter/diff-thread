@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  colorsNotOfTheSystem,
   declarationsIn,
   namesOfComponents,
   namesOnlyUnderACondition,
@@ -106,5 +107,31 @@ describe('the names of the values', () => {
     expect(namesWithoutAValue(styles, [])).toContainEqual(
       expect.stringContaining('uses --panel-width, which has no value.'),
     );
+  });
+});
+
+describe('the colors of the list in high contrast', () => {
+  it('are each one of the reader’s system', () => {
+    expect(styles.map(({ media }) => media.join())).toContain('(forced-colors: active)');
+    expect(colorsNotOfTheSystem(styles)).toEqual([]);
+  });
+
+  it('can’t miss one, and can’t have one of the page', async () => {
+    const css =
+      ':root {\n  --ink: #16202a;\n  --wire: #7b8892;\n  --path: #2b50c8;\n  --in: var(--path);\n}\n\n@media (forced-colors: active) {\n  :root {\n    --ink: CanvasText;\n    --path: blue;\n  }\n}\n';
+
+    expect(colorsNotOfTheSystem(await declarationsIn('ui/values.css', css))).toEqual([
+      '--wire is #7b8892 in high contrast. In packages/web/src/ui/values.css it needs one of these there: Canvas, CanvasText, GrayText, Highlight.',
+      '--path is blue in high contrast. In packages/web/src/ui/values.css it needs one of these there: Canvas, CanvasText, GrayText, Highlight.',
+    ]);
+  });
+
+  it('have one value there, like in light and in dark', async () => {
+    const css =
+      ':root {\n  --ink: #16202a;\n}\n\n@media (forced-colors: active) {\n  :root {\n    --ink: CanvasText;\n    --ink: GrayText;\n  }\n}\n';
+
+    expect(namesWithAnotherValue(await declarationsIn('ui/values.css', css))).toEqual([
+      'packages/web/src/ui/values.css:8 gives --ink another value. It may have one for high contrast colors.',
+    ]);
   });
 });

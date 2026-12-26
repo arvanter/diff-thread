@@ -1,0 +1,389 @@
+/// <reference lib="dom" />
+import { isDeepStrictEqual } from 'node:util';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { ReviewPackage } from '@diffthread/core/types';
+import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
+import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { markedFile } from '../../../web/test/helpers/marked-file.js';
+import { modified, symbolAt } from '../../../web/test/helpers/review-package.js';
+import { smallChange } from '../../../web/test/helpers/small-change.js';
+import { PARTS } from './helpers/drawn-as-counted.js';
+import {
+  DIMMED,
+  DIMMED_WORDS,
+  FILLED_BEHIND_WORDS,
+  FILLED_OTHERWISE,
+  FRAMED,
+  MAIN_BUTTON,
+  ALL_ON,
+  contrastOfDrawn,
+  drawnColors,
+  type Drawn,
+  type DrawnColors,
+} from './helpers/drawn-colors.js';
+import {
+  HIGH,
+  answerWith,
+  button,
+  closeChanges,
+  nextFrames,
+  openChange,
+  showMapOf,
+  type OpenChange,
+} from './helpers/open-change.js';
+
+/** What the command serves; the tests give the page the data of made-up changes. */
+let served: OpenChange;
+
+test.beforeAll(async () => {
+  served = await openChange('signature-change');
+});
+
+test.afterAll(closeChanges);
+
+const HIDDEN = '\u200b';
+const WRITTEN_OUT = '\\u{200b}';
+
+/** With code among the gaps that can be opened, and a character in it that is written out. */
+function changeWithLostCode(): ReviewPackage {
+  const { walkthrough, ...rest } = smallChange();
+  const lost = markedFile('src/lost.ts', [`-lost(${HIDDEN});`]);
+
+  return {
+    ...rest,
+    walkthrough: {
+      ...walkthrough,
+      unclassifiedChanges: [modified(symbolAt('src/lost.ts', 'lost'), lost.hunk())],
+    },
+  };
+}
+
+const VIEWS = [
+  { change: smallChange, section: 'overview', presses: [] },
+  {
+    change: smallChange,
+    section: 'map',
+    presses: [
+      'Detailed',
+      'Path of story 1',
+      'Clear the path',
+      /^Callers not updated \(/,
+      /^pay, /,
+      'Side by side',
+      'Mark as reviewed',
+      'line 3: pay uses log',
+      /^Circular dependency: /,
+      'Close all',
+    ],
+  },
+  {
+    change: changeInFolders,
+    section: 'map',
+    presses: [
+      'By folder',
+      'Close all',
+      'Uses src/lib: 2 links',
+      'Used src/money: 1 old link',
+      'Clear the path',
+      /^Gap \(/,
+    ],
+  },
+  { change: changeWithLostCode, section: 'gaps', presses: ['lost'] },
+];
+
+const DOT = 'span > span > [aria-hidden="true"]:empty';
+
+const COLOR_SCHEMES = ['light', 'dark'] as const;
+
+async function lookAround(
+  page: Page,
+  look: (drawn: DrawnColors, where: string) => void,
+): Promise<void> {
+  await page.setViewportSize(HIGH);
+
+  for (const colorScheme of COLOR_SCHEMES) {
+    await page.emulateMedia({ colorScheme });
+
+    for (const { change, section, presses } of VIEWS) {
+      await page.goto('about:blank');
+      await page.unrouteAll();
+      await answerWith(page, change());
+      await page.goto(`${served.address}#${section}`);
+      await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+
+      if (section === 'map') {
+        await expect(page.locator(PARTS.card).first()).toBeVisible();
+      }
+
+      await nextFrames(page);
+      look(await drawnColors(page), `${colorScheme}, ${section}`);
+
+      for (const press of presses) {
+        await button(page, press).first().press('Enter');
+        await nextFrames(page);
+        look(await drawnColors(page), `${colorScheme}, ${section} after “${String(press)}”`);
+      }
+    }
+  }
+}
+
+function tooWeak(drawn: readonly Drawn[], least: number, where: string): string[] {
+  return drawn.flatMap((one) => {
+    const ratio = contrastOfDrawn(one);
+
+    return ratio >= least ? [] : [`${where}: “${one.what}” has ${ratio.toFixed(2)} to 1`];
+  });
+}
+
+test('what can be pressed has a frame that can be seen, in light and in dark', async ({ page }) => {
+  const wrong: string[] = [];
+  const seen = new Set<string>();
+
+  await lookAround(page, ({ frames }, where) => {
+    const pressable = frames.filter(({ isDimmed }) => !isDimmed);
+
+    wrong.push(...tooWeak(pressable, 3, where));
+    pressable.forEach(({ looks }) => {
+      looks.forEach((each) => seen.add(each));
+    });
+  });
+
+  expect({ wrong, neverSeen: FRAMED.filter((each) => !seen.has(each)) }).toEqual({
+    wrong: [],
+    neverSeen: [],
+  });
+});
+
+function framesOf(found: Locator): Promise<string[]> {
+  return found.evaluateAll((all) => [
+    ...new Set(all.map((each) => getComputedStyle(each).borderTopColor)),
+  ]);
+}
+
+/** Beside the titles of boxes. */
+function colorsOfArrows(boxes: Element[]): string[] {
+  return boxes.map(
+    (box) => getComputedStyle(box.querySelector('h2 button') ?? box, '::before').borderBottomColor,
+  );
+}
+
+test('a frame says what a path and “Show only” leave out, on the map and in the legend', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, everyKind());
+
+  const map = page.getByRole('main');
+
+  await expect(map.locator(PARTS.card).first()).toBeVisible();
+
+  const [plain] = await framesOf(map.locator(PARTS.card));
+  const dimmed = map.locator(DIMMED);
+
+  await button(page, /^Callers not updated \(/).click();
+
+  const [quiet, ...otherQuiet] = await framesOf(dimmed);
+  const [found, ...otherFound] = await framesOf(map.locator(`${PARTS.card}[data-has-fact="true"]`));
+
+  expect(await dimmed.count()).toBeGreaterThan(
+    await map.locator(PARTS.box).locator(DIMMED).count(),
+  );
+  expect([otherQuiet, otherFound]).toEqual([[], []]);
+  expect(new Set([plain, quiet, found]).size).toBe(3);
+
+  await button(page, 'Path of story 1').press('Enter');
+
+  const lit = map.locator(`${PARTS.card}[data-is-on-path="true"]`);
+  const frames = await framesOf(lit);
+
+  expect(
+    await framesOf(map.locator('[data-is-on-path="false"]:not([data-has-fact="true"])')),
+  ).toEqual([quiet]);
+  expect(await lit.and(page.locator('[data-has-fact="true"]')).count()).toBeGreaterThan(0);
+  expect(frames).toHaveLength(1);
+  expect(frames).not.toContain(found);
+});
+
+test('a closed box that is left out has the frame that the legend shows for it', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, everyKind());
+  await button(page, 'Close all').click();
+
+  const boxes = page.locator(PARTS.box);
+  const inTheLegend = page.getByRole('main').locator(`${DIMMED}:not(${PARTS.box})`);
+
+  await expect(boxes.first()).toHaveAttribute('data-open', 'false');
+
+  const [plain] = await framesOf(boxes);
+
+  await button(page, /^Callers not updated \(/).click();
+
+  const quiet = await framesOf(inTheLegend);
+
+  expect(quiet).toHaveLength(1);
+  expect(quiet).not.toContain(plain);
+  expect(await framesOf(boxes.and(page.locator('[data-has-fact="false"]')))).toEqual(quiet);
+
+  await button(page, /^Callers not updated \(/).click();
+  await button(page, 'Path of story 1').click();
+
+  expect(await framesOf(boxes.and(page.locator('[data-is-on-path="false"]')))).toEqual(quiet);
+});
+
+test('only the main button is blue, and all that is on has the color of words', async ({
+  page,
+}) => {
+  const seen = new Set<string>();
+  const wrong: string[] = [];
+
+  await lookAround(page, ({ words, fills }, where) => {
+    for (const { what, looks, behind } of words) {
+      const isOn = ALL_ON.some((each) => looks.includes(each));
+      const ground = behind.at(-1);
+      const isRight = isOn
+        ? isDeepStrictEqual(ground, fills.ink)
+        : isDeepStrictEqual(ground, fills.path) === looks.includes(MAIN_BUTTON);
+
+      if (!isRight && !FILLED_OTHERWISE.some((each) => looks.includes(each))) {
+        wrong.push(`${where}: “${what}”`);
+      }
+
+      looks.forEach((each) => seen.add(each));
+    }
+  });
+
+  expect({ wrong, neverSeen: [MAIN_BUTTON, ...ALL_ON].filter((each) => !seen.has(each)) }).toEqual({
+    wrong: [],
+    neverSeen: [],
+  });
+});
+
+test('every word and sign can be read in high contrast colors', async ({ page }) => {
+  const wrong: string[] = [];
+  const seen = new Set<string>();
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lookAround(page, ({ words }, where) => {
+    wrong.push(...tooWeak(words, 4.5, where));
+    words.forEach(({ looks, what }) => {
+      [...looks, what].forEach((each) => seen.add(each));
+    });
+  });
+
+  expect({
+    wrong,
+    neverSeen: [...FILLED_BEHIND_WORDS, WRITTEN_OUT].filter((each) => !seen.has(each)),
+  }).toEqual({ wrong: [], neverSeen: [] });
+});
+
+test('every word of what is dimmed is gray in high contrast colors', async ({ page }) => {
+  const wrong: string[] = [];
+  const seen = new Set<string>();
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lookAround(page, ({ words, system }, where) => {
+    const dimmed = words.filter(({ isDimmed, looks }) => isDimmed && !looks.includes(PARTS.tick));
+
+    dimmed.forEach(({ what, color, looks }) => {
+      wrong.push(...(isDeepStrictEqual(color, system.GrayText) ? [] : [`${where}: “${what}”`]));
+      looks.forEach((each) => seen.add(each));
+    });
+  });
+
+  expect({ wrong, neverSeen: DIMMED_WORDS.filter((each) => !seen.has(each)) }).toEqual({
+    wrong: [],
+    neverSeen: [],
+  });
+});
+
+test('a line has the color of words in high contrast colors, and on a path that of a selection', async ({
+  page,
+}) => {
+  const wrong: string[] = [];
+  const seen = new Set<string>();
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lookAround(page, ({ lines, system }, where) => {
+    for (const { what, color, isOnPath, strength } of lines) {
+      const name = isOnPath ? 'Highlight' : 'CanvasText';
+      const isRight = isDeepStrictEqual(color, system[name]) && strength > 0;
+
+      wrong.push(...(isRight ? [] : [`${where}: ${what}`]));
+      seen.add(name);
+    }
+  });
+
+  expect({ wrong, seen: [...seen].sort() }).toEqual({
+    wrong: [],
+    seen: ['CanvasText', 'Highlight'],
+  });
+});
+
+test('the dot of a dimmed card is as gray as its words in high contrast colors', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, smallChange());
+  await button(page, /^Callers not updated \(/).click();
+
+  const dots = await page.locator(`${PARTS.card}${DIMMED}:has(${DOT})`).evaluateAll(
+    (cards, dotOfCard) =>
+      cards.map((card) => {
+        const { borderTopWidth, borderTopColor, backgroundColor } = getComputedStyle(
+          card.querySelector(dotOfCard) ?? card,
+        );
+        const isRing = borderTopWidth !== '0px';
+
+        return {
+          isRing,
+          isGray: getComputedStyle(card).color === (isRing ? borderTopColor : backgroundColor),
+        };
+      }),
+    DOT,
+  );
+
+  expect(dots.filter(({ isGray }) => !isGray)).toEqual([]);
+  expect(new Set(dots.map(({ isRing }) => isRing)).size).toBe(2);
+});
+
+test('a closed box that a path leaves out says so in high contrast colors, also when it is found', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, changeInFolders());
+  await button(page, 'By folder').click();
+  await button(page, 'Close all').click();
+  await button(page, /^Gap \(/).click();
+  await button(page, 'Uses src/lib: 2 links').click();
+
+  const boxes = page.locator(PARTS.box);
+  const left = boxes.and(page.locator('[data-is-on-path="false"]'));
+  const lit = await framesOf(boxes.and(page.locator('[data-is-on-path="true"]')));
+  const found = await framesOf(left.and(page.locator('[data-has-fact="true"]')));
+  const gray = await left.evaluateAll((all) => all.map((each) => getComputedStyle(each).color));
+
+  expect([lit.length, found.length, new Set(gray).size]).toEqual([1, 1, 1]);
+  expect(new Set([...lit, ...found, ...gray]).size).toBe(3);
+  expect(await left.evaluateAll(colorsOfArrows)).toEqual(gray);
+});
+
+test('an open card that a path leaves out has the frame of the others there in high contrast colors', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, smallChange());
+  await button(page, /^refund/).click();
+  await button(page, 'Path of story 1').click();
+
+  const open = page.locator(`${PARTS.card}[aria-current][data-is-on-path="false"]`);
+
+  await expect(open).toHaveCount(1);
+  expect(await framesOf(open)).toEqual(
+    await framesOf(page.locator(`${PARTS.card}[data-is-on-path="false"]:not([aria-current])`)),
+  );
+});

@@ -4,7 +4,7 @@
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Tickets:** [DT-046 (#95)](https://github.com/arvanter/diff-thread/issues/95), which chose it, and [DT-045 (#94)](https://github.com/arvanter/diff-thread/issues/94), the Feature that builds it
 **Decision:** None yet. It keeps the look of [0067 Page tools on Node 20](../decisions/0067-page-tools-on-node-20.md): system fonts and neutral colors, light and dark
-**Status:** `Proposed, not built`: chosen on 2026-12-25 from measurements and from the pictures below, which Jj hasn't approved yet. Until it is built, the page looks as it does under "Today"
+**Status:** `Proposed, partly built`: chosen on 2026-12-25 from measurements and from the pictures below, which Jj hasn't approved yet. The page has the colors, the strengths and the widths of its lines since DT-047c (#122). Until the rest is built, that looks as it does under "Today"
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-25
 **Updated:** 2026-12-26
@@ -32,7 +32,7 @@ Every value has a name that says what it is for, such as `near`, and its number 
 
 ## In pictures
 
-Today's page is above, and the page with the new values below. Both show a change of this repo, the one that marks changed code no changed test imports ([#82](https://github.com/arvanter/diff-thread/pull/82)). The new looks come from trial styles; the page itself hasn't changed. Styles alone can't show all of it:
+Today's page is above, and the page with the new values below. Both show a change of this repo, the one that marks changed code no changed test imports ([#82](https://github.com/arvanter/diff-thread/pull/82)). The new looks come from trial styles; of these, the page itself has [the colors, the strengths and the widths of lines](#on-the-page) so far. Styles alone can't show all of it:
 
 - A switch is still two buttons in them.
 - What is lit on the map by story keeps the look of today, without a tint and without a word for its direction, until stories are read on the new map with DT-059 (#110).
@@ -62,6 +62,24 @@ Today's page is above, and the page with the new values below. Both show a chang
 ![A card open in the code panel in light colors, today above and with the new values below](design-system/code-panel-light.png)
 
 ![A card open in the code panel in dark colors, today above and with the new values below](design-system/code-panel-dark.png)
+
+### On the page
+
+What the page itself looks like since DT-047c (#122), with the colors, the strengths and the widths of lines of this file, and today's sizes. Before is at the left, after at the right. The change in them is made up.
+
+![The overview in light colors: after it, "Open the map" is blue and the open tab has a frame](design-system/on-the-page-overview-light.png)
+
+![The map with a path in light colors: after it, every button, and every box and card that isn’t dimmed, has a frame that can be seen, and the button for the path is dark](design-system/on-the-page-path-light.png)
+
+![The same map in dark colors](design-system/on-the-page-path-dark.png)
+
+![The same map in high contrast colors: after it, every word of what is dimmed is in the gray of the system, and the tabs have the color of words](design-system/on-the-page-path-high-contrast.png)
+
+Besides the sizes, these still look as they do under "Today":
+
+- **An ordinary line under the mouse** stays `wire`, which is [too faint on its band](#below-3-to-1-on-purpose). It turns `ink` with DT-055 (#106).
+- **In what is dimmed,** the small buttons keep their frame in `wire` and a tick its `ink`, until DT-048 (#97) builds them with their states.
+- **In high contrast colors** the open tab is filled until DT-048 (#97). What is lit or shown by "Show only" has a frame of 3 in `Highlight`, and the open card a stripe of 8, as long as today's map is there. That goes with DT-059 (#110).
 
 ### A narrow window
 
@@ -139,9 +157,9 @@ With the colors of the reader's system, every component again:
 
 - **Pick a value by what it is for,** not by its number. The tables below say it for each.
 - **In the styles** a value has the name of its list and its own: `--space-near`, `--corner-box`, `--stroke-lit`, `--dash-old`, `--time-move`, `--strength-further`. The name of its list is never left out, because some words are in more than one: `circle` is a color and a dash, `section` a space and a part of the page. A text size has its line height next to it: `--text-label` and `--text-label-line`. A color, a size to press and a sign have only their own name: `--ink`, `--press-small`, `--icon-sign`.
-- **Nothing fits?** Take the nearest one. A new value needs a reason that a reader of the page would notice, a row in its table that says what it is for, and for a color its rows under "Contrast".
-- **Changing a value** is one row here and its line in `values.css`, and in `values.ts` when the TypeScript counts with it. For a size, "How the map keeps working" says which sums follow from it. For a color, every ratio in its rows and columns is measured again.
-- **Where they are:** in `packages/web/src/ui/values.css`, and nowhere else in the page's styles. This file says what each one is for, so a row that changes here changes there too. The styles use a name where a whole declaration kept its numbers. The rest follows with DT-047c (#122), the colors and strengths, and DT-047d (#123), the sizes. Until then dark `wire` there is still `#74848f`, and the strengths, the colors for incoming, outgoing and both ways, the colors of the system and `--text-code` aren't there yet.
+- **Nothing fits?** Take the nearest one. A new value needs a reason that a reader of the page would notice, a row in its table that says what it is for, and for a color its rows under "Contrast", its place in the lists of `packages/web/test/helpers/contrast.ts`, and one of the system's colors under "High contrast colors".
+- **Changing a value** is one row here and its line in `values.css`, and in `values.ts` when the TypeScript counts with it. For a size, "How the map keeps working" says which sums follow from it. For a color, `packages/web/test/contrast.test.ts` measures every pair again, and the ratios in its rows and columns here change with it.
+- **Where they are:** in `packages/web/src/ui/values.css`, and nowhere else in the page's styles. This file says what each one is for, so a row that changes here changes there too. The styles use a name where a whole declaration kept its numbers. The sizes follow with DT-047d (#123), and until then `--text-code` isn't there yet. The glow, `further` and the colors for outgoing and both ways are in the list, and the new map is the first to use them.
 
 ## The values
 
@@ -358,20 +376,25 @@ On the tint of a section around a card in focus, where a piece can be picked, th
 
 ### Below 3 to 1, on purpose
 
-| What              | On     | Light | Dark | Why                                                                                                                               |
-| ----------------- | ------ | ----- | ---- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `line`            | `bg`   | 1.40  | 1.98 | It only separates two parts, or frames what is dimmed                                                                             |
-| `line`            | `lane` | 1.30  | 1.77 | The frame of a card or file that is dimmed                                                                                        |
-| `line`            | `card` | 1.54  | 1.54 | It only separates two parts                                                                                                       |
-| `del` at `faint`  | `lane` | 1.49  | 1.58 | A line that only the old code has, on today’s map by story. On the new map it is `wire` like the others while something is picked |
-| `path` at `faint` | `bg`   | 1.46  | 1.55 | The band behind a line under the mouse. The line on it has 3 to 1 against it, as above                                            |
-| `path` at `faint` | `lane` | 1.45  | 1.55 | The band behind a line under the mouse. The line on it has 3 to 1 against it, as above                                            |
-| `wire` at `faint` | `bg`   | 1.28  | 1.31 | A line that has nothing to do with the pick                                                                                       |
-| `wire` at `faint` | `lane` | 1.27  | 1.32 | A line that has nothing to do with the pick                                                                                       |
-| `ink`             | `path` | 2.42  | 1.59 | The frame of the main button under the mouse, against the button itself. Against the page around it, it has more than 13          |
-| `ink` at `glow`   | `bg`   | 1.67  | 1.69 | The glow itself. The thickest frame says the same, and a stronger glow would be too strong for the lines that end at the pick     |
-| `ink` at `glow`   | `lane` | 1.66  | 1.69 | The glow itself. The thickest frame says the same, and a stronger glow would be too strong for the lines that end at the pick     |
-| `lane`            | `bg`   | 1.07  | 1.11 | Two grounds. A box also has a frame in `wire`                                                                                     |
+| What              | On                          | Light | Dark | Why                                                                                                                                                                                             |
+| ----------------- | --------------------------- | ----- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `line`            | `bg`                        | 1.40  | 1.98 | It only separates two parts, or frames what is dimmed                                                                                                                                           |
+| `line`            | `lane`                      | 1.30  | 1.77 | The frame of a card or file that is dimmed                                                                                                                                                      |
+| `line`            | `card`                      | 1.54  | 1.54 | It only separates two parts                                                                                                                                                                     |
+| `line`            | `path-bg`                   | 1.29  | 1.33 | It only separates the bar of an open link from the code below it                                                                                                                                |
+| `line`            | `circle-bg`                 | 1.30  | 1.40 | It only separates the bar of a circle from the code below it                                                                                                                                    |
+| `del` at `faint`  | `bg`                        | 1.51  | 1.58 | A line between two folders that only the old code has, on today’s map by folder. On the new map it is `wire` like the others while something is picked                                          |
+| `del` at `faint`  | `lane`                      | 1.49  | 1.58 | A line that only the old code has, on today’s map by story. On the new map it is `wire` like the others while something is picked                                                               |
+| `path` at `faint` | `bg`                        | 1.46  | 1.55 | The band behind a line under the mouse. The line on it has 3 to 1 against it, as above, but for the two below                                                                                   |
+| `path` at `faint` | `lane`                      | 1.45  | 1.55 | The band behind a line under the mouse. The line on it has 3 to 1 against it, as above, but for the two below                                                                                   |
+| `wire`            | `path` at `faint` on `bg`   | 2.25  | 2.99 | An ordinary line under the mouse, until it turns `ink` with DT-055 (#106). The band says which line it is. Today's page has the band over the line and not behind it, which gives 2.67 and 3.43 |
+| `wire`            | `path` at `faint` on `lane` | 2.11  | 2.69 | The same on a box. On today's page 2.50 and 3.08                                                                                                                                                |
+| `wire` at `faint` | `bg`                        | 1.28  | 1.31 | A line that has nothing to do with the pick                                                                                                                                                     |
+| `wire` at `faint` | `lane`                      | 1.27  | 1.32 | A line that has nothing to do with the pick                                                                                                                                                     |
+| `ink`             | `path`                      | 2.42  | 1.59 | The frame of the main button under the mouse, against the button itself. Against the page around it, it has more than 13                                                                        |
+| `ink` at `glow`   | `bg`                        | 1.67  | 1.69 | The glow itself. The thickest frame says the same, and a stronger glow would be too strong for the lines that end at the pick                                                                   |
+| `ink` at `glow`   | `lane`                      | 1.66  | 1.69 | The glow itself. The thickest frame says the same, and a stronger glow would be too strong for the lines that end at the pick                                                                   |
+| `lane`            | `bg`                        | 1.07  | 1.11 | Two grounds. A box also has a frame in `wire`                                                                                                                                                   |
 
 What is dimmed can still be pressed, although its frame or its line is this faint. That is what dimmed means: it has nothing to do with the pick. Its words keep 4.5 to 1, and under the mouse or with the focus it looks as strong as everything else.
 
@@ -400,7 +423,7 @@ Each state looks the same on everything that has it. The names in the last colum
 | Further on                    | A frame as thick as `link` in the same color at `further`. No tint, and the word in `mute`                                                                                                                                                                                                                                                                                                                                                               | The same, fainter                                                                    | `data-is-further` beside `data-lit`, and "further on, 2 steps away" in its name                                                                                  |
 | In a story                    | Lit in `path`, with the number of its step, or on a file "20 of 22". The step the reader is at is the pick, and looks like it. Where only its file can be seen, that has the number                                                                                                                                                                                                                                                                      | As lit                                                                               | `data-lit="story"`, and "step 7 of the story" in its name                                                                                                        |
 | In a circle                   | A `frame` in `circle`, a gap of `hair`, and around it a second one as thick as `lit`. `circle-bg` behind                                                                                                                                                                                                                                                                                                                                                 | Both frames                                                                          | `data-lit="circle"`, and "circular" in its name                                                                                                                  |
-| Dimmed                        | Words in `mute`, `lane` behind, the frame in `line`. A chip has a frame in `line` in place of its ground, dots and rings are in `wire`, a tick in `mute`. A line on the map keeps its width and its dashes, in `wire` at `faint`                                                                                                                                                                                                                         | Words and frame in the gray of the system                                            | `data-is-dimmed`. Its name says nothing about it, because the others say what they are                                                                           |
+| Dimmed                        | Words in `mute`, `lane` behind, the frame in `line`. A chip has a frame in `line` in place of its ground, dots and rings are in `wire`, a tick in `mute`. A line on the map keeps its width and its dashes, in `wire` at `faint`                                                                                                                                                                                                                         | Words, dots and frame in the gray of the system                                      | `data-is-dimmed`. Its name says nothing about it, because the others say what they are                                                                           |
 | Unchanged code                | `lane` behind, words in `mute`, a dashed frame as thick as `link` in `wire`                                                                                                                                                                                                                                                                                                                                                                              | The dashed frame                                                                     | `data-kind="unchanged"`, and "unchanged" in its name                                                                                                             |
 | Removed code                  | `del-bg` behind, and the name in `del` with a line through it                                                                                                                                                                                                                                                                                                                                                                                            | The line through the name                                                            | `data-kind="removed"`, and "removed" in its name                                                                                                                 |
 | Reviewed                      | A tick at the top left. On a file of which only some cards are, "✓ 7"                                                                                                                                                                                                                                                                                                                                                                                    | The tick, in the colors of a selection                                               | "reviewed" in its name, on a file "7 of 22 reviewed"                                                                                                             |
@@ -577,16 +600,17 @@ Who can't tell two colors apart, or sees the page in the colors of their system,
 
 Some readers let their system choose all colors. The page then has only five, so each name points to one of them:
 
-| Names                                             | Color of the system                         |
-| ------------------------------------------------- | ------------------------------------------- |
-| `bg`, `lane`, `card` and the ground of every tint | `Canvas`                                    |
-| `ink`, `mute`, `wire`, `risk`, `add`, `del`       | `CanvasText`                                |
-| `line`, and the words of what is dimmed or off    | `GrayText`                                  |
-| `path`, `in`, `out`, `both`, `circle`             | `Highlight`                                 |
-| Words and signs on a filled shape                 | `HighlightText`, on a ground of `Highlight` |
+| Names                                                   | Color of the system                         |
+| ------------------------------------------------------- | ------------------------------------------- |
+| `bg`, `lane`, `card` and the ground of every tint       | `Canvas`                                    |
+| `ink`, `mute`, `wire`, `risk`, `add`, `del`             | `CanvasText`                                |
+| `line`, and the words and dots of what is dimmed or off | `GrayText`                                  |
+| `path`, `in`, `out`, `both`, `circle`                   | `Highlight`                                 |
+| Words and signs on a filled shape                       | `HighlightText`, on a ground of `Highlight` |
 
 - **Filled shapes** (what is on, a tick, the open place in code) need `forced-color-adjust: none`. Without it the browser puts a black box behind the words.
 - **The main button** is a normal button there, with a frame as thick as `lit`.
+- **A character that is written out** isn't filled there. It has the color of text on `Canvas`, with an outline.
 - **Tints and shadows are gone,** so a chip, a note and a changed line of code get a frame of their own. The open line of code has an outline as thick as `lit` just inside its edge, in `Highlight`, in place of its ground and its stripe. The glow of a pick needs nothing in its place: its frame is the thickest one, and a picked line is the only one at full strength, with both its ends framed.
 - **A row and a link have no frame** that could change its color under the mouse. The arrow of a row takes the color of a selection there, and an underline gets as thick as `lit`.
 - **No frame there changes a size,** so the sums of the map hold in these colors too. What can be pressed gets a border, which takes its width off the padding beside it, because the outline belongs to the focus. What can't be pressed, such as a chip, a note or a line of code, gets an outline just inside its edge. The second frame of a circle, and that of "Show only" around something lit, are drawn as shapes of their own around the thing, so they stay when it has the focus.
@@ -881,8 +905,9 @@ Not tried: the new sizes on the other five of those changes, Safari, Firefox and
 
 ## Change Log
 
-| Date       | Who                       | Change                                     |
-| ---------- | ------------------------- | ------------------------------------------ |
-| 2026-12-25 | Jj Van Stone (jjvanstone) | Created with DT-046 (#95)                  |
-| 2026-12-26 | Jj Van Stone (jjvanstone) | Where the values are, since DT-047a (#120) |
-| 2026-12-26 | Jj Van Stone (jjvanstone) | Sizes in TypeScript, since DT-047b (#121)  |
+| Date       | Who                       | Change                                                                                                                                |
+| ---------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-25 | Jj Van Stone (jjvanstone) | Created with DT-046 (#95)                                                                                                             |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | Where the values are, since DT-047a (#120)                                                                                            |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | Sizes in TypeScript, since DT-047b (#121)                                                                                             |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | The colors on the page, since DT-047c (#122): pictures, what it doesn't have yet, five pairs below 3 to 1, gray dots in high contrast |

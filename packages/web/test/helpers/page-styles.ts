@@ -6,9 +6,14 @@ const SOURCE = path.resolve(import.meta.dirname, '../../src');
 const STYLES = 'packages/web/src';
 
 export const LIST = 'ui/values.css';
-const PLACES_IN_THE_LIST = [':root', '(prefers-color-scheme: dark) :root'];
+export const LIST_FILE = `${STYLES}/${LIST}`;
+export const DARK_COLORS = '(prefers-color-scheme: dark)';
+export const HIGH_CONTRAST = '(forced-colors: active)';
+export const SYSTEM_COLORS = ['Canvas', 'CanvasText', 'GrayText', 'Highlight'] as const;
+const PLACES_IN_THE_LIST = [':root', `${DARK_COLORS} :root`, `${HIGH_CONTRAST} :root`];
 const LOCAL_NAMES = ['--frame', '--height', '--lit'];
 const REACT_FLOW = '--xy-';
+const STRENGTH = 'strength-';
 const NOT_A_CSS_MODULE = 'styles.css';
 
 export interface StyleDeclaration {
@@ -107,7 +112,7 @@ export function namesOfComponents(): string[] {
   );
 }
 
-function placeOf({ file, line }: StyleDeclaration): string {
+export function placeOf({ file, line }: StyleDeclaration): string {
   return `${STYLES}/${file}:${String(line)}`;
 }
 
@@ -127,12 +132,70 @@ function whereItCounts({ media, selector }: StyleDeclaration): string {
   return [...media, selector].join(' ');
 }
 
+/** By name, without the dashes; those of a condition count over the others, as in the browser. */
+export function valuesOfTheList(
+  styles: readonly StyleDeclaration[],
+  condition?: string,
+): Record<string, string> {
+  const given = Object.fromEntries(
+    namesInTheList(styles)
+      .filter(({ media }) => media.every((each) => each === condition))
+      .map(({ property, value }) => [property.slice(2), value]),
+  );
+
+  return Object.fromEntries(
+    Object.entries(given).map(([name, value]) => [
+      name,
+      value.replace(/^var\(--([\w-]+)\)$/, (_, other: string) => given[other] ?? ''),
+    ]),
+  );
+}
+
+/** Without the names that only point to another color, in light and in dark. */
+export function colorsOfTheList(styles: readonly StyleDeclaration[]): string[] {
+  const colors = namesInTheList(styles).filter(({ value }) => value.startsWith('#'));
+
+  return [...new Set(colors.map(({ property }) => property.slice(2)))];
+}
+
+/** By name what each color was measured as: itself, or the one that it points to. */
+export function measuredColors(styles: readonly StyleDeclaration[]): Record<string, string> {
+  const measured: Record<string, string> = {};
+
+  for (const color of colorsOfTheList(styles)) {
+    measured[color] = color;
+
+    for (const { property, value } of namesInTheList(styles)) {
+      if (value === `var(--${color})`) {
+        measured[property.slice(2)] = color;
+      }
+    }
+  }
+
+  return measured;
+}
+
+export function strengthsOfTheList(styles: readonly StyleDeclaration[]): string[] {
+  return Object.keys(valuesOfTheList(styles)).flatMap((name) =>
+    name.startsWith(STRENGTH) ? [name.slice(STRENGTH.length)] : [],
+  );
+}
+
+export function colorsNotOfTheSystem(styles: readonly StyleDeclaration[]): string[] {
+  const values = valuesOfTheList(styles, HIGH_CONTRAST);
+
+  return colorsOfTheList(styles)
+    .filter((name) => !SYSTEM_COLORS.some((color) => color === values[name]))
+    .map(
+      (name) =>
+        `--${name} is ${values[name] ?? ''} in high contrast. In ${LIST_FILE} it needs one of these there: ${SYSTEM_COLORS.join(', ')}.`,
+    );
+}
+
 export function namesOutsideTheList(styles: readonly StyleDeclaration[]): string[] {
   return styles
     .filter((style) => givesAName(style) && !isLocal(style.property) && style.file !== LIST)
-    .map(
-      (style) => `${placeOf(style)} gives ${style.property} a value. Only ${STYLES}/${LIST} may.`,
-    );
+    .map((style) => `${placeOf(style)} gives ${style.property} a value. Only ${LIST_FILE} may.`);
 }
 
 export function namesOnlyUnderACondition(styles: readonly StyleDeclaration[]): string[] {
@@ -145,6 +208,12 @@ export function namesOnlyUnderACondition(styles: readonly StyleDeclaration[]): s
       (style) =>
         `${placeOf(style)} gives ${style.property} a value for ${style.media.join(' and ')} alone.`,
     );
+}
+
+function howManyFor({ media }: StyleDeclaration): string {
+  return media.includes(HIGH_CONTRAST)
+    ? 'one for high contrast colors'
+    : 'one, and one for dark colors';
 }
 
 export function namesWithAnotherValue(styles: readonly StyleDeclaration[]): string[] {
@@ -162,7 +231,7 @@ export function namesWithAnotherValue(styles: readonly StyleDeclaration[]): stri
     .filter(isExtra)
     .map(
       (style) =>
-        `${placeOf(style)} gives ${style.property} another value. It may have one, and one for dark colors.`,
+        `${placeOf(style)} gives ${style.property} another value. It may have ${howManyFor(style)}.`,
     );
 }
 
