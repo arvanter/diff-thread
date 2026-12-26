@@ -4,6 +4,7 @@ import { nameWords } from '../text/code-words.js';
 import type { ReviewStory } from '../model/stories.js';
 import type { MapNode } from '../model/story-tree.js';
 import { FACT_WORDS } from '../text/words.js';
+import { PRESS, SPACE, STROKE, TEXT } from '../ui/values.js';
 import type { Size } from './card-text.js';
 import { cutEnd, nameLines, roomFor, widthOf } from './fit-text.js';
 
@@ -15,16 +16,21 @@ export interface TitleText {
 }
 
 export const TITLE_LINE_HEIGHT = 20;
-export const SIZE_LINE_HEIGHT = 20;
-export const WARNING_LINE_HEIGHT = 24;
+export const SIZE_LINE_HEIGHT = TEXT.label.line;
+export const WARNING_LINE_HEIGHT = TEXT.caption.line + 2 * SPACE.hair + SPACE.tight;
+
+const PATH_WORD_WIDTH = 30;
+
+export const PATH_BUTTON_SIZE: Size = {
+  width: PATH_WORD_WIDTH + 2 * SPACE.near + 2 * STROKE.frame,
+  height: PRESS['press-small'],
+};
 
 /** What the button for the path of a story takes from the room for its title. */
-export const PATH_BUTTON_ROOM = 56;
-
-export const PATH_BUTTON_SIZE: Size = { width: 48, height: 24 };
+export const PATH_BUTTON_ROOM = PATH_BUTTON_SIZE.width + SPACE.near;
 
 export const CLOSED_WIDTH = 340;
-export const CLOSED_PADDING = 12;
+export const CLOSED_PADDING = SPACE.inside;
 export const TITLE_FONT_SIZE = 14;
 
 /** Of the title of a closed box. */
@@ -74,6 +80,10 @@ export function whatIsOnPath(
     : 'Unchanged code on the path';
 }
 
+function raiseToMiddleOf(lineHeight: number): number {
+  return (PATH_BUTTON_SIZE.height - lineHeight) / 2;
+}
+
 /** Where the button for the path of a story is in its box: beside its title, or its size when closed. */
 export function pathButtonPlace(
   story: ReviewStory,
@@ -85,7 +95,9 @@ export function pathButtonPlace(
 
   return {
     left: isOpen ? Math.min(atEdge, SIDES_AND_NUMBER + widthOf(title, TITLE_FONT_SIZE)) : atEdge,
-    top: isOpen ? CLOSED_PADDING - 2 : CLOSED_PADDING + titleHeight(closedTitle(story)) - 2,
+    top: isOpen
+      ? CLOSED_PADDING - raiseToMiddleOf(TITLE_LINE_HEIGHT)
+      : CLOSED_PADDING + titleHeight(closedTitle(story)) - raiseToMiddleOf(SIZE_LINE_HEIGHT),
   };
 }
 

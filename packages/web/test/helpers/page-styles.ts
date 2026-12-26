@@ -4,7 +4,8 @@ import { normalizePath, preprocessCSS, resolveConfig } from 'vite';
 
 const SOURCE = path.resolve(import.meta.dirname, '../../src');
 const STYLES = 'packages/web/src';
-const LIST = 'ui/values.css';
+
+export const LIST = 'ui/values.css';
 const PLACES_IN_THE_LIST = [':root', '(prefers-color-scheme: dark) :root'];
 const LOCAL_NAMES = ['--frame', '--height', '--lit'];
 const REACT_FLOW = '--xy-';

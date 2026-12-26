@@ -140,7 +140,7 @@ With the colors of the reader's system, every component again:
 - **Pick a value by what it is for,** not by its number. The tables below say it for each.
 - **In the styles** a value has the name of its list and its own: `--space-near`, `--corner-box`, `--stroke-lit`, `--dash-old`, `--time-move`, `--strength-further`. The name of its list is never left out, because some words are in more than one: `circle` is a color and a dash, `section` a space and a part of the page. A text size has its line height next to it: `--text-label` and `--text-label-line`. A color, a size to press and a sign have only their own name: `--ink`, `--press-small`, `--icon-sign`.
 - **Nothing fits?** Take the nearest one. A new value needs a reason that a reader of the page would notice, a row in its table that says what it is for, and for a color its rows under "Contrast".
-- **Changing a value** is one row here and its line in `values.css`. For a size, "How the map keeps working" says which sums follow from it. For a color, every ratio in its rows and columns is measured again.
+- **Changing a value** is one row here and its line in `values.css`, and in `values.ts` when the TypeScript counts with it. For a size, "How the map keeps working" says which sums follow from it. For a color, every ratio in its rows and columns is measured again.
 - **Where they are:** in `packages/web/src/ui/values.css`, and nowhere else in the page's styles. This file says what each one is for, so a row that changes here changes there too. The styles use a name where a whole declaration kept its numbers. The rest follows with DT-047c (#122), the colors and strengths, and DT-047d (#123), the sizes. Until then dark `wire` there is still `#74848f`, and the strengths, the colors for incoming, outgoing and both ways, the colors of the system and `--text-code` aren't there yet.
 
 ## The values
@@ -885,3 +885,4 @@ Not tried: the new sizes on the other five of those changes, Safari, Firefox and
 | ---------- | ------------------------- | ------------------------------------------ |
 | 2026-12-25 | Jj Van Stone (jjvanstone) | Created with DT-046 (#95)                  |
 | 2026-12-26 | Jj Van Stone (jjvanstone) | Where the values are, since DT-047a (#120) |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | Sizes in TypeScript, since DT-047b (#121)  |

@@ -12,6 +12,7 @@ import type { AnyLayout } from './both-maps.js';
 import type { Box } from './layout.js';
 import type { FolderLevel } from '../model/folders.js';
 import type { PageMemory } from '../app/page-memory.js';
+import { PRESS, SPACE } from '../ui/values.js';
 import {
   Arrival,
   arrive,
@@ -33,7 +34,7 @@ import {
 } from './view.js';
 
 const STEP = 80;
-const ZOOM_TOOLS_HEIGHT = 48;
+const ZOOM_TOOLS_HEIGHT = PRESS.press + SPACE.inside;
 
 /** The size of the map on the screen, for what is drawn again with every other size. */
 export function useMapWindow(): Size {

@@ -1,9 +1,11 @@
 import type { JSX } from 'react';
 import type { ChangedLines } from '../model/changed-lines.js';
 
+export const LARGEST_SMALL_DOT = 28;
+
 const SMALLEST = 12;
 const LARGE = { largest: 48, growth: 4 };
-const SMALL = { largest: 28, growth: 2 };
+const SMALL = { largest: LARGEST_SMALL_DOT, growth: 2 };
 
 interface DotProps {
   lines: ChangedLines;

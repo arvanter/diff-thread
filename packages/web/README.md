@@ -47,6 +47,8 @@ of what it belongs to:
   colors, light and dark. No other style file gives one of these names a value,
   and `test/page-styles.test.ts` checks it. What each is for stands in
   `docs/designs/design-system.md`.
+- `src/ui/values.ts` is the same for the TypeScript: those of the sizes that it
+  counts with, by the same names. `test/values.test.ts` compares the two files.
 - `src/text/` is about words. `words.ts` holds what the page calls each kind
   of fact, gap and set-aside file, and `source-text.tsx` and `visible.ts` show
   text from the reviewed change safely.
@@ -118,6 +120,12 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   bundled package is in it.
 - **React Flow only moves and zooms the map.** It gets no nodes and no
   edges, and nothing on the map is measured in the browser.
+- **A size that the map counts with is a sum of the names in `values.ts`** when
+  it follows from a text or a space. A changed value changes there and in
+  `values.css`. Where the styles draw such a size with a plain number,
+  `packages/cli/test/e2e/view-sizes.e2e.ts` compares heights and places, but not
+  the room at the sides of a text. Which sizes stay plain numbers is in
+  `docs/designs/design-system.md`, "Sizes that are no values".
 - **The page keeps the reader's place in code itself** (`code-place.ts`). The
   browser guesses the height of long code it hasn't drawn, so anything that
   scrolls there goes through that file. Only `panel-focus.ts` measures too, to

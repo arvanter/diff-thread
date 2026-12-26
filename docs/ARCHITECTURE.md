@@ -166,6 +166,12 @@ map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `app/review-page.tsx`, so it lasts while another section is open. See
 DECISIONS.md, "The map of the stories".
 
+The sizes of text and the spaces that these functions count with are in
+`ui/values.ts`, and the styles have the same ones in `ui/values.css`. For one
+list, a build step would have to write the styles, or the page to read its own
+style file. So there are two: a unit test compares them, and a browser test
+compares heights and places on the drawn map with what was counted.
+
 The map can also be grouped by folder. `model/folders.ts` works out the
 levels once for a change: at each level the folders with their cards, sizes,
 warnings and links to other folders, and which card here stands for a card of
@@ -641,6 +647,10 @@ folder. Each file then builds fixtures as repositories, runs
   alone and back to the stories, that no two boxes, cards or rows overlap at
   any level, that what has the focus is in sight on a small map, a press on a
   line between folders and on one between cards, forced colors, and axe.
+- `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
+  with, by story and by folder, also with forced colors: how high each line is,
+  what has to stand beside or below what, and that nothing covers another thing
+  or leaves its box.
 - `view-marks.e2e.ts` marks code as reviewed and opens it in a stand-in
   editor, whose arguments it reads: also after the file was changed and
   removed, by keyboard alone and with forced colors. It runs axe with a mark

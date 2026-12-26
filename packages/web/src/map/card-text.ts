@@ -7,6 +7,7 @@ import type { Place } from '../model/places.js';
 import { MapNodeKind, type MapNode } from '../model/story-tree.js';
 import { visible } from '../text/visible.js';
 import { CHANGE_WORDS, FACT_WORDS, SET_ASIDE_CODE_WORDS, SYMBOL_WORDS } from '../text/words.js';
+import { SPACE, TEXT } from '../ui/values.js';
 import { CIRCLE_LINE_HEIGHT, circleLines, circleTitle, type CircleLine } from './circle-text.js';
 import { cutEnd, cutStart, nameLines, roomFor, type CutText } from './fit-text.js';
 
@@ -45,14 +46,18 @@ export interface CardText {
 export const NAME_LINE_HEIGHT = 18;
 
 /** Between the edge of a card and its text. */
-export const CARD_SIDE = 12;
+export const CARD_SIDE = SPACE.inside;
+
+export const ROOM_FOR_DOT = 28;
+
+const CHIP_ROW_HEIGHT = TEXT.caption.line + 2 * SPACE.hair + SPACE.tight;
 
 export const ROW_HEIGHTS: Readonly<Record<RowKind, number>> = {
   [RowKind.place]: 18,
-  [RowKind.change]: 20,
+  [RowKind.change]: TEXT.caption.line + SPACE.tight,
   [RowKind.words]: 18,
-  [RowKind.fact]: 24,
-  [RowKind.warning]: 24,
+  [RowKind.fact]: CHIP_ROW_HEIGHT,
+  [RowKind.warning]: CHIP_ROW_HEIGHT,
 };
 
 const CARDS: Readonly<Record<CardMode, { width: number; padding: number }>> = {
@@ -60,12 +65,12 @@ const CARDS: Readonly<Record<CardMode, { width: number; padding: number }>> = {
   [CardMode.detailed]: { width: 280, padding: 10 },
 };
 
-const LOWEST_CARD = 48;
+const LOWEST_CARD = TEXT.label.line + TEXT.caption.line + 3 * SPACE.tight;
 const SIDES = 2 * CARD_SIDE;
-const ROOM_FOR_DOT = 28;
-const ROOM_FOR_GAP_WORDS = 48;
-const NAME_FONT_SIZE = 13;
-const SMALL_FONT_SIZE = 12;
+const GAP_WORD_WIDTH = 28;
+const ROOM_FOR_GAP_WORDS = GAP_WORD_WIDTH + 2 * SPACE.near + SPACE.tight;
+const NAME_FONT_SIZE = TEXT.label.size;
+const SMALL_FONT_SIZE = TEXT.caption.size;
 const MOST_NAME_LINES = 4;
 const MOST_GAPS = 3;
 

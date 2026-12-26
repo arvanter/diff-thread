@@ -1,3 +1,4 @@
+import { SPACE } from '../ui/values.js';
 import { CLOSED_WIDTH, PATH_BUTTON_SIZE, pathButtonPlace } from './box-text.js';
 import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
@@ -24,7 +25,7 @@ export const HIGHEST_ZOOM = 2;
 
 const READABLE_ZOOM = 0.6;
 const LOWEST_ZOOM = 0.1;
-const MARGIN = 24;
+const MARGIN = SPACE.part;
 
 export function isTooSmallToRead(zoom: number): boolean {
   return zoom < READABLE_ZOOM;
