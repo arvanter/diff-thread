@@ -5,6 +5,7 @@ import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import { BoxCount } from '../ui/box-count.js';
 import { Chip, ChipKind } from '../ui/chip.js';
+import { BoxFrame, BoxKind, type Marks } from '../ui/frame.js';
 import { isSecondPress } from '../ui/second-press.js';
 import { Tool } from '../ui/tool.js';
 import { BoxSize, SizeLine } from './box-size.js';
@@ -149,22 +150,11 @@ const FolderCards = ({
   );
 };
 
-type BoxMarks = Partial<Record<'data-has-fact' | 'data-is-on-path', boolean | undefined>>;
-
-/** What marks a closed box; an open one has the marks on its cards. */
-function marksOf({ placed, state, path }: FolderSizeProps): BoxMarks {
-  const { folder, isOpen } = placed;
+function marksOf({ placed: { folder }, state, path }: FolderSizeProps): Marks {
   const { shownFact } = state;
+  const hasShownFact = shownFact !== undefined && countWithFact(nodesOf(folder), shownFact) > 0;
 
-  return isOpen
-    ? {}
-    : {
-        'data-has-fact': factMark(
-          state,
-          shownFact !== undefined && countWithFact(nodesOf(folder), shownFact) > 0,
-        ),
-        'data-is-on-path': path?.closedFolders.has(folder),
-      };
+  return { hasFact: factMark(state, hasShownFact), isOnPath: path?.closedFolders.has(folder) };
 }
 
 export const FolderBox = (props: FolderBoxProps): JSX.Element => {
@@ -175,11 +165,11 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
   const marks = marksOf(props);
 
   return (
-    <div
-      className="story-box folder-box"
-      data-open={isOpen}
+    <BoxFrame
+      kind={BoxKind.folder}
+      place={{ left: x, top: y, width, height }}
+      isOpen={isOpen}
       {...marks}
-      style={{ left: x, top: y, width, height }}
     >
       <BoxTitle
         id={elementIdOf({ folder })}
@@ -219,12 +209,12 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
               {...props}
               key={row.use.to.id}
               row={row}
-              isLeftOut={marks['data-has-fact'] === false}
+              isLeftOut={!isOpen && marks.hasFact === false}
             />
           ))}
         </ul>
       )}
       <FolderCards {...props} />
-    </div>
+    </BoxFrame>
   );
 };

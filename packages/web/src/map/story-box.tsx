@@ -9,6 +9,7 @@ import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import type { ReviewStory } from '../model/stories.js';
 import { SourceText } from '../text/source-text.js';
 import { BoxCount } from '../ui/box-count.js';
+import { BoxFrame, BoxKind } from '../ui/frame.js';
 import { StoryWarnings } from '../ui/story-warnings.js';
 import { Tool } from '../ui/tool.js';
 import {
@@ -204,12 +205,12 @@ export const StoryBox = ({
   const hasCount = reviewed.size > 0;
 
   return (
-    <div
-      className="story-box"
-      data-open={isOpen}
-      data-has-fact={isOpen ? undefined : factMark(state, hasShownFact)}
-      data-is-on-path={isOpen ? undefined : path?.closedStories.has(tree.story.number)}
-      style={{ left: x, top: y, width, height }}
+    <BoxFrame
+      kind={BoxKind.story}
+      place={{ left: x, top: y, width, height }}
+      isOpen={isOpen}
+      hasFact={factMark(state, hasShownFact)}
+      isOnPath={path?.closedStories.has(tree.story.number)}
     >
       <StoryTitle
         story={story}
@@ -235,6 +236,6 @@ export const StoryBox = ({
           <ClosedStory story={story} state={state} path={path} facts={facts} />
         </div>
       )}
-    </div>
+    </BoxFrame>
   );
 };

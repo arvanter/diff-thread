@@ -10,12 +10,12 @@
   background: var(--risk-bg);
 }
 
-:is([data-has-fact='false'], [data-is-on-path='false']) .dot {
+[data-is-dimmed='true'] .dot {
   border-color: var(--wire);
   background: var(--wire);
 }
 
-:is([data-has-fact='false'], [data-is-on-path='false']) .dot[data-is-warned='true'] {
+[data-is-dimmed='true'] .dot[data-is-warned='true'] {
   background: none;
 }
 
@@ -30,11 +30,11 @@
     background: Canvas;
   }
 
-  :is([data-has-fact='false'], [data-is-on-path='false']) .dot {
+  [data-is-dimmed='true'] .dot {
     border-color: GrayText;
   }
 
-  :is([data-has-fact='false'], [data-is-on-path='false']) .dot[data-is-warned='false'] {
+  [data-is-dimmed='true'] .dot[data-is-warned='false'] {
     background: GrayText;
   }
 }
