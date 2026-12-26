@@ -5,6 +5,7 @@ import type { ReviewPackage, SymbolChange } from '@diffthread/core/types';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { longCode } from '../../../web/test/helpers/long-code.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import {
   fullStep,
   modified,
@@ -86,14 +87,16 @@ test('the buttons for a path and a circle come into sight with the focus', async
   await showMapOf(page, signatureChange, everyKind());
   await mapOf(page).focus();
 
-  const stops = page.locator('.story-box button');
-  const buttons = page.locator('.path-button, .circle-button');
+  const stops = page.locator(`${SHARED_PARTS.box} button`);
+  const buttons = page.locator(`${SHARED_PARTS.pathButton}, ${SHARED_PARTS.circleButton}`);
   let reached = 0;
 
   for (let count = await stops.count(); count > 0; count -= 1) {
     await page.keyboard.press('Tab');
 
-    const focused = page.locator(':is(.path-button, .circle-button):focus');
+    const focused = page.locator(
+      `:is(${SHARED_PARTS.pathButton}, ${SHARED_PARTS.circleButton}):focus`,
+    );
 
     if ((await focused.count()) > 0) {
       reached += 1;
@@ -112,8 +115,8 @@ test('the button for the path of a story comes into sight when the focus goes ba
   await page.setViewportSize({ width: 560, height: 520 });
   await showMapOf(page, signatureChange, everyKind());
 
-  const pathButton = page.locator('.path-button').first();
-  const firstCard = page.locator('.story-box').first().locator('.card').first();
+  const pathButton = page.locator(SHARED_PARTS.pathButton).first();
+  const firstCard = page.locator(SHARED_PARTS.box).first().locator(SHARED_PARTS.card).first();
 
   await firstCard.focus();
   await mapOf(page).hover();
@@ -238,7 +241,7 @@ test('a drag keeps the path, and a press on an empty part of the map or a box le
   await path.click();
   await expect(statusOf(page)).toHaveText(/^Path of story 2/);
 
-  const box = await boxOf(page.locator('.story-box').first());
+  const box = await boxOf(page.locator(SHARED_PARTS.box).first());
 
   await page.mouse.click(box.x + box.width - 12, box.y + box.height - 6);
   await expect(statusOf(page)).toBeEmpty();
@@ -250,8 +253,8 @@ test('letting go of a closed story’s path doesn’t move the map at the next c
   await page.setViewportSize({ width: 560, height: 520 });
   await showMapOf(page, signatureChange, everyKind());
 
-  const pathButton = page.locator('.path-button').first();
-  const title = page.locator('.story-box h2 button').first();
+  const pathButton = page.locator(SHARED_PARTS.pathButton).first();
+  const title = page.locator(`${SHARED_PARTS.box} h2 button`).first();
 
   await pathButton.click();
   await title.click();
@@ -334,7 +337,7 @@ test('the map stays where it is with a path of many words, however wide the page
 
     const before = await mapOf(page).evaluate(topInPage);
 
-    await page.locator('.card').filter({ hasText: 'template of' }).first().press('Enter');
+    await page.locator(SHARED_PARTS.card).filter({ hasText: 'template of' }).first().press('Enter');
     await panelOf(page).getByRole('button', { name: 'Close' }).click();
     await expect(statusOf(page)).toHaveText(/It may be longer: 1 piece has a gap, and at 2 pieces/);
 
@@ -352,12 +355,12 @@ interface PathState {
 
 const STATES: readonly PathState[] = [
   { state: 'a story', go: (page) => button(page, 'Path of story 1').click() },
-  { state: 'a card', go: (page) => page.locator('.card').nth(1).click() },
+  { state: 'a card', go: (page) => page.locator(SHARED_PARTS.card).nth(1).click() },
   {
     state: 'a link',
     go: (page) => page.locator('.code-links li button[aria-label]').first().click(),
   },
-  { state: 'a circle', go: (page) => page.locator('.circle-button').first().click() },
+  { state: 'a circle', go: (page) => page.locator(SHARED_PARTS.circleButton).first().click() },
   { state: 'detailed cards', go: (page) => button(page, 'Detailed').click() },
   {
     state: 'a kind of fact too',
@@ -422,7 +425,7 @@ test('forced colors tell apart what is on a path, what isn’t, and a circle', a
   await showMapOf(page, signatureChange, smallChange());
 
   const on = litCards(page).and(page.locator(':not([aria-current])')).first();
-  const off = page.locator('.card[data-is-on-path="false"]').first();
+  const off = page.locator(`${SHARED_PARTS.card}[data-is-on-path="false"]`).first();
   const line = page.locator('.path-lines:not([data-kind="same-code"]) .line').first();
   const colorOf = (card: Locator): Promise<string> =>
     card.evaluate((element) => getComputedStyle(element).color);
@@ -436,10 +439,13 @@ test('forced colors tell apart what is on a path, what isn’t, and a circle', a
   await button(page, 'Path of story 1').click();
   await expect(line).toHaveCSS('stroke-dasharray', 'none');
 
-  await page.locator('.circle-button').first().click();
+  await page.locator(SHARED_PARTS.circleButton).first().click();
   await expect(on).toHaveCSS('border-top-style', 'double');
   await expect(line).toHaveCSS('stroke-dasharray', '10px, 4px');
-  await expect(page.locator('.circle-button[aria-current]')).toHaveCSS('outline-style', 'solid');
+  await expect(page.locator(`${SHARED_PARTS.circleButton}[aria-current]`)).toHaveCSS(
+    'outline-style',
+    'solid',
+  );
 });
 
 test('every text on the map fits its place while a path is lit', async ({ page }) => {
@@ -464,7 +470,9 @@ test('lit cards look different from the others, and a circle from a path', async
   await showMapOf(page, signatureChange, smallChange());
 
   const looks = async (): Promise<{ frame: string; dashes: string; color: string }> => {
-    const card = page.locator('.card[data-is-on-path="true"]:not([aria-current])').first();
+    const card = page
+      .locator(`${SHARED_PARTS.card}[data-is-on-path="true"]:not([aria-current])`)
+      .first();
     const line = page.locator('.path-lines:not([data-kind="same-code"]) .line').first();
 
     return {
@@ -481,7 +489,7 @@ test('lit cards look different from the others, and a circle from a path', async
 
   const path = await looks();
 
-  await page.locator('.circle-button').first().click();
+  await page.locator(SHARED_PARTS.circleButton).first().click();
   await expect(litCards(page)).toHaveCount(2);
 
   const circle = await looks();

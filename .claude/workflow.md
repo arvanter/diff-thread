@@ -18,7 +18,7 @@ behind.
 - **Design ID:** `DS-NNN` — fixed: the transition script recognises designs by this prefix, so the Ticket ID prefix must not be `DS`
 - **Base branch:** `main` — every ticket branch starts from it and merges back into it
 - **Ticket branches:** `{type}/{id}-{slug}` — type from the ticket: Story/Feature → `feat`, Bug → `fix`, Task → `chore`, Spike → `spike`; ID and slug in lower case (e.g. `feat/dt-012-story-ordering`); a split plan gets its own branch named with the plan's ID (e.g. `feat/dt-001b-vcs-git-adapter`)
-- **Delivery:** push the ticket branch and open a PR into `main`; never push to `main` directly. CI (ubuntu + windows) must pass on the PR.
+- **Delivery:** push the ticket branch and open a PR into `main`; never push to `main` directly. Open the PR only when it is ready for review, never as a draft, and send later changes to it in one push (`CLAUDE.md`, "Branch strategy"). CI (ubuntu + windows) must pass on the PR.
 - **Repositories:** This folder
 - **Commits:** Conventional Commits, `type(scope): description` — scope is the ticket ID in lower case (e.g. `dt-012`), otherwise a short area name (e.g. `ci`, `deps`); imperative mood, lower case, no trailing period — always a single line, with no body and no `Co-Authored-By` or other tool attribution
 - **Extra ticket types:** None

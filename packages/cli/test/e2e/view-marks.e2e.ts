@@ -7,6 +7,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FileState, OpenAnswer } from '../../../web/src/host/review-host.js';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';
 import { standInEditor, type StandIn } from '../helpers/stand-in-editor.js';
 import {
@@ -55,7 +56,7 @@ function editorButton(page: Page): Locator {
 }
 
 function signs(page: Page): Locator {
-  return page.locator('.card .reviewed-sign');
+  return page.locator(SHARED_PARTS.tick);
 }
 
 async function openCard(page: Page, name: RegExp): Promise<void> {
@@ -64,7 +65,7 @@ async function openCard(page: Page, name: RegExp): Promise<void> {
 }
 
 async function markFirstCard(page: Page): Promise<void> {
-  await page.locator('.card').first().press('Enter');
+  await page.locator(SHARED_PARTS.card).first().press('Enter');
   await markButton(page).click();
   await expect(signs(page).first()).toBeVisible();
 }
@@ -137,7 +138,7 @@ test('the focus is seen on the code when the reviewer comes back to a full scree
   page,
 }) => {
   await showMapOf(page, signatureChange, smallChange());
-  await page.locator('.card').first().click();
+  await page.locator(SHARED_PARTS.card).first().click();
   await button(page, 'Full screen').click();
   await page.getByRole('link', { name: /^Gaps/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/couldn’t work out/);
@@ -155,16 +156,18 @@ test('a mark moves neither the map nor the code', async ({ page }) => {
 
   for (const width of [1320, 1000, 560]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.locator('.card').first().click();
+    await page.locator(SHARED_PARTS.card).first().click();
     await expect(markButton(page)).toHaveAttribute('aria-pressed', 'false');
 
     const places = async (): Promise<Box[]> => {
       await nextFrames(page);
 
       return Promise.all(
-        [mapOf(page), page.locator('.card').first(), page.locator('.code-table').first()].map(
-          boxOf,
-        ),
+        [
+          mapOf(page),
+          page.locator(SHARED_PARTS.card).first(),
+          page.locator('.code-table').first(),
+        ].map(boxOf),
       );
     };
 
@@ -214,7 +217,7 @@ test('marks stay when the reviewer goes to another section, and are gone after a
   await expect(signs(page).first()).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('.card').first()).toBeVisible();
+  await expect(page.locator(SHARED_PARTS.card).first()).toBeVisible();
   await expect(signs(page)).toHaveCount(0);
   await expect(page.getByText('pieces of code reviewed')).toHaveCount(0);
 });
@@ -278,7 +281,7 @@ test('every line about the editor is accessible and fits a narrow page, in light
   await page.route('**/editor/*/*', async (route) =>
     next === NO_ANSWER ? route.abort() : route.fulfill({ json: next }),
   );
-  await page.locator('.card').first().click();
+  await page.locator(SHARED_PARTS.card).first().click();
 
   for (const { answer, says } of ANSWERS) {
     next = answer;
@@ -300,7 +303,7 @@ test('forced colors show the sign, and which button is on or off', async ({ page
   const colorOf = (element: Locator, name: string): Promise<string> =>
     element.evaluate((found, key) => getComputedStyle(found).getPropertyValue(key), name);
 
-  await page.locator('.card').first().click();
+  await page.locator(SHARED_PARTS.card).first().click();
 
   const off = await colorOf(markButton(page), 'background-color');
 
@@ -317,26 +320,30 @@ test('forced colors show the sign, and which button is on or off', async ({ page
 
 /** The stories whose count covers their title or their button, or leaves their box. */
 function badCounts(page: Page): Promise<(string | null)[]> {
-  return page.locator('.story-box').evaluateAll((boxes) =>
-    boxes
-      .filter((box) => {
-        const count = box.querySelector('.reviewed-count')?.getBoundingClientRect();
-        const others = Array.from(box.querySelectorAll('h2 .name-line, .path-button'), (other) =>
-          other.getBoundingClientRect(),
-        );
+  const { reviewedCount, pathButton } = SHARED_PARTS;
 
-        return (
-          count === undefined ||
-          others.length < 2 ||
-          count.right > box.getBoundingClientRect().right ||
-          others.some(({ top, left, right }) => {
-            const isBeside = count.right <= left || right <= count.left;
+  return page.locator(SHARED_PARTS.box).evaluateAll(
+    (boxes, { reviewedCount, below }) =>
+      boxes
+        .filter((box) => {
+          const count = box.querySelector(reviewedCount)?.getBoundingClientRect();
+          const others = Array.from(box.querySelectorAll(below), (other) =>
+            other.getBoundingClientRect(),
+          );
 
-            return !isBeside && count.bottom > top;
-          })
-        );
-      })
-      .map(({ textContent }) => textContent),
+          return (
+            count === undefined ||
+            others.length < 2 ||
+            count.right > box.getBoundingClientRect().right ||
+            others.some(({ top, left, right }) => {
+              const isBeside = count.right <= left || right <= count.left;
+
+              return !isBeside && count.bottom > top;
+            })
+          );
+        })
+        .map(({ textContent }) => textContent),
+    { reviewedCount, below: `h2 .name-line, ${pathButton}` },
   );
 }
 

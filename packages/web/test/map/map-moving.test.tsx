@@ -12,6 +12,7 @@ import {
   tool,
   viewNow,
 } from '../helpers/map-page.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import {
   fullStep,
   modified,
@@ -230,11 +231,11 @@ describe('map: what stays where it is on the screen', () => {
 
     const title = stopNamed('Story 2: e');
     const [left, top] = onScreen(title);
-    const placeOnMap = title.closest('.story-box')?.getAttribute('style');
+    const placeOnMap = title.closest(SHARED_PARTS.box)?.getAttribute('style');
 
     press(title);
 
-    expect(title.closest('.story-box')?.getAttribute('style')).not.toBe(placeOnMap);
+    expect(title.closest(SHARED_PARTS.box)?.getAttribute('style')).not.toBe(placeOnMap);
     expect(onScreen(title).slice(0, 2)).toEqual([left, top]);
 
     press(title);

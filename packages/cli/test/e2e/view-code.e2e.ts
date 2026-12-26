@@ -10,6 +10,7 @@ import {
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { longCode } from '../../../web/test/helpers/long-code.js';
 import { markedFile } from '../../../web/test/helpers/marked-file.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import {
   REPO,
   call,
@@ -532,9 +533,9 @@ test('the card whose code is open stays in sight when the map gets smaller', asy
 
   await mapOf(page).hover();
   await page.mouse.wheel(2000, 0);
-  await expect(page.locator('.card[aria-current="true"]')).not.toBeInViewport();
+  await expect(page.locator(`${SHARED_PARTS.card}[aria-current="true"]`)).not.toBeInViewport();
   await page.setViewportSize({ width: 980, height: 620 });
-  await expect(page.locator('.card[aria-current="true"]')).not.toBeInViewport();
+  await expect(page.locator(`${SHARED_PARTS.card}[aria-current="true"]`)).not.toBeInViewport();
 });
 
 test('in a window too narrow for both, the code opens below the map', async ({ page }) => {
@@ -559,13 +560,13 @@ test('the map goes along with the code and keeps its zoom, also when keys open a
   await showMapOf(page, signatureChange, bigChange(12));
   await pressAll(page, 'Open all', 'Whole map');
 
-  const opened = page.locator('.card[aria-current="true"]');
+  const opened = page.locator(`${SHARED_PARTS.card}[aria-current="true"]`);
   const zoomOf = (card: Locator): Promise<number> =>
     card.evaluate((element) => element.getBoundingClientRect().width);
 
-  const zoom = await zoomOf(page.locator('.card').first());
+  const zoom = await zoomOf(page.locator(SHARED_PARTS.card).first());
 
-  await page.locator('.card').first().click();
+  await page.locator(SHARED_PARTS.card).first().click();
   await expect(titleOf(page)).toBeFocused();
   expect(await zoomOf(opened)).toBeCloseTo(zoom, 3);
 
@@ -800,7 +801,7 @@ test('a theme with forced colors still tells which card is open, and what is wri
     packageOf({ stories: [story(modified(pay, code.hunk()))] }, { sources: [code.source] }),
   );
 
-  const card = page.locator('.card');
+  const card = page.locator(SHARED_PARTS.card);
   const { width } = await boxOf(card);
 
   await expect(card).toHaveCSS('border-left-width', '1px');
@@ -827,14 +828,14 @@ test('the longest file a package can hold opens as a whole without a long wait',
     }),
   );
   const lines = page.locator('.code-panel tr[data-now]');
-  const tool = (name: string): Locator => page.locator('.code-panel .button', { hasText: name });
+  const tool = (name: string): Locator => page.locator('.code-panel button', { hasText: name });
 
   await showMapOf(
     page,
     signatureChange,
     packageOf({ stories: [story(modified(pay, code.hunk()))] }, { sources: [code.source] }),
   );
-  await page.locator('.card').click();
+  await page.locator(SHARED_PARTS.card).click();
   await expect(lines).toHaveCount(1_000, NO_LONG_WAIT);
 
   for (const shown of [11_000, 21_000, count]) {
@@ -859,7 +860,7 @@ test('a line with very many characters that hide opens as a whole without a long
     signatureChange,
     packageOf({ stories: [story(modified(pay, code.hunk()))] }, { sources: [code.source] }),
   );
-  await page.locator('.card').click();
+  await page.locator(SHARED_PARTS.card).click();
   await button(page, /^Show the other/).click(NO_LONG_WAIT);
   await expect(page.locator('.escape')).toHaveCount(count, NO_LONG_WAIT);
 });

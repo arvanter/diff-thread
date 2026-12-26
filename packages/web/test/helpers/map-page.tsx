@@ -3,6 +3,7 @@ import type { ReviewPackage } from '@diffthread/core/types';
 import { MapSection } from '../../src/map/map-section.js';
 import { reviewOf } from '../../src/model/review.js';
 import { textOf } from './page-text.js';
+import { SHARED_PARTS } from './parts.js';
 import { standInForResizeObserver } from './resize-observer.js';
 import { showSection } from './section-page.js';
 
@@ -22,9 +23,6 @@ function namedAs(element: Element): string {
   return element.getAttribute('aria-label') ?? textOf(element);
 }
 
-const PATH_BUTTON = '.path-button';
-const CIRCLE_BUTTON = '.circle-button';
-
 /** The section for the code beside the map. */
 export function panel(): HTMLElement {
   return screen.getByRole('region', { name: 'Code panel' });
@@ -40,9 +38,11 @@ export function inPanel(name: string | RegExp): HTMLElement {
 
 /** What the keyboard stops at on the map, in the order of the page, apart from the buttons for a path or a circle. */
 export function stops(): HTMLElement[] {
+  const { box, circleButton } = SHARED_PARTS;
+
   return [
     ...movingMap().querySelectorAll<HTMLElement>(
-      `.story-box button:not(${PATH_BUTTON}, ${CIRCLE_BUTTON}), .story-box [tabindex="0"]`,
+      `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"]`,
     ),
   ];
 }
@@ -53,7 +53,7 @@ export function pathButton(story: number): HTMLElement {
 
 /** The button for the circles that close at a card, card by card. */
 export function circleButtons(): HTMLElement[] {
-  return [...movingMap().querySelectorAll<HTMLElement>(CIRCLE_BUTTON)];
+  return [...movingMap().querySelectorAll<HTMLElement>(SHARED_PARTS.circleButton)];
 }
 
 export function stopNames(): string[] {
@@ -135,7 +135,7 @@ export function linesOnMap(): string[] {
 
 /** How the map is moved and zoomed: its own corner on the screen, and its scale. */
 export function viewNow(): { x: number; y: number; zoom: number } {
-  const style = movingMap().querySelector<HTMLElement>('.react-flow__viewport')?.style.transform;
+  const style = movingMap().querySelector<HTMLElement>(SHARED_PARTS.viewport)?.style.transform;
   const [x = NaN, y = NaN, zoom = NaN] = (style ?? '')
     .split(/translate\(|px, ?|px\) scale\(|\)/u)
     .filter((part) => part !== '')
@@ -147,8 +147,8 @@ export function viewNow(): { x: number; y: number; zoom: number } {
 /** Where a story's title or a card is on the screen: left, top, right, bottom. */
 export function onScreen(stop: HTMLElement): number[] {
   const { x, y, zoom } = viewNow();
-  const [storyLeft = NaN, storyTop = NaN] = pixelsOf(stop.closest('.story-box') ?? stop);
-  const [left = NaN, top = NaN, width = NaN, height = NaN] = stop.classList.contains('card')
+  const [storyLeft = NaN, storyTop = NaN] = pixelsOf(stop.closest(SHARED_PARTS.box) ?? stop);
+  const [left = NaN, top = NaN, width = NaN, height = NaN] = stop.matches(SHARED_PARTS.card)
     ? pixelsOf(stop)
     : [0, 0, 0, 0];
 

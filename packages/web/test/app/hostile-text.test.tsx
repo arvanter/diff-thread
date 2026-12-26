@@ -12,6 +12,7 @@ import { App } from '../../src/app/app.js';
 import { OpenAnswer } from '../../src/host/review-host.js';
 import { hostOf } from '../helpers/host.js';
 import { markedFile } from '../helpers/marked-file.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import { standInForResizeObserver } from '../helpers/resize-observer.js';
 import {
   REPO,
@@ -236,7 +237,7 @@ async function* views(): AsyncGenerator<string> {
   fireEvent.click(await screen.findByRole('button', { name: 'Detailed' }));
   yield 'Map, detailed';
 
-  for (const card of document.body.querySelectorAll('.card')) {
+  for (const card of document.body.querySelectorAll(SHARED_PARTS.card)) {
     fireEvent.click(card);
 
     for (const button of screen.queryAllByRole('button', { name: 'Show the whole file' })) {
@@ -252,7 +253,7 @@ async function* views(): AsyncGenerator<string> {
     }
   }
 
-  for (const circle of document.body.querySelectorAll('.circle-button')) {
+  for (const circle of document.body.querySelectorAll(SHARED_PARTS.circleButton)) {
     fireEvent.click(circle);
     yield 'A circle';
   }
@@ -268,7 +269,7 @@ async function* views(): AsyncGenerator<string> {
   fireEvent.click(screen.getByRole('button', { name: 'By folder' }));
   yield 'Map by folder';
 
-  for (const row of document.body.querySelectorAll('.use-row')) {
+  for (const row of document.body.querySelectorAll(SHARED_PARTS.folderLink)) {
     fireEvent.click(row);
     yield 'The links to another folder';
   }
@@ -285,7 +286,7 @@ describe('hostile text on the page', () => {
     render(<App host={hostOf(hostilePackage(), { openInEditor })} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
     await screen.findByRole('button', { name: 'Detailed' });
-    fireEvent.click(document.body.querySelector('.card') ?? document.body);
+    fireEvent.click(document.body.querySelector(SHARED_PARTS.card) ?? document.body);
 
     const button = screen.getByRole('button', { name: /^Open in editor/ });
 
@@ -334,5 +335,6 @@ describe('hostile text on the page', () => {
         (start) => !seen.some((view) => view.startsWith(start)),
       ),
     ).toEqual([]);
+    expect(seen).toContain('The links to another folder');
   });
 });

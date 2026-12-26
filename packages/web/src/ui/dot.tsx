@@ -22,6 +22,7 @@ export const Dot = ({ lines, isWarned = false, isSmall = false }: DotProps): JSX
     <span
       aria-hidden="true"
       className={isWarned ? 'dot dot-warned' : 'dot'}
+      data-is-warned={isWarned}
       style={{ width: size, height: size }}
     />
   );

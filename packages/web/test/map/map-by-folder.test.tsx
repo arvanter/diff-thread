@@ -27,6 +27,7 @@ import {
 } from '../helpers/map-page.js';
 import { goToSection, openMap, waitForMap } from '../helpers/map-of-app.js';
 import { textOf } from '../helpers/page-text.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import {
   REPO,
   call,
@@ -48,16 +49,16 @@ function showFolders(reviewPackage = changeInFolders()): void {
   press(byFolder());
 }
 
-const boxes = (): HTMLElement[] => [...movingMap().querySelectorAll<HTMLElement>('.story-box')];
+const boxes = (): HTMLElement[] => [...movingMap().querySelectorAll<HTMLElement>(SHARED_PARTS.box)];
 const titles = (): (string | null)[] =>
   boxes().map((box) => box.querySelector('h2 button')?.getAttribute('aria-label') ?? null);
 
 function boxOf(title: string): HTMLElement {
-  return stopNamed(title).closest<HTMLElement>('.story-box') ?? document.body;
+  return stopNamed(title).closest<HTMLElement>(SHARED_PARTS.box) ?? document.body;
 }
 
 const cardsIn = (title: string): string[] =>
-  [...boxOf(title).querySelectorAll('.card')].map(
+  [...boxOf(title).querySelectorAll(SHARED_PARTS.card)].map(
     (card) => (card.getAttribute('aria-label') ?? '').split(', ')[0] ?? '',
   );
 
@@ -401,14 +402,14 @@ describe('the box of a folder', () => {
 
     press(tool('Folders', 'Close all'));
 
-    expect(movingMap().querySelectorAll('.card')).toHaveLength(0);
+    expect(movingMap().querySelectorAll(SHARED_PARTS.card)).toHaveLength(0);
     expect(aboutBox('Folder src/money')).toEqual([
       '2 pieces, +3 −23 lines added, 2 removedGap: on 1 card',
     ]);
 
     press(tool('Folders', 'Open all'));
 
-    expect(movingMap().querySelectorAll('.card')).toHaveLength(7);
+    expect(movingMap().querySelectorAll(SHARED_PARTS.card)).toHaveLength(7);
   });
 
   it('opens and closes by itself, and not twice with a double click', () => {
@@ -507,11 +508,11 @@ describe('the box of a folder', () => {
       true,
     ]);
 
-    const [before, place] = [onScreen(title), boxesOnMap('.story-box')[2]];
+    const [before, place] = [onScreen(title), boxesOnMap(SHARED_PARTS.box)[2]];
 
     press(title);
 
-    expect(boxesOnMap('.story-box')[2]).not.toEqual(place);
+    expect(boxesOnMap(SHARED_PARTS.box)[2]).not.toEqual(place);
     expect(onScreen(title)).toEqual(before);
   });
 
@@ -521,7 +522,7 @@ describe('the box of a folder', () => {
     press(inPanel('Mark as reviewed'));
 
     expect(
-      HIGHEST.map((title) => boxOf(title).querySelector('.reviewed-count')?.textContent),
+      HIGHEST.map((title) => boxOf(title).querySelector(SHARED_PARTS.reviewedCount)?.textContent),
     ).toEqual([undefined, '1 of 2 reviewed', '0 of 4 reviewed']);
     expect(aboutBox('Folder src/money').at(-1)).toBe('1 of 2 reviewed');
     expect(textOf(stopNamed(/^tax/))).toContain('✓');
@@ -794,7 +795,7 @@ describe('the map by folder from the keyboard', () => {
 
     tabTo(stopNamed(/^refund/));
 
-    const [left = NaN, top = NaN] = boxesOnMap('.story-box').at(-1) ?? [];
+    const [left = NaN, top = NaN] = boxesOnMap(SHARED_PARTS.box).at(-1) ?? [];
     const { x, y, zoom } = viewNow();
 
     expect([x, y]).not.toEqual([before.x, before.y]);

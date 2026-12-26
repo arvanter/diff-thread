@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { reviewOf } from '../../src/model/review.js';
 import { Overview } from '../../src/overview/overview.js';
 import { itemsOf, partNamed, textOf } from '../helpers/page-text.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import {
   REPO,
   fullStep,
@@ -391,7 +392,7 @@ describe('overview: the warnings', () => {
 
 describe('overview: the stories', () => {
   function dotsIn(part: HTMLElement): HTMLElement[] {
-    return [...part.querySelectorAll<HTMLElement>('.dot')];
+    return [...part.querySelectorAll<HTMLElement>(SHARED_PARTS.dot)];
   }
 
   function storyItems(): HTMLElement[] {
@@ -449,9 +450,21 @@ describe('overview: the stories', () => {
     const pieces = within(first ?? document.body).getByRole('list', { name: 'Pieces of code' });
 
     expect(itemsOf(pieces)).toEqual(['RefundService.refund', 'settle, has a warning']);
-    expect(dotsIn(pieces).map((dot) => dot.classList.contains('dot-warned'))).toEqual([
-      false,
-      true,
+    expect(dotsIn(pieces).map((dot) => dot.matches(SHARED_PARTS.ring))).toEqual([false, true]);
+  });
+
+  it('says of each dot whether its piece has a warning', () => {
+    show({ stories: STORIES, facts: [{ kind: FactKind.gap, symbol: settle }] });
+
+    const [first] = storyItems();
+    const list = within(first ?? document.body).getByRole('list', { name: 'Pieces of code' });
+    const pieces = within(list).getAllByRole('listitem');
+    const saidOf = (piece: HTMLElement): (string | null)[] =>
+      dotsIn(piece).map((dot) => dot.getAttribute('data-is-warned'));
+
+    expect(pieces.map((piece) => [textOf(piece), saidOf(piece)])).toEqual([
+      ['RefundService.refund', ['false']],
+      ['settle, has a warning', ['true']],
     ]);
   });
 
@@ -495,7 +508,7 @@ describe('overview: the stories', () => {
 
     expect(screen.queryByRole('list', { name: 'Pieces of code' })).toBeNull();
     expect(textOf(item)).not.toContain('piece8');
-    expect(dotsIn(item).map((dot) => dot.classList.contains('dot-warned'))).toEqual([
+    expect(dotsIn(item).map((dot) => dot.matches(SHARED_PARTS.ring))).toEqual([
       ...Array.from({ length: 8 }, () => false),
       true,
     ]);

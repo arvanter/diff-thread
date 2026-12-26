@@ -3,6 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Locator } from '@playwright/test';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { modified, packageOf, story, symbolAt } from '../../../web/test/helpers/review-package.js';
 import {
   boxOf,
@@ -37,13 +38,13 @@ test('Tab goes through the map in reading order, and brings each stop into sight
   await showMap(page, signatureChange);
   await mapOf(page).focus();
 
-  const stops = page.locator('.story-box :is(h2 button, .card)');
+  const stops = page.locator(`${SHARED_PARTS.box} :is(h2 button, ${SHARED_PARTS.card})`);
   const names: string[] = [];
 
   for (let count = await stops.count(); count > 0; count -= 1) {
     await page.keyboard.press('Tab');
 
-    if ((await page.locator('.path-button:focus').count()) > 0) {
+    if ((await page.locator(`${SHARED_PARTS.pathButton}:focus`).count()) > 0) {
       await page.keyboard.press('Tab');
     }
 
@@ -71,7 +72,7 @@ test('Tab goes through the map in reading order, and brings each stop into sight
 test('dragging and scrolling move the map, and Ctrl with scrolling zooms it', async ({ page }) => {
   await showMap(page, signatureChange);
 
-  const card = page.locator('.card').first();
+  const card = page.locator(SHARED_PARTS.card).first();
   const start = await boxOf(card);
 
   await card.hover();
@@ -105,8 +106,8 @@ test('a card has the focus while it is pressed, and nothing moves until its code
   await page.setViewportSize({ width: 560, height: 520 });
   await showMap(page, signatureChange);
 
-  const title = page.locator('.story-box h2 button').first();
-  const card = page.locator('.card').first();
+  const title = page.locator(`${SHARED_PARTS.box} h2 button`).first();
+  const card = page.locator(SHARED_PARTS.card).first();
 
   await page.mouse.move(280, 400);
   await page.mouse.wheel(60, 0);
@@ -130,7 +131,7 @@ test('a double click on the map doesn’t zoom it', async ({ page }) => {
   await page.clock.install();
   await showMap(page, signatureChange);
 
-  const card = page.locator('.card').first();
+  const card = page.locator(SHARED_PARTS.card).first();
   const place = await boxOf(card);
 
   await card.dblclick();
@@ -180,7 +181,7 @@ test('a tag goes to the card it stands for', async ({ page }) => {
 test('the lines are there at first, and after switching the cards', async ({ page }) => {
   await showMap(page, signatureChange);
 
-  const lines = page.locator('.story-box .line');
+  const lines = page.locator(`${SHARED_PARTS.box} .line`);
   const shortest = (): Promise<number> =>
     lines.evaluateAll((all) => Math.min(...all.map((line) => line.getBoundingClientRect().width)));
 
@@ -201,8 +202,8 @@ test('a theme with forced colors still tells apart what is pressed, picked and c
 
   const backgroundOf = (locator: Locator): Promise<string> =>
     locator.evaluate((element) => getComputedStyle(element).backgroundColor);
-  const picked = page.locator('.card[data-has-fact="true"]').first();
-  const other = page.locator('.card[data-has-fact="false"]').first();
+  const picked = page.locator(`${SHARED_PARTS.card}[data-has-fact="true"]`).first();
+  const other = page.locator(`${SHARED_PARTS.card}[data-has-fact="false"]`).first();
 
   expect(await backgroundOf(button(page, /^Callers not updated/))).not.toBe(
     await backgroundOf(button(page, 'Detailed')),
@@ -210,14 +211,14 @@ test('a theme with forced colors still tells apart what is pressed, picked and c
   expect(await backgroundOf(page.getByRole('link', { name: 'Map' }))).not.toBe(
     await backgroundOf(page.getByRole('link', { name: 'Overview' })),
   );
-  expect(await backgroundOf(page.locator('.dot:not(.dot-warned)').first())).not.toBe(
-    await backgroundOf(page.locator('.dot-warned').first()),
-  );
+  expect(
+    await backgroundOf(page.locator(`${SHARED_PARTS.dot}:not(${SHARED_PARTS.ring})`).first()),
+  ).not.toBe(await backgroundOf(page.locator(SHARED_PARTS.ring).first()));
   await expect(picked).toHaveCSS('border-top-width', '3px');
   await expect(other).toHaveCSS('border-top-width', '1px');
 
   await button(page, 'Close all').click();
-  await expect(page.locator('.story-box[data-has-fact="true"]').first()).toHaveCSS(
+  await expect(page.locator(`${SHARED_PARTS.box}[data-has-fact="true"]`).first()).toHaveCSS(
     'border-top-width',
     '3px',
   );
@@ -234,7 +235,7 @@ test('every text fits its place, a long name too, on closed stories and on both 
     { press: 'Detailed', cards: 359 },
   ]) {
     await button(page, press).click();
-    await expect(page.locator('.card')).toHaveCount(cards);
+    await expect(page.locator(SHARED_PARTS.card)).toHaveCount(cards);
 
     const tooLarge = await textsTooLarge(page);
 
@@ -304,7 +305,7 @@ test('a name that is cut on a closed story is whole when the mouse points at it'
   );
   await button(page, 'Close all').click();
 
-  const { x, y } = await boxOf(page.locator('.story-box .name-line').first());
+  const { x, y } = await boxOf(page.locator(`${SHARED_PARTS.box} .name-line`).first());
   const tooltip = await page.evaluate(
     ([left = 0, top = 0]) =>
       document.elementFromPoint(left, top)?.closest('[title]')?.getAttribute('title'),
@@ -342,7 +343,7 @@ test('a line and a card look like what they stand for', async ({ page }) => {
   await showMapOf(page, signatureChange, everyKind());
   await button(page, /^Other links/).click();
 
-  const box = page.locator('.story-box').first();
+  const box = page.locator(SHARED_PARTS.box).first();
   const looks = await box.locator('.line').evaluateAll((lines) =>
     lines.map((line) => {
       const { stroke, strokeDasharray } = getComputedStyle(line);
@@ -356,11 +357,14 @@ test('a line and a card look like what they stand for', async ({ page }) => {
   expect([oldOther?.stroke, other?.stroke]).toEqual([oldRead?.stroke, read?.stroke]);
   expect(oldRead?.stroke).not.toBe(read?.stroke);
 
-  await expect(box.locator('.card[data-kind="changed"]').first()).toHaveCSS(
+  await expect(box.locator(`${SHARED_PARTS.card}[data-kind="changed"]`).first()).toHaveCSS(
     'border-top-style',
     'solid',
   );
-  await expect(box.locator('.card[data-kind="unchanged"]')).toHaveCSS('border-top-style', 'dashed');
+  await expect(box.locator(`${SHARED_PARTS.card}[data-kind="unchanged"]`)).toHaveCSS(
+    'border-top-style',
+    'dashed',
+  );
 });
 
 test.describe('on a Mac', () => {
@@ -369,7 +373,7 @@ test.describe('on a Mac', () => {
   test('Cmd with scrolling zooms the map', async ({ page }) => {
     await showMap(page, signatureChange);
 
-    const card = page.locator('.card').first();
+    const card = page.locator(SHARED_PARTS.card).first();
     const { width } = await boxOf(card);
 
     await card.hover();
