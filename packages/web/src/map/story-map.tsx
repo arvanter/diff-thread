@@ -8,7 +8,7 @@ import { useDrawnMap, type MapByFolder, type MapByStory } from './drawn-map.js';
 import { FoldersOnMap } from './folders-on-map.js';
 import { MapAndPanel } from './map-and-panel.js';
 import { MapLegend } from './map-legend.js';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import type { MapSpot } from './map-state.js';
 import { MapToolbar } from './map-toolbar.js';
 import { MapView } from './map-view.js';

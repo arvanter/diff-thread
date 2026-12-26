@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
-import { TextWithNames } from '../code-text.js';
-import { circlePath } from '../code-words.js';
+import { TextWithNames } from '../text/code-text.js';
+import { circlePath } from '../text/code-words.js';
 import type { CodeRef } from '../model/code-refs.js';
 import { PickedKind } from '../model/paths.js';
 import { OpenCodeTool, StepTools } from './bar-tools.js';

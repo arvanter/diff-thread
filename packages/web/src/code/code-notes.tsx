@@ -1,7 +1,7 @@
 import { ChangeKind, FactKind, Side, type SymbolChange } from '@diffthread/core/types';
 import { Fragment, type JSX } from 'react';
-import { amount, amountOfPieces } from '../amounts.js';
-import { Circle } from '../circle.js';
+import { amount, amountOfPieces } from '../text/amounts.js';
+import { Circle } from '../ui/circle.js';
 import type { CardFact } from '../model/card-notes.js';
 import type { CodePart } from '../model/code-parts.js';
 import { codeKey, isRemoved, isUnchanged, type CodeRef } from '../model/code-refs.js';
@@ -10,8 +10,8 @@ import { compareTexts } from '../model/collections.js';
 import { WARNING_KINDS } from '../model/facts.js';
 import type { Gap } from '../model/gaps.js';
 import type { Review } from '../model/review.js';
-import { SourceText } from '../source-text.js';
-import { FACT_WORDS, SET_ASIDE_CODE_WORDS } from '../words.js';
+import { SourceText } from '../text/source-text.js';
+import { FACT_WORDS, SET_ASIDE_CODE_WORDS } from '../text/words.js';
 import type { OpenedPart } from './shown-rows.js';
 
 const MOVED = 'A piece that moved to another file, or got another name, counts as removed';

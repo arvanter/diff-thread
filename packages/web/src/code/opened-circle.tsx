@@ -1,14 +1,14 @@
 import { FactKind } from '@diffthread/core/types';
 import { useMemo, useRef, type JSX } from 'react';
-import { amount } from '../amounts.js';
-import { LinesText, TextWithNames } from '../code-text.js';
-import { UNKNOWN_PLACE, linesIn, linkInWords, plainWords } from '../code-words.js';
+import { amount } from '../text/amounts.js';
+import { LinesText, TextWithNames } from '../text/code-text.js';
+import { UNKNOWN_PLACE, linesIn, linkInWords, plainWords } from '../text/code-words.js';
 import { circleSteps, type CircleStep } from '../model/circle-steps.js';
 import type { CodeRef } from '../model/code-refs.js';
 import type { CodeRow } from '../model/code-rows.js';
 import { linesOfSpots, type CodeSpot } from '../model/code-spots.js';
 import type { Review } from '../model/review.js';
-import { FACT_WORDS } from '../words.js';
+import { FACT_WORDS } from '../text/words.js';
 import { CodeTable } from './code-table.js';
 import { useFocusOnRow } from './focus-on-row.js';
 import { PlaceState } from './line-text.js';

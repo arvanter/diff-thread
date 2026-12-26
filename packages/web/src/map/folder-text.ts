@@ -1,5 +1,5 @@
-import { amount } from '../amounts.js';
-import { visible } from '../visible.js';
+import { amount } from '../text/amounts.js';
+import { visible } from '../text/visible.js';
 import { isUnchanged } from '../model/code-refs.js';
 import type { Folder, FolderUse } from '../model/folders.js';
 import {

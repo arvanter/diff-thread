@@ -1,7 +1,7 @@
 import type { FocusEventHandler, JSX, ReactNode } from 'react';
 import type { LineOpener } from '../code/panel-actions.js';
 import type { Picked } from '../model/paths.js';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import type { CardActions } from './card.js';
 import type { FolderLayout } from './folder-layout.js';
 import type { MapLayout } from './layout.js';

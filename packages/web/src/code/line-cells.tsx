@@ -1,6 +1,6 @@
 import type { Side } from '@diffthread/core/types';
 import type { JSX } from 'react';
-import { amount } from '../amounts.js';
+import { amount } from '../text/amounts.js';
 import type { CodeRow } from '../model/code-rows.js';
 import {
   SegmentKind,

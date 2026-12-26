@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { fileKey } from '../model/repo-files.js';
-import { Tool, Tools } from '../tool.js';
+import { Tool, Tools } from '../ui/tool.js';
 import { FileView, canBeSideBySide, type FileViewProps } from './file-view.js';
 import type { OpenedPart, ShownRows } from './shown-rows.js';
 import { Columns } from './table-rows.js';

@@ -2,9 +2,9 @@ import { ReactFlow, ReactFlowProvider, ViewportPortal, useViewportStore } from '
 import type { JSX, KeyboardEvent, ReactNode } from 'react';
 import type { AnyLayout } from './both-maps.js';
 import type { FolderLevel } from '../model/folders.js';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import { MAP_ID, clearPicked, type Spot } from './map-state.js';
-import { isSecondPress } from '../second-press.js';
+import { isSecondPress } from '../ui/second-press.js';
 import { useKeptInSight, useMapKeys, useMapWindow, useSafariPinch } from './use-map-moves.js';
 import { HIGHEST_ZOOM, isTooSmallToRead, lowestZoom, type MapPlace } from './view.js';
 import { ZoomTools } from './zoom-tools.js';

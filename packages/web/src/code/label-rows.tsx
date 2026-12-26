@@ -1,15 +1,15 @@
 import { Side } from '@diffthread/core/types';
 import type { JSX, ReactNode } from 'react';
-import { amount, capitalized, numberInWords } from '../amounts.js';
-import { CodeName } from '../code-text.js';
-import { usedHere } from '../code-words.js';
+import { amount, capitalized, numberInWords } from '../text/amounts.js';
+import { CodeName } from '../text/code-text.js';
+import { usedHere } from '../text/code-words.js';
 import type { CodeRow } from '../model/code-rows.js';
 import type { LineOwner } from '../model/line-owners.js';
 import type { PlaceMark } from '../model/place-marks.js';
 import { rowsInRun, type RowRun } from '../model/row-runs.js';
 import type { Piece } from '../model/stories.js';
-import { SourceText } from '../source-text.js';
-import { GAP_WORDS, SET_ASIDE_WORDS } from '../words.js';
+import { SourceText } from '../text/source-text.js';
+import { GAP_WORDS, SET_ASIDE_WORDS } from '../text/words.js';
 import { lineName } from './line-cells.js';
 import type { GapRow, HiddenRow, MissingRow, PlaceRow } from './table-rows.js';
 

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { FileState, OpenAnswer } from '../../../web/src/review-host.js';
+import { FileState, OpenAnswer } from '../../../web/src/host/review-host.js';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';

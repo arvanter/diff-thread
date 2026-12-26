@@ -14,14 +14,21 @@ M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
 ## Where things are
 
-- `src/review-host.ts` is the interface the page gets its data through, and
-  `src/local-host.ts` the one implementation: `diffthread view`'s server.
-  `src/editor.ts` is what the page knows of the reviewer's editor.
+`src/main.tsx` starts the page. Every other file in `src/` is in the folder
+of what it belongs to:
+
+- `src/app/` is the frame of the page. `app.tsx` loads and handles failures,
+  `review-page.tsx` holds the sections, and `section.ts` says which one is
+  open. What the reviewer chose or marked is in `page-memory.ts`. The icon and
+  the styles of the whole page are here too.
+- `src/host/` is the page's way to its data and to the editor.
+  `review-host.ts` is the interface the page gets its data through, and
+  `local-host.ts` the one implementation: `diffthread view`'s server.
+  `editor.ts` is what the page knows of the reviewer's editor.
 - `src/model/` turns a review package into what the page shows. Plain
   functions, no React.
-- `src/app.tsx` loads and handles failures, `src/review-page.tsx` holds the
-  sections, and each section has a file of its own. What the reviewer chose or
-  marked is in `src/page-memory.ts`.
+- `src/overview/` is the overview section.
+- `src/lists/` is the gaps section and the set-aside section.
 - `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`,
   `path-on-map.ts` and `view.ts` are plain functions; the components only draw
   what these say (see `docs/DECISIONS.md`, "The map of the stories" and
@@ -33,8 +40,38 @@ M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
   `CodeView`. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and
   `panel-state.ts` are plain functions (see `docs/DECISIONS.md`, "The code
   panel").
-- `src/words.ts` holds what the page calls each kind of fact, gap and
-  set-aside file.
+- `src/ui/` holds small components and helpers that several folders use, such
+  as `dot.tsx`.
+- `src/text/` is about words. `words.ts` holds what the page calls each kind
+  of fact, gap and set-aside file, and `source-text.tsx` and `visible.ts` show
+  text from the reviewed change safely.
+
+A new file goes in the first of these that fits:
+
+1. `app/` for the frame of the page: loading, failures, the header, which
+   section is open, and the icon and styles of the whole page. `page-memory.ts`
+   there keeps the state of the page, but each part of that state is written in
+   the folder it belongs to, as in `map/map-state.ts`. `host/` for the page's
+   requests to the reviewer's machine: for its data, for the state of the files,
+   and to open one in the editor.
+2. `model/` for facts about the change, however they are drawn, and what helps
+   to work them out, without React and without sentences for the reader. Also
+   when only one folder uses them.
+3. `map/` for what has a meaning only on the map. `code/` for what shows lines
+   of code or belongs to the code panel. Both also when another folder uses it.
+   Their state, plain functions and words go there too, such as for the size of
+   a card or for which lines are open.
+4. A section's own folder for what only that folder uses. The gaps and set-aside
+   sections share `lists/`.
+5. `text/` for words that several folders use, the page's own or reviewed text
+   that has to be shown safely. `ui/` for everything else that several folders
+   use.
+
+A new test goes in the folder in `test/` with the name of the folder it tests.
+For a test that presses and reads the page, that is the part it presses and
+reads, or `test/app/` when it goes through the whole page. A test of a rule for
+all page code, such as what it may import, stands directly in `test/`. What
+tests share is in `test/helpers/`.
 
 ## Build and test
 
@@ -63,7 +100,7 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   characters that hide or reorder text (see `docs/DECISIONS.md`, "How the
   page shows reviewed text"). A line of code goes through `segmentsOf()`
   instead, which keeps its tabs and sets apart what it writes out. A new
-  place that shows some gets a field in `test/hostile-text.test.tsx`.
+  place that shows some gets a field in `test/app/hostile-text.test.tsx`.
 - **Everything comes from the local server.** No outside scripts, styles,
   fonts or images, and nothing inline: the server's content security
   policy blocks them, and `packages/cli/test/built-page.test.ts` checks the

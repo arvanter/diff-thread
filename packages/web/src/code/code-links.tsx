@@ -1,7 +1,7 @@
 import { EdgeKind } from '@diffthread/core/types';
 import { Fragment, type JSX, type ReactNode } from 'react';
-import { callersNotLoaded, capitalized, listOf } from '../amounts.js';
-import { CodeLine, CodeName, LinesText } from '../code-text.js';
+import { callersNotLoaded, capitalized, listOf } from '../text/amounts.js';
+import { CodeLine, CodeName, LinesText } from '../text/code-text.js';
 import {
   UNKNOWN_PLACE,
   linesIn,
@@ -9,7 +9,7 @@ import {
   outsideInWords,
   plainWords,
   usedHere,
-} from '../code-words.js';
+} from '../text/code-words.js';
 import type { CardNotes } from '../model/card-notes.js';
 import { isUnchanged, type CodeRef } from '../model/code-refs.js';
 import { linesOfSpots } from '../model/code-spots.js';

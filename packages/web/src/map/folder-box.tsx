@@ -1,9 +1,9 @@
 import { useId, type JSX } from 'react';
-import { amountReviewed } from '../amounts.js';
+import { amountReviewed } from '../text/amounts.js';
 import { nodesOf, type Folder, type FolderSpot, type FolderUse } from '../model/folders.js';
 import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
-import { isSecondPress } from '../second-press.js';
+import { isSecondPress } from '../ui/second-press.js';
 import { BoxSize, SizeLine } from './box-size.js';
 import { BoxTitle } from './box-title.js';
 import { TITLE_LINE_HEIGHT, cardsWith, whatIsOnPath } from './box-text.js';

@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { SourceText } from '../source-text.js';
+import { SourceText } from '../text/source-text.js';
 
 interface NameLinesProps {
   part: string | undefined;

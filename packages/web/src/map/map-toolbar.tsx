@@ -1,10 +1,10 @@
 import type { JSX } from 'react';
 import { PanelButton } from '../code/panel-button.js';
 import { openStep } from '../code/panel-state.js';
-import { Tool, Tools } from '../tool.js';
-import { FACT_WORDS } from '../words.js';
+import { Tool, Tools } from '../ui/tool.js';
+import { FACT_WORDS } from '../text/words.js';
 import { CardMode } from './card-text.js';
-import type { PageMemory } from '../page-memory.js';
+import type { PageMemory } from '../app/page-memory.js';
 import { FolderTools } from './folder-tools.js';
 import {
   closeAll,

@@ -8,7 +8,7 @@ import {
   type SymbolId,
 } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
-import { nameInWords, type WordsNamesAndPaths } from '../../src/code-words.js';
+import { nameInWords, type WordsNamesAndPaths } from '../../src/text/code-words.js';
 import { layoutOf } from '../../src/map/layout.js';
 import { pathOnMap } from '../../src/map/path-on-map.js';
 import { pathWords } from '../../src/map/path-words.js';
