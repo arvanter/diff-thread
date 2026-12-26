@@ -4,7 +4,7 @@
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Tickets:** [DT-046 (#95)](https://github.com/arvanter/diff-thread/issues/95), which chose it, and [DT-045 (#94)](https://github.com/arvanter/diff-thread/issues/94), the Feature that builds it
 **Decision:** None yet. It keeps the look of [0067 Page tools on Node 20](../decisions/0067-page-tools-on-node-20.md): system fonts and neutral colors, light and dark
-**Status:** `Proposed, partly built`: chosen on 2026-12-25 from measurements and from the pictures below, which Jj hasn't approved yet. The page has the values since DT-047 (#96). The shared components come with DT-048 (#97). "Today" means the page before DT-047, and ["On the page"](#on-the-page) says what still looks like that
+**Status:** `Proposed, partly built`: chosen on 2026-12-25 from measurements and from the pictures below, which Jj approved on 2026-12-26, with 14 pixels for the words on buttons. The page has the values since DT-047 (#96). The shared components come with DT-048 (#97). "Today" means the page before DT-047, and ["On the page"](#on-the-page) says what still looks like that
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-25
 **Updated:** 2026-12-26
