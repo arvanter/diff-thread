@@ -43,26 +43,27 @@ export interface CardText {
   rows: CardRow[];
 }
 
-export const NAME_LINE_HEIGHT = 18;
+export const NAME_LINE_HEIGHT = TEXT.label.line;
 
 /** Between the edge of a card and its text. */
 export const CARD_SIDE = SPACE.inside;
 
 export const ROOM_FOR_DOT = 28;
 
+const WORDS_ROW_HEIGHT = TEXT.caption.line + SPACE.tight;
 const CHIP_ROW_HEIGHT = TEXT.caption.line + 2 * SPACE.hair + SPACE.tight;
 
 export const ROW_HEIGHTS: Readonly<Record<RowKind, number>> = {
-  [RowKind.place]: 18,
-  [RowKind.change]: TEXT.caption.line + SPACE.tight,
-  [RowKind.words]: 18,
+  [RowKind.place]: WORDS_ROW_HEIGHT,
+  [RowKind.change]: WORDS_ROW_HEIGHT,
+  [RowKind.words]: WORDS_ROW_HEIGHT,
   [RowKind.fact]: CHIP_ROW_HEIGHT,
   [RowKind.warning]: CHIP_ROW_HEIGHT,
 };
 
 const CARDS: Readonly<Record<CardMode, { width: number; padding: number }>> = {
-  [CardMode.compact]: { width: 216, padding: 6 },
-  [CardMode.detailed]: { width: 280, padding: 10 },
+  [CardMode.compact]: { width: 216, padding: SPACE.tight },
+  [CardMode.detailed]: { width: 280, padding: SPACE.near },
 };
 
 const LOWEST_CARD = TEXT.label.line + TEXT.caption.line + 3 * SPACE.tight;

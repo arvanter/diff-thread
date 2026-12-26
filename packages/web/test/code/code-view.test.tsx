@@ -116,7 +116,7 @@ describe('code side by side', () => {
       const widths = [...container.querySelectorAll('col')].map((column) => column.style.width);
 
       expect(widths).toHaveLength(heads().length);
-      expect(widths.filter((width) => width === 'calc(3ch + 14px)')).toHaveLength(2);
+      expect(widths.filter((width) => width === 'calc(3ch + 16px)')).toHaveLength(2);
       cleanup();
     }
   });

@@ -1,5 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { componentExceptionsWithoutUse, looksOfComponents } from './helpers/component-looks.js';
 import {
+  exceptionsWithoutUse,
+  namesTheCheckDoesNotKnow,
+  valuesOnNoList,
+} from './helpers/listed-values.js';
+import {
+  LIST,
   colorsNotOfTheSystem,
   declarationsIn,
   namesOfComponents,
@@ -7,6 +14,7 @@ import {
   namesOutsideTheList,
   namesWithAnotherValue,
   namesWithoutAValue,
+  pageCode,
   pageStyles,
   type StyleDeclaration,
 } from './helpers/page-styles.js';
@@ -132,6 +140,370 @@ describe('the colors of the list in high contrast', () => {
 
     expect(namesWithAnotherValue(await declarationsIn('ui/values.css', css))).toEqual([
       'packages/web/src/ui/values.css:8 gives --ink another value. It may have one for high contrast colors.',
+    ]);
+  });
+});
+
+const HOW_TO_ADD = 'docs/designs/design-system.md says what each value is for and how to add one.';
+const IN_TEXT_SIZES = `Look in the text sizes (--text-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_FONTS = `Look in the fonts (--font-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_WEIGHTS = `Look in “Text” in docs/designs/design-system.md, which has 400, 500 and 600. ${HOW_TO_ADD}`;
+const IN_SPACES = `Look in the spaces (--space-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_CORNERS = `Look in the corners (--corner-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_LINES = `Look in the line widths (--stroke-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_DISTANCES = `Look in the spaces (--space-…) or the line widths (--stroke-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_DASHES = `Look in the dashes (--dash-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_TIMES = `Look in the times (--time-…) and the curve (--ease) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_COLORS = `Look in the colors in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+
+/** What the check says of each of these rules for `.card` when it stands alone. */
+async function wrongWith(...rules: string[]): Promise<string[]> {
+  const read = rules.map((rule) => declarationsIn('map/card.css', `.card { ${rule} }`));
+
+  return (await Promise.all(read)).flatMap((styles) =>
+    valuesOnNoList(styles).map((message) =>
+      message.replace('packages/web/src/map/card.css:1 .card ', ''),
+    ),
+  );
+}
+
+describe('the values of the styles', () => {
+  it('are all on the list, but for the exceptions', () => {
+    expect(styles.length).toBeGreaterThan(800);
+    expect(valuesOnNoList(styles)).toEqual([]);
+  });
+
+  it('are found with their place when they aren’t on it', async () => {
+    const css = '.card,\n.box {\n  margin: 0;\n  padding: 0 10px;\n}\n';
+
+    expect(valuesOnNoList(await declarationsIn('map/card.css', css))).toEqual([
+      `packages/web/src/map/card.css:4 .card, .box { padding: 0 10px } has 10px, which isn’t on the list. ${IN_SPACES}`,
+    ]);
+  });
+
+  it('can’t be a text size of its own, also inside a font', async () => {
+    expect(
+      await wrongWith(
+        'font-size: 14px',
+        'font-size: 0.9em',
+        'font-size: small',
+        'font-size: var(--space-inside)',
+        'font: 400 15px/1.45 var(--font-words)',
+        'letter-spacing: 0.02em',
+      ),
+    ).toEqual([
+      `{ font-size: 14px } has 14px, which isn’t on the list. ${IN_TEXT_SIZES}`,
+      `{ font-size: 0.9em } has 0.9em, which isn’t on the list. ${IN_TEXT_SIZES}`,
+      `{ font-size: small } has small, which isn’t on the list. ${IN_TEXT_SIZES}`,
+      `{ font-size: var(--space-inside) } has var(--space-inside), which isn’t on the list. ${IN_TEXT_SIZES}`,
+      `{ font: 400 15px/1.45 var(--font-words) } isn’t a weight, a text size / its line and a font, each from its list. ${IN_TEXT_SIZES}`,
+      `{ letter-spacing: 0.02em } has 0.02em, which isn’t on the list. ${IN_TEXT_SIZES}`,
+    ]);
+  });
+
+  it('can’t be the line of another text size, or none', async () => {
+    const code = '--text-code: var(--text-caption)';
+
+    expect(
+      await wrongWith(
+        `font-size: var(--text-label); line-height: var(--text-body-line); ${code}`,
+        `font-size: var(--text-label); line-height: 1.5; ${code}`,
+        `font-size: var(--text-label); ${code}`,
+        `font: 400 var(--text-label) / var(--text-body-line) var(--font-code); ${code}`,
+      ),
+    ).toEqual([
+      `{ line-height: var(--text-body-line) } has var(--text-body-line) for a text of var(--text-label). ${IN_TEXT_SIZES}`,
+      `{ line-height: 1.5 } has 1.5 for a text of var(--text-label). ${IN_TEXT_SIZES}`,
+      `{ font-size: var(--text-label) } needs line-height: var(--text-label-line). ${IN_TEXT_SIZES}`,
+      `{ font: 400 var(--text-label) / var(--text-body-line) var(--font-code) } has var(--text-body-line) for a text of var(--text-label). ${IN_TEXT_SIZES}`,
+    ]);
+  });
+
+  it('can’t miss the size for code inside a text, or have another one', async () => {
+    expect(
+      await wrongWith(
+        'font-size: var(--text-lead); line-height: var(--text-lead-line)',
+        'font: 400 var(--text-label) / var(--text-label-line) var(--font-code)',
+        'font: 400 var(--text-body) / var(--text-body-line) var(--font-words); --text-code: var(--text-body)',
+      ),
+    ).toEqual([
+      `{ font-size: var(--text-lead) } needs --text-code: var(--text-body). ${IN_TEXT_SIZES}`,
+      `{ font: 400 var(--text-label) / var(--text-label-line) var(--font-code) } needs --text-code: var(--text-caption). ${IN_TEXT_SIZES}`,
+      `{ --text-code: var(--text-body) } has var(--text-body) for a text of var(--text-body). ${IN_TEXT_SIZES}`,
+    ]);
+  });
+
+  it('can’t be a font or a weight of their own', async () => {
+    const text = 'var(--text-body) / var(--text-body-line)';
+
+    expect(
+      await wrongWith(
+        'font-family: system-ui, sans-serif',
+        `font: 400 ${text} monospace`,
+        `font: 700 ${text} var(--font-words); --text-code: var(--text-label)`,
+        'font-weight: 700',
+        'font-weight: bold',
+      ),
+    ).toEqual([
+      `{ font-family: system-ui, sans-serif } has system-ui, sans-serif, which isn’t on the list. ${IN_FONTS}`,
+      `{ font: 400 ${text} monospace } isn’t a weight, a text size / its line and a font, each from its list. ${IN_TEXT_SIZES}`,
+      `{ font: 700 ${text} var(--font-words) } has 700, which isn’t on the list. ${IN_WEIGHTS}`,
+      `{ font-weight: 700 } has 700, which isn’t on the list. ${IN_WEIGHTS}`,
+      `{ font-weight: bold } has bold, which isn’t on the list. ${IN_WEIGHTS}`,
+    ]);
+  });
+
+  it('can’t be a padding, a margin or a gap of their own', async () => {
+    expect(
+      await wrongWith(
+        'padding: var(--space-near) 10px',
+        'padding-block: 2px',
+        'margin: -16px auto 0',
+        'gap: 1.6em',
+        'row-gap: 2%',
+        'margin-left: var(--stroke-frame)',
+        'padding-top: var(--space-near, 8px)',
+      ),
+    ).toEqual([
+      `{ padding: var(--space-near) 10px } has 10px, which isn’t on the list. ${IN_SPACES}`,
+      `{ padding-block: 2px } has 2px, which isn’t on the list. ${IN_SPACES}`,
+      `{ margin: -16px auto 0 } has -16px, which isn’t on the list. ${IN_SPACES}`,
+      `{ gap: 1.6em } has 1.6em, which isn’t on the list. ${IN_SPACES}`,
+      `{ row-gap: 2% } has 2%, which isn’t on the list. ${IN_SPACES}`,
+      `{ margin-left: var(--stroke-frame) } has var(--stroke-frame), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding-top: var(--space-near, 8px) } has var(--space-near, 8px), which isn’t on the list. ${IN_SPACES}`,
+    ]);
+  });
+
+  it('can’t be a corner of their own, one in percent, or one with the name of a space', async () => {
+    expect(
+      await wrongWith(
+        'border-radius: 6px',
+        'border-radius: 50%',
+        'border-radius: var(--space-near)',
+        'border-top-left-radius: 1px',
+      ),
+    ).toEqual([
+      `{ border-radius: 6px } has 6px, which isn’t on the list. ${IN_CORNERS}`,
+      `{ border-radius: 50% } has 50%, which isn’t on the list. ${IN_CORNERS}`,
+      `{ border-radius: var(--space-near) } has var(--space-near), which isn’t on the list. ${IN_CORNERS}`,
+      `{ border-top-left-radius: 1px } has 1px, which isn’t on the list. ${IN_CORNERS}`,
+    ]);
+  });
+
+  it('can’t be the width of a frame, an outline, a shadow, a line or a part of a gradient', async () => {
+    expect(
+      await wrongWith(
+        'border: 1px solid var(--line)',
+        'border: thin solid var(--line)',
+        'border-left: var(--space-tight) solid var(--path)',
+        'border-width: 0 2px 2px 0',
+        'outline: calc(1px + var(--stroke-lit)) solid var(--path)',
+        'outline-offset: 1px',
+        'box-shadow: inset 0 0 4px var(--stroke-frame) var(--ink)',
+        '--frame: 0 0 0 2px var(--lit)',
+        'stroke-width: 2.5',
+        'text-decoration: underline 2px',
+        'background: linear-gradient(to right, var(--path) 5px, var(--path-bg) var(--stroke-stripe))',
+      ),
+    ).toEqual([
+      `{ border: 1px solid var(--line) } has 1px, which isn’t on the list. ${IN_LINES}`,
+      `{ border: thin solid var(--line) } has thin, which isn’t on the list. ${IN_LINES}`,
+      `{ border-left: var(--space-tight) solid var(--path) } has var(--space-tight), which isn’t on the list. ${IN_LINES}`,
+      `{ border-width: 0 2px 2px 0 } has 2px, which isn’t on the list. ${IN_LINES}`,
+      `{ border-width: 0 2px 2px 0 } has 2px, which isn’t on the list. ${IN_LINES}`,
+      `{ outline: calc(1px + var(--stroke-lit)) solid var(--path) } has calc(1px + var(--stroke-lit)), which isn’t on the list. ${IN_LINES}`,
+      `{ outline-offset: 1px } has 1px, which isn’t on the list. ${IN_DISTANCES}`,
+      `{ box-shadow: inset 0 0 4px var(--stroke-frame) var(--ink) } has 4px, which isn’t on the list. ${IN_LINES}`,
+      `{ --frame: 0 0 0 2px var(--lit) } has 2px, which isn’t on the list. ${IN_LINES}`,
+      `{ stroke-width: 2.5 } has 2.5, which isn’t on the list. ${IN_LINES}`,
+      `{ text-decoration: underline 2px } has 2px, which isn’t on the list. ${IN_LINES}`,
+      `{ background: linear-gradient(to right, var(--path) 5px, var(--path-bg) var(--stroke-stripe)) } has 5px, which isn’t on the list. ${IN_LINES}`,
+    ]);
+  });
+
+  it('can’t be a dash, a time or a curve of their own', async () => {
+    expect(
+      await wrongWith(
+        'stroke-dasharray: 3 3',
+        'transition: transform 0.2s var(--ease)',
+        'transition: transform var(--time-quick) ease-in-out',
+        'transition: transform var(--time-quick) cubic-bezier(0, 0, 1, 1)',
+        'transition: transform var(--time-quick)',
+      ),
+    ).toEqual([
+      `{ stroke-dasharray: 3 3 } has 3 3, which isn’t on the list. ${IN_DASHES}`,
+      `{ transition: transform 0.2s var(--ease) } has 0.2s, which isn’t on the list. ${IN_TIMES}`,
+      `{ transition: transform var(--time-quick) ease-in-out } has ease-in-out, which isn’t on the list. ${IN_TIMES}`,
+      `{ transition: transform var(--time-quick) cubic-bezier(0, 0, 1, 1) } has cubic-bezier(0, 0, 1, 1), which isn’t on the list. ${IN_TIMES}`,
+      `{ transition: transform var(--time-quick) } has a time without var(--ease). ${IN_TIMES}`,
+    ]);
+  });
+
+  it('can’t be a color with the name of something else', async () => {
+    expect(await wrongWith('color: var(--space-near)', '--lit: var(--stroke-lit)')).toEqual([
+      `{ color: var(--space-near) } has var(--space-near), which isn’t on the list. ${IN_COLORS}`,
+      `{ --lit: var(--stroke-lit) } has var(--stroke-lit), which isn’t on the list. ${IN_COLORS}`,
+    ]);
+  });
+
+  it('can be a sum of names, but not with a number of its own or another factor', async () => {
+    expect(
+      await wrongWith(
+        'margin: 0 calc(-1 * var(--space-near))',
+        'padding: calc(2 * var(--space-inside) + var(--text-body-line)) calc(var(--space-inside) - var(--stroke-frame))',
+        'padding: calc((var(--text-body-line) - var(--icon-arrow)) / 2 - var(--space-hair) / 2) 0 0',
+        'box-shadow: 0 0 0 calc(3 * var(--stroke-lit)) var(--ink)',
+      ),
+    ).toEqual([]);
+    expect(
+      await wrongWith(
+        'padding: calc(var(--space-inside) + 3px)',
+        'padding: calc(1.25 * var(--space-near))',
+        'padding: calc(var(--space-part) / 3)',
+        'padding: calc(var(--space-near) + var(--corner-mark))',
+        'padding: calc(2 * var(--stroke-frame))',
+        'padding: min(var(--space-near), 2vw)',
+      ),
+    ).toEqual([
+      `{ padding: calc(var(--space-inside) + 3px) } has calc(var(--space-inside) + 3px), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding: calc(1.25 * var(--space-near)) } has calc(1.25 * var(--space-near)), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding: calc(var(--space-part) / 3) } has calc(var(--space-part) / 3), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding: calc(var(--space-near) + var(--corner-mark)) } has calc(var(--space-near) + var(--corner-mark)), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding: calc(2 * var(--stroke-frame)) } has calc(2 * var(--stroke-frame)), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding: min(var(--space-near), 2vw) } has min(var(--space-near), 2vw), which isn’t on the list. ${IN_SPACES}`,
+    ]);
+  });
+
+  it('can’t be a sum that brings back a number between the values', async () => {
+    expect(
+      await wrongWith(
+        'padding: calc(5 * var(--space-hair))',
+        'gap: calc(var(--space-hair) * 7)',
+        'border-radius: calc(1 * var(--corner-mark))',
+      ),
+    ).toEqual([
+      `{ padding: calc(5 * var(--space-hair)) } has calc(5 * var(--space-hair)), which isn’t on the list. ${IN_SPACES}`,
+      `{ gap: calc(var(--space-hair) * 7) } has calc(var(--space-hair) * 7), which isn’t on the list. ${IN_SPACES}`,
+      `{ border-radius: calc(1 * var(--corner-mark)) } has calc(1 * var(--corner-mark)), which isn’t on the list. ${IN_CORNERS}`,
+    ]);
+  });
+
+  it('can’t hide in a value to fall back on, or in another function', async () => {
+    expect(
+      await wrongWith(
+        'border: var(--stroke-frame, 5px) solid var(--line)',
+        'outline: round(1.4px, 1px) solid var(--path)',
+        'transition: transform var(--time-quick, 3s) var(--ease)',
+        'color: var(--ink, var(--space-near))',
+      ),
+    ).toEqual([
+      `{ border: var(--stroke-frame, 5px) solid var(--line) } has var(--stroke-frame, 5px), which isn’t on the list. ${IN_LINES}`,
+      `{ outline: round(1.4px, 1px) solid var(--path) } has round(1.4px, 1px), which isn’t on the list. ${IN_LINES}`,
+      `{ transition: transform var(--time-quick, 3s) var(--ease) } has var(--time-quick, 3s), which isn’t on the list. ${IN_TIMES}`,
+      `{ color: var(--ink, var(--space-near)) } has var(--ink, var(--space-near)), which isn’t on the list. ${IN_COLORS}`,
+    ]);
+  });
+
+  it('can’t miss the width of a frame, or have a color in its place', async () => {
+    expect(
+      await wrongWith(
+        'border: solid var(--line)',
+        'outline: dashed var(--path)',
+        'border: solid var(--line); border-width: 0 var(--stroke-frame)',
+        'stroke-width: var(--wire)',
+      ),
+    ).toEqual([
+      `{ border: solid var(--line) } has no width. ${IN_LINES}`,
+      `{ outline: dashed var(--path) } has no width. ${IN_LINES}`,
+      `{ stroke-width: var(--wire) } has var(--wire), which isn’t on the list. ${IN_LINES}`,
+    ]);
+  });
+
+  it('are each known to the check by what they are', async () => {
+    const list =
+      ':root { --text-note: 11px; --text-note-line: 14px; --layer-map: 2; --ink: #111; }';
+
+    expect(namesTheCheckDoesNotKnow(styles)).toEqual([]);
+    expect(namesTheCheckDoesNotKnow(await declarationsIn(LIST, list))).toEqual([
+      '--text-note is a text size without a size for code inside it. Give it one in CODE_INSIDE of packages/web/test/helpers/listed-values.ts.',
+      '--layer-map would count as a color. Say in NO_COLOR of packages/web/test/helpers/listed-values.ts that it is none.',
+    ]);
+  });
+
+  it('are free where they come from the content', async () => {
+    expect(
+      await wrongWith('width: 130px; max-width: 62ch', 'flex: 1 1 320px', 'inset: 0 -6px'),
+    ).toEqual([]);
+  });
+
+  it('can’t stand in a property that the check doesn’t know', async () => {
+    expect(await wrongWith('scroll-margin: var(--space-near)', '--gap: 3px')).toEqual([
+      '{ scroll-margin: var(--space-near) }: the check doesn’t know scroll-margin. Say in packages/web/test/helpers/listed-values.ts which list it belongs to.',
+      '{ --gap: 3px }: the check doesn’t know --gap. Say in packages/web/test/helpers/listed-values.ts which list it belongs to.',
+    ]);
+  });
+
+  it('have an exception for one value in one place only', async () => {
+    const css =
+      '.visually-hidden { margin: -1px }\n.visually-hidden { margin: -2px }\n.card { margin: -1px }\n';
+
+    expect(valuesOnNoList(await declarationsIn('map/card.css', css))).toEqual([
+      `packages/web/src/map/card.css:2 .visually-hidden { margin: -2px } has -2px, which isn’t on the list. ${IN_SPACES}`,
+      `packages/web/src/map/card.css:3 .card { margin: -1px } has -1px, which isn’t on the list. ${IN_SPACES}`,
+    ]);
+  });
+
+  it('have no exception that isn’t needed any more', () => {
+    expect(exceptionsWithoutUse(styles)).toEqual([]);
+    expect(
+      exceptionsWithoutUse(styles.filter(({ selector }) => selector !== '.visually-hidden')),
+    ).toEqual([
+      'No style has .visually-hidden { margin: -1px } any more. Take the exception out of packages/web/test/helpers/listed-values.ts.',
+    ]);
+  });
+});
+
+describe('the looks of the components', () => {
+  const IN_A_STYLE =
+    'A look belongs in a style, with a name of packages/web/src/ui/values.css; a size that the code counts with is in packages/web/src/ui/values.ts. docs/designs/design-system.md says what each value is for.';
+
+  it('come from the styles, but for the exceptions', () => {
+    expect(Object.keys(pageCode())).toContain('map/card.tsx');
+    expect(looksOfComponents(pageCode())).toEqual([]);
+  });
+
+  it('can’t be set in a component', () => {
+    const code = [
+      "const A = <p style={{ width, height: 20, color: 'red' }} />;",
+      'const B = <p style={{ ...given, padding }} />;',
+      'const C = <p style={styleOfCard} />;',
+      "const D = <p style={{ '--space-near': '9px' } as CSSProperties} />;",
+      'const E = <path d={line} strokeWidth={2} fill="none" />;',
+      'const F = <p style={{ width: `calc(${digits}ch + 14px)` }} />;',
+      "const G = { transition: '120ms', words: 'Zoom to 100%' };",
+    ].join('\n');
+
+    expect(looksOfComponents({ 'map/card.tsx': code })).toEqual([
+      `packages/web/src/map/card.tsx:1 color: 'red' gives a component a look of its own. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:2 ...given gives a component a look of its own. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:2 padding gives a component a look of its own. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:3 styleOfCard is a style that isn’t written out there. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:4 '--space-near': '9px' gives a component a look of its own. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:4 '9px' has a plain size. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:5 strokeWidth={2} gives a drawing a look of its own. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:5 fill="none" gives a drawing a look of its own. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:6 \`calc(\${digits}ch + 14px)\` has a plain size. ${IN_A_STYLE}`,
+      `packages/web/src/map/card.tsx:7 '120ms' has a plain size. ${IN_A_STYLE}`,
+    ]);
+  });
+
+  it('have no exception that isn’t needed any more', () => {
+    const { 'map/circle-button.tsx': _, ...others } = pageCode();
+
+    expect(componentExceptionsWithoutUse(pageCode())).toEqual([]);
+    expect(componentExceptionsWithoutUse(others)).toEqual([
+      'packages/web/src/map/circle-button.tsx has no paddingTop: ROW_HEIGHTS[RowKind.warning] in a style any more. Take the exception out of packages/web/test/helpers/component-looks.ts.',
     ]);
   });
 });

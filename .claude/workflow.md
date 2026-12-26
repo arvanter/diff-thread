@@ -60,6 +60,7 @@ Which docs each command loads. `CLAUDE.md` is always in context, so don't list i
 | `docs/ROADMAP.md`                           | review                                             | Only if the ticket touches an open design question (cycle handling, shared-symbol ownership, dual type-checking performance, signature-change blast radius)                                                                             |
 | The pipeline stage file(s) the work touches | plan, implement                                    | Always — each stage file's doc comment states its contract                                                                                                                                                                              |
 | `fixtures/README.md`                        | plan, implement, review                            | When the work adds or changes a fixture                                                                                                                                                                                                 |
+| `docs/designs/design-system.md`             | plan, implement, review                            | When the work changes how the page looks: a value, a component or a state                                                                                                                                                               |
 
 ## Design and architecture
 

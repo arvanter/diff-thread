@@ -3,6 +3,7 @@ import {
   HIGH_CONTRAST,
   LIST,
   LIST_FILE,
+  isInSameRule,
   measuredColors,
   placeOf,
   strengthsOfTheList,
@@ -48,15 +49,10 @@ const JOBS = [
 
 type Job = (typeof JOBS)[number];
 
-function fillsItsGround(
-  { file, selector, media }: StyleDeclaration,
-  styles: readonly StyleDeclaration[],
-): boolean {
+function fillsItsGround(style: StyleDeclaration, styles: readonly StyleDeclaration[]): boolean {
   return styles.some(
     (other) =>
-      other.file === file &&
-      other.selector === selector &&
-      other.media.join() === media.join() &&
+      isInSameRule(other, style) &&
       other.property === 'background' &&
       FILLED.some((name) => other.value === `var(--${name})`),
   );

@@ -1,25 +1,45 @@
+import type { ReviewPackage } from '@diffthread/core/types';
 import { expect, test, type Page } from '@playwright/test';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { PRESS, SPACE } from '../../../web/src/ui/values.js';
+import { cutOrCovered } from './helpers/cut-or-covered.js';
 import { PARTS, TO_BE_SEEN, drawnMap } from './helpers/drawn-as-counted.js';
 import {
   HIGH,
+  boxOf,
   button,
   closeChanges,
+  mapOf,
   nextFrames,
   openChange,
+  panelOf,
+  showMap,
   showMapOf,
   type OpenChange,
 } from './helpers/open-change.js';
+import { openAllIn } from './helpers/open-groups.js';
+import { textsTooLarge } from './helpers/texts-too-large.js';
 
-/** What the command serves; the tests give the page the data of made-up changes. */
+/** Has gaps and files that were set aside. The maps show made-up changes in its place. */
 let served: OpenChange;
 
 test.beforeAll(async () => {
-  served = await openChange('signature-change');
+  served = await openChange('hostile-text', { installed: 'installed' });
 });
 
 test.afterAll(closeChanges);
+
+const LONG_NAME = 'RefundNotificationController.loadEverythingThatStepOneNeeds';
+
+/** The round card that stands for the code of another story is as high as a card can be. */
+function longNames(): ReviewPackage {
+  const written = JSON.stringify(everyKind());
+
+  return JSON.parse(
+    written.replaceAll('OrdersAfterDeliveryPage.refund', LONG_NAME),
+  ) as ReviewPackage;
+}
 
 const MAPS = [
   {
@@ -62,6 +82,18 @@ const MAPS = [
       'Compact',
     ],
   },
+  {
+    change: changeInFolders,
+    presses: [
+      'Open all',
+      /^Circular dependency \(/,
+      /^send, /,
+      'Path of story 2',
+      'By folder',
+      'Open all',
+    ],
+  },
+  { change: longNames, presses: ['Compact', 'Detailed'] },
 ];
 
 /** What the presses above lead to, by story and by folder: the looks that have frames of their own. */
@@ -73,10 +105,13 @@ const LOOKS = [PARTS.storyBox, PARTS.folderBox].flatMap((box) => {
     ...['true', 'false'].map((isLit) => `${box}[data-is-on-path="${isLit}"]`),
     ...['true', 'false'].map((isLit) => `${box}[data-has-fact="${isLit}"]`),
     `[data-picked="circle"] ${box}[data-is-on-path="true"]`,
+    `[data-picked="circle"] ${card}[data-is-on-path="true"]`,
+    `${card}[data-is-on-path="true"][aria-current="true"]`,
     `${card}[aria-current="true"] + ${PARTS.circleButton}`,
     `${card}[data-is-on-path="true"]`,
     `${card}[data-has-fact="true"]`,
     `${card}[data-has-fact="true"][data-is-on-path="false"]`,
+    `${card}[data-has-fact="true"][data-is-on-path="false"][aria-current="true"]`,
     `${card}[data-kind="unchanged"]`,
     `${card}[style*="width: 216px"]`,
     `${card}[style*="width: 280px"]`,
@@ -130,4 +165,113 @@ test('the map is drawn with the sizes that it was counted with in high contrast 
   await page.emulateMedia({ forcedColors: 'active' });
 
   expect(await pressEverything(page)).toEqual({ wrong: [], neverSeen: [] });
+});
+
+const ROW_OF_TOOLS = PRESS.press + SPACE.near;
+
+/** How much higher than the edge of the window the map may end, where the panel is beside it. */
+const WINDOWS = [
+  { width: 1440, height: 900, spare: [0] },
+  { width: 1280, height: 900, spare: [0] },
+  { width: 1280, height: 700, spare: [0] },
+  { width: 1060, height: 900, spare: [0, ROW_OF_TOOLS] },
+  { width: 1000, height: 900, spare: [0, ROW_OF_TOOLS] },
+  { width: 480, height: 900, spare: undefined },
+];
+
+async function outOfPlace(page: Page, where: string): Promise<string[]> {
+  const wrong: string[] = [];
+
+  for (const { spare, ...size } of WINDOWS) {
+    await page.setViewportSize(size);
+    await nextFrames(page);
+
+    const tops = await page
+      .getByRole('navigation')
+      .getByRole('link')
+      .evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().top));
+    const bottoms = await mapOf(page).evaluateAll((maps) =>
+      maps.map((map) => map.getBoundingClientRect().bottom + scrollY),
+    );
+    const found = [
+      ...(await cutOrCovered(page)),
+      ...(await textsTooLarge(page)).map((words) => `“${words ?? ''}” is larger than its place`),
+      ...(new Set(tops).size === 1 ? [] : ['the tabs take more than one row']),
+      ...bottoms
+        .map((bottom) => size.height - SPACE.near - bottom)
+        .filter((rest) => spare?.every((one) => Math.abs(rest - one) > 1))
+        .map((rest) => `the map ends ${String(rest)} above the edge of the window`),
+    ];
+
+    wrong.push(
+      ...found.map((what) => `${where}, ${String(size.width)} × ${String(size.height)}: ${what}`),
+    );
+  }
+
+  return wrong;
+}
+
+const MAPS_AND_CODE = [
+  {
+    change: everyKind,
+    presses: [
+      'Compact',
+      'Detailed',
+      /^settle, /,
+      'Mark as reviewed',
+      'Side by side',
+      /^2 circular dependencies: /,
+      'Reading order',
+    ],
+  },
+  { change: changeInFolders, presses: ['By folder', 'Open all', 'Detailed', /^send, /] },
+];
+
+test('no words are cut off and nothing is covered, in a wide, a normal and a narrow window', async ({
+  page,
+}) => {
+  const wrong: string[] = [];
+
+  await showMap(page, served);
+
+  for (const section of [/^Overview/, /^Gaps/, /^Set aside/]) {
+    await openAllIn(page, section);
+    wrong.push(...(await outOfPlace(page, String(section))));
+  }
+
+  for (const { change, presses } of MAPS_AND_CODE) {
+    await page.goto('about:blank');
+    await showMapOf(page, served, change());
+
+    for (const press of presses) {
+      await button(page, press).first().press('Enter');
+      await expect(mapOf(page)).toBeVisible();
+      wrong.push(...(await outOfPlace(page, `after “${String(press)}”`)));
+    }
+  }
+
+  expect(wrong).toEqual([]);
+});
+
+test('a thin grip and a link on a line of its own are large enough to press', async ({ page }) => {
+  await page.setViewportSize(HIGH);
+  await showMap(page, served);
+  await button(page, 'Code panel').click();
+
+  const { x, y, width, height } = await boxOf(page.getByRole('separator'));
+  const before = await boxOf(panelOf(page));
+
+  await page.mouse.move(x + width / 2 - 10, y + height / 4);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 - 60, y + height / 4);
+  await page.mouse.up();
+  await nextFrames(page);
+
+  expect((await boxOf(panelOf(page))).width).toBe(before.width + 50);
+
+  await openAllIn(page, /^Overview/);
+
+  const link = page.getByRole('link', { name: 'Show only these on the map' }).first();
+
+  expect((await boxOf(link)).height).toBe(24);
 });

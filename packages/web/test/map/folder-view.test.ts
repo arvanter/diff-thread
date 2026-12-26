@@ -53,7 +53,7 @@ describe('a spot on the map by folder', () => {
   });
 
   it('has the room above the links to other folders for its title', () => {
-    expect(boxOfSpot(OPEN, { folder: a })).toEqual({ x: 0, y: 0, width: 340, height: 52 });
+    expect(boxOfSpot(OPEN, { folder: a })).toEqual({ x: 0, y: 0, width: 340, height: 54 });
   });
 
   it('is shown as a whole folder, or as a card', () => {
@@ -63,7 +63,7 @@ describe('a spot on the map by folder', () => {
 
   it('is all of a closed folder, or the title of an open one, when it has the focus', () => {
     expect(boxInFocus(CLOSED, { folder: a, card: '1-0' })).toBe(CLOSED.folders[0]);
-    expect(boxInFocus(OPEN, { folder: a })).toMatchObject({ height: 52 });
+    expect(boxInFocus(OPEN, { folder: a })).toMatchObject({ height: 54 });
   });
 
   it('is nowhere when its folder is of another level', () => {

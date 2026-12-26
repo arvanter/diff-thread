@@ -4,7 +4,7 @@
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Tickets:** [DT-046 (#95)](https://github.com/arvanter/diff-thread/issues/95), which chose it, and [DT-045 (#94)](https://github.com/arvanter/diff-thread/issues/94), the Feature that builds it
 **Decision:** None yet. It keeps the look of [0067 Page tools on Node 20](../decisions/0067-page-tools-on-node-20.md): system fonts and neutral colors, light and dark
-**Status:** `Proposed, partly built`: chosen on 2026-12-25 from measurements and from the pictures below, which Jj hasn't approved yet. The page has the colors, the strengths and the widths of its lines since DT-047c (#122). Until the rest is built, that looks as it does under "Today"
+**Status:** `Proposed, partly built`: chosen on 2026-12-25 from measurements and from the pictures below, which Jj hasn't approved yet. The page has the values since DT-047 (#96). The shared components come with DT-048 (#97). "Today" means the page before DT-047, and ["On the page"](#on-the-page) says what still looks like that
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-25
 **Updated:** 2026-12-26
@@ -32,7 +32,7 @@ Every value has a name that says what it is for, such as `near`, and its number 
 
 ## In pictures
 
-Today's page is above, and the page with the new values below. Both show a change of this repo, the one that marks changed code no changed test imports ([#82](https://github.com/arvanter/diff-thread/pull/82)). The new looks come from trial styles; of these, the page itself has [the colors, the strengths and the widths of lines](#on-the-page) so far. Styles alone can't show all of it:
+Today's page is above, and the page with the new values below. Both show a change of this repo, the one that marks changed code no changed test imports ([#82](https://github.com/arvanter/diff-thread/pull/82)). The new looks come from trial styles, and [the page itself](#on-the-page) has their values since. Styles alone can't show all of it:
 
 - A switch is still two buttons in them.
 - What is lit on the map by story keeps the look of today, without a tint and without a word for its direction, until stories are read on the new map with DT-059 (#110).
@@ -65,7 +65,7 @@ Today's page is above, and the page with the new values below. Both show a chang
 
 ### On the page
 
-What the page itself looks like since DT-047c (#122), with the colors, the strengths and the widths of lines of this file, and today's sizes. Before is at the left, after at the right. The change in them is made up.
+What the page itself looks like since DT-047 (#96), with the values of this file. Before is at the left, after at the right. The change in them is made up.
 
 ![The overview in light colors: after it, "Open the map" is blue and the open tab has a frame](design-system/on-the-page-overview-light.png)
 
@@ -75,7 +75,7 @@ What the page itself looks like since DT-047c (#122), with the colors, the stren
 
 ![The same map in high contrast colors: after it, every word of what is dimmed is in the gray of the system, and the tabs have the color of words](design-system/on-the-page-path-high-contrast.png)
 
-Besides the sizes, these still look as they do under "Today":
+These still look as they do under "Today":
 
 - **An ordinary line under the mouse** stays `wire`, which is [too faint on its band](#below-3-to-1-on-purpose). It turns `ink` with DT-055 (#106).
 - **In what is dimmed,** the small buttons keep their frame in `wire` and a tick its `ink`, until DT-048 (#97) builds them with their states.
@@ -157,9 +157,9 @@ With the colors of the reader's system, every component again:
 
 - **Pick a value by what it is for,** not by its number. The tables below say it for each.
 - **In the styles** a value has the name of its list and its own: `--space-near`, `--corner-box`, `--stroke-lit`, `--dash-old`, `--time-move`, `--strength-further`. The name of its list is never left out, because some words are in more than one: `circle` is a color and a dash, `section` a space and a part of the page. A text size has its line height next to it: `--text-label` and `--text-label-line`. A color, a size to press and a sign have only their own name: `--ink`, `--press-small`, `--icon-sign`.
-- **Nothing fits?** Take the nearest one. A new value needs a reason that a reader of the page would notice, a row in its table that says what it is for, and for a color its rows under "Contrast", its place in the lists of `packages/web/test/helpers/contrast.ts`, and one of the system's colors under "High contrast colors".
+- **Nothing fits?** Take the nearest one. A new value needs a reason that a reader of the page would notice, a row in its table that says what it is for, and its line in `values.css`, also in `values.ts` when the TypeScript counts with it. A text size also needs its line height there, and its place in `CODE_INSIDE` of `packages/web/test/helpers/listed-values.ts`. A color also needs its rows under "Contrast", its place in the lists of `packages/web/test/helpers/contrast.ts`, and one of the system's colors under "High contrast colors".
 - **Changing a value** is one row here and its line in `values.css`, and in `values.ts` when the TypeScript counts with it. For a size, "How the map keeps working" says which sums follow from it. For a color, `packages/web/test/contrast.test.ts` measures every pair again, and the ratios in its rows and columns here change with it.
-- **Where they are:** in `packages/web/src/ui/values.css`, and nowhere else in the page's styles. This file says what each one is for, so a row that changes here changes there too. The styles use a name where a whole declaration kept its numbers. The sizes follow with DT-047d (#123), and until then `--text-code` isn't there yet. The glow, `further` and the colors for outgoing and both ways are in the list, and the new map is the first to use them.
+- **Where they are:** in `packages/web/src/ui/values.css`, and nowhere else in the page's styles. This file says what each one is for, so a row that changes here changes there too. Those that the TypeScript counts with stand in `ui/values.ts` too, by the same names. `packages/web/test/page-styles.test.ts` refuses every other text size, space, corner, line, dash and time in the styles, and every look of its own in a component. Widths, heights and places are free (see "Sizes that are no values"). `packages/web/test/color-jobs.test.ts` refuses a color or a strength that is written out. The few values that have to differ stand in `packages/web/test/helpers/listed-values.ts`, and those of the components in `component-looks.ts` beside it, each with its reason. The glow, `further` and the colors for outgoing and both ways are in the list, and the new map is the first to use them.
 
 ## The values
 
@@ -669,7 +669,7 @@ That means most of these sizes stand in two places: in the styles, which draw th
 - **A card** is as high as the padding above and below, its name (`NAME_LINE_HEIGHT` for each line) and its rows, and at least `LOWEST_CARD`. With one line of name a detailed card is 76 high, and 100 with a chip.
 - **A chip** is the line of `caption` and `hair` above and below it, and has `tight` below it.
 - **A letter** of the code font counts as 0.63 of the size of its text (`WIDEST_CHARACTER`). That belongs to the font, so it is measured again only when `--font-code` changes.
-- **The heights of the map and the panel** in the styles hold sums too: what stands above the map, for three widths of the window, and how much of the page stays visible around it (96 and 93). They follow from the sizes of the buttons and the spaces between them, so they change with those. Above the map are 267, 311 and 331 pixels today, and 261, 305 and 325 with the new values: the second has one more row of buttons (`press` + `near`), and the third also one more line of words (line of `label`).
+- **The heights of the map and the panel** in the styles hold sums too: what stands above the map, for three widths of the window, and how much of the page stays visible around it (96 and 93 today, 88 and 85 with the new values). They follow from the sizes of the buttons and the spaces between them, so they change with those. Above the map are 267, 311 and 331 pixels today, and 261, 305 and 325 with the new values: the second has one more row of buttons (`press` + `near`), and the third also one more line of words (line of `label`).
 
 ### Sizes that the styles repeat
 
@@ -911,3 +911,4 @@ Not tried: the new sizes on the other five of those changes, Safari, Firefox and
 | 2026-12-26 | Jj Van Stone (jjvanstone) | Where the values are, since DT-047a (#120)                                                                                            |
 | 2026-12-26 | Jj Van Stone (jjvanstone) | Sizes in TypeScript, since DT-047b (#121)                                                                                             |
 | 2026-12-26 | Jj Van Stone (jjvanstone) | The colors on the page, since DT-047c (#122): pictures, what it doesn't have yet, five pairs below 3 to 1, gray dots in high contrast |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | The sizes on the page, since DT-047d (#123): new pictures, and what refuses a value that isn't on the list                            |

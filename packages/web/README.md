@@ -120,11 +120,29 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   bundled package is in it.
 - **React Flow only moves and zooms the map.** It gets no nodes and no
   edges, and nothing on the map is measured in the browser.
+- **Every size, color, line and time comes from the list** in `values.css`.
+  - Pick one by what it is for, as `docs/designs/design-system.md` says it, and
+    not by its number. When nothing fits, take the nearest one.
+  - A new value needs a reason that a reader of the page would notice. "How to
+    use it" in that file says where it has to be added.
+  - A text size comes with its line and the size of code inside it:
+    `font-size: var(--text-label)`, `line-height: var(--text-label-line)` and
+    `--text-code: var(--text-caption)`.
+  - `test/page-styles.test.ts` names each value in the styles that is on no list,
+    and says which list to look in. Widths, heights and places that the content
+    needs, such as the width of a card, stay plain numbers.
+  - A component has no look of its own: only a width, a height or a place in its
+    `style`, no `stroke` or `fill`, and no size in a text. The same test checks it.
+  - The few values that have to differ stand in `test/helpers/listed-values.ts`,
+    and those of components in `test/helpers/component-looks.ts`, each with its
+    reason.
+  - The test doesn't see whether a name fits what it is used for, or a button
+    that is lower than the sizes to press. A person has to look at that.
 - **A size that the map counts with is a sum of the names in `values.ts`** when
   it follows from a text or a space. A changed value changes there and in
   `values.css`. Where the styles draw such a size with a plain number,
-  `packages/cli/test/e2e/view-sizes.e2e.ts` compares heights and places, but not
-  the room at the sides of a text. Which sizes stay plain numbers is in
+  `packages/cli/test/e2e/view-sizes.e2e.ts` compares heights and places, and the
+  room at the sides of a card. Which sizes stay plain numbers is in
   `docs/designs/design-system.md`, "Sizes that are no values".
 - **A color is only used for what it was measured for.** `test/contrast.test.ts`
   measures the pairs that the design system allows, and every color and strength

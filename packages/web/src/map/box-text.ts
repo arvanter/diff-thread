@@ -4,7 +4,7 @@ import { nameWords } from '../text/code-words.js';
 import type { ReviewStory } from '../model/stories.js';
 import type { MapNode } from '../model/story-tree.js';
 import { FACT_WORDS } from '../text/words.js';
-import { PRESS, SPACE, STROKE, TEXT } from '../ui/values.js';
+import { PRESS, SIGN, SPACE, STROKE, TEXT } from '../ui/values.js';
 import type { Size } from './card-text.js';
 import { cutEnd, nameLines, roomFor, widthOf } from './fit-text.js';
 
@@ -15,7 +15,7 @@ export interface TitleText {
   whole: string;
 }
 
-export const TITLE_LINE_HEIGHT = 20;
+export const TITLE_LINE_HEIGHT = TEXT.body.line;
 export const SIZE_LINE_HEIGHT = TEXT.label.line;
 export const WARNING_LINE_HEIGHT = TEXT.caption.line + 2 * SPACE.hair + SPACE.tight;
 
@@ -31,12 +31,17 @@ export const PATH_BUTTON_ROOM = PATH_BUTTON_SIZE.width + SPACE.near;
 
 export const CLOSED_WIDTH = 340;
 export const CLOSED_PADDING = SPACE.inside;
-export const TITLE_FONT_SIZE = 14;
+export const TITLE_FONT_SIZE = TEXT.body.size;
 
 /** Of the title of a closed box. */
 export const MOST_CLOSED_LINES = 2;
 
-const SIDES_AND_NUMBER = 76;
+const LONGEST_NUMBER = '999 ';
+const SIDES_AND_NUMBER =
+  2 * SPACE.inside +
+  SIGN['icon-arrow'] +
+  SPACE.near +
+  Math.round(widthOf(LONGEST_NUMBER, TITLE_FONT_SIZE));
 
 function titleRoom(width: number): number {
   return roomFor(width - SIDES_AND_NUMBER, TITLE_FONT_SIZE);

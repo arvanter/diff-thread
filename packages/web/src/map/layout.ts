@@ -60,7 +60,7 @@ export const BOX_TOP = SPACE.inside + TITLE_LINE_HEIGHT + SPACE.part;
 
 const BOX_EDGE = SPACE.part;
 const CLOSED_IN_A_ROW = 3;
-const BOX_GAP = 20;
+const BOX_GAP = SPACE.part;
 const BEND = 8;
 const LEAN = 72;
 const LOOP = 40;
