@@ -31,6 +31,8 @@ stories would have added its own.
   stay at 14, as today;
 - for what is picked, a thick dark frame alone, or a steady dark glow: a
   blue glow with a light that passes over it was chosen from drawings;
+- the focus as a second frame around a card: the frame seemed to shrink when
+  the card was picked;
 - the words "in" and "out" on files and cards: they took room from the names,
   and the page says "uses" everywhere else.
 
@@ -53,7 +55,9 @@ value is made there, and needs no new record.
 - **What is picked** on the new map has a thick blue frame, a soft blue glow,
   and a light that passes over it and its direct links in the direction of
   the use. The light can be switched off, and is never there with less
-  motion or in high contrast colors.
+  motion or in high contrast colors. What can be picked and has a frame has
+  it in the same place while it is held down, has the focus or is picked,
+  and the focus of the keyboard adds a thin line inside it.
 - **Lines say "4 use it" and "it uses 1".**
   [0097 The map by folder](0097-the-map-by-folder.md) turned down numbers on
   lines, because lines cross and a number is out of reach for the keyboard
