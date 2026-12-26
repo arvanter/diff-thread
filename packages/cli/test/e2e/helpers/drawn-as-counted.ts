@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
+import { CARD_SIDE } from '../../../../web/src/map/card-text.js';
 import { mapOf } from './open-change.js';
 
 const BOX = '[data-open]';
@@ -28,6 +29,7 @@ export const PARTS = {
   pathButton: `${BUTTON}[aria-label^="Path of story "]`,
   folderLink: `${BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
   card: CARD,
+  cardWords: `${CARD} > span`,
   nameLine: `${CARD} > span > span ${COUNTED}`,
   wordsAboveName: `:is(${CARD} > span > span, h2) ${COUNTED}:not(:last-child, :has(bdi))`,
   row: `${CARD} > span > ${COUNTED}`,
@@ -62,9 +64,12 @@ const THINGS: Part[] = [
 ];
 
 const PLACES = {
+  words: 'the words of a card beside its edges',
+  corners: 'the words of a card inside its round corners',
   circle: 'the button of a circle on its row',
   path: 'the button for a path beside its line',
   uses: 'the first link of a folder below the lines',
+  count: 'the count of a box above its title and its buttons',
   end: 'the end of a closed story below its last line',
 };
 
@@ -105,15 +110,13 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     })),
     things: THINGS.map((thing) => ({ thing, isWords: WORDS.includes(thing) })),
     places: PLACES,
+    cardSide: CARD_SIDE,
     onPurpose: Object.keys(ON_PURPOSE),
   };
 
-  return mapOf(page).evaluate((map, { parts, lines, things, places, onPurpose }) => {
+  return mapOf(page).evaluate((map, { parts, lines, things, places, cardSide, onPurpose }) => {
     const seen = new Set<string>();
     const wrong: string[] = [];
-
-    /** Then the frame of a card on a circle is thicker than its padding makes room for. */
-    const isHighContrast = matchMedia('(forced-colors: active)').matches;
 
     const all = (within: Element, selector: string): HTMLElement[] =>
       Array.from(within.querySelectorAll<HTMLElement>(selector));
@@ -212,25 +215,60 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       compare(what, where, { off, most: 0.5 });
     };
 
-    const comparePlaces = (box: HTMLElement): void => {
-      const isOpen = box.dataset.open === 'true';
+    /** How far the words lie outside the curve of a corner. */
+    const outsideCorners = (card: HTMLElement): number => {
+      const { left, right, top, bottom } = placeOf(card);
+      const most = Math.min(right - left, bottom - top) / 2;
+      const radius = Math.min(pixels(card, 'border-top-left-radius'), most);
+      const beyond = (at: number, start: number, end: number): number =>
+        Math.max(start + radius - at, at - end + radius, 0);
+
+      return Math.max(
+        ...all(card, `${parts.nameLine}, ${parts.row}`).flatMap((line) => {
+          const place = placeOf(line, endOfWords(line));
+          const room = (place.bottom - place.top - pixels(line, 'font-size')) / 2;
+
+          return [place.left, place.right].flatMap((x) =>
+            [place.top + room, place.bottom - room].map(
+              (y) => Math.hypot(beyond(x, left, right), beyond(y, top, bottom)) - radius,
+            ),
+          );
+        }),
+      );
+    };
+
+    const compareCards = (box: HTMLElement): void => {
+      for (const words of all(box, parts.cardWords)) {
+        const card = placeOf(words.parentElement ?? box);
+        const { left, right } = placeOf(words);
+
+        meet(places.words, words, [
+          [left - card.left, cardSide],
+          [card.right - right, cardSide],
+        ]);
+      }
+
+      for (const card of all(box, parts.card)) {
+        compare(places.corners, card, { off: outsideCorners(card), most: 0 });
+      }
 
       for (const button of all(box, parts.circleButton)) {
         const { height } = button.style;
         const card = button.previousElementSibling ?? box;
         const row = placeOf(one(card, `${parts.row}[style*="height: ${height}"]`));
         const { left, right, top, bottom } = placeOf(button);
-        const sides: [number, number][] = [
-          [row.left, left],
-          [row.right, right],
-        ];
 
         meet(places.circle, button, [
+          [row.left, left],
+          [row.right, right],
           [row.top, top],
           [row.bottom, bottom],
-          ...(isHighContrast ? [] : sides),
         ]);
       }
+    };
+
+    const comparePlaces = (box: HTMLElement): void => {
+      const isOpen = box.dataset.open === 'true';
 
       for (const button of all(box, parts.pathButton)) {
         const line = one(box, isOpen ? parts.openTitle : parts.boxSize);
@@ -242,6 +280,13 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
 
       for (const link of all(box, parts.folderLink).slice(0, 1)) {
         meet(places.uses, link, [[endOfLines(box), placeOf(link).top]]);
+      }
+
+      for (const count of all(box, parts.reviewedCount)) {
+        const below = [...all(box, parts.titleLine), ...all(box, parts.pathButton)];
+        const highest = Math.min(...below.map((element) => placeOf(element).top));
+
+        meet(places.count, count, [[Math.max(placeOf(count).bottom, highest), highest]]);
       }
 
       if (!isOpen && !box.matches(parts.folderBox)) {
@@ -300,6 +345,7 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     }
 
     for (const box of all(map, parts.box)) {
+      compareCards(box);
       comparePlaces(box);
       compareThings(box);
     }

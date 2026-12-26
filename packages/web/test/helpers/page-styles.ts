@@ -7,11 +7,12 @@ const STYLES = 'packages/web/src';
 
 export const LIST = 'ui/values.css';
 export const LIST_FILE = `${STYLES}/${LIST}`;
+export const DOCUMENT = 'docs/designs/design-system.md';
 export const DARK_COLORS = '(prefers-color-scheme: dark)';
 export const HIGH_CONTRAST = '(forced-colors: active)';
 export const SYSTEM_COLORS = ['Canvas', 'CanvasText', 'GrayText', 'Highlight'] as const;
 const PLACES_IN_THE_LIST = [':root', `${DARK_COLORS} :root`, `${HIGH_CONTRAST} :root`];
-const LOCAL_NAMES = ['--frame', '--height', '--lit'];
+const LOCAL_NAMES = ['--above-map', '--frame', '--height', '--lit', '--text-code'];
 const REACT_FLOW = '--xy-';
 const STRENGTH = 'strength-';
 const NOT_A_CSS_MODULE = 'styles.css';
@@ -46,7 +47,7 @@ function nodesAround({ parent }: StyleNode): StyleNode[] {
 }
 
 function inOneLine(text = ''): string {
-  return text.replace(/\s+/g, ' ');
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 function read(file: string, node: DeclarationNode): StyleDeclaration {
@@ -99,6 +100,13 @@ function textOfFile(file: string): string {
   return readFileSync(path.join(SOURCE, file), 'utf8');
 }
 
+/** By file, from `src/`. */
+export function pageCode(): Record<string, string> {
+  const files = [...filesNamed('.ts'), ...filesNamed('.tsx')];
+
+  return Object.fromEntries(files.map((file) => [file, textOfFile(file)]));
+}
+
 export async function pageStyles(): Promise<StyleDeclaration[]> {
   const files = filesNamed('.css');
 
@@ -112,8 +120,16 @@ export function namesOfComponents(): string[] {
   );
 }
 
-export function placeOf({ file, line }: StyleDeclaration): string {
+export function placeOf({ file, line }: Pick<StyleDeclaration, 'file' | 'line'>): string {
   return `${STYLES}/${file}:${String(line)}`;
+}
+
+export function isInSameRule(one: StyleDeclaration, other: StyleDeclaration): boolean {
+  return (
+    one.file === other.file &&
+    one.selector === other.selector &&
+    one.media.join() === other.media.join()
+  );
 }
 
 function givesAName({ property }: StyleDeclaration): boolean {

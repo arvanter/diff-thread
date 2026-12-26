@@ -211,7 +211,7 @@ describe('path: the button of an open story', () => {
 
     const title = stopNamed(`Story 1: ${name}`);
 
-    expect(textOf(title)).toBe('1 RefundNotificationCont…');
+    expect(textOf(title)).toBe('1 RefundNotificationCo…');
     expect(pathButton(1).style.left).toBe('284px');
   });
 });

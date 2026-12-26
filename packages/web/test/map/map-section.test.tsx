@@ -155,16 +155,16 @@ describe('map: stories and cards', () => {
     showMap(WITHOUT_CIRCLES);
 
     expect(boxesOnMap('.story-box')).toEqual([
-      [0, 0, 1104, 192],
-      [0, 212, 340, 128],
+      [0, 0, 1104, 194],
+      [0, 218, 340, 130],
     ]);
     expect(boxesOnMap('.card')).toEqual([
-      [24, 56, 216, 48],
-      [304, 56, 216, 48],
-      [584, 56, 216, 48],
-      [864, 56, 216, 48],
-      [304, 120, 216, 48],
-      [24, 56, 216, 48],
+      [24, 58, 216, 48],
+      [304, 58, 216, 48],
+      [584, 58, 216, 48],
+      [864, 58, 216, 48],
+      [304, 122, 216, 48],
+      [24, 58, 216, 48],
     ]);
   });
 
@@ -172,12 +172,12 @@ describe('map: stories and cards', () => {
     showMap(WITHOUT_CIRCLES);
 
     const readingOrder = [
-      'M240 80H296',
-      'M520 80H576',
-      'M800 80H856',
-      'M240 80H264Q272 80 272 88V136Q272 144 280 144H296',
+      'M240 82H296',
+      'M520 82H576',
+      'M800 82H856',
+      'M240 82H264Q272 82 272 90V138Q272 146 280 146H296',
     ];
-    const heads = ['M304 80', 'M584 80', 'M864 80', 'M304 144'].map((tip) => `${tip}l-9 -5v10z`);
+    const heads = ['M304 82', 'M584 82', 'M864 82', 'M304 146'].map((tip) => `${tip}l-9 -5v10z`);
     const others = tool('Links', 'Other links (1)');
 
     expect(linesOnMap().sort()).toEqual([...readingOrder, ...heads].sort());
@@ -186,7 +186,7 @@ describe('map: stories and cards', () => {
     press(others);
 
     expect(linesOnMap().sort()).toEqual(
-      [...readingOrder, ...heads, 'M240 90C312 138 784 138 856 90', 'M864 90l-9 -5v10z'].sort(),
+      [...readingOrder, ...heads, 'M240 92C312 140 784 140 856 92', 'M864 92l-9 -5v10z'].sort(),
     );
     expect(others.getAttribute('aria-pressed')).toBe('true');
     cleanup();
@@ -294,7 +294,7 @@ describe('map: a use that only the old code had', () => {
   it('has a line of its own look, in the reading order and among the other links', () => {
     showMap(packageOf(changed));
 
-    expect(oldLines()).toEqual(['M240 80H296']);
+    expect(oldLines()).toEqual(['M240 82H296']);
 
     press(tool('Links', 'Other links (3)'));
 
@@ -446,8 +446,8 @@ describe('map: a circular dependency', () => {
   it('has its button over the chip and the names, inside the card', () => {
     showMap(PACKAGE);
 
-    expect(boxesOnMap('.card').slice(0, 1)).toEqual([[24, 56, 216, 120]]);
-    expect(boxesOnMap('.circle-button').slice(0, 1)).toEqual([[36, 98, 192, 72]]);
+    expect(boxesOnMap('.card').slice(0, 1)).toEqual([[24, 58, 216, 120]]);
+    expect(boxesOnMap('.circle-button').slice(0, 1)).toEqual([[36, 102, 192, 72]]);
   });
 
   it('has the whole of a long one and of a long name in the name of its button', () => {
@@ -544,7 +544,7 @@ describe('map: names and texts', () => {
     );
 
     expect(cards).toHaveLength(7);
-    expect(contents.map((heights) => heights.reduce((sum, height) => sum + height, 20))).toEqual(
+    expect(contents.map((heights) => heights.reduce((sum, height) => sum + height, 16))).toEqual(
       cards.map(heightOf),
     );
   });
@@ -741,8 +741,8 @@ describe('map: closed stories', () => {
       }),
     ).toBeDefined();
     expect(boxesOnMap('.story-box')).toEqual([
-      [0, 0, 340, 88],
-      [360, 0, 340, 88],
+      [0, 0, 340, 90],
+      [364, 0, 340, 90],
     ]);
   });
 

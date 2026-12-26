@@ -1,6 +1,6 @@
 import { amount } from '../text/amounts.js';
 import { visible } from '../text/visible.js';
-import { PRESS, SPACE, TEXT } from '../ui/values.js';
+import { PRESS, SIGN, SPACE, STROKE, TEXT } from '../ui/values.js';
 import { isUnchanged } from '../model/code-refs.js';
 import type { Folder, FolderUse } from '../model/folders.js';
 import {
@@ -33,7 +33,7 @@ export const USE_BUTTON_HEIGHT = PRESS['press-small'];
 export const USE_ROW_HEIGHT = USE_BUTTON_HEIGHT + SPACE.tight;
 
 /** From the left edge of a box to its title, and to what stands under that. */
-export const FOLDER_INDENT = 31;
+export const FOLDER_INDENT = STROKE.frame + SPACE.inside + SIGN['icon-arrow'] + SPACE.near;
 
 export const USE_BUTTON_WIDTH = CLOSED_WIDTH - FOLDER_INDENT - CLOSED_PADDING;
 

@@ -25,7 +25,7 @@ import {
 const WINDOW = 500;
 const MARGIN = 24;
 const ZOOM_BUTTONS = 48;
-const CLOSED_STORY = 64;
+const CLOSED_STORY = 66;
 
 const at = (name: string) => modified(symbolAt('src/a.ts', name));
 

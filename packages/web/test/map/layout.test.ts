@@ -60,16 +60,16 @@ describe('the places on the map', () => {
     const { stories, width, height } = layoutOf(trees, SIZES);
 
     expect(stories[0]?.cards.map(boxOf)).toEqual([
-      [24, 56, 200, 40],
-      [288, 56, 200, 40],
-      [552, 56, 200, 40],
-      [288, 112, 200, 40],
+      [24, 58, 200, 40],
+      [288, 58, 200, 40],
+      [552, 58, 200, 40],
+      [288, 114, 200, 40],
     ]);
     expect(stories.map(boxOf)).toEqual([
-      [0, 0, 776, 176],
-      [0, 196, 300, 120],
+      [0, 0, 776, 178],
+      [0, 202, 300, 122],
     ]);
-    expect([width, height]).toEqual([776, 316]);
+    expect([width, height]).toEqual([776, 324]);
   });
 
   it('make a row as high as its tallest card, with the others at its middle', () => {
@@ -82,10 +82,10 @@ describe('the places on the map', () => {
     }).stories;
 
     expect(first?.cards.map(boxOf)).toEqual([
-      [24, 86, 200, 40],
-      [288, 56, 200, 100],
-      [552, 86, 200, 40],
-      [288, 172, 200, 40],
+      [24, 88, 200, 40],
+      [288, 58, 200, 100],
+      [552, 88, 200, 40],
+      [288, 174, 200, 40],
     ]);
   });
 
@@ -102,14 +102,14 @@ describe('the places on the map', () => {
 
     expect(stories.map(({ x, y, isOpen }) => [x, y, isOpen])).toEqual([
       [0, 0, false],
-      [320, 0, false],
-      [640, 0, false],
-      [0, 120, false],
-      [0, 220, true],
-      [0, 360, false],
+      [324, 0, false],
+      [648, 0, false],
+      [0, 124, false],
+      [0, 228, true],
+      [0, 374, false],
     ]);
     expect(stories[0]?.cards).toEqual([]);
-    expect([width, height]).toEqual([940, 440]);
+    expect([width, height]).toEqual([948, 454]);
   });
 
   it('are none without stories', () => {
@@ -125,16 +125,16 @@ describe('the lines on the map', () => {
 
   it('go level to the first piece read from a card, and with two turns to a later one', () => {
     expect(first?.steps.map(({ line, head }) => [line, head])).toEqual([
-      ['M224 76H280', 'M288 76l-9 -5v10z'],
-      ['M488 76H544', 'M552 76l-9 -5v10z'],
-      ['M224 76H248Q256 76 256 84V124Q256 132 264 132H280', 'M288 132l-9 -5v10z'],
+      ['M224 78H280', 'M288 78l-9 -5v10z'],
+      ['M488 78H544', 'M552 78l-9 -5v10z'],
+      ['M224 78H248Q256 78 256 86V126Q256 134 264 134H280', 'M288 134l-9 -5v10z'],
     ]);
   });
 
   it('go as curves for the other links, lower on the card, and below it to a card level with it', () => {
     expect(first?.others.map(({ line, head }) => [line, head])).toEqual([
-      ['M224 86C296 126 472 126 544 86', 'M552 86l-9 -5v10z'],
-      ['M752 86C824 86 208 142 280 142', 'M288 142l-9 -5v10z'],
+      ['M224 88C296 128 472 128 544 88', 'M552 88l-9 -5v10z'],
+      ['M752 88C824 88 208 144 280 144', 'M288 144l-9 -5v10z'],
     ]);
   });
 
@@ -166,7 +166,7 @@ function overlapping(boxes: readonly Box[]): Box[][] {
 function brokenByCard(card: PlacedCard, before: PlacedCard | undefined, story: Box): string[] {
   const { node, x, y, width, height } = card;
   const isInside =
-    x >= 24 && y >= 56 && x + width + 24 <= story.width && y + height + 24 <= story.height;
+    x >= 24 && y >= 58 && x + width + 24 <= story.width && y + height + 24 <= story.height;
 
   return [
     ...(isInside ? [] : ['a card is outside its story']),

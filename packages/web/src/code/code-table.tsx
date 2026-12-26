@@ -4,6 +4,7 @@ import type { CodeRow } from '../model/code-rows.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import type { RowRun } from '../model/row-runs.js';
 import type { Piece } from '../model/stories.js';
+import { SPACE } from '../ui/values.js';
 import { SPOT_ID } from './code-place.js';
 import { GapLabel, HiddenLabel, MissingLabel, OwnerLabel, PlaceLabel } from './label-rows.js';
 import { LineCells, type ShownLine } from './line-cells.js';
@@ -58,7 +59,7 @@ const Head = ({ look: { columns, sides } }: { look: TableLook }): JSX.Element =>
 
 /** The same in every table of a file, so that their columns line up. */
 const Widths = ({ look: { columns, sides, digits } }: { look: TableLook }): JSX.Element => {
-  const number = { width: `calc(${String(digits)}ch + 14px)` };
+  const number = { width: `calc(${String(digits)}ch + ${String(2 * SPACE.near)}px)` };
   const halves = columns === Columns.two ? SIDES.map((side) => [side]) : [sides];
 
   return (

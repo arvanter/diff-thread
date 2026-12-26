@@ -651,7 +651,12 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
   with, by story and by folder, also with forced colors: how high each line is,
   what has to stand beside or below what, and that nothing covers another thing
-  or leaves its box.
+  or leaves its box. In a wide, a normal and a narrow window it also checks the
+  whole page: that no words are cut off and that nothing that can be pressed and
+  no heading is covered. Where the panel stands beside the map, the map ends
+  just above the edge of the window, or one row of tools higher in a narrow
+  one. It also presses beside the thin grip, and measures a link on a line of
+  its own.
 - `view-colors.e2e.ts` measures the colors that are drawn: that the frame of
   what can be pressed can be seen in light and dark, what a frame says about a
   path and "Show only", that only the main button is blue, and with forced

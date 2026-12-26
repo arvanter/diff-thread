@@ -154,17 +154,17 @@ describe('a place on the map', () => {
   it('is the box of a card in an open story, and else that of the story’s title', () => {
     expect(boxOfSpot(mapWith([1, 2]), { story: 2, card: '2-1' })).toEqual({
       x: 288,
-      y: 252,
+      y: 260,
       width: 200,
       height: 40,
     });
     expect(boxOfSpot(mapWith([1]), { story: 2, card: '2-1' })).toEqual({
       x: 0,
-      y: 196,
+      y: 202,
       width: 300,
-      height: 56,
+      height: 58,
     });
-    expect(boxOfSpot(mapWith([1, 2]), { story: 2 })).toMatchObject({ x: 0, y: 196 });
+    expect(boxOfSpot(mapWith([1, 2]), { story: 2 })).toMatchObject({ x: 0, y: 202 });
     expect(boxOfSpot(mapWith([]), { story: 4 })).toBeUndefined();
   });
 });
@@ -174,7 +174,7 @@ describe('what is shown of a spot that has the focus', () => {
     const layout = mapWith([2]);
 
     expect(boxInFocus(layout, { story: 1 })).toMatchObject({ x: 0, y: 0, height: 80 });
-    expect(boxInFocus(layout, { story: 2 })).toMatchObject({ height: 56 });
+    expect(boxInFocus(layout, { story: 2 })).toMatchObject({ height: 58 });
     expect(boxInFocus(layout, { story: 2, card: '2-1' })).toMatchObject({ width: 200, height: 40 });
   });
 });
@@ -199,7 +199,7 @@ describe('what is shown of the button for the path of a story', () => {
     const [, placed] = layoutWith(true).stories;
     const box = placed && boxOfPathButton(placed);
 
-    expect(box).toMatchObject({ y: (placed?.y ?? 0) + 10, height: 24 });
+    expect(box).toMatchObject({ y: (placed?.y ?? 0) + 11, height: 24 });
     expect(box?.x).toBeGreaterThan(440);
     expect(box?.width).toBeLessThan(80);
   });
@@ -233,9 +233,9 @@ describe('what stays where it is on the screen', () => {
     };
     const next = placeAfter(move, { story: 3 });
 
-    expect(next).toEqual({ x: 350, y: -220, zoom: 0.5 });
-    expect(cornerOf(move.after, { story: 3 }, next)).toEqual([350, -100]);
-    expect(cornerOf(move.before, { story: 3 }, move.place)).toEqual([350, -100]);
+    expect(next).toEqual({ x: 354, y: -225, zoom: 0.5 });
+    expect(cornerOf(move.after, { story: 3 }, next)).toEqual([354, -100]);
+    expect(cornerOf(move.before, { story: 3 }, move.place)).toEqual([354, -100]);
   });
 
   it('is else the card nearest the middle of the window', () => {
@@ -247,15 +247,15 @@ describe('what stays where it is on the screen', () => {
     };
     const nearest = { story: 2, card: '2-1' };
 
-    expect(cornerOf(move.before, nearest, nearMiddle)).toEqual([188, 356]);
-    expect(cornerOf(move.after, nearest, nearMiddle)).not.toEqual([188, 356]);
-    expect(cornerOf(move.after, nearest, placeAfter(move, undefined))).toEqual([188, 356]);
+    expect(cornerOf(move.before, nearest, nearMiddle)).toEqual([188, 364]);
+    expect(cornerOf(move.after, nearest, nearMiddle)).not.toEqual([188, 364]);
+    expect(cornerOf(move.after, nearest, placeAfter(move, undefined))).toEqual([188, 364]);
   });
 
   it.each([
     { side: 'left', place: { x: -30, y: -110 }, size: [470, 524], kept: '1-2', cutOff: '3-0' },
-    { side: 'top', place: { x: 136, y: -120 }, size: [1048, 280], kept: '3-0', cutOff: '1-2' },
-    { side: 'right', place: { x: 0, y: -60 }, size: [480, 334], kept: '3-0', cutOff: '1-2' },
+    { side: 'top', place: { x: 136, y: -132 }, size: [1048, 280], kept: '3-0', cutOff: '1-2' },
+    { side: 'right', place: { x: 0, y: -72 }, size: [480, 334], kept: '3-0', cutOff: '1-2' },
     { side: 'bottom', place: { x: 400, y: -100 }, size: [1048, 280], kept: '1-2', cutOff: '3-0' },
   ])('is not a card that the window cuts off, even a nearer one: $side', (row) => {
     const [width = 0, height = 0] = row.size;
@@ -275,7 +275,7 @@ describe('what stays where it is on the screen', () => {
   });
 
   it('is of two cards as near as each other the one that is read first', () => {
-    const place = { x: 136, y: 220, zoom: 1 };
+    const place = { x: 136, y: 218, zoom: 1 };
     const move = {
       before: mapWith([1]),
       after: mapWith([1], 120),
@@ -299,11 +299,11 @@ describe('what stays where it is on the screen', () => {
     const opening = { ...closing, before: closing.after, after: closing.before };
 
     expect(cornerOf(closing.after, { story: 2 }, placeAfter(closing, undefined))).toEqual([
-      188, 356,
+      188, 364,
     ]);
-    expect(cornerOf(opening.before, { story: 2 }, nearMiddle)).toEqual([220, 104]);
+    expect(cornerOf(opening.before, { story: 2 }, nearMiddle)).toEqual([224, 104]);
     expect(cornerOf(opening.after, { story: 2 }, placeAfter(opening, undefined))).toEqual([
-      220, 104,
+      224, 104,
     ]);
   });
 
@@ -317,9 +317,9 @@ describe('what stays where it is on the screen', () => {
     };
     const next = placeAfter(move, undefined);
 
-    expect(cornerOf(closed, { story: 2 }, move.place)).toEqual([344, 24]);
+    expect(cornerOf(closed, { story: 2 }, move.place)).toEqual([348, 24]);
     expect(cornerOf(move.after, { story: 1 }, next)).toEqual([24, 24]);
-    expect(cornerOf(move.after, { story: 2 }, next)).toEqual([24, 220]);
+    expect(cornerOf(move.after, { story: 2 }, next)).toEqual([24, 226]);
   });
 
   it('is what is nearest the middle when nothing is wholly in view', () => {
@@ -330,8 +330,8 @@ describe('what stays where it is on the screen', () => {
       window: WINDOW,
     };
 
-    expect(cornerOf(move.before, { story: 2 }, move.place)).toEqual([-600, 200]);
-    expect(cornerOf(move.after, { story: 2 }, placeAfter(move, undefined))).toEqual([-600, 200]);
+    expect(cornerOf(move.before, { story: 2 }, move.place)).toEqual([-580, 200]);
+    expect(cornerOf(move.after, { story: 2 }, placeAfter(move, undefined))).toEqual([-580, 200]);
   });
 
   describe('when the cards get larger', () => {
@@ -342,13 +342,13 @@ describe('what stays where it is on the screen', () => {
       placeAfter({ before, after, place: { ...corner, zoom: 0.5 }, window }, undefined);
 
     it('is the whole map while that fits in the window', () => {
-      expect([after.width, after.height]).toEqual([712, 776]);
-      expect(nextOf({ x: 24, y: 30 }, { width: 380, height: 418 })).toEqual({
+      expect([after.width, after.height]).toEqual([712, 790]);
+      expect(nextOf({ x: 24, y: 30 }, { width: 380, height: 425 })).toEqual({
         x: 24,
         y: 30,
         zoom: 0.5,
       });
-      expect(nextOf({ x: 0, y: 0 }, { width: 356, height: 388 })).toEqual({
+      expect(nextOf({ x: 0, y: 0 }, { width: 356, height: 395 })).toEqual({
         x: 0,
         y: 0,
         zoom: 0.5,
@@ -356,12 +356,12 @@ describe('what stays where it is on the screen', () => {
     });
 
     it('is the left edge and the row of the nearest card while only the width fits', () => {
-      expect(nextOf({ x: 24, y: 30 }, { width: 380, height: 417 })).toEqual({
+      expect(nextOf({ x: 24, y: 30 }, { width: 380, height: 424 })).toEqual({
         x: 24,
         y: -50,
         zoom: 0.5,
       });
-      expect(nextOf({ x: 24, y: -1 }, { width: 380, height: 418 })).toEqual({
+      expect(nextOf({ x: 24, y: -1 }, { width: 380, height: 425 })).toEqual({
         x: 24,
         y: -81,
         zoom: 0.5,
@@ -369,12 +369,12 @@ describe('what stays where it is on the screen', () => {
     });
 
     it('is the nearest card when the width doesn’t fit, or the left edge is out of sight', () => {
-      expect(nextOf({ x: 24, y: 30 }, { width: 379, height: 418 })).toEqual({
+      expect(nextOf({ x: 24, y: 30 }, { width: 379, height: 425 })).toEqual({
         x: -26,
         y: -50,
         zoom: 0.5,
       });
-      expect(nextOf({ x: -1, y: 30 }, { width: 380, height: 418 })).toEqual({
+      expect(nextOf({ x: -1, y: 30 }, { width: 380, height: 425 })).toEqual({
         x: -51,
         y: -50,
         zoom: 0.5,

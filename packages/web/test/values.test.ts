@@ -9,6 +9,7 @@ const NAMES: Readonly<Record<string, (key: string, part?: string) => string>> = 
   TEXT: (key, part = '') => (part === 'size' ? `--text-${key}` : `--text-${key}-${part}`),
   SPACE: (key) => `--space-${key}`,
   STROKE: (key) => `--stroke-${key}`,
+  SIGN: (key) => `--${key}`,
   PRESS: (key) => `--${key}`,
 };
 
