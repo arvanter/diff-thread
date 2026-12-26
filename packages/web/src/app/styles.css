@@ -111,27 +111,6 @@ a:hover {
   font-weight: 600;
 }
 
-.section-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-tight);
-}
-
-.section-links a {
-  display: flex;
-  align-items: center;
-  min-height: var(--press);
-  padding: 0 var(--space-inside);
-  border: var(--stroke-frame) solid transparent;
-  border-radius: var(--corner-control);
-}
-
-.section-links a[aria-current] {
-  border-color: var(--wire);
-  background: var(--card);
-  font-weight: 600;
-}
-
 .overview,
 .column {
   margin: 0 auto;
@@ -1693,8 +1672,7 @@ mark[data-place][data-gap] {
 
 @media (forced-colors: active) {
   .button[aria-pressed='true'],
-  .stories .use-row[aria-pressed='true'],
-  .section-links a[aria-current] {
+  .stories .use-row[aria-pressed='true'] {
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;

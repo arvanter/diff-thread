@@ -8,8 +8,9 @@ import { countGaps } from '../model/gaps.js';
 import type { Review } from '../model/review.js';
 import { countSetAsideFiles } from '../model/set-aside.js';
 import { Overview } from '../overview/overview.js';
-import { Section, addressOf, useSection, type SectionProps } from './section.js';
+import { Section, useSection, type SectionProps } from './section.js';
 import { SetAsideSection } from '../lists/set-aside-section.js';
+import { SectionTabs } from '../ui/section-tabs.js';
 
 const SECTIONS: Readonly<Record<Section, (props: SectionProps) => JSX.Element>> = {
   [Section.overview]: Overview,
@@ -26,26 +27,6 @@ function linkTexts(review: Review): Readonly<Record<Section, string>> {
     [Section.setAside]: `Set aside (${String(countSetAsideFiles(review.setAside))})`,
   };
 }
-
-interface SectionLinksProps {
-  texts: Readonly<Record<Section, string>>;
-  open: Section;
-  onReopen: () => void;
-}
-
-const SectionLinks = ({ texts, open, onReopen }: SectionLinksProps): JSX.Element => (
-  <nav aria-label="Sections" className="section-links">
-    {Object.values(Section).map((section) => (
-      <a
-        key={section}
-        href={addressOf(section)}
-        {...(section === open ? { 'aria-current': 'page', onClick: onReopen } : {})}
-      >
-        {texts[section]}
-      </a>
-    ))}
-  </nav>
-);
 
 export const ReviewPage = ({ review }: { review: Review }): JSX.Element => {
   const section = useSection();
@@ -76,7 +57,7 @@ export const ReviewPage = ({ review }: { review: Review }): JSX.Element => {
   return (
     <>
       <Header>
-        <SectionLinks texts={linkTexts(review)} open={section} onReopen={reopen} />
+        <SectionTabs texts={linkTexts(review)} open={section} onReopen={reopen} />
       </Header>
       <OpenSection review={review} headingRef={headingRef} memory={memory} />
     </>

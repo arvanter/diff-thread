@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import { DOCUMENT, LIST_FILE, placeOf } from './page-styles.js';
-import { sourceOf } from './source-of.js';
+import { lineOf, sourceOf } from './source-of.js';
 
 const THIS_FILE = 'packages/web/test/helpers/component-looks.ts';
 const SIZES_FILE = 'packages/web/src/ui/values.ts';
@@ -67,9 +67,7 @@ function looksIn(file: string, text: string): Look[] {
   const source = sourceOf(file, text);
 
   const add = (node: ts.Node, what: string): void => {
-    const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-
-    looks.push({ file, line: line + 1, code: node.getText().replace(/\s+/g, ' '), what });
+    looks.push({ file, line: lineOf(node), code: node.getText().replace(/\s+/g, ' '), what });
   };
 
   const addStyle = (style: ts.JsxAttributeValue): void => {

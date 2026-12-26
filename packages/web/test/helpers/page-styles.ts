@@ -3,7 +3,9 @@ import path from 'node:path';
 import { normalizePath, preprocessCSS, resolveConfig } from 'vite';
 
 const SOURCE = path.resolve(import.meta.dirname, '../../src');
-const STYLES = 'packages/web/src';
+
+export const STYLES = 'packages/web/src';
+export const MODULE = '.module.css';
 
 export const LIST = 'ui/values.css';
 export const LIST_FILE = `${STYLES}/${LIST}`;
@@ -52,11 +54,19 @@ function inOneLine(text = ''): string {
 
 function read(file: string, node: DeclarationNode): StyleDeclaration {
   const around = nodesAround(node);
+  const [rule, outer] = around.filter(({ type }) => type === 'rule');
+  const line = node.source?.start?.line ?? 0;
+
+  if (outer !== undefined) {
+    throw new Error(
+      `${placeOf({ file, line })} stands in a rule inside another one. Write that rule out below it.`,
+    );
+  }
 
   return {
     file,
-    line: node.source?.start?.line ?? 0,
-    selector: inOneLine(around.find(({ type }) => type === 'rule')?.selector),
+    line,
+    selector: inOneLine(rule?.selector),
     property: node.prop,
     value: inOneLine(node.value),
     media: around.filter(({ name }) => name === 'media').map(({ params }) => inOneLine(params)),
@@ -128,6 +138,10 @@ export function namesOfComponents(): string[] {
 
 export function placeOf({ file, line }: Pick<StyleDeclaration, 'file' | 'line'>): string {
   return `${STYLES}/${file}:${String(line)}`;
+}
+
+export function isOfModule({ file }: Pick<StyleDeclaration, 'file'>): boolean {
+  return file.endsWith(MODULE);
 }
 
 export function isInSameRule(one: StyleDeclaration, other: StyleDeclaration): boolean {

@@ -225,6 +225,15 @@ two over every fixture. The words of the answers about the editor are written
 twice too, in `host/review-host.ts` and in the command's `files-to-open.ts` and
 `editor-requests.ts`; a test compares those as well.
 
+The styles stand in three kinds of files. `ui/values.css` is the list of the
+values, by name. `app/styles.css` has the rules for the whole page, and for every
+part without a style file of its own. A shared component in `ui/` can have its
+styles in a CSS Module next to it, such as `ui/section-tabs.module.css`; Vite
+builds these into the one style file of the page and gives their names another
+form, so they can't meet the names of another file. A test compares the names in
+the styles with those that the components give. How such a component is written is
+in `packages/web/README.md`.
+
 Text from the reviewed change (names, paths, refs, messages) is shown
 through `SourceText`, or `visible()` in a label, and a line of code through
 `segmentsOf` (`code/line-text.ts`). See DECISIONS.md, "How the page shows

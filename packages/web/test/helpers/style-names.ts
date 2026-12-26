@@ -1,3 +1,9 @@
+import { TableRowKind } from '../../src/code/table-rows.js';
+import { RowKind } from '../../src/map/card-text.js';
+import { LineKind } from '../../src/map/story-lines.js';
+
+export const LIST_OF_NAMES = 'packages/web/test/helpers/style-names.ts';
+
 interface Allowed {
   why: string;
 }
@@ -80,5 +86,58 @@ export const STYLE_NAMES: StyleNames = {
       asks: 'className',
       why: 'The test expects that a note that is no warning has no style of its own.',
     },
+  ],
+};
+
+/** What the check of the names in the styles lets pass. */
+export interface StyleExceptions {
+  /** Styled for the whole page, and given by no component of it. */
+  ofLibraries: readonly (Allowed & { name: string })[];
+  /** Given by a component, and styled nowhere. */
+  withoutStyle: readonly (Allowed & { name: string })[];
+  /** All that a file, from `src/`, puts together while the page runs. */
+  putTogether: readonly (Allowed & { file: string; names: readonly string[] })[];
+  /** Files, from `src/`, with a component that is told the name of its style. */
+  fromOutside: readonly (Allowed & { file: string })[];
+}
+
+export const STYLE_EXCEPTIONS: StyleExceptions = {
+  ofLibraries: [
+    { name: 'react-flow', why: 'React Flow gives it to the map.' },
+    { name: 'react-flow__attribution', why: 'React Flow gives it to its own name on the map.' },
+  ],
+  withoutStyle: [
+    ...['card-words', 'editor-words'].map((name) => ({ name, why: 'It only holds words.' })),
+    ...['card-row-change', 'card-row-fact'].map((name) => ({
+      name,
+      why: 'The row looks like every row of a card.',
+    })),
+    { name: 'lines-read', why: 'The line looks like every line of the map.' },
+    ...['owner-row', 'hidden-row', 'missing-row'].map((name) => ({
+      name,
+      why: 'The row looks like every label between the lines of code.',
+    })),
+  ],
+  putTogether: [
+    {
+      file: 'map/card.tsx',
+      names: Object.values(RowKind).map((kind) => `card-row-${kind}`),
+      why: 'By the kind of a row.',
+    },
+    {
+      file: 'map/story-lines.tsx',
+      names: Object.values(LineKind).map((kind) => `lines-${kind}`),
+      why: 'By the kind of a line.',
+    },
+    {
+      file: 'code/code-table.tsx',
+      names: Object.values(TableRowKind)
+        .filter((kind) => kind !== TableRowKind.line)
+        .map((kind) => `${kind}-row`),
+      why: 'By the kind of a label. A line of code isn’t one.',
+    },
+  ],
+  fromOutside: [
+    { file: 'ui/map-link.tsx', why: 'It is a link in a text, or a row that leads to the map.' },
   ],
 };
