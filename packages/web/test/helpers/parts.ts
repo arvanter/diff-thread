@@ -20,7 +20,7 @@ export const SHARED_PARTS = {
   folderLink: `${OTHER_BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
   circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
   card: CARD,
-  chip: `:is(${CARD} > span > ${COUNTED} > :only-child:not(:has(> bdi)))`,
+  chip: `:is(${CARD} [data-chip])`,
   tick: `:is(${CARD} [data-is-on-corner="true"])`,
   dot: '[data-is-warned]',
   ring: '[data-is-warned="true"]',

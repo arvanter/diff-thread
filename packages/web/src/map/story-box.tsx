@@ -8,6 +8,7 @@ import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import type { ReviewStory } from '../model/stories.js';
 import { SourceText } from '../text/source-text.js';
+import { BoxCount } from '../ui/box-count.js';
 import { StoryWarnings } from '../ui/story-warnings.js';
 import { Tool } from '../ui/tool.js';
 import {
@@ -217,9 +218,9 @@ export const StoryBox = ({
         onFocus={onFocus}
       />
       {hasCount ? (
-        <p id={countId} className="reviewed-count">
+        <BoxCount id={countId}>
           {amountReviewed(countReviewed(tree.story.pieces, reviewed))}
-        </p>
+        </BoxCount>
       ) : null}
       <PathButton
         story={story}

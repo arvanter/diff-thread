@@ -24,6 +24,11 @@ const EXCEPTIONS = [
     why: 'The row of the card that the button lies over.',
   },
   {
+    file: 'ui/chip.tsx',
+    code: 'style',
+    why: 'What the map counted for the chip to press. Its type asks for a place, a size and that row alone.',
+  },
+  {
     file: 'ui/tool.tsx',
     code: 'place',
     why: 'Where the map counted a small button to be. Its type asks for a place and a size alone.',

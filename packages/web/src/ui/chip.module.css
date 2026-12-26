@@ -1,0 +1,64 @@
+.chip {
+  padding: var(--space-hair) var(--space-near);
+  border-radius: var(--corner-mark);
+  background: var(--risk-bg);
+  color: var(--risk);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+  font-weight: 500;
+}
+
+span.chip {
+  display: flex;
+  gap: var(--space-tight);
+}
+
+.chip[data-chip='fact'] {
+  background: var(--lane);
+  color: var(--ink);
+}
+
+:is([data-has-fact='false'], [data-is-on-path='false']) .chip {
+  background: none;
+  color: inherit;
+}
+
+.button {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-mark);
+  background: none;
+  color: var(--risk);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.button[data-is-dimmed='true'] {
+  color: var(--mute);
+}
+
+.button:hover {
+  box-shadow: 0 0 0 var(--stroke-frame) currentcolor;
+}
+
+.button[aria-current='true'] {
+  box-shadow: 0 0 0 var(--stroke-frame) var(--circle);
+}
+
+@media (forced-colors: active) {
+  .button[data-is-dimmed='true'] {
+    color: GrayText;
+  }
+
+  .button[aria-current='true']:not(:focus-visible) {
+    outline: var(--stroke-lit) solid Highlight;
+  }
+}

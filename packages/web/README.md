@@ -121,7 +121,8 @@ build gives them other names, so two components can't get in each other's way.
   that is put together.
 - **No style name comes from outside,** so no component is given a `className`.
   What holds it says where it stands, with a rule that names an element, a role or
-  an attribute, or with a `style` that only sets a place and a size.
+  an attribute, or with a `style` that only sets a place and a size. The few that
+  set more are listed in `test/helpers/component-looks.ts`, each with its reason.
 - **A module never uses the name of another module.** It can look at an attribute
   of what is around it, such as `data-is-on-path="false"` on a card.
 - **A state that wins stands after the one it wins over,** in the module. Which one

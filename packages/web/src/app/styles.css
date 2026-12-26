@@ -389,19 +389,6 @@ details[open] > summary::before,
   gap: var(--space-near);
 }
 
-.chips li,
-.story-warnings li,
-.chip {
-  padding: var(--space-hair) var(--space-near);
-  border-radius: var(--corner-mark);
-  background: var(--risk-bg);
-  color: var(--risk);
-  font-size: var(--text-caption);
-  line-height: var(--text-caption-line);
-  --text-code: var(--text-caption);
-  font-weight: 500;
-}
-
 .named-dots,
 .bare-dots {
   display: flex;
@@ -568,7 +555,7 @@ li:last-child > .dot-cell::before {
 
 .story-box h2 button,
 .story-box [data-size='small'],
-.circle-button,
+.card + button:not([data-kind]),
 .card {
   pointer-events: all;
 }
@@ -636,20 +623,12 @@ li:last-child > .dot-cell::before {
 }
 
 /* Over the edge of the box, where no text or button of the story is. */
-.reviewed-count {
+.story-box > p {
   position: absolute;
   z-index: 2;
   top: -8px;
   left: 12px;
   margin: 0;
-  padding: 0 var(--space-near);
-  border: var(--stroke-frame) solid var(--line);
-  border-radius: var(--corner-round);
-  background: var(--card);
-  font-size: var(--text-caption);
-  line-height: var(--text-caption-line);
-  --text-code: var(--text-caption);
-  white-space: nowrap;
 }
 
 .name-line,
@@ -852,11 +831,6 @@ li:last-child > .dot-cell::before {
   color: var(--mute);
 }
 
-:is([data-has-fact='false'], [data-is-on-path='false']) :is(.chip, .story-warnings li) {
-  background: none;
-  color: inherit;
-}
-
 :is(.story-box, .card)[data-has-fact='true'] {
   border-color: var(--ink);
   box-shadow: 0 0 0 var(--stroke-frame) var(--ink);
@@ -951,48 +925,12 @@ li:last-child > .dot-cell::before {
   color: var(--mute);
 }
 
-.card .chip {
-  display: flex;
-  gap: var(--space-tight);
-}
-
-.card .chip-plain {
-  background: var(--lane);
-  color: var(--ink);
-}
-
 .card-row-warning {
   align-items: flex-start;
 }
 
-.circle-button {
-  position: absolute;
+.card + button:not([data-kind]) {
   z-index: 3;
-  display: block;
-  overflow: hidden;
-  padding: 0;
-  border: 0;
-  border-radius: var(--corner-mark);
-  background: none;
-  color: var(--risk);
-  font: inherit;
-  font-size: var(--text-caption);
-  line-height: var(--text-caption-line);
-  --text-code: var(--text-caption);
-  text-align: left;
-  cursor: pointer;
-}
-
-.circle-button:hover {
-  box-shadow: 0 0 0 var(--stroke-frame) currentcolor;
-}
-
-.card:is([data-has-fact='false'], [data-is-on-path='false']) + .circle-button {
-  color: var(--mute);
-}
-
-.circle-button[aria-current='true'] {
-  box-shadow: 0 0 0 var(--stroke-frame) var(--circle);
 }
 
 .circle-line {
@@ -1518,7 +1456,6 @@ mark[data-place][data-gap] {
   }
 
   :is(.story-box, .card):is([data-has-fact='false'], [data-is-on-path='false']),
-  .card:is([data-has-fact='false'], [data-is-on-path='false']) + .circle-button,
   :is(.story-box, .card):is([data-has-fact='false'], [data-is-on-path='false'])
     :not([data-is-on-corner='true'], [aria-pressed='true'], [aria-pressed='true'] *) {
     color: GrayText;
@@ -1531,10 +1468,6 @@ mark[data-place][data-gap] {
 
   :is(.story-box, .card)[data-has-fact='true'][data-is-on-path='false'] {
     border: var(--stroke-strong) dashed CanvasText;
-  }
-
-  .circle-button[aria-current='true']:not(:focus-visible) {
-    outline: var(--stroke-lit) solid Highlight;
   }
 
   .card[aria-current='true'],

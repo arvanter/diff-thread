@@ -3,6 +3,8 @@ import { amountReviewed } from '../text/amounts.js';
 import { nodesOf, type Folder, type FolderSpot, type FolderUse } from '../model/folders.js';
 import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
+import { BoxCount } from '../ui/box-count.js';
+import { Chip, ChipKind } from '../ui/chip.js';
 import { isSecondPress } from '../ui/second-press.js';
 import { Tool } from '../ui/tool.js';
 import { BoxSize, SizeLine } from './box-size.js';
@@ -194,9 +196,7 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
         <FolderTitle folder={folder} />
       </BoxTitle>
       {hasCount ? (
-        <p id={countId} className="reviewed-count">
-          {amountReviewed(countReviewed(folder.pieces, reviewed))}
-        </p>
+        <BoxCount id={countId}>{amountReviewed(countReviewed(folder.pieces, reviewed))}</BoxCount>
       ) : null}
       <div id={aboutId}>
         <SizeLine>
@@ -205,7 +205,9 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
         {folder.warnings.length === 0 ? null : (
           <ul className="story-warnings">
             {folder.warnings.map(({ kind, cards }) => (
-              <li key={kind}>{cardsWith(kind, cards)}</li>
+              <Chip key={kind} kind={ChipKind.warning} isItem>
+                {cardsWith(kind, cards)}
+              </Chip>
             ))}
           </ul>
         )}
