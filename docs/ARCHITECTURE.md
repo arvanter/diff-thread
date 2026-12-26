@@ -616,7 +616,8 @@ runs against the built core package, so build before updating the
 snapshots (`pnpm build`, then `pnpm test -- -u`).
 
 The page is tested at three levels. Its model and components run in Vitest
-(jsdom for `*.test.tsx`), on ubuntu and windows like every other test. The
+(jsdom for `*.test.tsx`, and for a test that asks for it in its first
+line), on ubuntu and windows like every other test. The
 server, the `view` command and the built page are tested in Node against
 real sockets, and `built-page.test.ts` reads the real `dist/page`, so it
 too needs a build first.
@@ -651,6 +652,10 @@ folder. Each file then builds fixtures as repositories, runs
   with, by story and by folder, also with forced colors: how high each line is,
   what has to stand beside or below what, and that nothing covers another thing
   or leaves its box.
+- `view-colors.e2e.ts` measures the colors that are drawn: that the frame of
+  what can be pressed can be seen in light and dark, what a frame says about a
+  path and "Show only", that only the main button is blue, and with forced
+  colors that every word and sign can be read and that what is left out is gray.
 - `view-marks.e2e.ts` marks code as reviewed and opens it in a stand-in
   editor, whose arguments it reads: also after the file was changed and
   removed, by keyboard alone and with forced colors. It runs axe with a mark

@@ -43,8 +43,8 @@ of what it belongs to:
 - `src/ui/` holds small components and helpers that several folders use, such
   as `dot.tsx`.
 - `src/ui/values.css` is the list of the page's values, by name: text and fonts,
-  spaces, corners, lines and dashes, times, sizes to press and of signs, and the
-  colors, light and dark. No other style file gives one of these names a value,
+  spaces, corners, lines and dashes, times, strengths, sizes to press and of
+  signs, and the colors, for light, dark and high contrast. No other style file gives one of these names a value,
   and `test/page-styles.test.ts` checks it. What each is for stands in
   `docs/designs/design-system.md`.
 - `src/ui/values.ts` is the same for the TypeScript: those of the sizes that it
@@ -126,6 +126,18 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   `packages/cli/test/e2e/view-sizes.e2e.ts` compares heights and places, but not
   the room at the sides of a text. Which sizes stay plain numbers is in
   `docs/designs/design-system.md`, "Sizes that are no values".
+- **A color is only used for what it was measured for.** `test/contrast.test.ts`
+  measures the pairs that the design system allows, and every color and strength
+  is in one of them. `test/color-jobs.test.ts` checks that words, frames and
+  lines only have colors measured for that. These two don't see:
+  - which ground a word stands on when another rule fills it. On the real page,
+    axe measures words in light and dark, and
+    `packages/cli/test/e2e/view-colors.e2e.ts` in high contrast. That file also
+    measures the frames of what can be pressed;
+  - a mark that is drawn as a ground, such as a dot, because a ground may have
+    any color of the list;
+  - `line` on an outline or an underline, where it is too faint, and a strength
+    on words. Neither is allowed.
 - **The page keeps the reader's place in code itself** (`code-place.ts`). The
   browser guesses the height of long code it hasn't drawn, so anything that
   scrolls there goes through that file. Only `panel-focus.ts` measures too, to

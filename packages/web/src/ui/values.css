@@ -43,6 +43,10 @@
   --time-far: 480ms;
   --ease: cubic-bezier(0.3, 0, 0.2, 1);
 
+  --strength-further: 0.7;
+  --strength-faint: 0.25;
+  --strength-glow: 0.25;
+
   --press: 36px;
   --press-small: 24px;
 
@@ -58,6 +62,12 @@
   --wire: #7b8892;
   --path: #2b50c8;
   --path-bg: #e6ebfb;
+  --in: var(--path);
+  --in-bg: var(--path-bg);
+  --out: #006c6b;
+  --out-bg: #dcf1f1;
+  --both: #7d2ae8;
+  --both-bg: #f0e6fd;
   --circle: #a81f74;
   --circle-bg: #fae6f1;
   --risk: #744700;
@@ -70,15 +80,22 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --strength-faint: 0.2;
+    --strength-glow: 0.18;
+
     --bg: #1a2026;
     --lane: #212930;
     --card: #2a333b;
     --ink: #e8edf0;
     --mute: #a9b5be;
     --line: #43505a;
-    --wire: #74848f;
+    --wire: #7a8b96;
     --path: #a6bbff;
     --path-bg: #2d3a63;
+    --out: #22b8b5;
+    --out-bg: #1e383b;
+    --both: #b981ff;
+    --both-bg: #352b52;
     --circle: #f7a3d0;
     --circle-bg: #55294a;
     --risk: #f2c46d;
@@ -87,5 +104,34 @@
     --add-bg: #23402f;
     --del: #ffb3a2;
     --del-bg: #4b2c27;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --strength-faint: 0.45;
+    --strength-glow: 0;
+
+    --bg: Canvas;
+    --lane: Canvas;
+    --card: Canvas;
+    --ink: CanvasText;
+    --mute: CanvasText;
+    --line: GrayText;
+    --wire: CanvasText;
+    --path: Highlight;
+    --path-bg: Canvas;
+    --out: Highlight;
+    --out-bg: Canvas;
+    --both: Highlight;
+    --both-bg: Canvas;
+    --circle: Highlight;
+    --circle-bg: Canvas;
+    --risk: CanvasText;
+    --risk-bg: Canvas;
+    --add: CanvasText;
+    --add-bg: Canvas;
+    --del: CanvasText;
+    --del-bg: Canvas;
   }
 }
