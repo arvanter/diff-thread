@@ -39,7 +39,7 @@ repository the change ties together.
 Still to come: a map laid out by what uses what in place of the one by story,
 with boxes of files on a big change (agreed, see
 [DS-001-map-layout.md](designs/DS-001-map-layout.md)); a design system for
-the page (proposed, see [design-system.md](designs/design-system.md)); and
+the page (agreed, see [design-system.md](designs/design-system.md)); and
 judging the page on real changes (story 8).
 
 The page shows only what one run of the analysis collected. Exploring past
