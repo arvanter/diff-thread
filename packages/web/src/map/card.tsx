@@ -63,7 +63,7 @@ const CardFace = ({ node, text, isReviewed }: CardFaceProps): JSX.Element => {
 
   return (
     <span aria-hidden="true" className="card-face">
-      {isReviewed ? <ReviewedSign /> : null}
+      {isReviewed ? <ReviewedSign isOnCorner /> : null}
       <span className="card-top">
         <NameLines part={part} {...name} lineHeight={NAME_LINE_HEIGHT} />
         {node.kind === MapNodeKind.changed || isWarned ? (

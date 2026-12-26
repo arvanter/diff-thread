@@ -460,7 +460,7 @@ A card can be removed, lit, reviewed and under the mouse at the same time. Each 
 
 Those in the first two tables are shared, and so is the frame of a card and of a box with its states: DT-048 (#97) builds each once, in `packages/web/src/ui/`. What stands in a card or a box, and the rest of the map, stays with the map. So does the glow of a pick, which lies below the lines. All that can be pressed also have the states normal, under the mouse, focus and held down, so the tables only name the others.
 
-**With its styles in a file next to it:** the section tab, in `section-tabs.tsx`, and in `tool.tsx` each button and the group it stands in. There `Tool` is the button, and with `isSmall` the small one. `MainLink` is the main button that leads to another section, and `Tools` the group of tools. The buttons in the head of the panel are made small in `packages/web/src/app/styles.css` when the window is low, until DT-048 (#97) moves that head too. The styles of the others are in `packages/web/src/app/styles.css`. How such a component is written is in [`packages/web/README.md`](../../packages/web/README.md#how-a-shared-component-is-written).
+**With its styles in a file next to it:** the section tab, in `section-tabs.tsx`; the dot, the tick and the line counts, in `dot.tsx`, `reviewed-sign.tsx` and `line-counts.tsx`; and in `tool.tsx` each button and the group it stands in. There `Tool` is the button, and with `isSmall` the small one. `MainLink` is the main button that leads to another section, and `Tools` the group of tools. The buttons in the head of the panel are made small in `packages/web/src/app/styles.css` when the window is low, until DT-048 (#97) moves that head too. The styles of the others are in `packages/web/src/app/styles.css`. How such a component is written is in [`packages/web/README.md`](../../packages/web/README.md#how-a-shared-component-is-written).
 
 ### Things to press
 
@@ -916,3 +916,4 @@ Not tried: the new sizes on the other five of those changes, Safari, Firefox and
 | 2026-12-26 | Jj Van Stone (jjvanstone) | The colors on the page, since DT-047c (#122): pictures, what it doesn't have yet, five pairs below 3 to 1, gray dots in high contrast |
 | 2026-12-26 | Jj Van Stone (jjvanstone) | The sizes on the page, since DT-047d (#123): new pictures, and what refuses a value that isn't on the list                            |
 | 2026-12-26 | Jj Van Stone (jjvanstone) | Which buttons `tool.tsx` has, and the names of four sizes in the styles, since DT-048c (#127)                                         |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | Where the dot, the tick and the line counts have their styles, since DT-048g (#131)                                                   |

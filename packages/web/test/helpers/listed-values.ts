@@ -105,7 +105,7 @@ const EXCEPTIONS = [
     why: 'The room for the number of a story.',
   },
   {
-    selector: '.card-top:has(.dot)',
+    selector: '.card-top:has([data-is-warned])',
     property: 'padding-right',
     value: '28px',
     why: 'The room for the largest dot.',
