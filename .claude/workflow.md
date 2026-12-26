@@ -65,7 +65,7 @@ Which docs each command loads. `CLAUDE.md` is always in context, so don't list i
 
 Optional settings for `/design` and `/architect`. A line set to "None" means the command's default. Names and paths only: never put a password, key, token or secret here.
 
-- **Design system:** None
+- **Design system:** `docs/designs/design-system.md`
 - **Docs folder:** `docs/designs/`
 - **UI designs folder:** None
 - **UI design tool:** None
