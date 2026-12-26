@@ -12,6 +12,7 @@ import {
 } from './inherited-constructor.js';
 import { hasInjectionToken, injectedToken } from './injection-token.js';
 import type { LoadedSide } from './load-projects.js';
+import { isReactStateSetter } from './react-state-setter.js';
 import { StoredFiles } from './stored-files.js';
 import { indexSymbols, MODULE_SYMBOL, type SymbolEntry } from './symbol-index.js';
 
@@ -529,6 +530,14 @@ function isTokenInjected(side: TargetSide, property: ts.PropertyDeclaration): bo
   return declaration === undefined || !ts.isClassLike(declaration);
 }
 
+function isStateSetter(side: TargetSide, declaration: ts.Declaration): boolean {
+  return isReactStateSetter(declaration, {
+    checker: side.checker,
+    symbolOf: (name) => resolvedSymbol(side, name),
+    moduleSpecifierOf,
+  });
+}
+
 export function calleeTargets(side: TargetSide, callee: ts.Expression, repoId: string): Target[] {
   if (callee.kind === ts.SyntaxKind.SuperKeyword) {
     return superTargets(side, callee, repoId);
@@ -572,6 +581,10 @@ function declarationTarget(
   const reason =
     memberReason(declaration) ??
     (hasInjectedReceiver(side, callee) ? UnresolvedReason.injectionToken : undefined);
+
+  if (reason === UnresolvedReason.localVariable && isStateSetter(side, declaration)) {
+    return NO_EDGE;
+  }
 
   return reason === undefined ? side.locate(constructed(callee, declaration), repoId) : { reason };
 }
