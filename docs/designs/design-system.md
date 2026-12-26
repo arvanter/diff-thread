@@ -7,7 +7,7 @@
 **Status:** `Proposed, not built`: chosen on 2026-12-25 from measurements and from the pictures below, which Jj hasn't approved yet. Until it is built, the page looks as it does under "Today"
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-25
-**Updated:** 2026-12-25
+**Updated:** 2026-12-26
 
 ---
 
@@ -28,7 +28,7 @@ The page gets one short list of values, one set of shared components and a few w
 | Under the mouse                        | Cards, titles of boxes and most links show nothing   | Everything that can be pressed answers, unless it has a frame in `ink` already |
 | While it is held down                  | Nothing                                              | What is on `card` turns `lane`, and the main button turns `ink`                |
 
-Every value has a name that says what it is for, such as `near`, and its number stands in one table of this file. The rest of the file uses the name, so a change is one row.
+Every value has a name that says what it is for, such as `near`, and its number stands in one table of this file. The rest of the file uses the name, so a change is one row here, and one line in the page's list of values.
 
 ## In pictures
 
@@ -140,8 +140,8 @@ With the colors of the reader's system, every component again:
 - **Pick a value by what it is for,** not by its number. The tables below say it for each.
 - **In the styles** a value has the name of its list and its own: `--space-near`, `--corner-box`, `--stroke-lit`, `--dash-old`, `--time-move`, `--strength-further`. The name of its list is never left out, because some words are in more than one: `circle` is a color and a dash, `section` a space and a part of the page. A text size has its line height next to it: `--text-label` and `--text-label-line`. A color, a size to press and a sign have only their own name: `--ink`, `--press-small`, `--icon-sign`.
 - **Nothing fits?** Take the nearest one. A new value needs a reason that a reader of the page would notice, a row in its table that says what it is for, and for a color its rows under "Contrast".
-- **Changing a value** is one row here. For a size, "How the map keeps working" says which sums follow from it. For a color, every ratio in its rows and columns is measured again.
-- **Where they are:** until DT-047 (#96) is built, this file is the only place of the values. From then on they are in the page's code, and this file says what each one is for.
+- **Changing a value** is one row here and its line in `values.css`. For a size, "How the map keeps working" says which sums follow from it. For a color, every ratio in its rows and columns is measured again.
+- **Where they are:** in `packages/web/src/ui/values.css`, and nowhere else in the page's styles. This file says what each one is for, so a row that changes here changes there too. The styles use a name where a whole declaration kept its numbers. The rest follows with DT-047c (#122), the colors and strengths, and DT-047d (#123), the sizes. Until then dark `wire` there is still `#74848f`, and the strengths, the colors for incoming, outgoing and both ways, the colors of the system and `--text-code` aren't there yet.
 
 ## The values
 
@@ -649,7 +649,7 @@ That means most of these sizes stand in two places: in the styles, which draw th
 
 ### Sizes that the styles repeat
 
-These stand in the styles as plain numbers today, and are the same sums again. DT-047 (#96) has to give them the values as well:
+These stood in the styles as plain numbers before DT-047 (#96), and are the same sums again. It gives them the values as well:
 
 | In the styles                                    | Today       | The same as                                                                                                                                          |
 | ------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -881,6 +881,7 @@ Not tried: the new sizes on the other five of those changes, Safari, Firefox and
 
 ## Change Log
 
-| Date       | Who                       | Change                    |
-| ---------- | ------------------------- | ------------------------- |
-| 2026-12-25 | Jj Van Stone (jjvanstone) | Created with DT-046 (#95) |
+| Date       | Who                       | Change                                     |
+| ---------- | ------------------------- | ------------------------------------------ |
+| 2026-12-25 | Jj Van Stone (jjvanstone) | Created with DT-046 (#95)                  |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | Where the values are, since DT-047a (#120) |

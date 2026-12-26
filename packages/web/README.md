@@ -42,6 +42,11 @@ of what it belongs to:
   panel").
 - `src/ui/` holds small components and helpers that several folders use, such
   as `dot.tsx`.
+- `src/ui/values.css` is the list of the page's values, by name: text and fonts,
+  spaces, corners, lines and dashes, times, sizes to press and of signs, and the
+  colors, light and dark. No other style file gives one of these names a value,
+  and `test/page-styles.test.ts` checks it. What each is for stands in
+  `docs/designs/design-system.md`.
 - `src/text/` is about words. `words.ts` holds what the page calls each kind
   of fact, gap and set-aside file, and `source-text.tsx` and `visible.ts` show
   text from the reviewed change safely.
@@ -49,11 +54,11 @@ of what it belongs to:
 A new file goes in the first of these that fits:
 
 1. `app/` for the frame of the page: loading, failures, the header, which
-   section is open, and the icon and styles of the whole page. `page-memory.ts`
-   there keeps the state of the page, but each part of that state is written in
-   the folder it belongs to, as in `map/map-state.ts`. `host/` for the page's
-   requests to the reviewer's machine: for its data, for the state of the files,
-   and to open one in the editor.
+   section is open, and the icon and styles of the whole page, but not the
+   values they use. `page-memory.ts` there keeps the state of the page, but each
+   part of that state is written in the folder it belongs to, as in
+   `map/map-state.ts`. `host/` for the page's requests to the reviewer's machine:
+   for its data, for the state of the files, and to open one in the editor.
 2. `model/` for facts about the change, however they are drawn, and what helps
    to work them out, without React and without sentences for the reader. Also
    when only one folder uses them.
@@ -65,7 +70,7 @@ A new file goes in the first of these that fits:
    sections share `lists/`.
 5. `text/` for words that several folders use, the page's own or reviewed text
    that has to be shown safely. `ui/` for everything else that several folders
-   use.
+   use, the values of the styles included.
 
 A new test goes in the folder in `test/` with the name of the folder it tests.
 For a test that presses and reads the page, that is the part it presses and
