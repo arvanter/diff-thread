@@ -78,8 +78,9 @@ What the page itself looks like since DT-047 (#96), with the values of this file
 These still look as they do under "Today":
 
 - **A card and the title of a box** show nothing under the mouse, nothing shows that something is held down, and the focus of a card lies outside of it. That comes with DT-048 (#97).
+- **A button under the mouse** changes only its frame, and one that is off not even that. One that is on turns `mute` there with DT-048 (#97).
 - **An ordinary line under the mouse** stays `wire`, which is [too faint on its band](#below-3-to-1-on-purpose). It turns `ink` with DT-055 (#106).
-- **In what is dimmed,** the small buttons keep their frame in `wire` and a tick its `ink`, until DT-048 (#97) builds them with their states.
+- **In what is dimmed,** the small buttons keep their frame in `wire` and a tick its `ink`, until DT-048 (#97) builds them with their states. In high contrast colors a link between two folders has gray words only in a box that is dimmed itself.
 - **In high contrast colors** the open tab is filled until DT-048 (#97). What is lit or shown by "Show only" has a frame of 3 in `Highlight`, and the open card a stripe of 8, as long as today's map is there. That goes with DT-059 (#110).
 
 ### A narrow window
@@ -472,6 +473,7 @@ A card can be removed, lit, reviewed and under the mouse at the same time. Each 
 - **Lit, further on or in a circle, and shown by "Show only" too:** it keeps its frame, and gets a second one around it, as thick as `lit` in `ink`.
 - **Picked or lit, but without the fact of "Show only":** it keeps its look, as today. While something is picked, the pick says what is dimmed.
 - **A box and "+ 34 more"** always have `lane` behind.
+- **A button that is on** looks like that where others are dimmed too.
 - **Dashed means "not part of this":** on a card that its code didn't change, on a button that there is nothing to press.
 
 ### One frame from the press to the pick
@@ -510,7 +512,7 @@ The blue frame takes the place of the thing's own one, and all else stays:
 
 Those in the first two tables are shared, and so is the frame of a card and of a box with its states: DT-048 (#97) builds each once, in `packages/web/src/ui/`. What stands in a card or a box, and the rest of the map, stays with the map. So does the glow of a pick, which lies below the lines. All that can be pressed also have the states normal, under the mouse, focus and held down, so the tables only name the others.
 
-**With its styles in a file next to it:** the section tab, in `section-tabs.tsx`. The styles of the others are in `packages/web/src/app/styles.css`. How such a component is written is in [`packages/web/README.md`](../../packages/web/README.md#how-a-shared-component-is-written).
+**With its styles in a file next to it:** the section tab, in `section-tabs.tsx`, and in `tool.tsx` each button and the group it stands in. There `Tool` is the button, and with `isSmall` the small one. `MainLink` is the main button that leads to another section, and `Tools` the group of tools. The buttons in the head of the panel are made small in `packages/web/src/app/styles.css` when the window is low, until DT-048 (#97) moves that head too. The styles of the others are in `packages/web/src/app/styles.css`. How such a component is written is in [`packages/web/README.md`](../../packages/web/README.md#how-a-shared-component-is-written).
 
 ### Things to press
 
@@ -733,7 +735,7 @@ That means most of these sizes stand in two places: in the styles, which draw th
 
 ### Sizes that the styles repeat
 
-These stood in the styles as plain numbers before DT-047 (#96), and are the same sums again. It gives them the values as well:
+These stood in the styles as plain numbers before DT-047 (#96), and are the same sums again. It gives them the values as well. The two rules named by a `data-` attribute of a button are in `tool.module.css`, and a button that fills a row has the text of a small one:
 
 | In the styles                                    | Today       | The same as                                                                                                                                          |
 | ------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -742,15 +744,15 @@ These stood in the styles as plain numbers before DT-047 (#96), and are the same
 | `.story-size, .story-warnings`, text and padding | 13 / 20, 46 | `SIZE_LINE_HEIGHT`. The padding is only in the styles: `inside` + `icon-arrow` + `near` + 16 for the number of the story, which makes 44 from now on |
 | The same in a folder, padding                    | 30          | `FOLDER_INDENT` without its frame                                                                                                                    |
 | `.chip`, line, and `.story-warnings li`, margin  | 22, 2       | `WARNING_LINE_HEIGHT`                                                                                                                                |
-| `.path-button`, height                           | 24          | `PATH_BUTTON_SIZE`                                                                                                                                   |
-| `.use-row`, text and padding                     | 12 / 20, 7  | `USE_FONT_SIZE`, `USE_BUTTON_HEIGHT` and `USE_BUTTON_SIDES`, without frames                                                                          |
+| `[data-size='small']`, height                    | 24          | `PATH_BUTTON_SIZE`                                                                                                                                   |
+| `[data-is-full-row='true']`, text and padding    | 12 / 20, 7  | `USE_FONT_SIZE`, `USE_BUTTON_HEIGHT` and `USE_BUTTON_SIDES`, without frames                                                                          |
 | `.card`, padding                                 | 11          | `CARD_SIDE` without its frame                                                                                                                        |
 | `.card-top`, text, and padding beside a dot      | 13 / 18, 28 | `NAME_FONT_SIZE`, `NAME_LINE_HEIGHT` and `ROOM_FOR_DOT`                                                                                              |
 | `.card-row`, `.card .chip`, text                 | 12          | `SMALL_FONT_SIZE`                                                                                                                                    |
 | `.circle-button`, text                           | 12 / 16     | `CIRCLE_LINE_HEIGHT` and `FONT_SIZE` in `circle-text.ts`                                                                                             |
-| `.map-zoom`, bottom, and the height of a button  | 12, 36      | `ZOOM_TOOLS_HEIGHT`                                                                                                                                  |
+| The zoom buttons, bottom, and their height       | 12, 36      | `ZOOM_TOOLS_HEIGHT`                                                                                                                                  |
 | `.code-table`, text                              | 13 / 20     | `LINE_HEIGHT` in `file-view.tsx`                                                                                                                     |
-| `.code-tools > .button[title]`, widest           | 50 % − 3    | Half of the row, without half of the gap between two buttons. The gap is `near` from now on, so the 3 becomes 4                                      |
+| `.code-tools > button[title]`, widest            | 50 % − 3    | Half of the row, without half of the gap between two buttons. The gap is `near` from now on, so the 3 becomes 4                                      |
 
 ### Sizes on the new map
 
@@ -1036,3 +1038,4 @@ Not tried: Safari, Firefox and Windows, a screen reader, and a person with red-g
 | 2026-12-26 | Jj Van Stone (jjvanstone) | The sizes on the page, since DT-047d (#123): new pictures, and what refuses a value that isn't on the list                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 2026-12-26 | Jj Van Stone (jjvanstone) | Jj looked at four things. The new map, drawn with the answers, "looks right". The frame around a thing got smaller when it was picked, because that of the focus lay outside. So a card, a file and a box now have one frame in one place while they are held down, have the focus or are picked, and the keyboard adds a thin line inside it, as Jj chose on a trial page. The softer line beside a pick stays an exception, and the button "Moving light" stays, "for now"                                                        |
 | 2026-12-26 | Jj Van Stone (jjvanstone) | What DT-047 (#96) brought to the page and what Jj chose since are together in this file. The code still has the first values of the glow                                                                                                                                                                                                                                                                                                                                                                                            |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | Which buttons `tool.tsx` has, and the names of four sizes in the styles, since DT-048c (#127)                                                                                                                                                                                                                                                                                                                                                                                                                                       |

@@ -180,7 +180,7 @@ a:hover {
   --text-code: var(--text-lead);
 }
 
-.overview-summary > .button {
+.overview-summary > a {
   margin-top: var(--space-inside);
 }
 
@@ -481,47 +481,6 @@ li:last-child > .dot-cell::before {
   white-space: nowrap;
 }
 
-.button {
-  display: inline-block;
-  min-height: var(--press);
-  padding: var(--space-tight) var(--space-inside);
-  border: var(--stroke-frame) solid var(--wire);
-  border-radius: var(--corner-control);
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-control);
-  line-height: var(--text-control-line);
-  --text-code: var(--text-label);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-a.button {
-  display: inline-flex;
-  align-items: center;
-  border-color: var(--path);
-  background: var(--path);
-  color: var(--bg);
-}
-
-.button:hover {
-  border-color: var(--ink);
-}
-
-.button[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.button[aria-disabled='true'] {
-  border-style: dashed;
-  border-color: var(--wire);
-  color: var(--mute);
-  cursor: not-allowed;
-}
-
 .line-counts {
   font-family: var(--font-code);
   font-size: var(--text-caption);
@@ -563,15 +522,10 @@ a.button {
   line-height: 1;
 }
 
-.map-toolbar,
-.tools {
+.map-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-near);
-}
-
-.map-toolbar {
   gap: var(--space-near) var(--space-part);
 }
 
@@ -584,7 +538,7 @@ a.button {
   min-height: 2lh;
 }
 
-.map-status > .button {
+.map-status > button {
   flex: none;
 }
 
@@ -610,7 +564,7 @@ a.button {
   min-width: 440px;
 }
 
-.map-zoom {
+.map-view > [role='group'] {
   position: absolute;
   z-index: 1;
   right: var(--space-inside);
@@ -641,8 +595,7 @@ a.button {
 }
 
 .story-box h2 button,
-.path-button,
-.use-row,
+.story-box [data-size='small'],
 .circle-button,
 .card {
   pointer-events: all;
@@ -706,31 +659,8 @@ a.button {
   z-index: 2;
 }
 
-.path-button {
-  position: absolute;
+.story-box [data-size='small'] {
   z-index: 2;
-  height: var(--press-small);
-  padding: 0 var(--space-near);
-  border: var(--stroke-frame) solid var(--wire);
-  border-radius: var(--corner-control);
-  background: var(--card);
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-caption);
-  line-height: var(--text-caption-line);
-  --text-code: var(--text-caption);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.path-button:hover {
-  border-color: var(--ink);
-}
-
-.path-button[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
 }
 
 /* Over the edge of the box, where no text or button of the story is. */
@@ -764,19 +694,19 @@ a.button {
   text-align: center;
 }
 
-.button .reviewed-sign {
+button[aria-pressed] .reviewed-sign {
   vertical-align: text-bottom;
 }
 
 /* An empty circle, as wide as the sign, so that a press moves nothing. */
-.button[aria-pressed='false'] .reviewed-sign {
+button[aria-pressed='false'] .reviewed-sign {
   overflow: hidden;
   background: none;
   box-shadow: inset 0 0 0 var(--stroke-frame) var(--mute);
   text-indent: 100%;
 }
 
-.button[aria-pressed='true'] .reviewed-sign {
+button[aria-pressed='true'] .reviewed-sign {
   background: var(--bg);
   color: var(--ink);
 }
@@ -833,45 +763,8 @@ a.button {
   padding-left: calc(var(--space-inside) + var(--icon-arrow) + var(--space-near));
 }
 
-.use-row {
-  position: absolute;
-  z-index: 2;
-  overflow: hidden;
-  padding: calc(var(--space-tight) - var(--stroke-frame))
-    calc(var(--space-near) - var(--stroke-frame));
-  border: var(--stroke-frame) solid var(--wire);
-  border-radius: var(--corner-control);
-  background: var(--card);
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-caption);
-  line-height: var(--text-caption-line);
-  --text-code: var(--text-caption);
-  font-weight: 500;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-[data-picked] .use-row,
-.folder-box[data-has-fact='false'] .use-row {
-  background: var(--lane);
-  color: var(--mute);
-}
-
-.use-row:hover {
-  border-color: var(--ink);
-}
-
-.stories .use-row[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.use-row .source {
+[data-size='small'] .source {
   font-family: var(--font-code);
-  white-space: pre;
 }
 
 .stories > svg {
@@ -1251,21 +1144,17 @@ a.button {
   margin-left: auto;
 }
 
-:is(.panel-tools, .code-tools) > .button[title] {
+:is(.panel-tools, .code-tools) > button[title] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.button[title] .source {
-  white-space: pre;
-}
-
-.panel-tools > .button[title] {
+.panel-tools > button[title] {
   max-width: 11rem;
 }
 
-.code-tools > .button[title] {
+.code-tools > button[title] {
   max-width: calc(50% - var(--space-near) / 2);
 }
 
@@ -1281,7 +1170,7 @@ a.button {
   margin-top: var(--space-near);
 }
 
-.code-tools > .tools {
+.code-tools > [role='group'] {
   margin-left: auto;
 }
 
@@ -1323,7 +1212,7 @@ a.button {
   flex: 1 1 16rem;
 }
 
-.link-bar > .button[title] {
+.link-bar > button[title] {
   overflow: hidden;
   max-width: 14rem;
   text-overflow: ellipsis;
@@ -1406,11 +1295,11 @@ a.button {
   margin-top: var(--space-inside);
 }
 
-.file-view > .button {
+.file-view > button {
   margin-bottom: var(--space-near);
 }
 
-.file-view > * + .button,
+.file-view > * + button,
 .file-view > .note + .code-table,
 .file-view > .note + .part-of-code {
   margin-top: var(--space-near);
@@ -1650,7 +1539,7 @@ mark[data-place][data-gap] {
     padding-block: var(--space-near);
   }
 
-  .panel-head .button {
+  .panel-head button {
     min-height: var(--press-small);
     padding-block: 0;
   }
@@ -1671,27 +1560,6 @@ mark[data-place][data-gap] {
 }
 
 @media (forced-colors: active) {
-  .button[aria-pressed='true'],
-  .stories .use-row[aria-pressed='true'] {
-    border-color: Highlight;
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
-
-  a.button {
-    padding: calc(var(--space-tight) + var(--stroke-frame) - var(--stroke-lit))
-      calc(var(--space-inside) + var(--stroke-frame) - var(--stroke-lit));
-    border: var(--stroke-lit) solid CanvasText;
-    background: Canvas;
-    color: CanvasText;
-  }
-
-  .button[aria-disabled='true'] {
-    border-color: GrayText;
-    color: GrayText;
-  }
-
   .dot,
   .dot-cell::before,
   .panel-grip::before {
@@ -1768,13 +1636,6 @@ mark[data-place][data-gap] {
     border-left: calc(2 * var(--stroke-stripe)) solid Highlight;
   }
 
-  .path-button[aria-pressed='true'] {
-    border-color: Highlight;
-    background: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
-
   .opened-line,
   .place-row#opened-spot {
     outline: var(--stroke-lit) solid Highlight;
@@ -1798,7 +1659,7 @@ mark[data-place][data-gap] {
     forced-color-adjust: none;
   }
 
-  .button[aria-pressed='false'] .reviewed-sign {
+  button[aria-pressed='false'] .reviewed-sign {
     box-shadow: none;
   }
 
