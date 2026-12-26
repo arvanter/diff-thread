@@ -400,7 +400,7 @@ caller of each changed symbol, those past the caller cap too
 TypeScript code and in
 Angular templates where each edge is made (`edgeUses`, which goes into the
 Walkthrough, one entry per edge), and the lines each changed and context
-symbol is on (`symbolRanges`, which goes there too). Thirteen internal
+symbol is on (`symbolRanges`, which goes there too). Fourteen internal
 files support it and are
 not exported from the pipeline barrel: `template-edges` (template symbols
 as graph nodes: their bindings, links and callers, every place each
@@ -433,6 +433,8 @@ line, and holds the order of two declarations, which the stages after this
 one share), `injection-token`
 (the dependency-injection checks: a constructor parameter decorated with
 `@Inject(token)`, a property initialised with `inject(token)`),
+`react-state-setter` (whether a local variable is the setter of React's own
+`useState`, for `edge-targets`, which hands it the look-ups it needs),
 `symbol-ranges` (the runs of lines a symbol's code is on, on both sides:
 its spans in `symbol-index`, or every line of the files a template or
 styles symbol stands for; it joins runs that touch in one pass, relying on
@@ -441,7 +443,7 @@ styles symbol stands for; it joins runs that touch in one pass, relying on
 through the stage). It shares `angular-resource-links` (a component's
 inline template, as text and as the literal it was read from) and `resource-owners` (the linked-file types, their `path#name` key and
 whether a linked file is the same symbol on both sides) with
-`map-hunks-to-symbols`; it shares `symbol-index` (to name a target's symbol and find a change's declarations, and `Span` and `compareSpans`, which `angular-template-bindings` and `template-edges` use for places too)
+`map-hunks-to-symbols`, and `value-in` with it and `bucket-mechanical`; it shares `symbol-index` (to name a target's symbol and find a change's declarations, and `Span` and `compareSpans`, which `angular-template-bindings` and `template-edges` use for places too)
 and `signature-text` (its printer, for type annotations) with
 `map-hunks-to-symbols`, `line-span` (a node's start and end line and column, an offset's in a template's text, or a text's last line, counted as git counts lines) with
 the index and line ownership, and `next-turn`
@@ -452,8 +454,8 @@ DECISIONS.md, "Change graph edges: what is repo code, and how a target is
 classified", "Step type info: annotations as written", "Context expansion:
 how the graph grows around a change", "Affected by a signature change",
 "Bundled Angular compiler", "Angular template edges", "Uses: where each
-link and gap sits", "Uses in Angular templates" and "Symbol ranges: the
-lines each symbol is on". It reads
+link and gap sits", "Uses in Angular templates", "Symbol ranges: the
+lines each symbol is on" and "React's state setters are external". It reads
 `LoadedSide.resolvedImport`, the loader's own record of the file each
 import resolved to, so an import the checker gives no symbol is told apart
 from one that resolved to no file. `util/` holds `slashed` (backslashes to
