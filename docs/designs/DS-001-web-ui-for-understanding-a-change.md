@@ -8,7 +8,7 @@
 **Docs copy:** `docs/designs/DS-001-web-ui-for-understanding-a-change.md`
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-15
-**Updated:** 2026-12-25
+**Updated:** 2026-12-26
 
 ---
 
@@ -93,7 +93,7 @@ Tested on real pull requests written with AI tools:
 - **Mockup (concept, not final):** [DiffThread web UI concept](https://claude.ai/artifact/WsBRJMBJoLV2v7PSXQB2md), made with Claude Design. It is private to its author until shared, and its sample change is invented
 - **The map, agreed on 2026-12-24:** `docs/designs/DS-001-map-layout.md`, with pictures of real changes. It replaces the map of the mockup
 
-The look is calm and code-first: mostly neutral, with color used only where it means something (added, removed, risk, what is selected with what uses it and what it uses, circular dependency), in light and dark. More themes may come later.
+The look is calm and code-first: mostly neutral, with color used only where it means something (added, removed, risk, what is selected with what uses it and what it uses, circular dependency), in light and dark. More themes may come later. The colors, with every other value of the page's look, are in the [design system](design-system.md) since 2026-12-26.
 
 ## Decisions
 
@@ -201,3 +201,4 @@ Signed off by the user, not by Claude. When every item is ticked and signed off,
 | 2026-12-15 | Jj Van Stone (jjvanstone) | Epic EP-002 (#44) created                                                                                                                                                                                                         |
 | 2026-12-24 | Jj Van Stone (jjvanstone) | A new map, from the layout trial DT-035 (#83): R2, R6, R16, D4 and D8 changed, with the text on the map, two risks and open questions 1 and 5. Signed off again. The page works the old way until its stories are built           |
 | 2026-12-25 | Jj Van Stone (jjvanstone) | From the review of DT-035 (#83): R8 and R9 changed, because the small cards of the new map have room for short words only. Agreed by Jj in that review                                                                            |
+| 2026-12-26 | Jj Van Stone (jjvanstone) | A link to the design system, which Jj approved with DT-046 (#95). No requirement or decision changed                                                                                                                              |
