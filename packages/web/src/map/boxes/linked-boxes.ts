@@ -1,6 +1,12 @@
 import type { Size } from '../card-text.js';
 import type { Box } from '../layout.js';
-import { arrangementCost, linkWeight, middleAcross, type BoxLink } from './arrangement-cost.js';
+import {
+  ROUNDING,
+  arrangementCost,
+  linkWeight,
+  middleAcross,
+  type BoxLink,
+} from './arrangement-cost.js';
 import { boxLinesBetween, type BoxLine, type BoxLines, type BoxPair } from './box-lines.js';
 import {
   boxesOf,
@@ -30,9 +36,6 @@ const COST = { crossing: 2, withoutWay: 100 } as const;
 
 /** So many pixels of drawn line cost 1. */
 const DRAWN_LENGTH_FOR_ONE = 1200;
-
-/** Less is only the rounding of a sum. */
-const LEAST_SAVING = 1e-9;
 
 export interface ShapedBox extends Box {
   /** Which of its sizes it has. */
@@ -102,7 +105,7 @@ function reshape(frame: Frame, arrangement: Arrangement, box: number): boolean {
 
     const now = costOf(frame, columns, shapes);
 
-    if (now < arrangement.cost - LEAST_SAVING) {
+    if (now < arrangement.cost - ROUNDING) {
       arrangement.cost = now;
     } else {
       shapes[box] = before;
@@ -174,7 +177,7 @@ function cheapestDrawn(
       const now = draw(frame, arrangement, mostLooked - looked);
 
       looked += now.drawn.looked;
-      best = best === undefined || now.cost < best.cost - LEAST_SAVING ? now : best;
+      best = best === undefined || now.cost < best.cost - ROUNDING ? now : best;
     }
   }
 
