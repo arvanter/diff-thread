@@ -109,7 +109,9 @@ test('a card has the focus while it is pressed, and nothing moves until its code
   const title = page.locator(`${SHARED_PARTS.box} h2 button`).first();
   const card = page.locator(SHARED_PARTS.card).first();
 
-  await page.mouse.move(280, 400);
+  const map = await boxOf(mapOf(page));
+
+  await page.mouse.move(map.x + map.width / 2, map.y + 40);
   await page.mouse.wheel(60, 0);
   await expect.poll(async () => (await boxOf(card)).x).toBeLessThan(24);
 

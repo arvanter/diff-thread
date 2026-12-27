@@ -129,32 +129,36 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
   return (
     <>
       <div className="map-toolbar">
-        <Tools title="Group">
-          <Tool
-            isOn={shown === MapKind.group}
-            onPress={() => {
-              if (placesRef.current.has(MapKind.group)) {
-                show(toggleGroups);
-              } else {
-                change(toggleGroups);
-              }
-            }}
-          >
-            Boxes of files
-          </Tool>
-          <Tool
-            isOn={shown === MapKind.folder}
-            onPress={() => {
-              show((before) => toggleFolders(before, review));
-            }}
-          >
-            By folder
-          </Tool>
-        </Tools>
-        {shown === MapKind.folder ? <FolderTools review={review} memory={memory} /> : null}
-        {shown === MapKind.story ? <StoryTools review={review} memory={memory} /> : null}
-        <MoreTools review={review} memory={memory} />
-        <PanelButton memory={memory} />
+        <div className="map-tools">
+          <Tools title="Group">
+            <Tool
+              isOn={shown === MapKind.group}
+              onPress={() => {
+                if (placesRef.current.has(MapKind.group)) {
+                  show(toggleGroups);
+                } else {
+                  change(toggleGroups);
+                }
+              }}
+            >
+              Boxes of files
+            </Tool>
+            <Tool
+              isOn={shown === MapKind.folder}
+              onPress={() => {
+                show((before) => toggleFolders(before, review));
+              }}
+            >
+              By folder
+            </Tool>
+          </Tools>
+          {shown === MapKind.folder ? <FolderTools review={review} memory={memory} /> : null}
+          {shown === MapKind.story ? <StoryTools review={review} memory={memory} /> : null}
+        </div>
+        <div className="map-tools">
+          <MoreTools review={review} memory={memory} />
+          <PanelButton memory={memory} />
+        </div>
       </div>
       <ShowOnly {...props} />
     </>

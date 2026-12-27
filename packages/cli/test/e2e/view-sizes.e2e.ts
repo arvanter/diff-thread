@@ -258,6 +258,28 @@ test('no words are cut off and nothing is covered, in a wide, a normal and a nar
   expect(wrong).toEqual([]);
 });
 
+test('the map ends at the edge of the window with a wider font too', async ({ page }) => {
+  const wrong: string[] = [];
+
+  for (const { change, presses } of [
+    { change: everyKind, presses: ['Compact', 'Boxes of files'] },
+    { change: changeInFolders, presses: ['By folder'] },
+  ]) {
+    await page.goto('about:blank');
+    await showMapOf(page, served, change());
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--font-words', "Verdana, 'DejaVu Sans'");
+    });
+
+    for (const press of presses) {
+      await button(page, press).first().press('Enter');
+      wrong.push(...(await outOfPlace(page, `after “${press}”`)));
+    }
+  }
+
+  expect(wrong).toEqual([]);
+});
+
 test('a thin grip and a link on a line of its own are large enough to press', async ({ page }) => {
   await page.setViewportSize(HIGH);
   await showMap(page, served);

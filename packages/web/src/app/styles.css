@@ -486,7 +486,8 @@ li:last-child > .dot-cell::before {
   line-height: 1;
 }
 
-.map-toolbar {
+.map-toolbar,
+.map-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1251,8 +1252,12 @@ mark[data-place][data-gap] {
   outline: var(--stroke-strong) solid var(--path);
 }
 
-/* The tools above the map take one more row. */
-@media (max-width: 1205px) {
+/* The tools above the map take one more row, at the same width whatever the font. */
+@media (max-width: 1260px) {
+  .map-toolbar:has(~ .map-and-panel:not([data-map='group'])) > .map-tools {
+    flex-basis: 100%;
+  }
+
   .map-and-panel:not([data-map='group']) {
     --above-map: 305px;
   }
