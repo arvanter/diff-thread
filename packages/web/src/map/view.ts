@@ -69,10 +69,12 @@ export function firstView(map: Size | AnyLayout, window: Size): MapPlace {
   return !('groups' in map) && isTooSmallToRead(whole.zoom) ? { ...whole, zoom: FULL_SIZE } : whole;
 }
 
-function moveIntoRoom(start: number, length: number, room: number): number {
-  const isTooLong = length > room - 2 * MARGIN;
+function isTooLong(length: number, room: number): boolean {
+  return length > room - 2 * MARGIN;
+}
 
-  if (isTooLong || start < MARGIN) {
+function moveIntoRoom(start: number, length: number, room: number): number {
+  if (isTooLong(length, room) || start < MARGIN) {
     return MARGIN - start;
   }
 
@@ -105,12 +107,21 @@ function lowestEdge({ x, width }: Box, window: Size): number {
   return x < LIBRARY_NAME.width ? height - LIBRARY_NAME.height : height;
 }
 
-/** Below zero before the start of the room, and without end for what hardly fits in it. */
-function outOfRoom(start: number, length: number, room: number): number {
-  const out = start < 0 ? start : Math.max(0, start + length - room);
-  const hardlyFits = length > room - 2 * MARGIN;
+function fits(start: number, length: number, room: number): boolean {
+  return start >= 0 && start + length <= room;
+}
 
-  return out !== 0 && hardlyFits ? Infinity : out;
+/** Below zero before the start of the room, and without end for what is too long for it. */
+function outOfRoom(start: number, length: number, room: number): number {
+  if (fits(start, length, room)) {
+    return 0;
+  }
+
+  if (isTooLong(length, room)) {
+    return Infinity;
+  }
+
+  return start < 0 ? start : start + length - room;
 }
 
 /** By how much a box on the screen is cut off or covered. */
@@ -273,10 +284,6 @@ function spotsOn(layout: AnyLayout): PlacedSpot[] {
   return boxesOn(layout).flatMap(({ spot, title, isOpen, inside }) =>
     isOpen ? inside : [{ spot, box: title }],
   );
-}
-
-function fits(start: number, length: number, room: number): boolean {
-  return start >= 0 && start + length <= room;
 }
 
 function isInView(box: Box, { place, window }: MapMove): boolean {

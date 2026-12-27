@@ -498,7 +498,9 @@ test('opening the code of a file that is all in sight moves neither the map nor 
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText('b1');
 
   const link = panel.getByRole('button', { name: 'a1', exact: true }).first();
-  const inReadingOrder = panel.locator('.order-of-story li button').filter({ hasText: 'c2' });
+  const inReadingOrder = panel
+    .getByRole('group', { name: 'Pieces in reading order' })
+    .getByRole('button', { name: /^c2 / });
 
   for (const { how, to, open } of [
     { how: 'a link', to: a, open: () => link.press('Enter') },
@@ -508,7 +510,7 @@ test('opening the code of a file that is all in sight moves neither the map nor 
       to: c,
       open: async () => {
         await button(page, 'Reading order').press('Enter');
-        await inReadingOrder.first().press('Enter');
+        await inReadingOrder.press('Enter');
       },
     },
     { how: '“Next”', to: d, open: () => button(page, /^Next: /).press('Enter') },
