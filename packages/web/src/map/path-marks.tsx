@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { CardSample } from '../ui/frame.js';
 import { PickedKind } from '../model/paths.js';
 import { LinesOfPath } from './path-lines.js';
 import { PathLineKind, type PathLine } from './path-ways.js';
@@ -76,11 +77,10 @@ export const PathMarks = ({
   return (
     <>
       <li>
-        <span aria-hidden="true" className="card-sample" data-is-on-path data-picked={picked} />{' '}
-        {words.on}
+        <CardSample isOnPath picked={picked} /> {words.on}
       </li>
       <li>
-        <span aria-hidden="true" className="card-sample" data-is-on-path={false} /> {words.off}
+        <CardSample isOnPath={false} /> {words.off}
       </li>
       {kinds.map((kind) => (
         <LineMark

@@ -1,6 +1,12 @@
 import path from 'node:path';
 import ts from 'typescript';
-import { codeIn, isOfModule, type StyleDeclaration } from './page-styles.js';
+import {
+  codeIn,
+  filesNamed,
+  isOfModule,
+  type StyleDeclaration,
+  textOfFile,
+} from './page-styles.js';
 import { lineOf, sourceOf } from './source-of.js';
 import { LIST_OF_NAMES, STYLE_NAMES, type StyleNames } from './style-names.js';
 
@@ -118,6 +124,10 @@ export function keptByTheBuild(styles: readonly StyleDeclaration[]): Set<string>
   return namesOfStyles(styles.filter((style) => !isOfModule(style)));
 }
 
+function namesInStyleFiles(): Set<string> {
+  return new Set(filesNamed('.css').flatMap((file) => namesIn(textOfFile(file), STYLE_IN_CSS)));
+}
+
 function isNamed(name: string, pattern: string): boolean {
   return pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern;
 }
@@ -162,7 +172,10 @@ export function withoutUse(
     'style' in each && !isAboutStyles(each) ? [each.style] : [],
   );
   const isUsed = (pattern: string): boolean => names.some((name) => isNamed(name, pattern));
-  const needList = all.filter((each) => 'asks' in each || styles.has(each.style));
+  const written = namesInStyleFiles();
+  const needList = all.filter(
+    (each) => 'asks' in each || styles.has(each.style) || written.has(each.style),
+  );
 
   return [
     ...ofOnePlace.filter((name) => !isUsed(name) || !styles.has(name)),

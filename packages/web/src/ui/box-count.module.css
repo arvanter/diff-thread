@@ -1,0 +1,10 @@
+.count {
+  padding: 0 var(--space-near);
+  border: var(--stroke-frame) solid var(--line);
+  border-radius: var(--corner-round);
+  background: var(--card);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+  white-space: nowrap;
+}

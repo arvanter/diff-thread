@@ -1,0 +1,126 @@
+.box {
+  position: absolute;
+  border: var(--stroke-frame) solid var(--wire);
+  border-radius: var(--corner-box);
+  background: var(--lane);
+}
+
+.card {
+  position: absolute;
+  padding: 0 calc(var(--space-inside) - var(--stroke-frame));
+  border: var(--stroke-frame) solid var(--wire);
+  border-radius: var(--corner-control);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sample {
+  width: 26px;
+  height: 16px;
+  border: var(--stroke-frame) solid var(--wire);
+  border-radius: var(--corner-mark);
+  background: var(--card);
+}
+
+.card[data-kind='unchanged'] {
+  border: var(--stroke-link) dashed var(--wire);
+  background: var(--lane);
+}
+
+.sample[data-kind='unchanged'] {
+  border: var(--stroke-link) dashed var(--wire);
+  background: none;
+}
+
+.card[data-kind='tag'] {
+  border-radius: calc(2 * var(--corner-box));
+}
+
+.sample[data-kind='tag'] {
+  border-radius: var(--corner-control);
+}
+
+:is(.box, .card)[data-is-dimmed='true'] {
+  border-color: var(--line);
+  background: var(--lane);
+  color: var(--mute);
+}
+
+.sample:is([data-has-fact='false'], [data-is-on-path='false']) {
+  border-color: var(--line);
+  background: none;
+}
+
+.card[aria-current='true'],
+.sample[data-is-open='true'] {
+  border-color: var(--path);
+  background: linear-gradient(
+    to right,
+    var(--path) var(--stroke-stripe),
+    var(--path-bg) var(--stroke-stripe)
+  );
+}
+
+:is(.box, .card)[data-has-fact='true'] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 var(--stroke-frame) var(--ink);
+}
+
+:is(.box, .card, .sample)[data-is-on-path='true'] {
+  --frame: 0 0 0 var(--stroke-frame) var(--lit);
+  border-color: var(--lit);
+  box-shadow: var(--frame);
+}
+
+[data-picked='circle'] :is(.box, .card)[data-is-on-path='true'],
+.sample[data-picked='circle'] {
+  --frame: 0 0 0 var(--stroke-lit) var(--lane), 0 0 0 calc(2 * var(--stroke-lit)) var(--lit);
+}
+
+:is(.box, .card)[data-has-fact='true'][data-is-on-path='true'] {
+  box-shadow:
+    var(--frame),
+    0 0 0 calc(3 * var(--stroke-lit)) var(--ink);
+}
+
+@media (forced-colors: active) {
+  :is(.box, .card)[data-has-fact='true'],
+  :is(.box, .card, .sample)[data-is-on-path='true'] {
+    border: var(--stroke-strong) solid Highlight;
+  }
+
+  .card:is([data-has-fact='true'], [data-is-on-path='true']) {
+    padding: 0 calc(var(--space-inside) - var(--stroke-strong));
+  }
+
+  [data-picked='circle'] :is(.box, .card)[data-is-on-path='true'],
+  .sample[data-picked='circle'] {
+    border: calc(2 * var(--stroke-lit)) double Highlight;
+  }
+
+  [data-picked='circle'] .card[data-is-on-path='true'] {
+    padding: 0 calc(var(--space-inside) - 2 * var(--stroke-lit));
+  }
+
+  :is(.box, .card)[data-is-dimmed='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  :is(.box, .card)[data-has-fact='true'][data-is-on-path='false'] {
+    border: var(--stroke-strong) dashed CanvasText;
+  }
+
+  .card[aria-current='true'],
+  .card[aria-current='true'][data-has-fact='true'][data-is-on-path='false'] {
+    border-left: calc(2 * var(--stroke-stripe)) solid Highlight;
+    padding-left: calc(var(--space-inside) - 2 * var(--stroke-stripe));
+  }
+
+  .sample[data-is-open='true'] {
+    border-left: calc(2 * var(--stroke-stripe)) solid Highlight;
+  }
+}
