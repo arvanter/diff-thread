@@ -65,8 +65,9 @@ export function pickCounts({ picked, reached, passed }: Reach, notesOf: NotesOf)
         uses.isAtLeast ||
         passed.length > 0 ||
         reached.some(
-          ({ card: { node }, isUser, isUsed }) =>
-            (isUser && mayHaveMoreUsers(node.code)) || (isUsed && mayUseMore(node.code)),
+          ({ card: { node }, stepsIn, stepsOut }) =>
+            (stepsIn !== undefined && mayHaveMoreUsers(node.code)) ||
+            (stepsOut !== undefined && mayUseMore(node.code)),
         ),
     },
   };

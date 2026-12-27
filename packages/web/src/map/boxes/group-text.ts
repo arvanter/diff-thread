@@ -1,9 +1,9 @@
-import { ChangeKind } from '@diffthread/core/types';
+import { ChangeKind, type SymbolId } from '@diffthread/core/types';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import { LinkWay } from '../../model/link-way.js';
 import { isDirect, type ReachedTogether } from '../../model/reach.js';
 import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
-import { nameInWords, nameWords, type NameWords } from '../../text/code-words.js';
+import { nameWords, plainWords, type NameWords } from '../../text/code-words.js';
 import { visible } from '../../text/visible.js';
 import { CHANGE_WORDS } from '../../text/words.js';
 import { FrameState, type FrameLook } from '../../ui/frame.js';
@@ -38,9 +38,14 @@ export function groupTitle({ namedAfter }: Pick<FileGroup, 'namedAfter'>): Group
     : { part, name: { shown: cutName(whole, LONGEST_NAME - `${part} `.length), whole } };
 }
 
+/** Words of the page, or the name of code, which it has to set off from them. */
+export function groupName({ namedAfter }: Pick<FileGroup, 'namedAfter'>): string | SymbolId {
+  return namedAfter === undefined ? ON_THEIR_OWN : namedAfter.node.code.symbol;
+}
+
 /** Without its end cut off. */
-export function wholeTitle({ namedAfter }: Pick<FileGroup, 'namedAfter'>): string {
-  return namedAfter === undefined ? ON_THEIR_OWN : nameInWords(namedAfter.node.code.symbol);
+export function wholeTitle(group: Pick<FileGroup, 'namedAfter'>): string {
+  return plainWords([groupName(group)]);
 }
 
 export function cardCount({ cards }: Pick<FileGroup, 'cards'>): string {

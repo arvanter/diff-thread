@@ -191,12 +191,15 @@ DECISIONS.md, "The map by folder".
 
 The model also sorts the files into groups that mostly use each other. They start from
 `placed-code.ts` and `links-past.ts` too. `model/card-links.ts` has the links between
-each two cards once for each direction, direct or through code without a card.
+each two cards once for each direction, direct or through code without a card, and which
+link of the code opens for them: the direct one, or else the first one of a way. Of
+several ways one of the new code goes first, and then the one whose next code comes first
+by its file, its line and its name.
 `model/file-groups.ts` starts with each file alone and joins the two groups that gain
 most by it, until none gains. It names a group after its most used code, and files
 without a link to another one on the map come last. `model/group-links.ts` has the links
-between each two groups. All of them count in whole numbers, and every order ends with
-the reading order, so the order in which cards and links come in changes nothing. See
+between each two groups. All of them count in whole numbers, and every order of
+groups, files and links ends with the reading order, so the order in which cards and links come in changes nothing. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "Groups".
 
 `map/boxes/` places these groups as boxes of files. `group-layout.ts` puts it together:
@@ -231,13 +234,19 @@ what it uses and what that uses, through code without a card. It says for each c
 which direction it is linked and how many steps away, and what a link between two cards
 and several pieces together show of that. `model/pick-counts.ts` counts the pieces, and
 says of each number whether there may be more. `map/boxes/lit-groups.ts` says what each
-box, file and line of the map with boxes shows. Today's two maps use `paths.ts`, and the
+box, file and line of the map with boxes shows, and how many steps away a line is. For a
+picked line, or a link that the panel leads to, it says which box, file and line that is.
+`map/pick/pick-text.ts` has the words for a pick. They never say zero, because a use that
+couldn't be followed may be behind it. Today's two maps use `paths.ts`, and the
 map by story keeps it: a path also holds code without a card, and says nothing about
 direction or distance. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "Something is picked".
 
-What the reviewer follows (a story, a piece of code, a link, a circle or the
-links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
+What the reviewer follows (a story, a piece of code, a link, a circle, the
+links from one folder to another, a file, a box of files, or the links between
+two boxes, all or one of them) is one value in the map's state. On today's two
+maps a file or a box has the path of all its pieces, and a link between two boxes
+through code without a card its whole way. In `model/`, `code-links.ts` and
 `connections.ts` make the one list of links, each with its places, that the
 panel's lists and the paths share, and in which a line of the map is looked
 up; `paths.ts` says which code and links are on a path and, with

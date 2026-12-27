@@ -244,18 +244,39 @@ export function showCards(state: MapState, mode: CardMode): MapState {
   return { ...state, mode };
 }
 
-function isSameLink(before: Picked | undefined, picked: Picked): boolean {
+function heldBy(picked: Picked): readonly unknown[] | undefined {
+  switch (picked.kind) {
+    case PickedKind.link:
+      return [picked.from, picked.to];
+    case PickedKind.file:
+      return [picked.file];
+    case PickedKind.group:
+      return [picked.group];
+    case PickedKind.groups:
+      return [picked.line, picked.only];
+    case PickedKind.story:
+    case PickedKind.code:
+    case PickedKind.circle:
+    case PickedKind.folders:
+      return undefined;
+  }
+}
+
+function isSamePick(before: Picked, picked: Picked): boolean {
+  const held = heldBy(before);
+
   return (
-    before?.kind === PickedKind.link &&
-    picked.kind === PickedKind.link &&
-    before.from === picked.from &&
-    before.to === picked.to
+    before.kind === picked.kind &&
+    held !== undefined &&
+    heldBy(picked)?.every((value, index) => value === held[index]) === true
   );
 }
 
-/** The same state for the link that is picked already, as when only its place changes. */
+/** The same state for a link, a file, a box or a line that is picked already, as when only its place changes. */
 export function pick(state: MapState, picked: Picked): MapState {
-  return isSameLink(state.picked, picked) ? state : { ...state, picked };
+  return state.picked !== undefined && isSamePick(state.picked, picked)
+    ? state
+    : { ...state, picked };
 }
 
 export function clearPicked(state: MapState): MapState {

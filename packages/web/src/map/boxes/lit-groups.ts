@@ -1,9 +1,11 @@
+import type { LinkedCards } from '../../model/card-links.js';
 import { codeKey } from '../../model/code-refs.js';
 import { uniqueBy } from '../../model/collections.js';
 import type { FileGroup, GroupFile, GroupSpot } from '../../model/file-groups.js';
 import type { LinkEnd } from '../../model/followed-code.js';
 import type { GroupLink } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
+import { linkedCode, type PickedLinks } from '../../model/paths.js';
 import type { PlacedCode } from '../../model/placed-code.js';
 import {
   joinedWay,
@@ -19,7 +21,7 @@ import {
 export type PickSpot = Pick<GroupSpot, 'group'> & Partial<Pick<GroupSpot, 'file'>>;
 
 /** What a line between two boxes shows of its links that take part, the direct ones alone if there are any. */
-export interface ReachedLine extends LitLink {
+export interface ReachedLine extends Omit<LitLink, 'steps'> {
   /** For how wide it is. */
   links: number;
   isFirstUsed: boolean;
@@ -35,18 +37,30 @@ export interface LitGroups {
   ofBox: (group: FileGroup) => ReachedTogether | undefined;
   ofFile: (file: GroupFile) => ReachedTogether | undefined;
   ofLine: (line: GroupLink) => ReachedLine | undefined;
+  /** To the nearest of its links that take part: 1 when one of them is the pick's own. */
+  stepsTo: (line: GroupLink) => number | undefined;
 }
 
-function reachedLine(
-  { toFirst, toSecond }: GroupLink,
-  litLinkOf: LitLinkOf,
-): ReachedLine | undefined {
-  const isToFirst = new Set(toFirst);
-  const all = [...toFirst, ...toSecond].flatMap((link) => {
+export interface PickedEnds {
+  /** Whether a box or a file holds the code at an end of a link that is meant. */
+  isEnd: (place: Pick<FileGroup | GroupFile, 'cards'>) => boolean;
+  /** Never for a link inside one box, or with an end without a card. */
+  isPicked: (line: GroupLink) => boolean;
+}
+
+type LitLinkOfLine = LitLink & { link: LinkedCards };
+
+function litLinksOf({ toFirst, toSecond }: GroupLink, litLinkOf: LitLinkOf): LitLinkOfLine[] {
+  return [...toFirst, ...toSecond].flatMap((link) => {
     const lit = litLinkOf(link);
 
     return lit === undefined ? [] : [{ link, ...lit }];
   });
+}
+
+function reachedLine(line: GroupLink, litLinkOf: LitLinkOf): ReachedLine | undefined {
+  const isToFirst = new Set(line.toFirst);
+  const all = litLinksOf(line, litLinkOf);
   const direct = all.filter(({ isFurther }) => !isFurther);
   const isFurther = direct.length === 0;
   const shown = isFurther ? all : direct;
@@ -83,5 +97,18 @@ export function litGroups(reach: Reach, spot: PickSpot | undefined): LitGroups {
     ofBox: (group) => (group === spot?.group ? undefined : togetherIn(group.cards)),
     ofFile: (file) => (file === spot?.file ? undefined : togetherIn(file.cards)),
     ofLine: (line) => reachedLine(line, litLinkOf),
+    stepsTo: (line) => {
+      const steps = litLinksOf(line, litLinkOf).map((one) => one.steps);
+
+      return steps.length === 0 ? undefined : Math.min(...steps);
+    },
   };
+}
+
+export function pickedEnds(picked: PickedLinks): PickedEnds {
+  const ends = new Set(linkedCode(picked).map(codeKey));
+  const isEnd: PickedEnds['isEnd'] = ({ cards }) =>
+    cards.some(({ node }) => ends.has(codeKey(node.code)));
+
+  return { isEnd, isPicked: ({ first, second }) => isEnd(first) && isEnd(second) };
 }

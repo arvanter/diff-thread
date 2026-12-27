@@ -12,7 +12,10 @@ import { nameInWords, type WordsNamesAndPaths } from '../../src/text/code-words.
 import { layoutOf } from '../../src/map/layout.js';
 import { pathOnMap } from '../../src/map/path-on-map.js';
 import { pathWords } from '../../src/map/path-words.js';
+import type { LinkedCards } from '../../src/model/card-links.js';
 import type { CodeRef } from '../../src/model/code-refs.js';
+import type { FileGroup } from '../../src/model/file-groups.js';
+import type { GroupLink } from '../../src/model/group-links.js';
 import { PickedKind, type Picked } from '../../src/model/paths.js';
 import { reviewOf, type Review } from '../../src/model/review.js';
 import {
@@ -29,6 +32,7 @@ import {
   useAt,
 } from '../helpers/review-package.js';
 import { linksBetween } from '../helpers/linked.js';
+import { linkedFiles } from '../helpers/linked-files.js';
 
 const at = (name: string): SymbolId => symbolAt(`src/${name}.ts`, name);
 
@@ -349,5 +353,120 @@ describe('what the page says about the links between two folders', () => {
     expect(wordsAbout(some, between('src/a', 'src/b')(some))).toBe(
       '2 links from [src/a] to [src/b]: 3 changed pieces of code, in 3 stories. 1 of its links is only in the old code.',
     );
+  });
+});
+
+describe('what the page says about the path of a box, a file and a line', () => {
+  const inBoxes = (...links: string[]): Review => reviewOf(linkedFiles(['a', 'b', 'c'], ...links));
+
+  const wordsAbout = (review: Review, picked: Picked): string => {
+    const { title, about } = pathWords({
+      picked,
+      path: review.pathOf(picked),
+      onMap: { withoutCard: 0, lines: [] },
+    });
+
+    return `${wordsOf(title)}: ${about}`;
+  };
+
+  const groupAt = ({ groupedFiles: { groups } }: Review, index: number): FileGroup => {
+    const group = groups.at(index);
+
+    if (group === undefined) {
+      throw new Error('There is no such box.');
+    }
+
+    return group;
+  };
+
+  const lineIn = ({ groupedFiles: { links } }: Review): GroupLink => {
+    const [line] = links;
+
+    if (line === undefined) {
+      throw new Error('There is no line.');
+    }
+
+    return line;
+  };
+
+  it('names the box, or says that its files are on their own', () => {
+    const review = inBoxes('a/a1 > b/b1');
+
+    expect(wordsAbout(review, { kind: PickedKind.group, group: groupAt(review, 0) })).toBe(
+      'Path of the box a1: 4 changed pieces of code, in story 1.',
+    );
+    expect(wordsAbout(review, { kind: PickedKind.group, group: groupAt(review, -1) })).toBe(
+      'Path of the files on their own: nothing else that changed was found on it.',
+    );
+  });
+
+  it('names the file by the last part of its path', () => {
+    const review = inBoxes('a/a1 > b/b1');
+    const [linked, alone] = [groupAt(review, 0), groupAt(review, -1)].map(({ files }) => files[0]);
+
+    if (linked === undefined || alone === undefined) {
+      throw new Error('There is no file.');
+    }
+
+    expect(wordsAbout(review, { kind: PickedKind.file, file: linked })).toBe(
+      'Path of [a.ts]: 4 changed pieces of code, in story 1.',
+    );
+    expect(wordsAbout(review, { kind: PickedKind.file, file: alone })).toBe(
+      'Path of [c.ts]: nothing else that changed was found on it.',
+    );
+  });
+
+  it('says how many links a line has, and not how many steps their ways have', () => {
+    const [one, some] = [
+      inBoxes('a/a1 > x/x', 'x/x > b/b1'),
+      inBoxes('a/a1 > x/x', 'x/x > b/b1', 'b/b2 - a/a1'),
+    ];
+
+    expect(wordsAbout(one, { kind: PickedKind.groups, line: lineIn(one) })).toBe(
+      '1 link between a1 and b1: 2 changed and 1 unchanged piece of code, in story 1.',
+    );
+    expect(wordsAbout(some, { kind: PickedKind.groups, line: lineIn(some) })).toBe(
+      '2 links between a1 and b1: 3 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+    );
+  });
+
+  it('counts the old links of a line, and not the steps of their ways', () => {
+    const review = inBoxes('a/a1 - x/x', 'x/x - b/b1');
+
+    expect(wordsAbout(review, { kind: PickedKind.groups, line: lineIn(review) })).toBe(
+      '1 link between a1 and b1: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+    );
+  });
+
+  it('says of a link that the new code has only through other code which part is old', () => {
+    const review = inBoxes('a/a1 - b/b1', 'a/a1 > x/x', 'x/x > b/b1');
+    const line = lineIn(review);
+    const [only] = line.toSecond;
+
+    if (only === undefined) {
+      throw new Error('There is no link.');
+    }
+
+    expect(wordsAbout(review, { kind: PickedKind.groups, line, only })).toBe(
+      'a1 uses b1: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+    );
+    expect(wordsAbout(review, { kind: PickedKind.groups, line })).toBe(
+      '1 link between a1 and b1: 2 changed and 1 unchanged piece of code, in story 1.',
+    );
+  });
+
+  it('names the two pieces when one link of a line is meant, as for that link', () => {
+    const review = inBoxes('a/a1 > b/b1', 'b/b2 - a/a2', 'a/a2 - x/x', 'x/x > b/b1');
+    const line = lineIn(review);
+    const wordsOfOnly = (only: LinkedCards): string =>
+      wordsAbout(review, { kind: PickedKind.groups, line, only });
+
+    expect(line.toSecond.map(wordsOfOnly)).toEqual([
+      'a1 uses b1: 2 changed pieces of code, in story 1.',
+      'a2 used b1 in the old code: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+    ]);
+    expect(line.toFirst.map(wordsOfOnly)).toEqual([
+      'b2 used a2 in the old code: 2 changed pieces of code, in story 1.',
+    ]);
   });
 });
