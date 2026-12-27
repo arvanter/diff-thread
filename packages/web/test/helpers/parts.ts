@@ -19,6 +19,7 @@ export const SHARED_PARTS = {
   pathButton: `${OTHER_BUTTON}[aria-label^="Path of story "]`,
   folderLink: `${OTHER_BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
   circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
+  glow: '[data-around]',
   card: CARD,
   chip: `:is(${CARD} [data-chip])`,
   tick: `:is(${CARD} [data-is-on-corner="true"])`,
