@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   litGroups,
+  pickedEnds,
   type LitGroups,
+  type PickedEnds,
   type ReachedLine as LitLine,
 } from '../../../src/map/boxes/lit-groups.js';
 import { cardLinks } from '../../../src/model/card-links.js';
@@ -13,6 +15,7 @@ import {
 } from '../../../src/model/file-groups.js';
 import { groupLinks, type GroupLink } from '../../../src/model/group-links.js';
 import { LinkWay } from '../../../src/model/link-way.js';
+import { PickedKind, type PickedLinks } from '../../../src/model/paths.js';
 import type { PlacedCode } from '../../../src/model/placed-code.js';
 import { codeReach, type ReachedTogether } from '../../../src/model/reach.js';
 import { madeUpChange } from '../../helpers/made-up-change.js';
@@ -29,6 +32,8 @@ interface Boxes {
   pick: (name: string) => LitGroups;
   /** Code without a card. */
   pickBeside: (name: string) => LitGroups;
+  /** `one > two` for a link between two pieces, also without a card. */
+  linkOf: (text: string) => PickedLinks;
 }
 
 function found<T>(item: T | undefined): T {
@@ -96,6 +101,15 @@ function boxesOf(boxes: readonly string[], cards: readonly string[], ...links: s
         ),
         undefined,
       ),
+    linkOf: (text) => {
+      const { from, to } = found(
+        change.connections.find(
+          (one) => `${one.from.symbol.qualifiedName} > ${one.to.symbol.qualifiedName}` === text,
+        ),
+      );
+
+      return { kind: PickedKind.link, from, to };
+    },
   };
 }
 
@@ -312,6 +326,158 @@ describe('a line beside a pick', () => {
     );
 
     expect(pick('a').ofLine(lineOf('b', 'c'))).toBeUndefined();
+  });
+});
+
+describe('how many steps away a line is', () => {
+  it('is one for a line with a direct link, whatever else it stands for', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b'],
+      ['a/pick', 'a/other', 'b/user', 'b/far'],
+      'b/user > a/pick',
+      'a/other > b/user',
+      'b/far > a/other',
+    );
+
+    expect(pick('a/pick').stepsTo(lineOf('a', 'b'))).toBe(1);
+  });
+
+  it('is three between two users that are two and three steps away', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b', 'c', 'd'],
+      ['a/pick', 'b/user', 'c/two', 'd/three'],
+      'b/user > a/pick',
+      'c/two > b/user',
+      'd/three > c/two',
+    );
+    const lit = pick('a');
+
+    expect(lit.stepsTo(lineOf('b', 'c'))).toBe(2);
+    expect(lit.stepsTo(lineOf('c', 'd'))).toBe(3);
+  });
+
+  it('is the least of its links, and none when no link takes part', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b', 'c', 'd'],
+      ['a/pick', 'b/user', 'b/next', 'c/far', 'c/near', 'd/other'],
+      'b/user > a/pick',
+      'b/next > b/user',
+      'c/far > b/next',
+      'c/near > b/user',
+      'b/user > d/other',
+    );
+    const lit = pick('a');
+
+    expect(lit.stepsTo(lineOf('b', 'c'))).toBe(2);
+    expect(lit.stepsTo(lineOf('b', 'd'))).toBeUndefined();
+  });
+});
+
+describe('a picked line', () => {
+  interface Names {
+    boxes: string[];
+    lines: [string, string][];
+  }
+
+  const shownBy = (
+    { isEnd, isPicked }: PickedEnds,
+    { boxOf, fileOf, lineOf }: Boxes,
+    { boxes, lines }: Names,
+  ): string[] => [
+    ...boxes.filter((name) => isEnd(boxOf(name))).map((name) => `box ${name}`),
+    ...boxes
+      .flatMap((name) => name.split(''))
+      .filter((name) => isEnd(fileOf(name)))
+      .map((name) => `file ${name}`),
+    ...lines.filter((ends) => isPicked(lineOf(...ends))).map((ends) => ends.join(' – ')),
+  ];
+
+  const change = boxesOf(
+    ['ab', 'cd', 'ef'],
+    ['a/one', 'b/two', 'c/three', 'd/four', 'e/five', 'f/six'],
+    'a/one > c/three',
+    'd/four > a/one',
+    'b/two > none/x',
+    'none/x > c/three',
+    'a/one > b/two',
+    'c/three > e/five',
+    'a/one > e/five',
+  );
+  const line = change.lineOf('ab', 'cd');
+
+  const shownFor = (picked: PickedLinks): string[] =>
+    shownBy(pickedEnds(picked), change, {
+      boxes: ['ab', 'cd', 'ef'],
+      lines: [
+        ['ab', 'cd'],
+        ['cd', 'ef'],
+        ['ab', 'ef'],
+      ],
+    });
+
+  it('has its two boxes and the files with the code of all its links as its ends', () => {
+    expect(shownFor({ kind: PickedKind.groups, line })).toEqual([
+      'box ab',
+      'box cd',
+      'file a',
+      'file b',
+      'file c',
+      'file d',
+      'ab – cd',
+    ]);
+  });
+
+  it('leaves out a file without the code of one of its links', () => {
+    expect(shownFor({ kind: PickedKind.groups, line: change.lineOf('cd', 'ef') })).toEqual([
+      'box cd',
+      'box ef',
+      'file c',
+      'file e',
+      'cd – ef',
+    ]);
+  });
+
+  it('has only the files of the link that is meant, also of one through other code', () => {
+    const only = (link: GroupLink['toFirst'][number] | undefined): string[] =>
+      shownFor({ kind: PickedKind.groups, line, only: found(link) });
+
+    expect(line.toSecond.map(({ isThrough }) => isThrough)).toEqual([false, true]);
+    expect(only(line.toSecond[1])).toEqual(['box ab', 'box cd', 'file b', 'file c', 'ab – cd']);
+    expect(only(line.toFirst[0])).toEqual(['box ab', 'box cd', 'file a', 'file d', 'ab – cd']);
+  });
+
+  it('is that between the two boxes of a single link', () => {
+    expect(shownFor(change.linkOf('four > one'))).toEqual([
+      'box ab',
+      'box cd',
+      'file a',
+      'file d',
+      'ab – cd',
+    ]);
+  });
+
+  it('is none for a link inside a box', () => {
+    expect(shownFor(change.linkOf('one > two'))).toEqual(['box ab', 'file a', 'file b']);
+  });
+
+  it('is none for a link inside a file', () => {
+    const inFile = boxesOf(
+      ['a', 'b'],
+      ['a/one', 'a/two', 'b/three'],
+      'a/one > a/two',
+      'a/two > b/three',
+    );
+
+    expect(
+      shownBy(pickedEnds(inFile.linkOf('one > two')), inFile, {
+        boxes: ['a', 'b'],
+        lines: [['a', 'b']],
+      }),
+    ).toEqual(['box a', 'file a']);
+  });
+
+  it('is none for a link to code without a card, and that end shows nothing', () => {
+    expect(shownFor(change.linkOf('two > x'))).toEqual(['box ab', 'file b']);
   });
 });
 

@@ -99,6 +99,17 @@ export function pickedLink(picked: PickedLinks): LinkEnds | undefined {
   return picked.only && endsOf(picked.only);
 }
 
+function linksOfLine({ line, only }: PickedLine): LinkedCards[] {
+  return only === undefined ? [...line.toSecond, ...line.toFirst] : [only];
+}
+
+/** At the ends of each link that is meant; one piece can come more than once. */
+export function linkedCode(picked: PickedLinks): CodeRef[] {
+  const links = picked.kind === PickedKind.link ? [picked] : linksOfLine(picked).map(endsOf);
+
+  return links.flatMap(({ from, to }) => [from, to]);
+}
+
 export interface CodePath {
   /** Each once. */
   codes: CodeRef[];
@@ -240,10 +251,12 @@ export function codePaths({ connections, trees, ...sources }: PathSources): Path
       down: walkTo('to', [to].filter(isUnchanged), isWhereAWayEnds),
     });
 
-  const pathOfLine = ({ line, only }: PickedLine): CodePath =>
-    only === undefined
-      ? pathOf([], [...line.toSecond, ...line.toFirst].flatMap(linksOf))
-      : pathOfLink(endsOf(only), linksOf(only));
+  const pathOfLine = (picked: PickedLine): CodePath => {
+    const link = pickedLink(picked);
+    const own = linksOfLine(picked).flatMap(linksOf);
+
+    return link === undefined ? pathOf([], own) : pathOfLink(link, own);
+  };
 
   const pathOfCircle = (circle: readonly CodeRef[]): CodePath =>
     pathOf(
