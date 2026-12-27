@@ -49,6 +49,26 @@ const JOBS = [
 
 type Job = (typeof JOBS)[number];
 
+const THIS_FILE = 'packages/web/test/helpers/color-jobs.ts';
+
+const EXCEPTIONS = [
+  {
+    file: 'map/pick/pointed-line.module.css',
+    selector: '.gap',
+    property: 'stroke',
+    value: 'var(--bg)',
+    why: 'The gap between a line and its focus. It lies over the wider line of the focus, on the ground of the map.',
+  },
+];
+
+type Exception = (typeof EXCEPTIONS)[number];
+
+function isAt(style: StyleDeclaration, exception: Exception): boolean {
+  return (['file', 'selector', 'property', 'value'] as const).every(
+    (part) => style[part] === exception[part],
+  );
+}
+
 function fillsItsGround(style: StyleDeclaration, styles: readonly StyleDeclaration[]): boolean {
   return styles.some(
     (other) =>
@@ -130,7 +150,9 @@ export function colorsInTheWrongJob(styles: readonly StyleDeclaration[]): string
   const strengths = named(strengthsOfTheList(styles).map((name) => `strength-${name}`));
 
   return styles
-    .filter(({ file }) => file !== LIST)
+    .filter(
+      (style) => style.file !== LIST && !EXCEPTIONS.some((exception) => isAt(style, exception)),
+    )
     .flatMap((style) => {
       if (!/(opacity|^--strength)$/.test(style.property)) {
         return wrongColors(style);
@@ -142,4 +164,11 @@ export function colorsInTheWrongJob(styles: readonly StyleDeclaration[]): string
             `${placeOf(style)} has ${style.value} for a strength. For it ${THESE} ${strengths}, and 0 and 1 need no name.`,
           ];
     });
+}
+
+export function colorExceptionsWithoutUse(styles: readonly StyleDeclaration[]): string[] {
+  return EXCEPTIONS.filter((exception) => !styles.some((style) => isAt(style, exception))).map(
+    ({ file, selector, property, value }) =>
+      `packages/web/src/${file} has no ${selector} { ${property}: ${value} } any more. Take the exception out of ${THIS_FILE}.`,
+  );
 }

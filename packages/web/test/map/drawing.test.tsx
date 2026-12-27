@@ -3,17 +3,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cardLabel } from '../../src/map/card-label.js';
 import { limitWords } from '../../src/code/limit-words.js';
 import { panelActions } from '../../src/code/panel-actions.js';
-import { press, showMap, stopNamed, tool } from '../helpers/map-page.js';
+import { fileLabel, titleLabel } from '../../src/map/boxes/group-text.js';
+import { aroundAPick } from '../helpers/around-a-pick.js';
+import { movingMap, press, pressableLines, showMap, stopNamed, tool } from '../helpers/map-page.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import { smallChange } from '../helpers/small-change.js';
 import { usedByMany } from '../helpers/used-by-many.js';
 
 vi.mock('../../src/map/card-label.js', { spy: true });
 vi.mock('../../src/code/limit-words.js', { spy: true });
 vi.mock('../../src/code/panel-actions.js', { spy: true });
+vi.mock('../../src/map/boxes/group-text.js', { spy: true });
 
 const drawn = vi.mocked(cardLabel);
 const drawnFiles = vi.mocked(limitWords);
 const drawnPanel = vi.mocked(panelActions);
+const drawnBox = vi.mocked(titleLabel);
+const drawnFile = vi.mocked(fileLabel);
 
 afterEach(cleanup);
 
@@ -48,6 +54,26 @@ describe('the open code', () => {
 
     expect(drawnPanel).not.toHaveBeenCalled();
   }, 30_000);
+});
+
+describe('the boxes of files', () => {
+  it('are not drawn again for a line under the mouse', () => {
+    showMap(aroundAPick());
+    press(tool('Group', 'Boxes of files'));
+
+    const [line] = pressableLines();
+
+    expect(drawnBox).toHaveBeenCalled();
+    expect(drawnFile).toHaveBeenCalled();
+
+    drawnBox.mockClear();
+    drawnFile.mockClear();
+    fireEvent.mouseEnter(line ?? document.body);
+
+    expect(movingMap().querySelector(SHARED_PARTS.lineThatStandsOut)).not.toBeNull();
+    expect(drawnBox).not.toHaveBeenCalled();
+    expect(drawnFile).not.toHaveBeenCalled();
+  });
 });
 
 describe('the cards of the map', () => {

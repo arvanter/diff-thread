@@ -36,13 +36,17 @@ export const Lines = ({ kind, links }: LinesProps): JSX.Element => (
 
 interface PressableLineProps extends Pick<Drawing, 'line'> {
   onPress: () => void;
+  /** Says when the mouse comes, and when it goes. */
+  onPoint?: (isThere: boolean) => void;
 }
 
 /** Wide enough to press, with the mouse alone. */
-export const PressableLine = ({ line, onPress }: PressableLineProps): JSX.Element => (
+export const PressableLine = ({ line, onPress, onPoint }: PressableLineProps): JSX.Element => (
   <path
     className="pressable-line"
     d={line}
+    onMouseEnter={() => onPoint?.(true)}
+    onMouseLeave={() => onPoint?.(false)}
     onMouseDown={keepFocusOnSecondPress}
     onClick={(event) => {
       if (!isSecondPress(event)) {

@@ -31,6 +31,8 @@ export const SHARED_PARTS = {
   ring: '[data-is-warned="true"]',
   lineOfBoxes: 'g[data-width]',
   layerOfLines: 'g[data-strength]',
+  lineThatStandsOut: 'g[data-stands-out]',
+  frameOfLine: '[data-at-line-end]',
   groupName: `:is(${GROUP} [data-picks-box] > span, ${GROUP} > div[aria-hidden="true"] > div > span:first-child)`,
   boxTitle: `:is(${GROUP} [data-picks-box])`,
   lineEnd: '[data-line-end]',

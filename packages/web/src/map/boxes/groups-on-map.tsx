@@ -104,39 +104,40 @@ export const GroupsOnMap = ({
         goToNearest(layout, event);
       }}
     >
-      <LinesOfGroups layout={layout} pick={shownPick} moving={moving} onOpenLine={onOpenLine} />
-      {layout.groups.map((placed) => {
-        const { group, files } = placed;
-        const id = elementIdOf({ group });
-        const pickedFile = files.find(({ file }) => file === spot?.file);
+      <LinesOfGroups layout={layout} pick={shownPick} moving={moving} onOpenLine={onOpenLine}>
+        {layout.groups.map((placed) => {
+          const { group, files } = placed;
+          const id = elementIdOf({ group });
+          const pickedFile = files.find(({ file }) => file === spot?.file);
 
-        return (
-          <GroupBox
-            key={id}
-            id={id}
-            fileIdOf={(file) => elementIdOf({ group, file })}
-            group={placed}
-            mode={state.mode}
-            openFile={spotOf(openedCard?.card)?.file.path}
-            title={{
-              onPress: () => {
-                change((before) => pick(before, { kind: PickedKind.group, group }));
-              },
-              onFocus: (_, button) => {
-                showFocused(button, boxInFocus(layout, { group }));
-              },
-            }}
-            onPress={onOpenFile}
-            onFocus={(file, button) => {
-              showFocused(button, boxInFocus(layout, { group, file }));
-            }}
-            {...shownPick?.looksOf(group)}
-            behind={pickedFile && <BehindFile file={pickedFile} moving={moving} />}
-          />
-        );
-      })}
-      {moving ? <LightOnFrames {...moving} /> : null}
-      {shownPick ? <WordsOnLines words={shownPick.words} /> : null}
+          return (
+            <GroupBox
+              key={id}
+              id={id}
+              fileIdOf={(file) => elementIdOf({ group, file })}
+              group={placed}
+              mode={state.mode}
+              openFile={spotOf(openedCard?.card)?.file.path}
+              title={{
+                onPress: () => {
+                  change((before) => pick(before, { kind: PickedKind.group, group }));
+                },
+                onFocus: (_, button) => {
+                  showFocused(button, boxInFocus(layout, { group }));
+                },
+              }}
+              onPress={onOpenFile}
+              onFocus={(file, button) => {
+                showFocused(button, boxInFocus(layout, { group, file }));
+              }}
+              {...shownPick?.looksOf(group)}
+              behind={pickedFile && <BehindFile file={pickedFile} moving={moving} />}
+            />
+          );
+        })}
+        {moving ? <LightOnFrames {...moving} /> : null}
+        {shownPick ? <WordsOnLines words={shownPick.words} /> : null}
+      </LinesOfGroups>
     </BoxesOnMap>
   );
 };

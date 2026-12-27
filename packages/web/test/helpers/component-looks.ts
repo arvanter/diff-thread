@@ -88,6 +88,11 @@ const EXCEPTIONS = [
     code: "'--light-color': lightColor",
     why: 'The color of the band or of the light at the end of a line. Its type allows these two alone.',
   },
+  {
+    file: 'map/pick/pointed-line.tsx',
+    code: "'--line-width': `var(--stroke-${width})`",
+    why: 'The width of the line that the focus runs along.',
+  },
 ];
 
 type Exception = (typeof EXCEPTIONS)[number];

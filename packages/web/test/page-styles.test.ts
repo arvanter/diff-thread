@@ -619,6 +619,45 @@ describe('the light on a pick, whose values are on no list', () => {
   });
 });
 
+describe('a line that stands out, whose widths are on no list', () => {
+  const STYLES = 'map/pick/pointed-line.module.css';
+
+  const RULES = [
+    '.band { stroke-width: 14 }',
+    "[data-is-tiny='true'] .band { stroke-width: 22 }",
+    '.sides { stroke-width: calc(var(--line-width) + 2 * var(--space-hair) + 2 * var(--stroke-strong)) }',
+    '.gap { stroke-width: calc(var(--line-width) + 2 * var(--space-hair)) }',
+  ];
+
+  it.each(RULES)('has its own style in its own file alone: %s', async (rule) => {
+    expect(valuesOnNoList(await declarationsIn(STYLES, rule))).toEqual([]);
+    expect(valuesOnNoList(await declarationsIn('map/pick/glow.module.css', rule))).toHaveLength(1);
+  });
+
+  it('has no other width in its own file', async () => {
+    const others = ['.band { stroke-width: 22 }', '.gap { stroke-width: 14 }'];
+    const read = await Promise.all(others.map((rule) => declarationsIn(STYLES, rule)));
+
+    expect(read.map((each) => valuesOnNoList(each).length)).toEqual([1, 1]);
+  });
+
+  it('is as wide as the area to press', () => {
+    const widthsOf = (selectors: readonly string[]): (string | undefined)[] =>
+      selectors.map(
+        (selector) =>
+          styles.find((style) => style.selector === selector && style.property === 'stroke-width')
+            ?.value,
+      );
+
+    expect(widthsOf(['.band', "[data-is-tiny='true'] .band"])).toEqual(
+      widthsOf([
+        '.pressable-line',
+        ".map-view[data-is-tiny='true'] .lines-to-press .pressable-line",
+      ]),
+    );
+  });
+});
+
 describe('the looks of the components', () => {
   const IN_A_STYLE =
     'A look belongs in a style, with a name of packages/web/src/ui/values.css; a size that the code counts with is in packages/web/src/ui/values.ts. docs/designs/design-system.md says what each value is for.';
