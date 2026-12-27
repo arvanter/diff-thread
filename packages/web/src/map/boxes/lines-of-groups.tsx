@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import { useMemo, type JSX } from 'react';
 import { elementIdOf } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
 import { Glow } from '../pick/glow.js';
@@ -25,7 +25,10 @@ export const LinesOfGroups = ({
 }: LinesOfGroupsProps): JSX.Element => {
   const { spot } = pick ?? {};
   const pickedBox = spot?.file === undefined && groups.find(({ group }) => group === spot?.group);
-  const frame = pickedBox ? { place: pickedBox, kind: FrameKind.box } : undefined;
+  const frame = useMemo(
+    () => (pickedBox ? { place: pickedBox, kind: FrameKind.box } : undefined),
+    [pickedBox],
+  );
   const shown = lines.map((line) => ({ line, ...(pick?.lookOfLine ?? plainLine)(line) }));
 
   return (

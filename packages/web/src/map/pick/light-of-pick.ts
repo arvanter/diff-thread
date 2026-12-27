@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useWantsLight } from '../../ui/reader-wishes.js';
+import { useWantsLight } from './reader-wishes.js';
 import type { MapState } from '../map-state.js';
 import { useRestingZoom } from '../use-map-moves.js';
 import { lightOf, type Picked } from './light-times.js';

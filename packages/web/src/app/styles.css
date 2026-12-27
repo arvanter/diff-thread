@@ -1284,13 +1284,13 @@ mark[data-place][data-gap] {
   }
 }
 
-/* With the button for a list, the boxes of files have the row of tools that the other maps have. */
+/* The boxes of files have fewer tools. The button for a list may come with another kind of card, so its room counts. */
 @media (max-width: 1120px) {
-  .map-toolbar[data-has-list-button='true'] > .map-tools {
+  .map-toolbar > .map-tools {
     flex-basis: 100%;
   }
 
-  .map-toolbar[data-has-list-button='true'] ~ .map-and-panel[data-map='group'] {
+  .map-and-panel[data-map='group'] {
     --above-map: 261px;
   }
 }
@@ -1305,10 +1305,6 @@ mark[data-place][data-gap] {
   }
 
   .map-and-panel[data-map='group'] {
-    --above-map: 237px;
-  }
-
-  .map-toolbar[data-has-list-button='true'] ~ .map-and-panel[data-map='group'] {
     --above-map: 281px;
   }
 }
@@ -1334,14 +1330,6 @@ mark[data-place][data-gap] {
 }
 
 @media (max-width: 879px) {
-  .map-toolbar > .map-tools {
-    flex-basis: 100%;
-  }
-
-  .map-and-panel[data-map='group'] {
-    --above-map: 281px;
-  }
-
   .map-and-panel {
     flex-direction: column;
     gap: var(--space-inside);

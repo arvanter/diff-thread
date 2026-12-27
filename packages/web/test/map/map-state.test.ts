@@ -65,6 +65,13 @@ describe('a link that is picked again', () => {
     expect(pick(state, { kind: PickedKind.link, from, to: from })).not.toBe(state);
     expect(pick(state, { kind: PickedKind.code, code: from })).not.toBe(state);
   });
+
+  it('holds for the same code too, also when another list names it', () => {
+    const state = pick(OPEN, { kind: PickedKind.code, code: from });
+
+    expect(pick(state, { kind: PickedKind.code, code: { ...from } })).toBe(state);
+    expect(pick(state, { kind: PickedKind.code, code: to })).not.toBe(state);
+  });
 });
 
 describe('a box, a file and a line that are picked again', () => {

@@ -50,7 +50,7 @@ interface BehindFileProps {
 }
 
 const BehindFile = ({ file, moving }: BehindFileProps): JSX.Element => {
-  const frame = { place: file, kind: FrameKind.card };
+  const frame = useMemo(() => ({ place: file, kind: FrameKind.card }), [file]);
 
   return (
     <>

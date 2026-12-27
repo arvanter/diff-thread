@@ -256,8 +256,9 @@ function heldBy(picked: Picked): readonly unknown[] | undefined {
       return [picked.group];
     case PickedKind.groups:
       return [picked.line, picked.only];
-    case PickedKind.story:
     case PickedKind.code:
+      return [codeKey(picked.code)];
+    case PickedKind.story:
     case PickedKind.circle:
     case PickedKind.folders:
       return undefined;
@@ -274,7 +275,7 @@ function isSamePick(before: Picked, picked: Picked): boolean {
   );
 }
 
-/** The same state for a link, a file, a box or a line that is picked already, as when only its place changes. */
+/** The same state for code, a link, a file, a box or a line that is picked already, as when only its place changes. */
 export function pick(state: MapState, picked: Picked): MapState {
   return state.picked !== undefined && isSamePick(state.picked, picked)
     ? state

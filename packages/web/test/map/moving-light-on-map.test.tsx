@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { standInForAnimations, type AskedAnimation } from '../helpers/animations.js';
 import { STROKE } from '../../src/ui/values.js';
@@ -303,6 +303,32 @@ describe('the light on the map', () => {
 
     expect(seenFor(running())).toBeGreaterThan(seenFor(before));
   });
+
+  it.each([
+    ['a box', (): HTMLElement => boxStop('p1')],
+    ['a file', (): HTMLElement => fileStop('p')],
+  ])(
+    'goes on in all its parts when the map is moved or the code panel opens: %s',
+    async (_, stop) => {
+      showGroups();
+      press(stop());
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      const before = running();
+      const { x } = viewNow();
+
+      fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      expect(viewNow().x).not.toBe(x);
+
+      press(screen.getByRole('button', { name: 'Code panel' }));
+
+      expect(before.length).toBeGreaterThan(0);
+      expect(before.filter(({ wasStopped }) => wasStopped)).toEqual([]);
+      expect(running()).toHaveLength(before.length);
+    },
+  );
 
   it('has its right speed at once when the reviewer comes back to a map that was zoomed', async () => {
     showGroups();

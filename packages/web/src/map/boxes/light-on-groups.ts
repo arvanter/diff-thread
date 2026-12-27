@@ -5,8 +5,9 @@ import type { LineOfLight, Picked } from '../pick/light-times.js';
 import { LineColor } from '../pick/light-values.js';
 import { LineState, drawnWidth } from './box-line.js';
 import type { GroupLayout, GroupLine, PlacedGroup } from './group-layout.js';
-import { shapeOf } from './line-shape.js';
+import { shapeOf, type DrawnLine } from './line-shape.js';
 import type { PickOnGroups } from './pick-on-groups.js';
+import { boxToShow } from '../view.js';
 
 type Ends = Record<'first' | 'second', PlacedGroup>;
 
@@ -14,12 +15,16 @@ function frameOf(place: PlacedGroup): Frame {
   return { place, kind: FrameKind.box };
 }
 
-function wayFromPick(isPickUsed: boolean, isFarUsed: boolean): LinkWay {
-  if (isPickUsed && isFarUsed) {
+/** A picked line has no pick at an end, so its way counts from its start. */
+function wayFromStart({
+  isStartUsed,
+  isEndUsed,
+}: Pick<DrawnLine, 'isStartUsed' | 'isEndUsed'>): LinkWay {
+  if (isStartUsed && isEndUsed) {
     return LinkWay.both;
   }
 
-  return isPickUsed ? LinkWay.in : LinkWay.out;
+  return isStartUsed ? LinkWay.in : LinkWay.out;
 }
 
 /** None for a line that is only lit further on, or not at all. */
@@ -35,7 +40,6 @@ function lineOfLight(
   }
 
   const { points } = line;
-  const { isStartUsed, isEndUsed } = links;
   const width = drawnWidth(links.width, look);
   const isPickAtEnd = second.group === spot?.group;
   const [atPick, far] = isPickAtEnd ? [second, first] : [first, second];
@@ -44,31 +48,19 @@ function lineOfLight(
     points,
     path: shapeOf({ ...links, points, width }).line,
     width,
-    color: look.state === LineState.lit ? look.way : LineColor.path,
-    way: isPickAtEnd ? wayFromPick(isEndUsed, isStartUsed) : wayFromPick(isStartUsed, isEndUsed),
+    ...(look.state === LineState.lit
+      ? { color: look.way, way: look.way }
+      : { color: LineColor.path, way: wayFromStart(links) }),
     isPickAtEnd,
     ends: { atPick: frameOf(atPick), far: frameOf(far) },
   };
 }
 
-function thingAt({ groups }: GroupLayout, spot: FileSpot | undefined): Picked['thing'] {
-  const box = groups.find(({ group }) => group === spot?.group);
+function thingAt(layout: GroupLayout, spot: FileSpot | undefined): Picked['thing'] {
+  const place = spot && boxToShow(layout, spot);
+  const isInBox = spot?.file !== undefined;
 
-  if (box === undefined || spot?.file === undefined) {
-    return box && { frame: frameOf(box), isInBox: false };
-  }
-
-  const file = box.files.find((each) => each.file === spot.file);
-
-  return (
-    file && {
-      frame: {
-        place: { ...file, x: box.x + file.x, y: box.y + file.y },
-        kind: FrameKind.card,
-      },
-      isInBox: true,
-    }
-  );
+  return place && { frame: { place, kind: isInBox ? FrameKind.card : FrameKind.box }, isInBox };
 }
 
 /** What the light passes over, from what the map shows of the pick; undefined where that has no place. */

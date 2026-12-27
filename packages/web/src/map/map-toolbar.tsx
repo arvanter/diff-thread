@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { ListButton, PanelButton } from '../code/panel-button.js';
 import { openStep } from '../code/panel-state.js';
 import { amount } from '../text/amounts.js';
-import { useWantsLight } from '../ui/reader-wishes.js';
+import { useWantsLight } from './pick/reader-wishes.js';
 import { RoomForTool, Tool, Tools } from '../ui/tool.js';
 import { FACT_WORDS } from '../text/words.js';
 import { CardMode } from './card-text.js';
@@ -149,7 +149,7 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
 
   return (
     <>
-      <div className="map-toolbar" data-has-list-button={linesBehind !== undefined}>
+      <div className="map-toolbar">
         <div className="map-tools">
           <Tools title="Group">
             <Tool
