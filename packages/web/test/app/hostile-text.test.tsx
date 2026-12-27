@@ -333,6 +333,25 @@ describe('hostile text on the page', () => {
     ).toBe(true);
   });
 
+  it('is shown as the characters it is in the list of the pieces of a file', async () => {
+    render(<App host={hostOf(hostilePackage())} />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+
+    const file = [...document.body.querySelectorAll(SHARED_PARTS.file)].find((element) =>
+      element.getAttribute('aria-label')?.includes('piece path'),
+    );
+
+    fireEvent.click(file ?? document.body);
+
+    const list = screen.getByRole('group', { name: /pieces of code in/ });
+
+    expect(list.textContent).toContain(SHOWN);
+    expect(list.textContent).toContain('piece name');
+    expect(list.textContent).not.toMatch(/[\p{Cf}\p{Zl}\p{Zp}]/u);
+    expect(list.querySelector('img')).toBeNull();
+  });
+
   it('is shown as the characters it is above a box or a file that is picked', async () => {
     render(<App host={hostOf(hostilePackage())} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));

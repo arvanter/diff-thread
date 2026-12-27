@@ -132,13 +132,15 @@ const OpenedFile = ({
   memory: { reviewed },
   actions,
 }: Pick<PanelContentProps, 'step' | 'memory' | 'actions'>): JSX.Element | null => {
-  const { code, file } = step ?? {};
+  const { code, file, placeRef } = step ?? {};
+  const isListed = file !== undefined && file.cards.length > 1;
 
-  return code === undefined || file === undefined || file.cards.length < 2 ? null : (
+  return code === undefined || placeRef === undefined || !isListed ? null : (
     <PiecesOfFile
       key={file.path}
       file={file}
       openCode={code}
+      opening={placeRef}
       reviewed={reviewed}
       onOpen={(piece) => {
         actions.openInFile(file, piece);

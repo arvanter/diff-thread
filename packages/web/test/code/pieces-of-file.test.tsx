@@ -220,7 +220,11 @@ describe('the pieces of a picked file', () => {
     expect(openRows()).toEqual(['a1']);
 
     for (const name of ['By folder', 'Boxes of files', 'Boxes of files']) {
+      const wasOn = tool('Group', name).getAttribute('aria-pressed') === 'true';
+
       press(tool('Group', name));
+
+      expect(tool('Group', name).getAttribute('aria-pressed'), name).toBe(String(!wasOn));
 
       expect(openRows(), name).toEqual(['a1']);
     }

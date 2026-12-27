@@ -19,6 +19,7 @@ import {
   goBack,
   nextPlace,
   openCode,
+  openInFile,
   openReadingOrder,
   openStep,
   pickedIn,
@@ -248,7 +249,10 @@ export function panelActions(review: TreesAndLinks, memory: Memory): PanelAction
       startAt(goalOf(review, codeOf(piece)));
     },
     openInFile: (file, piece) => {
-      startAt(goalInFile(file, piece));
+      const goal = goalInFile(file, piece);
+
+      changePanel((before) => openInFile(before, goal));
+      goAlong(change, goal);
     },
     goToPlace: (turn) => {
       changePanel((before) => nextPlace(before, turn));

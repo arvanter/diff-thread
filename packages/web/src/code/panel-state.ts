@@ -70,6 +70,8 @@ export interface PanelState {
   lastPiece?: Piece;
   /** Whether what is there now still has to get the focus: the code, the reading order, or the button for it. */
   isFocusDue: boolean;
+  /** Whether the page stays where it is then, because what was pressed for it is still in sight. */
+  isPageStill?: true;
   /** Whether the focus is due at the button of the list, which was open last. */
   isDueAtListButton?: true;
 }
@@ -104,7 +106,12 @@ function firstStep(goal: CodeGoal): PanelStep {
   return { ...goal, shown: new Map(), wholeLines: new Set(), placeRef: { current: undefined } };
 }
 
-function withoutList({ list: _list, isDueAtListButton: _isDue, ...state }: PanelState): PanelState {
+function withoutList({
+  list: _list,
+  isDueAtListButton: _isDue,
+  isPageStill: _isStill,
+  ...state
+}: PanelState): PanelState {
   return state;
 }
 
@@ -127,6 +134,11 @@ export function openCode(
   layout = openLayout(state),
 ): PanelState {
   return withTrail({ ...state, layout }, [firstStep(goal)]);
+}
+
+/** Opens another piece from the list of a file, which stays. */
+export function openInFile(state: PanelState, goal: CodeGoal): PanelState {
+  return { ...openCode(state, goal), isPageStill: true };
 }
 
 export function followCode(state: PanelState, goal: CodeGoal): PanelState {

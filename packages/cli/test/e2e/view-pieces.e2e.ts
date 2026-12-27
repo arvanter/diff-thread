@@ -94,6 +94,22 @@ async function showBoxes(page: Page): Promise<void> {
 }
 
 /** Without the page, which Playwright would move too. */
+/** All of the open row, or its start when it is higher than the list. */
+async function isOpenRowInSight(page: Page): Promise<boolean> {
+  return openRowOf(page).evaluate((row) => {
+    const [inner, outer] = [row, row.closest('ol')].map((element) =>
+      element?.getBoundingClientRect(),
+    );
+
+    return (
+      inner !== undefined &&
+      outer !== undefined &&
+      inner.top >= outer.top - 1 &&
+      inner.bottom <= Math.max(outer.bottom, outer.top + inner.height) + 1
+    );
+  });
+}
+
 async function scrollListTo(row: Locator): Promise<void> {
   await row.evaluate((element) => {
     const list = element.closest('ol');
@@ -121,6 +137,8 @@ test('a press on a piece of a file moves neither the list nor the map', async ({
     await showBoxes(page);
     await button(page, FILE).click();
     await expect(openRowOf(page)).toBeVisible();
+
+    await nextFrames(page);
 
     const heights = new Set<number>();
     const map = await mapNow(page);
@@ -178,6 +196,174 @@ test('the list moves nothing above the code when it comes or goes', async ({ pag
   }
 });
 
+test('a press on a piece in sight moves nothing when part of the panel is out of the window', async ({
+  page,
+}) => {
+  for (const [width, height] of WINDOWS) {
+    await page.setViewportSize({ width, height });
+    await showBoxes(page);
+    await button(page, FILE).click();
+    await nextFrames(page);
+
+    const row = rowsOf(page).nth(1);
+    const isWhole = await panelOf(page).evaluate((panel) => {
+      const isInWindow = (): boolean => {
+        const { top, bottom } = panel.getBoundingClientRect();
+
+        return top >= 0 && bottom <= window.innerHeight;
+      };
+
+      window.scrollBy(0, panel.getBoundingClientRect().bottom - window.innerHeight - 4);
+
+      if (isInWindow()) {
+        window.scrollBy(0, panel.getBoundingClientRect().top + 4);
+      }
+
+      return isInWindow();
+    });
+    const before = [await boxOf(row), await page.evaluate(() => window.scrollY)];
+
+    expect(isWhole, String(width)).toBe(false);
+
+    await page.mouse.click((await boxOf(row)).x + 40, (await boxOf(row)).y + 12);
+    await expect(titleOf(page)).toHaveText(nameAt(1));
+    await nextFrames(page);
+
+    expect([await boxOf(row), await page.evaluate(() => window.scrollY)], String(width)).toEqual(
+      before,
+    );
+  }
+});
+
+test('the list makes the page no higher, also in full screen', async ({ page }) => {
+  const heightOf = async (file: RegExp): Promise<number[]> => {
+    const height = (): Promise<number> =>
+      page.evaluate(() => document.documentElement.scrollHeight);
+
+    await button(page, file).click();
+    await nextFrames(page);
+
+    const beside = await height();
+
+    await button(page, 'Full screen').click();
+    await nextFrames(page);
+
+    const full = await height();
+
+    await button(page, 'Back to the map').click();
+
+    return [beside, full];
+  };
+
+  for (const [width, height] of WINDOWS) {
+    await page.setViewportSize({ width, height });
+    await showBoxes(page);
+
+    const without = await heightOf(/^src\/other\.ts, /);
+
+    expect(await heightOf(FILE), String(width)).toEqual(without);
+  }
+});
+
+test('the title scrolls with the code beside the list where there is little room, and nothing scrolls in it', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    ...WINDOWS.slice(1),
+    [1320, 650],
+    [1320, 720],
+    [768, 1024],
+    [860, 1200],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await showBoxes(page);
+    await button(page, FILE).click();
+    await expect(openRowOf(page)).toBeVisible();
+
+    for (const index of [0, 1, 2]) {
+      await rowsOf(page).nth(index).click();
+
+      const scrolling = await codeOf(page).evaluate((code) => {
+        const boxes = [code, code.parentElement?.parentElement];
+
+        return boxes.filter(
+          (box) =>
+            box &&
+            box.scrollHeight > box.clientHeight + 1 &&
+            getComputedStyle(box).overflowY === 'auto',
+        ).length;
+      });
+
+      expect(scrolling, `${String(width)} × ${String(height)}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test('the open piece stays in sight in the list in another size, and when its file is pressed again', async ({
+  page,
+}) => {
+  for (const [width, height] of WINDOWS) {
+    await page.setViewportSize({ width, height });
+    await showBoxes(page);
+    await button(page, FILE).click();
+    await scrollListTo(rowsOf(page).last());
+    await button(page, FILE).evaluate((file: HTMLElement) => {
+      file.click();
+    });
+    await nextFrames(page);
+
+    expect(await isOpenRowInSight(page), String(width)).toBe(true);
+
+    await button(page, 'Full screen').click();
+    await rowsOf(page).nth(5).click();
+    await openRowOf(page).evaluate((row) => {
+      const list = row.closest('ol');
+
+      list?.scrollBy(0, row.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom);
+    });
+    await nextFrames(page);
+    await button(page, 'Back to the map').click();
+    await nextFrames(page);
+
+    expect(await isOpenRowInSight(page), String(width)).toBe(true);
+  }
+});
+
+test('the way back to a piece in a low window leaves its code to the keyboard', async ({
+  page,
+}) => {
+  const placeOfCode = async (): Promise<number> =>
+    (await boxOf(codeOf(page))).y - (await boxOf(panelOf(page))).y;
+
+  await page.setViewportSize({ width: 1320, height: 560 });
+  await showBoxes(page);
+  await button(page, FILE).click();
+  await codeOf(page).getByRole('button').last().scrollIntoViewIfNeeded();
+  await codeOf(page).evaluate((code) => {
+    const box = code.parentElement?.parentElement;
+
+    box?.scrollTo(0, box.scrollHeight);
+  });
+  await nextFrames(page);
+  await codeOf(page)
+    .getByRole('button', { name: nameAt(1) })
+    .last()
+    .evaluate((link: HTMLElement) => {
+      link.click();
+    });
+  await expect(listOf(page)).toHaveCount(0);
+  await button(page, /^Back to /).click();
+  await expect(listOf(page)).toBeVisible();
+  await nextFrames(page);
+
+  expect((await boxOf(titleOf(page))).y).toBeLessThan((await boxOf(panelOf(page))).y);
+
+  const before = await placeOfCode();
+
+  await page.keyboard.press('PageUp');
+  await expect.poll(placeOfCode).toBeGreaterThan(before);
+});
+
 test('the list takes a third of the panel at most, at its lower edge, and shows what is open', async ({
   page,
 }) => {
@@ -187,12 +373,6 @@ test('the list takes a third of the panel at most, at its lower edge, and shows 
     await button(page, FILE).click();
     await expect(openRowOf(page)).toBeVisible();
 
-    const isInSight = async (): Promise<boolean> => {
-      const [row, list] = [await boxOf(openRowOf(page)), await boxOf(listOf(page))];
-
-      return row.y >= list.y && row.y + row.height <= list.y + list.height;
-    };
-
     const [panel, list] = [await boxOf(panelOf(page)), await boxOf(listOf(page))];
 
     expect(list.height, String(width)).toBeLessThanOrEqual(Math.ceil(panel.height / 3));
@@ -200,7 +380,7 @@ test('the list takes a third of the panel at most, at its lower edge, and shows 
       Math.abs(panel.y + panel.height - list.y - list.height),
       String(width),
     ).toBeLessThanOrEqual(1);
-    expect(await isInSight(), String(width)).toBe(true);
+    expect(await isOpenRowInSight(page), String(width)).toBe(true);
     expect(await cutOrCovered(page), String(width)).toEqual([]);
 
     await rowsOf(page).nth(20).click();
@@ -211,7 +391,7 @@ test('the list takes a third of the panel at most, at its lower edge, and shows 
     await expect(listOf(page)).toHaveCount(0);
     await button(page, /^Back to /).click();
 
-    expect(await isInSight(), String(width)).toBe(true);
+    expect(await isOpenRowInSight(page), String(width)).toBe(true);
   }
 });
 
@@ -249,7 +429,11 @@ test('the list covers no code and nothing that has the focus', async ({ page }) 
 
     await last.scrollIntoViewIfNeeded();
 
-    expect((await boxOf(last)).y, String(width)).toBeLessThan((await boxOf(listOf(page))).y);
+    const end = await boxOf(last);
+
+    expect(end.y + end.height, String(width)).toBeLessThanOrEqual(
+      (await boxOf(listOf(page))).y + 1,
+    );
   }
 });
 
@@ -271,9 +455,12 @@ test('the pieces of a file can be read by keyboard alone, and Escape leads back 
   await expect(titleOf(page)).toHaveText(nameAt(COUNT - 2));
   await expect(titleOf(page)).toBeFocused();
 
+  const last = codeOf(page).getByRole('button').last();
+  const { y } = await boxOf(last);
+
   await codeOf(page).focus();
   await page.keyboard.press('PageDown');
-  await expect.poll(() => codeOf(page).evaluate((code) => code.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(async () => (await boxOf(last)).y).toBeLessThan(y);
 
   await page.keyboard.press('Escape');
   await expect(panelOf(page)).toBeHidden();

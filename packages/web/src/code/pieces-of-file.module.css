@@ -11,6 +11,7 @@
 }
 
 .list {
+  position: relative;
   min-height: 0;
   padding: 0 var(--space-apart) var(--space-near);
   overflow-y: auto;
@@ -31,9 +32,6 @@
   outline-offset: calc(-1 * var(--stroke-frame));
 }
 
-@media (max-height: 800px) {
-  .list button {
-    min-height: var(--press-small);
-    padding-block: var(--space-tight);
-  }
+.list button[aria-current='true']:hover:not(:focus-visible) {
+  outline-color: var(--ink);
 }

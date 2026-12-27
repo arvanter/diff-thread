@@ -1004,6 +1004,7 @@ button[data-kind] + button:not([data-kind]) {
 }
 
 .code-panel:has(> [role='group']) > .head-and-code {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -1392,12 +1393,22 @@ mark[data-place][data-gap] {
 }
 
 @media (max-height: 610px), (max-width: 879px) and (max-height: 870px) {
-  .code-panel:not(:has(.link-bar), :has(> [role='group'])),
-  .code-panel:has(> [role='group']) > .head-and-code {
+  .code-panel:not(:has(.link-bar), :has(> [role='group'])) {
     display: block;
   }
 
   .code-panel:not(:has(.link-bar)) .panel-body {
+    overflow-y: visible;
+  }
+}
+
+/* The list of a file takes a third of the panel, so the title scrolls with the code in more windows. */
+@media (max-height: 800px), (max-width: 879px) {
+  .code-panel:has(> [role='group']) > .head-and-code {
+    display: block;
+  }
+
+  .code-panel:has(> [role='group']) .panel-body {
     overflow-y: visible;
   }
 }
