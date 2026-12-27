@@ -28,7 +28,6 @@ function lineOf({ to: { place } }: Connection): number {
   return place.line ?? Number.MAX_SAFE_INTEGER;
 }
 
-/** First the one to open: a direct one, one of the new code, and the one whose next code comes first. */
 function compareWays(left: LinkedCards, right: LinkedCards): number {
   return (
     Number(left.isThrough) - Number(right.isThrough) ||

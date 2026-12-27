@@ -244,7 +244,6 @@ export function showCards(state: MapState, mode: CardMode): MapState {
   return { ...state, mode };
 }
 
-/** Values that stay the same while the page is open; undefined for a pick that is always a new one. */
 function heldBy(picked: Picked): readonly unknown[] | undefined {
   switch (picked.kind) {
     case PickedKind.link:

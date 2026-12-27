@@ -12,6 +12,7 @@ import {
   endsOf,
   hasLinks,
   hasPieces,
+  linksOfLine,
   pickedCode,
   pickedLink,
   type CodePath,
@@ -47,7 +48,7 @@ function folderInWords(path: string): WordsNamesAndPaths[number] {
   return path === '' ? folderName(path) : { path };
 }
 
-function groupTitle(group: FileGroup): WordsNamesAndPaths {
+function groupPathTitle(group: FileGroup): WordsNamesAndPaths {
   return group.namedAfter === undefined
     ? ['Path of the files on their own']
     : ['Path of the box ', groupName(group)];
@@ -84,7 +85,7 @@ function titleOf(picked: Picked, path: CodePath): WordsNamesAndPaths {
     case PickedKind.file:
       return ['Path of ', { path: fileName(picked.file.path) }];
     case PickedKind.group:
-      return groupTitle(picked.group);
+      return groupPathTitle(picked.group);
     case PickedKind.groups:
       return lineTitle(picked);
   }
@@ -138,8 +139,15 @@ function filesMeant(picked: Picked): string[] {
   return [`Only the ${FILES_IN} ${folders} are meant, not those further in`];
 }
 
-function whatIsSpecial({ picked, path: { links }, onMap: { withoutCard } }: ShownPath): string[] {
-  const old = links.filter(({ isOldUse }) => isOldUse).length;
+function linksMeant(picked: Picked, { links }: CodePath): readonly { isOldUse: boolean }[] {
+  return picked.kind === PickedKind.groups && picked.only === undefined
+    ? linksOfLine(picked)
+    : links;
+}
+
+function whatIsSpecial({ picked, path, onMap: { withoutCard } }: ShownPath): string[] {
+  const { links } = path;
+  const old = linksMeant(picked, path).filter(({ isOldUse }) => isOldUse).length;
   const isInTitle =
     (hasLinks(picked) && pickedLink(picked) !== undefined && links.length === 1) ||
     (picked.kind === PickedKind.folders && old === links.length);

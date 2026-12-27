@@ -28,6 +28,7 @@ import {
   fullStep,
   missing,
   modified,
+  packageOf,
   removed,
   sharedStep,
   story,
@@ -38,7 +39,8 @@ import {
 } from '../helpers/review-package.js';
 import { linksBetween } from '../helpers/linked.js';
 import { linkedFiles } from '../helpers/linked-files.js';
-import { codeAt } from '../helpers/made-up-change.js';
+import { codeAt, linked as linkedAt } from '../helpers/made-up-change.js';
+import { found } from '../helpers/found.js';
 
 const nameAt = (name: string): SymbolId => symbolAt(`src/${name}.ts`, name);
 
@@ -546,14 +548,6 @@ describe('the path of the links between two folders', () => {
   });
 });
 
-function found<T>(item: T | undefined): T {
-  if (item === undefined) {
-    throw new Error('Not in this change.');
-  }
-
-  return item;
-}
-
 describe('the path of a box and of a file', () => {
   const change = linkedFiles(
     ['a', 'b', 'c', 'd', 'e'],
@@ -644,6 +638,58 @@ describe('the path of the links between two boxes', () => {
     expect(linksOf(both.pathOf({ kind: PickedKind.groups, line: lineIn(both) }))).toEqual([
       'a1 > b1',
     ]);
+  });
+
+  it('has the way through other code too when the direct link is only in the old code', () => {
+    const moved = reviewOf(linkedFiles(['a', 'b'], 'a/a1 - b/b1', 'a/a1 > x/x', 'x/x > b/b1'));
+    const [only] = lineIn(moved).toSecond;
+
+    expect(only).toMatchObject({ isThrough: false, isOldUse: false });
+
+    for (const picked of [{}, { only: found(only) }]) {
+      const path = moved.pathOf({ kind: PickedKind.groups, line: lineIn(moved), ...picked });
+
+      expect(linksOf(path).sort()).toEqual(['a1 - b1', 'a1 > x', 'x > b1']);
+    }
+  });
+
+  it('goes on from unchanged code at an end of the one that is meant, and only then', () => {
+    const goingOn = reviewOf(
+      packageOf({
+        stories: [
+          story(
+            modified(codeAt('a/a1')),
+            fullStep(modified(codeAt('a/a2')), 1),
+            fullStep(modified(codeAt('b/b1')), 1),
+            { ...fullStep(modified(codeAt('b/b2')), 1), via: [codeAt('b/log')] },
+          ),
+        ],
+        edgeUses: linkedAt(
+          'a/a1 > a/a2',
+          'a/a2 > a/a1',
+          'b/b1 > b/b2',
+          'b/b2 > b/b1',
+          'b/log > b/b2',
+          'a/a1 > b/b1',
+          'a/a1 > b/log',
+        ),
+        context: { symbols: [unchanged(codeAt('b/log'), 3)], edges: [], frontier: [] },
+      }),
+    );
+    const between = lineIn(goingOn);
+    const toLog = found(
+      [...between.toSecond, ...between.toFirst].find(
+        ({ to }) => to.node.code.symbol.qualifiedName === 'log',
+      ),
+    );
+
+    expect(linksOf(goingOn.pathOf({ kind: PickedKind.groups, line: between })).sort()).toEqual([
+      'a1 > b1',
+      'a1 > log',
+    ]);
+    expect(
+      linksOf(goingOn.pathOf({ kind: PickedKind.groups, line: between, only: toLog })).sort(),
+    ).toEqual(['a1 > log', 'log > b2']);
   });
 
   it('doesn’t go on past a card on the way', () => {

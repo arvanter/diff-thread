@@ -99,7 +99,7 @@ export function pickedLink(picked: PickedLinks): LinkEnds | undefined {
   return picked.only && endsOf(picked.only);
 }
 
-function linksOfLine({ line, only }: PickedLine): LinkedCards[] {
+export function linksOfLine({ line, only }: PickedLine): LinkedCards[] {
   return only === undefined ? [...line.toSecond, ...line.toFirst] : [only];
 }
 
@@ -214,7 +214,6 @@ function pathMaker(
   };
 }
 
-/** Each way between two cards through code without a card. */
 function waysThrough(
   walkTo: WalkTo,
   trees: readonly StoryTree[],
@@ -239,8 +238,13 @@ export function codePaths({ connections, trees, ...sources }: PathSources): Path
   const pathOf = pathMaker(links, sources);
   const waysOf = waysThrough(walkTo, trees);
 
-  const linksOf = (link: LinkedCards): readonly Connection[] =>
-    link.isThrough ? waysOf(endsOf(link)) : linkOf(connectionKey(endsOf(link)));
+  const linksOf = (link: LinkedCards): readonly Connection[] => {
+    const ends = endsOf(link);
+    const direct = linkOf(connectionKey(ends));
+    const isEnough = direct.some(({ isOldUse }) => isOldUse === link.isOldUse);
+
+    return isEnough ? direct : [...direct, ...waysOf(ends)];
+  };
 
   const pathOfPieces = (codes: readonly CodeRef[]): CodePath =>
     pathOf(codes, [], { up: walkTo('from', codes), down: walkTo('to', codes) });

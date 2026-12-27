@@ -3,24 +3,12 @@ import { linksLabel, piecesText } from '../../../src/map/pick/pick-text.js';
 import type { CodeRef } from '../../../src/model/code-refs.js';
 import type { FileGroup } from '../../../src/model/file-groups.js';
 import type { GroupLink } from '../../../src/model/group-links.js';
-import {
-  PickedKind,
-  type Picked,
-  type PickedLinks,
-  type PickedPieces,
-} from '../../../src/model/paths.js';
+import { PickedKind, type PickedLinks, type PickedPieces } from '../../../src/model/paths.js';
 import type { PickCounts } from '../../../src/model/pick-counts.js';
 import { reviewOf, type Review } from '../../../src/model/review.js';
 import { nameInWords, type WordsNamesAndPaths } from '../../../src/text/code-words.js';
+import { found } from '../../helpers/found.js';
 import { linkedFiles } from '../../helpers/linked-files.js';
-
-function found<T>(item: T | undefined): T {
-  if (item === undefined) {
-    throw new Error('Not in this change.');
-  }
-
-  return item;
-}
 
 /** A name of code in backticks, and a path in brackets. */
 function wordsOf(words: WordsNamesAndPaths): string {
@@ -195,7 +183,7 @@ describe('the label of a picked line and of a link', () => {
     found(reviewOf(linkedFiles(['a', 'b'], ...links)).groupedFiles.links[0]);
   const labelOf = (picked: PickedLinks, isOldUse = false): string =>
     wordsOf(linksLabel(picked, () => isOldUse));
-  const linkOf = (from: string, to: string): Extract<Picked, { kind: 'link' }> => ({
+  const linkOf = (from: string, to: string): PickedLinks => ({
     kind: PickedKind.link,
     from: codeNamed(from),
     to: codeNamed(to),

@@ -40,7 +40,6 @@ function isNothingFound({ pieces, hasCodeWithoutCard }: DirectCount): boolean {
   return pieces === 0 && !hasCodeWithoutCard;
 }
 
-/** Never a zero: a use that couldn’t be followed may be behind it. */
 function directInWords(count: DirectCount, verb: string, nothing: string): string {
   if (isNothingFound(count)) {
     return nothing;

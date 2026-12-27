@@ -430,6 +430,31 @@ describe('what the page says about the path of a box, a file and a line', () => 
     );
   });
 
+  it('counts the old links of a line, and not the steps of their ways', () => {
+    const review = inBoxes('a/a1 - x/x', 'x/x - b/b1');
+
+    expect(wordsAbout(review, { kind: PickedKind.groups, line: lineIn(review) })).toBe(
+      '1 link between a1 and b1: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+    );
+  });
+
+  it('says of a link that the new code has only through other code which part is old', () => {
+    const review = inBoxes('a/a1 - b/b1', 'a/a1 > x/x', 'x/x > b/b1');
+    const line = lineIn(review);
+    const [only] = line.toSecond;
+
+    if (only === undefined) {
+      throw new Error('There is no link.');
+    }
+
+    expect(wordsAbout(review, { kind: PickedKind.groups, line, only })).toBe(
+      'a1 uses b1: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+    );
+    expect(wordsAbout(review, { kind: PickedKind.groups, line })).toBe(
+      '1 link between a1 and b1: 2 changed and 1 unchanged piece of code, in story 1.',
+    );
+  });
+
   it('names the two pieces when one link of a line is meant, as for that link', () => {
     const review = inBoxes('a/a1 > b/b1', 'b/b2 - a/a2', 'a/a2 - x/x', 'x/x > b/b1');
     const line = lineIn(review);
