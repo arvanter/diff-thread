@@ -1,6 +1,6 @@
 import type { Box } from '../layout.js';
 import type { FileSpot } from '../map-state.js';
-import { boxOfSpot } from '../view.js';
+import { boxOfFiles, type PlacedSpot } from '../view.js';
 import type { GroupLayout } from './group-layout.js';
 
 export const Direction = {
@@ -39,28 +39,28 @@ function distanceTo(from: Box, to: Box, direction: Direction): number {
   return ahead < 0 ? Infinity : ahead + TO_THE_SIDE * aside;
 }
 
-/** In the order in which Tab goes through them. */
-export function spotsOf({ groups }: GroupLayout): FileSpot[] {
-  return groups.flatMap(({ group }) => [
-    { group },
-    ...group.files.map((file) => ({ group, file })),
-  ]);
+/** In the order in which Tab goes through them. A box counts as its title, because its files fill the rest. */
+export function placesOn({ groups }: GroupLayout): PlacedSpot<FileSpot>[] {
+  return groups
+    .map(boxOfFiles)
+    .flatMap(({ spot, title, inside }) => [{ spot, box: title }, ...inside]);
 }
 
-/** A box counts as its title, because its files fill the rest. Of two as near it is the first. */
+/** Of two as near it is the first. */
 export function nearestSpot(
   layout: GroupLayout,
-  from: FileSpot,
+  { group, file }: FileSpot,
   direction: Direction,
 ): FileSpot | undefined {
-  const start = boxOfSpot(layout, from);
-  const spots = spotsOf(layout);
-  const distances = spots.map((spot) => {
-    const box = boxOfSpot(layout, spot);
+  const places = placesOn(layout);
+  const start = places.find(({ spot }) => spot.group === group && spot.file === file);
 
-    return start === undefined || box === undefined ? Infinity : distanceTo(start, box, direction);
-  });
+  if (start === undefined) {
+    return undefined;
+  }
+
+  const distances = places.map(({ box }) => distanceTo(start.box, box, direction));
   const nearest = Math.min(...distances);
 
-  return nearest === Infinity ? undefined : spots[distances.indexOf(nearest)];
+  return nearest === Infinity ? undefined : places[distances.indexOf(nearest)]?.spot;
 }

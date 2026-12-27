@@ -11,7 +11,7 @@ import type { FileActions } from './file-button.js';
 import { GroupBox } from './group-box.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
 import { widthFor } from './line-shape.js';
-import { Direction, nearestSpot, spotsOf } from './nearest-spot.js';
+import { Direction, nearestSpot, placesOn } from './nearest-spot.js';
 
 const keyOf = ({ link: { first, second } }: GroupLine): string =>
   [first, second].map((group) => elementIdOf({ group })).join(' ');
@@ -53,8 +53,8 @@ function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
     return;
   }
 
-  const from = spotsOf(layout).find((spot) => elementIdOf(spot) === target.id);
-  const next = from && nearestSpot(layout, from, direction);
+  const from = placesOn(layout).find(({ spot }) => elementIdOf(spot) === target.id);
+  const next = from && nearestSpot(layout, from.spot, direction);
 
   if (next !== undefined) {
     event.preventDefault();

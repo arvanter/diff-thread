@@ -6,6 +6,8 @@ import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { linkedFiles } from '../../../web/test/helpers/linked-files.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import { smallChange } from '../../../web/test/helpers/small-change.js';
+import { isFocusInSight } from './helpers/focus-in-sight.js';
 import {
   HIGH,
   boxOf,
@@ -250,6 +252,8 @@ test('the boxes of files are used with the keyboard alone', async ({ page }) => 
   await showBoxes(page, everyLine());
   await tabTo(page, button(page, /^src\/a\.ts, /));
   await page.keyboard.press('Tab');
+  await expect(page.locator(`${group}[aria-label^="Group b1, "]`)).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button(page, /^src\/b\.ts, /)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(panelOf(page).getByRole('heading', { level: 2 })).toHaveText('b1');
@@ -257,6 +261,56 @@ test('the boxes of files are used with the keyboard alone', async ({ page }) => 
   await tabTo(page, panelOf(page).getByRole('button', { name: 'Close' }));
   await page.keyboard.press('Enter');
   await expect(button(page, /^src\/b\.ts, /)).toBeFocused();
+});
+
+test('the arrow keys go over the boxes and files, in a wide and in a low window', async ({
+  page,
+}) => {
+  const scrolled = (): Promise<number> => page.evaluate(() => window.scrollY);
+  const canScroll = (): Promise<boolean> =>
+    page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
+  const box = page.locator(`${group}[aria-label^="Group refund, "]`);
+  const [pay, log, fee] = [/^src\/pay\.ts, /, /^src\/log\.ts, /, /^src\/fee\.ts, /].map((name) =>
+    button(page, name),
+  ) as [Locator, Locator, Locator];
+
+  for (const size of [HIGH, { width: 1320, height: 400 }]) {
+    await page.setViewportSize(size);
+    await showBoxes(page, smallChange());
+    expect(await canScroll()).toBe(true);
+
+    await tabTo(page, box);
+    await expect.poll(() => isFocusInSight(page)).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(panelOf(page)).toHaveCount(0);
+
+    for (const [key, file] of [
+      ['ArrowDown', pay],
+      ['ArrowRight', log],
+      ['ArrowRight', fee],
+    ] as const) {
+      await page.keyboard.press(key);
+      await expect(file).toBeFocused();
+      await expect.poll(() => isFocusInSight(page)).toBe(true);
+    }
+
+    const [top, before] = [await scrolled(), await moveOf(page)];
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(log).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await nextFrames(page);
+    await expect(fee).toBeFocused();
+    expect((await moveOf(page)).x).toBeLessThan(before.x);
+    expect(await scrolled()).toBe(top);
+
+    await page.keyboard.press('Enter');
+    await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeVisible();
+    await tabTo(page, panelOf(page).getByRole('button', { name: 'Close' }));
+    await page.keyboard.press('Enter');
+    await expect(fee).toBeFocused();
+  }
 });
 
 test('a file that gets the focus out of sight comes into sight, above the zoom buttons', async ({
