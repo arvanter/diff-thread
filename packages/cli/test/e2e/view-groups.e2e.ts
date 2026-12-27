@@ -6,6 +6,8 @@ import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { linkedFiles } from '../../../web/test/helpers/linked-files.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
+import { cutOrCovered } from './helpers/cut-or-covered.js';
 import {
   HIGH,
   boxOf,
@@ -303,4 +305,160 @@ test('the boxes of files are accessible and offline, in light and dark', async (
 
   expect(messages).toEqual([]);
   expect(requests.filter((url) => !url.startsWith(new URL(served.address).origin))).toEqual([]);
+});
+
+const LIST_BUTTON = /^\d+ lines? behind boxes$/;
+
+async function openLinesBehind(page: Page): Promise<string[]> {
+  await showBoxes(page, usedByMany());
+  await button(page, LIST_BUTTON).click();
+
+  return panelOf(page).getByRole('listitem').allInnerTexts();
+}
+
+interface DrawnLine {
+  start: string;
+  end: string;
+  behind: string[];
+}
+
+/** For each line the boxes that its ends touch, and all others that it passes. */
+function drawnLines(page: Page): Promise<DrawnLine[]> {
+  return page.locator(viewport).evaluate(
+    (map, { group, lineOfBoxes }) => {
+      const nearEnough = 12;
+      const boxes = Array.from(map.querySelectorAll<HTMLElement>(group), (box) => ({
+        name: /^Group (\w+)/.exec(box.ariaLabel ?? '')?.[1] ?? '',
+        left: box.offsetLeft,
+        top: box.offsetTop,
+        right: box.offsetLeft + box.offsetWidth,
+        bottom: box.offsetTop + box.offsetHeight,
+      }));
+      const boxesAt = ({ x, y }: DOMPoint, around: number): string[] =>
+        boxes
+          .filter(
+            ({ left, top, right, bottom }) =>
+              x > left - around && x < right + around && y > top - around && y < bottom + around,
+          )
+          .map(({ name }) => name);
+
+      return Array.from(map.querySelectorAll(lineOfBoxes), (line) => {
+        const path = line.querySelector('path');
+
+        if (path === null) {
+          throw new Error('A line without a path');
+        }
+
+        const length = path.getTotalLength();
+        const points = Array.from({ length: Math.ceil(length) }, (_, at) =>
+          path.getPointAtLength(at),
+        );
+        const [start = '', end = ''] = [0, length].map((at) =>
+          boxesAt(path.getPointAtLength(at), nearEnough).join(' '),
+        );
+
+        return {
+          start,
+          end,
+          behind: [...new Set(points.flatMap((point) => boxesAt(point, -1)))].filter(
+            (name) => name !== start && name !== end,
+          ),
+        };
+      });
+    },
+    { group, lineOfBoxes },
+  );
+}
+
+test('each line of the list runs from one of its boxes to the other, below the boxes in between', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+
+  const entries = await openLinesBehind(page);
+  const lines = await drawnLines(page);
+  const inWords = ({ start, end }: DrawnLine): string => `${start} and ${end}, 1 link`;
+  const behind = lines.filter((line) => line.behind.length > 0);
+
+  expect(lines).toHaveLength(39);
+  expect(entries.length).toBeGreaterThan(1);
+  expect(lines.map(inWords)).toEqual(expect.arrayContaining(entries));
+  expect(behind.length).toBeGreaterThan(0);
+  expect(entries).toEqual(expect.arrayContaining(behind.map(inWords)));
+
+  await button(page, 'Close').click();
+
+  const passed = page.getByRole('group', { name: `Group ${behind[0]?.behind[0] ?? ''},` });
+  const { x, y, width, height } = await boxOf(passed);
+  const inside = { x: x + 4, y: y + 4, width: width - 8, height: height - 8 };
+  const withLines = await page.screenshot({ clip: inside });
+
+  await page.locator(`${viewport} svg`).evaluateAll((all) => {
+    for (const drawing of all) {
+      (drawing as SVGElement).style.visibility = 'hidden';
+    }
+  });
+  expect((await page.screenshot({ clip: inside })).equals(withLines)).toBe(true);
+});
+
+test('the list of lines behind boxes is not cut off, also in a low and in a narrow window', async ({
+  page,
+}) => {
+  for (const size of [
+    { width: 1280, height: 560 },
+    { width: 900, height: 700 },
+    { width: 480, height: 700 },
+  ]) {
+    await page.setViewportSize(size);
+    await openLinesBehind(page);
+    expect(await cutOrCovered(page)).toEqual([]);
+
+    const last = panelOf(page).getByRole('listitem').last();
+
+    await last.scrollIntoViewIfNeeded();
+
+    const [entry, panel] = [await boxOf(last), await boxOf(panelOf(page))];
+
+    expect(entry.y).toBeGreaterThanOrEqual(panel.y);
+    expect(entry.y + entry.height).toBeLessThanOrEqual(panel.y + panel.height);
+    expect(entry.y + entry.height).toBeLessThanOrEqual(size.height);
+  }
+});
+
+test('the reading order is where it was scrolled to, after a look at the lines behind boxes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await showBoxes(page, usedByMany());
+  await button(page, 'Code panel').click();
+
+  const scrolled = (): Promise<number> =>
+    panelOf(page)
+      .getByRole('group', { name: 'Pieces in reading order' })
+      .evaluate(({ scrollTop }) => scrollTop);
+
+  await panelOf(page).getByRole('listitem').nth(60).scrollIntoViewIfNeeded();
+  await nextFrames(page);
+
+  const before = await scrolled();
+
+  expect(before).toBeGreaterThan(500);
+
+  await button(page, LIST_BUTTON).click();
+  await expect(panelOf(page).getByRole('listitem').first()).toBeInViewport();
+  await button(page, 'Reading order').click();
+  await nextFrames(page);
+
+  expect(Math.abs((await scrolled()) - before)).toBeLessThanOrEqual(1);
+});
+
+test('the list of lines behind boxes is accessible, in light and dark', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await openLinesBehind(page);
+
+    const { violations } = await new AxeBuilder({ page }).analyze();
+
+    expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
+  }
 });

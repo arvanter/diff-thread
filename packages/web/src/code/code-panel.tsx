@@ -9,7 +9,7 @@ import { OpenedCircle } from './opened-circle.js';
 import { OpenedCode, type OpenedCodeProps } from './opened-code.js';
 import { panelActions } from './panel-actions.js';
 import { useOwnClicks, usePanelFocus } from './panel-focus.js';
-import { PanelHead } from './panel-head.js';
+import { PanelHead, type PanelList } from './panel-head.js';
 import { PanelLayout, openStep, showWholeLine, type PanelStep } from './panel-state.js';
 import { ReadingOrder } from './reading-order.js';
 import { openedParts, withLink, type OpenedPart } from './shown-rows.js';
@@ -40,7 +40,11 @@ function useKeptPlace(
   return contentRef;
 }
 
-function bodyName(step: PanelStep | undefined): string {
+function bodyName(step: PanelStep | undefined, list: PanelList | undefined): string {
+  if (list !== undefined) {
+    return list.contentName;
+  }
+
   if (step === undefined) {
     return 'Pieces in reading order';
   }
@@ -55,11 +59,16 @@ type PanelMemory = Pick<
 
 interface PanelContentProps extends Omit<OpenedCodeProps, 'step' | 'memory'> {
   step: PanelStep | undefined;
+  list: PanelList | undefined;
   memory: PanelMemory;
 }
 
-const PanelContent = ({ step, ...props }: PanelContentProps): JSX.Element => {
+const PanelContent = ({ step, list, ...props }: PanelContentProps): JSX.Element => {
   const { review, memory, actions } = props;
+
+  if (list !== undefined) {
+    return list.content;
+  }
 
   if (step === undefined) {
     return (
@@ -82,7 +91,7 @@ const PanelContent = ({ step, ...props }: PanelContentProps): JSX.Element => {
   );
 };
 
-interface OpenedBarProps extends PanelContentProps {
+interface OpenedBarProps extends Omit<PanelContentProps, 'list'> {
   mapKind: MapKind;
 }
 
@@ -120,17 +129,20 @@ interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> 
   review: Review;
   /** Which map stands beside it. */
   mapKind: MapKind;
+  /** While it is open; it has the panel drawn again when it is another value. */
+  list?: PanelList | undefined;
 }
 
-/** The code or the circle that is open, or else the reading order. */
+/** The code, the circle or the list that is open, or else the reading order. */
 export const CodePanel = memo(
-  ({ review, mapKind, orderPlaceRef, ...memory }: CodePanelProps): JSX.Element => {
+  ({ review, mapKind, list, orderPlaceRef, ...memory }: CodePanelProps): JSX.Element => {
     const { panel } = memory;
     const step = openStep(panel);
     const parts = useParts(review.details, step);
     const actions = panelActions(review, memory);
     const { panelRef, titleRef } = usePanelFocus(memory);
-    const contentRef = useKeptPlace(step?.placeRef ?? orderPlaceRef);
+    const listPlaceRef = list === undefined ? undefined : panel.list?.placeRef;
+    const contentRef = useKeptPlace(step?.placeRef ?? listPlaceRef ?? orderPlaceRef);
     const onClickCapture = useOwnClicks();
 
     return (
@@ -150,6 +162,7 @@ export const CodePanel = memo(
           review={review}
           mapKind={mapKind}
           panel={panel}
+          list={list}
           parts={parts}
           actions={actions}
           marks={memory}
@@ -164,11 +177,12 @@ export const CodePanel = memo(
             mapKind={mapKind}
             actions={actions}
           />
-          <div role="group" aria-label={bodyName(step)} tabIndex={0} className="panel-body">
+          <div role="group" aria-label={bodyName(step, list)} tabIndex={0} className="panel-body">
             <div ref={contentRef}>
               <PanelContent
                 review={review}
                 step={step}
+                list={list}
                 parts={parts}
                 memory={memory}
                 actions={actions}

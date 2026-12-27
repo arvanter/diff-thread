@@ -1,0 +1,290 @@
+import type { ReviewPackage } from '@diffthread/core/types';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as linkedBoxes from '../../src/map/boxes/linked-boxes.js';
+import { linkedFiles } from '../helpers/linked-files.js';
+import { inPanel, isOpen, panel, press, showMap, stopNamed, tool } from '../helpers/map-page.js';
+import { textOf } from '../helpers/page-text.js';
+import { usedByMany } from '../helpers/used-by-many.js';
+
+/** The numbers of the lines that find no free way, with compact and with detailed cards. */
+const withoutWay: { compact: readonly number[]; detailed: readonly number[] } = {
+  compact: [],
+  detailed: [],
+};
+
+vi.mock('../../src/map/boxes/linked-boxes.js', { spy: true });
+
+const { placeLinkedBoxes: original } = await vi.importActual<typeof linkedBoxes>(
+  '../../src/map/boxes/linked-boxes.js',
+);
+
+const SENTENCE =
+  'These lines found no free way between the boxes, so they run straight, behind any box in their way.';
+
+const threeBoxes = (): ReviewPackage =>
+  linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'a/a1 > c/c1', 'c/c2 > a/a1');
+
+function showBoxes(reviewPackage = threeBoxes()): void {
+  showMap(reviewPackage);
+  press(tool('Group', 'Boxes of files'));
+}
+
+const BEHIND = /^[\d,]+ lines? behind boxes$/u;
+
+const listButton = (): HTMLElement => screen.getByRole('button', { name: BEHIND });
+const hasListButton = (): boolean => screen.queryByRole('button', { name: BEHIND }) !== null;
+const orderButton = (): HTMLElement => screen.getByRole('button', { name: 'Code panel' });
+const isOn = (button: HTMLElement): boolean => button.getAttribute('aria-pressed') === 'true';
+const title = (): HTMLElement => within(panel()).getByRole('heading', { level: 2 });
+const entries = (): string[] => within(panel()).getAllByRole('listitem').map(textOf);
+
+const escape = (): void => {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+};
+
+function openList(): void {
+  listButton().focus();
+  press(listButton());
+}
+
+beforeEach(() => {
+  withoutWay.compact = [0, 1];
+  withoutWay.detailed = [1];
+  vi.mocked(linkedBoxes.placeLinkedBoxes).mockImplementation((sizes, links, options = {}) => {
+    const placed = original(sizes, links, options);
+    const { compact, detailed } = withoutWay;
+    const marked = options.columns === undefined ? compact : detailed;
+
+    return {
+      ...placed,
+      lines: placed.lines.map((line, i) => ({ ...line, hasFreeWay: !marked.includes(i) })),
+    };
+  });
+});
+
+afterEach(cleanup);
+
+describe('the button for lines behind boxes', () => {
+  it('is not there on a map where each line has a free way', () => {
+    withoutWay.compact = [];
+    showBoxes();
+
+    expect(hasListButton()).toBe(false);
+  });
+
+  it('says how many there are, with the cards that are shown', () => {
+    showBoxes();
+
+    expect(textOf(listButton())).toBe('2 lines behind boxes');
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(textOf(listButton())).toBe('1 line behind boxes');
+  });
+
+  it('is only on the map with boxes of files', () => {
+    showMap(threeBoxes());
+
+    expect(hasListButton()).toBe(false);
+
+    press(tool('Group', 'Boxes of files'));
+
+    expect(hasListButton()).toBe(true);
+
+    press(tool('Group', 'By folder'));
+
+    expect(hasListButton()).toBe(false);
+  });
+
+  it('is on while the list is there, and “Code panel” only for code and the reading order', () => {
+    showBoxes();
+
+    expect([isOn(listButton()), isOn(orderButton())]).toEqual([false, false]);
+
+    openList();
+
+    expect([isOn(listButton()), isOn(orderButton())]).toEqual([true, false]);
+
+    press(orderButton());
+
+    expect(textOf(title())).toBe('Reading order');
+    expect([isOn(listButton()), isOn(orderButton())]).toEqual([false, true]);
+
+    press(listButton());
+    press(listButton());
+
+    expect(isOpen()).toBe(false);
+    expect([isOn(listButton()), isOn(orderButton())]).toEqual([false, false]);
+  });
+});
+
+describe('the list of lines behind boxes', () => {
+  it('says why, and names both boxes of each line and its number of links, in the order of the groups', () => {
+    showBoxes();
+    openList();
+
+    expect(textOf(title())).toBe('Lines behind boxes');
+    expect(within(panel()).getByText(SENTENCE)).toBeDefined();
+    expect(within(panel()).getAllByRole('list')).toHaveLength(1);
+    expect(entries()).toEqual(['a1 and b1, 1 link', 'a1 and c1, 2 links']);
+  });
+
+  it('has an entry for each such line of a small box that very many others use', () => {
+    vi.mocked(linkedBoxes.placeLinkedBoxes).mockImplementation(original);
+    showBoxes(usedByMany());
+
+    const count = Number.parseInt(textOf(listButton()), 10);
+
+    openList();
+
+    expect(count).toBeGreaterThan(1);
+    expect(entries()).toHaveLength(count);
+    expect(new Set(entries()).size).toBe(count);
+
+    for (const entry of entries()) {
+      expect(entry).toMatch(/^settings and parts\d+A, 1 link$/u);
+    }
+  });
+
+  it('is that of the cards that are shown', () => {
+    showBoxes();
+    openList();
+    press(tool('Cards', 'Detailed'));
+
+    expect(entries()).toEqual(['a1 and c1, 2 links']);
+  });
+
+  it('gets the focus on its title', () => {
+    showBoxes();
+    openList();
+
+    expect(document.activeElement).toBe(title());
+  });
+
+  it('makes place for the reading order, and for code', () => {
+    showBoxes();
+    openList();
+    press(inPanel('Reading order'));
+
+    expect(textOf(title())).toBe('Reading order');
+    expect(document.activeElement).toBe(title());
+
+    openList();
+    press(stopNamed(/^src\/b\.ts, /u));
+
+    expect(textOf(title())).toBe('b1');
+    expect(document.activeElement).toBe(title());
+    expect([isOn(listButton()), isOn(orderButton())]).toEqual([false, true]);
+
+    openList();
+
+    expect(textOf(title())).toBe('Lines behind boxes');
+    expect(document.activeElement).toBe(title());
+  });
+
+  it.each([
+    { to: 'another map', group: 'Group', name: 'By folder', back: 'Boxes of files' },
+    { to: 'cards without such a line', group: 'Cards', name: 'Detailed', back: 'Compact' },
+  ])('makes place for the reading order on $to', ({ group, name, back }) => {
+    withoutWay.detailed = [];
+    showBoxes();
+    openList();
+    press(tool(group, name));
+
+    expect(hasListButton()).toBe(false);
+    expect(textOf(title())).toBe('Reading order');
+    expect(within(panel()).queryByText(SENTENCE)).toBeNull();
+    expect(isOn(orderButton())).toBe(true);
+
+    press(tool(group, back));
+
+    expect(textOf(title())).toBe('Lines behind boxes');
+  });
+
+  it('is there in full screen too', () => {
+    showBoxes();
+    openList();
+    press(inPanel('Full screen'));
+
+    expect(textOf(title())).toBe('Lines behind boxes');
+    expect(entries()).toHaveLength(2);
+
+    press(inPanel('Back to the map'));
+
+    expect(entries()).toHaveLength(2);
+    expect(isOn(listButton())).toBe(true);
+  });
+});
+
+describe('the focus after the list closes', () => {
+  it.each([
+    {
+      how: '“Close”',
+      close: () => {
+        press(inPanel('Close'));
+      },
+    },
+    { how: 'Escape', close: escape },
+    {
+      how: 'a second press',
+      close: () => {
+        listButton().focus();
+        press(listButton());
+      },
+    },
+    {
+      how: '“Close” in full screen',
+      close: () => {
+        press(inPanel('Full screen'));
+        press(inPanel('Close'));
+      },
+    },
+  ])('is on its button, after $how', ({ close }) => {
+    showBoxes();
+    openList();
+    close();
+
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(listButton());
+  });
+
+  it.each([
+    { from: 'another map', group: 'Group', name: 'By folder' },
+    { from: 'cards without such a line', group: 'Cards', name: 'Detailed' },
+  ])('is on “Code panel” when its button is gone, on $from', ({ group, name }) => {
+    withoutWay.detailed = [];
+    showBoxes();
+    openList();
+    press(tool(group, name));
+    press(inPanel('Close'));
+
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(orderButton());
+  });
+
+  it('is on “Code panel” again after the reading order, also when the list was open before', () => {
+    showBoxes();
+    openList();
+    press(inPanel('Close'));
+    press(orderButton());
+    press(inPanel('Close'));
+
+    expect(document.activeElement).toBe(orderButton());
+
+    openList();
+    press(inPanel('Reading order'));
+    escape();
+
+    expect(document.activeElement).toBe(orderButton());
+  });
+
+  it('is on the file after code that took the place of the list', () => {
+    showBoxes();
+    openList();
+    press(stopNamed(/^src\/b\.ts, /u));
+    press(inPanel('Close'));
+
+    expect(document.activeElement).toBe(stopNamed(/^src\/b\.ts, /u));
+  });
+});

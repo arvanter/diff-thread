@@ -217,8 +217,9 @@ the lines below (`box-line.tsx`), and above them each box where it was placed
 maps that were worked out, so another section or another way to group doesn't work them
 out again. This map lights no path, and Escape or a press on its ground lets go of none.
 Opening code picks its path for the other maps, as it does there; `group-legend.tsx`
-explains its marks. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The
-numbers".
+explains its marks. `lines-behind.tsx` makes the list of the lines without a free way,
+which the code panel shows without knowing what is in it. See
+[DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the new maps goes from card to card, and the page doesn't use it
 yet. `model/reach.ts` goes from what is picked to its users and theirs, and by itself to

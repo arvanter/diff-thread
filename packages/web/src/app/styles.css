@@ -1275,6 +1275,15 @@ mark[data-place][data-gap] {
   .map-and-panel[data-map='group'] {
     --above-map: 237px;
   }
+
+  /* With the button for a list, the boxes of files have the row of tools that the other maps have. */
+  .map-toolbar:has(> .map-tools > button + button) > .map-tools {
+    flex-basis: 100%;
+  }
+
+  .map-toolbar:has(> .map-tools > button + button) ~ .map-and-panel {
+    --above-map: 281px;
+  }
 }
 
 @media (max-width: 759px) {
