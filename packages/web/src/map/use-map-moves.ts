@@ -26,8 +26,8 @@ import {
   elementIdOf,
   titleSpot,
   type MapKey,
-  type MapSpot,
   type MapState,
+  type MapTarget,
   type Spot,
 } from './map-state.js';
 import {
@@ -255,7 +255,7 @@ export function useKeptInSight(layout: AnyLayout, spot: Spot | undefined, window
   }, [window.width, window.height]);
 }
 
-interface ShownFocus {
+export interface ShownFocus {
   onBlur: (event: FocusEvent) => void;
   /** Brings what has the focus into view, unless the reviewer only came back to it. */
   showFocused: (element: Element, box: Box | undefined) => void;
@@ -292,7 +292,7 @@ function focusOn(spot: Spot): void {
 export function useTarget(
   layout: AnyLayout,
   { state: { target, arrival }, change }: Pick<PageMemory, 'state' | 'change'>,
-  spotHere: (target: MapSpot) => Spot | undefined,
+  spotHere: (target: MapTarget) => Spot | undefined,
 ): void {
   const show = useShowBox();
 

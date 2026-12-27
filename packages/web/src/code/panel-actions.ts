@@ -1,7 +1,16 @@
 import { useCallback } from 'react';
 import type { CardActions } from '../map/card.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { cardOf, comeBack, follow, keepInSight, leaveGroups, pick } from '../map/map-state.js';
+import {
+  cardOf,
+  comeBack,
+  follow,
+  keepInSight,
+  leaveGroups,
+  pick,
+  type LineSpot,
+  type MapTarget,
+} from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { LinkedCards } from '../model/card-links.js';
 import type { GroupFile } from '../model/file-groups.js';
@@ -19,6 +28,7 @@ import {
   closePanel,
   followCode,
   goBack,
+  lineEndBeside,
   nextPlace,
   openCode,
   openInFile,
@@ -30,6 +40,7 @@ import {
   showColumns,
   toggleFull,
   type CodeGoal,
+  type PanelState,
   type Turn,
 } from './panel-state.js';
 import type { Columns } from './table-rows.js';
@@ -138,21 +149,24 @@ function useOpenLine(
 }
 
 /** For a line between boxes: opens its one link, or lists them all. */
-export type GroupLineOpener = (line: GroupLink) => void;
+export type GroupLineOpener = (line: GroupLink, lineEnd?: LineSpot) => void;
 
 /** The same function for as long as the page is open, as for a file. */
 function useOpenGroupLine({ trees }: Trees, { change, changePanel }: Memory): GroupLineOpener {
   return useCallback(
-    (line) => {
+    (line, lineEnd) => {
       const [link, another] = linksOfLine(pickedLine(line));
 
       if (link !== undefined && another === undefined) {
-        const goal = goalInLine({ trees }, line, link);
+        const goal = {
+          ...goalInLine({ trees }, line, link),
+          ...(lineEnd === undefined ? {} : { lineEnd }),
+        };
 
         changePanel((panel) => openCode(panel, goal));
         change((state) => pick(state, pickedIn(goal)));
       } else {
-        changePanel((panel) => openLine(panel, line));
+        changePanel((panel) => openLine(panel, line, lineEnd));
         change((state) => pick(state, pickedLine(line)));
       }
     },
@@ -324,10 +338,18 @@ function stepsOnTrail(
   };
 }
 
+/** What the map goes to when the panel closes. Without open code it is a line that the keyboard opened. */
+function wayBack(trees: Trees, panel: PanelState): MapTarget | undefined {
+  const lineEnd = lineEndBeside(panel);
+  const [link] = lineEnd === undefined ? [] : linksOfLine(pickedLine(lineEnd.line));
+  const card = openStep(panel)?.card ?? (link && cardOf(trees.trees, link.toOpen.from));
+
+  return card && { ...card, ...(lineEnd === undefined ? {} : { lineEnd }) };
+}
+
 export function panelActions(review: TreesAndLinks, memory: Memory): PanelActions {
   const { panel, change, changePanel } = memory;
   const step = openStep(panel);
-  const openedCard = step?.card;
 
   const startAt = (goal: CodeGoal): void => {
     changePanel((before) => openCode(before, goal));
@@ -371,10 +393,12 @@ export function panelActions(review: TreesAndLinks, memory: Memory): PanelAction
       changePanel((before) => showColumns(before, columns));
     },
     close: () => {
+      const target = wayBack(review, panel);
+
       changePanel(closePanel);
 
-      if (openedCard !== undefined) {
-        change((state) => comeBack(state, openedCard));
+      if (target !== undefined) {
+        change((state) => comeBack(state, target));
       }
     },
   };

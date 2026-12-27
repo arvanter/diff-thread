@@ -6,7 +6,15 @@ import { panelActions } from '../../src/code/panel-actions.js';
 import { fileLabel, titleLabel } from '../../src/map/boxes/group-text.js';
 import { shapeOf } from '../../src/map/boxes/line-shape.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
-import { movingMap, press, pressableLines, showMap, stopNamed, tool } from '../helpers/map-page.js';
+import {
+  movingMap,
+  press,
+  pressableLines,
+  showMap,
+  stopNamed,
+  tabTo,
+  tool,
+} from '../helpers/map-page.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { smallChange } from '../helpers/small-change.js';
 import { usedByMany } from '../helpers/used-by-many.js';
@@ -76,6 +84,27 @@ describe('the map with boxes of files', () => {
 
     expect(movingMap().querySelector(SHARED_PARTS.lineThatStandsOut)).not.toBeNull();
     expect(new Set(drawnLine.mock.calls.map(([{ points }]) => points)).size).toBe(1);
+    expect(drawnBox).not.toHaveBeenCalled();
+    expect(drawnFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('the other boxes of files', () => {
+  it('are not drawn again when a line gets the focus', () => {
+    showMap(aroundAPick());
+    press(tool('Group', 'Boxes of files'));
+
+    const [first, second] = movingMap().querySelectorAll<HTMLElement>(
+      `${SHARED_PARTS.lineStops}:has(> :nth-child(2)) > button`,
+    );
+
+    tabTo(first ?? document.body);
+    drawnBox.mockClear();
+    drawnFile.mockClear();
+    tabTo(second ?? document.body);
+
+    expect(document.activeElement).toBe(second);
+    expect(movingMap().querySelector(SHARED_PARTS.lineThatStandsOut)).not.toBeNull();
     expect(drawnBox).not.toHaveBeenCalled();
     expect(drawnFile).not.toHaveBeenCalled();
   });

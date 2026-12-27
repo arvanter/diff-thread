@@ -1,6 +1,7 @@
 import type { FactKind } from '@diffthread/core/types';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
-import type { GroupSpot } from '../model/file-groups.js';
+import type { FileGroup, GroupSpot } from '../model/file-groups.js';
+import type { GroupLink } from '../model/group-links.js';
 import type { Folder, FolderLevel, FolderSpot, FolderUse } from '../model/folders.js';
 import { LINK_ENDS } from '../model/followed-code.js';
 import type { MapFact } from '../model/map-facts.js';
@@ -20,7 +21,17 @@ export interface MapSpot {
 /** The title of a box of files, or a file in it. */
 export type FileSpot = Pick<GroupSpot, 'group'> & Partial<GroupSpot>;
 
-export type Spot = MapSpot | FolderSpot | FileSpot;
+/** Where a line ends at one of its two boxes of files. */
+export interface LineSpot extends Pick<GroupSpot, 'group'> {
+  line: GroupLink;
+}
+
+export type Spot = MapSpot | FolderSpot | FileSpot | LineSpot;
+
+export interface MapTarget extends MapSpot {
+  /** To go to in its place on the map with boxes of files. */
+  lineEnd?: LineSpot;
+}
 
 /** The title of the box that a spot is in. */
 export function titleSpot(spot: Spot): Spot {
@@ -41,13 +52,25 @@ export const MAP_ID = 'map-moving';
 export const ON_PATH_ID = 'map-on-path';
 
 /** A box of files has the number of its first card, which is in no other box. */
+function boxElementId({ cards: [first] }: FileGroup): string {
+  return `map-group-${String(first?.order)}`;
+}
+
 function fileElementId({ group, file }: FileSpot): string {
-  const box = `map-group-${String(group.cards[0]?.order)}`;
+  const box = boxElementId(group);
 
   return file === undefined ? box : `${box}-${String(group.files.indexOf(file))}`;
 }
 
+function lineElementId({ group, line: { first, second } }: LineSpot): string {
+  return `${boxElementId(group)}-to-${boxElementId(first === group ? second : first)}`;
+}
+
 export function elementIdOf(spot: Spot): string {
+  if ('line' in spot) {
+    return lineElementId(spot);
+  }
+
   if ('group' in spot) {
     return fileElementId(spot);
   }
@@ -100,7 +123,7 @@ export interface MapState {
   /** Absent until the map was by folder once. */
   byFolder?: FolderView;
   /** Where the map still has to go. */
-  target?: MapSpot;
+  target?: MapTarget;
   arrival?: Arrival;
 }
 
@@ -432,8 +455,8 @@ export function keepInSight(state: MapState, card: MapSpot | undefined): MapStat
 }
 
 /** To a card, or to the title of its box if that was closed. */
-export function comeBack(state: MapState, card: MapSpot): MapState {
-  return { ...state, target: card, arrival: Arrival.comeBack };
+export function comeBack(state: MapState, target: MapTarget): MapState {
+  return { ...state, target, arrival: Arrival.comeBack };
 }
 
 export function arrive({ target: _target, arrival: _arrival, ...state }: MapState): MapState {

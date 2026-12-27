@@ -101,21 +101,35 @@ const LayersOfLines = memo(({ layout: { lines }, pick }: ShownLines): JSX.Elemen
   );
 });
 
+interface Marked {
+  /** Under the mouse. */
+  pointed: GroupLine | undefined;
+  focused: GroupLink | undefined;
+}
+
+/** The one with the focus lies above the one under the mouse. */
+function linesThatStandOut({ lines }: GroupLayout, { pointed, focused }: Marked): GroupLine[] {
+  return [
+    ...(pointed === undefined || pointed.link === focused ? [] : [pointed]),
+    ...lines.filter(({ link }) => link === focused),
+  ];
+}
+
 function endsToFrame(
-  { link: { first, second } }: GroupLine,
+  lines: readonly GroupLine[],
   { layout: { groups }, pick }: ShownLines,
 ): PlacedGroup[] {
   return groups.filter(
     ({ group }) =>
-      (group === first || group === second) &&
+      lines.some(({ link }) => link.first === group || link.second === group) &&
       !(pick !== undefined && hasFrameOfPick(pick.looksOf(group).look)),
   );
 }
 
 interface LinesOfGroupsProps extends ShownLines, Pick<LinesToPressProps, 'onOpenLine'> {
   moving: MovingLight | undefined;
-  /** What is above the lines. */
-  children: ReactNode;
+  /** What is above the lines, and says which line has the focus. */
+  children: (onFocusLine: (line: GroupLink | undefined) => void) => ReactNode;
 }
 
 export const LinesOfGroups = ({
@@ -126,7 +140,10 @@ export const LinesOfGroups = ({
   children,
 }: LinesOfGroupsProps): JSX.Element => {
   const [pointed, setPointed] = useState<GroupLine>();
+  const [focused, setFocused] = useState<GroupLink>();
   const { groups, width, height } = layout;
+  const above = useMemo(() => children(setFocused), [children]);
+  const standing = linesThatStandOut(layout, { pointed, focused });
   const { spot } = pick ?? {};
   const pickedBox = spot?.file === undefined && groups.find(({ group }) => group === spot?.group);
   const frame = useMemo(
@@ -144,16 +161,20 @@ export const LinesOfGroups = ({
       {frame && moving ? <LightOnGlow {...moving} frame={frame} /> : null}
       <svg aria-hidden="true" className="story-lines" width={width} height={height}>
         <LayersOfLines layout={layout} pick={pick} />
-        {pointed ? <PointedLine {...drawnLine(pointed, pick).drawn} hasFocus={false} /> : null}
+        {standing.map((line) => (
+          <PointedLine
+            key={keyOf(line)}
+            {...drawnLine(line, pick).drawn}
+            hasFocus={line.link === focused}
+          />
+        ))}
         {moving ? <LightOnLines {...moving} /> : null}
         <LinesToPress layout={layout} onOpenLine={onOpenLine} onPoint={setPointed} />
       </svg>
-      {children}
-      {pointed
-        ? endsToFrame(pointed, { layout, pick }).map((box) => (
-            <FrameAtLineEnd key={elementIdOf(box)} {...box} />
-          ))
-        : null}
+      {above}
+      {endsToFrame(standing, { layout, pick }).map((box) => (
+        <FrameAtLineEnd key={elementIdOf(box)} {...box} />
+      ))}
     </>
   );
 };

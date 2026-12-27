@@ -4,10 +4,10 @@ import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import { titleSize } from './folder-text.js';
 import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js';
-import type { FileSpot, MapSpot, Spot } from './map-state.js';
+import type { FileSpot, LineSpot, MapSpot, Spot } from './map-state.js';
 import type { FileGroup, GroupFile } from '../model/file-groups.js';
 import type { Folder, FolderSpot } from '../model/folders.js';
-import type { PlacedGroup } from './boxes/group-layout.js';
+import { endAt, type GroupLayout, type PlacedGroup } from './boxes/group-layout.js';
 
 /** A point of the map is on the screen at its own place times `zoom`, plus `x` and `y`. */
 export interface MapPlace {
@@ -251,7 +251,11 @@ function ownerOf(spot: Spot): FileGroup | Folder | number {
 
 /** What it is in its box; undefined for the title. */
 function partOf(spot: Spot): GroupFile | string | undefined {
-  return 'group' in spot ? spot.file : spot.card;
+  if ('group' in spot) {
+    return 'file' in spot ? spot.file : undefined;
+  }
+
+  return spot.card;
 }
 
 function boxWith(layout: AnyLayout, spot: Spot): MapBox | undefined {
@@ -271,8 +275,27 @@ export function boxToShow(layout: AnyLayout, spot: Spot): Box | undefined {
   return partOf(spot) === undefined ? boxWith(layout, spot)?.box : boxOfSpot(layout, spot);
 }
 
+/** With so much around it that its arrow is in sight. */
+function endOfLine({ lines }: GroupLayout, { group, line }: LineSpot): Box | undefined {
+  const placed = lines.find(({ link }) => link === line);
+  const end = placed && endAt(placed, group);
+
+  return (
+    end && {
+      x: end.x - SPACE.inside,
+      y: end.y - SPACE.inside,
+      width: 2 * SPACE.inside,
+      height: 2 * SPACE.inside,
+    }
+  );
+}
+
 /** What to show of a spot that has the focus: what is in a box, an open box's title, or a closed box. */
 export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
+  if ('line' in spot) {
+    return 'groups' in layout ? endOfLine(layout, spot) : undefined;
+  }
+
   const found = boxWith(layout, spot);
 
   return found?.isOpen === false ? found.box : boxOfSpot(layout, spot);
