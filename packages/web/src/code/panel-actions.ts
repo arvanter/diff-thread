@@ -339,10 +339,10 @@ function stepsOnTrail(
 }
 
 /** What the map goes to when the panel closes. Without open code it is a line that the keyboard opened. */
-function wayBack(trees: Trees, panel: PanelState): MapTarget | undefined {
+function wayBack({ trees }: Trees, panel: PanelState): MapTarget | undefined {
   const lineEnd = lineEndBeside(panel);
   const [link] = lineEnd === undefined ? [] : linksOfLine(pickedLine(lineEnd.line));
-  const card = openStep(panel)?.card ?? (link && cardOf(trees.trees, link.toOpen.from));
+  const card = openStep(panel)?.card ?? (link && cardOf(trees, link.toOpen.from));
 
   return card && { ...card, ...(lineEnd === undefined ? {} : { lineEnd }) };
 }

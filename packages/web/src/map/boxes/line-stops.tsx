@@ -15,17 +15,14 @@ const STEPS: ReadonlyMap<string, number> = new Map([
   ['ArrowLeft', -1],
 ]);
 
-export interface LineStopActions {
-  onPress: (line: GroupLink, end: LineSpot) => void;
-  onFocus: (end: LineSpot, button: Element) => void;
-  onBlur: () => void;
-}
-
-interface LineStopsProps extends LineStopActions {
+interface LineStopsProps {
   box: PlacedGroup;
   /** Of the whole map. */
   lines: readonly GroupLine[];
   standingOf: PickOnGroups['standingOf'] | undefined;
+  onPress: (line: GroupLink, end: LineSpot) => void;
+  onFocus: (end: LineSpot, button: Element) => void;
+  onBlur: () => void;
 }
 
 /**
