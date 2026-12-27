@@ -211,7 +211,7 @@ test('the bar shows all numbers of its longest words, at the same height', async
 
   await showBoxes(page);
 
-  for (const width of [1320, 900, 880, 760, 600, 375]) {
+  for (const width of [1320, 900, 880, 760, 600, 480, 375]) {
     await page.setViewportSize({ width, height: 1600 });
     await nextFrames(page);
 
