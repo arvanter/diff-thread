@@ -313,6 +313,9 @@ responsible for it. To set it up, see
   pipeline stage.
 - CI runs on ubuntu and windows, and both must pass. Paths and line
   endings are where they usually differ.
+- CI splits the tests into shards, and `vitest.shards.ts` lists the slow test
+  files, so that every shard takes about as long. Add a file that takes over
+  10 seconds on Windows, and update the list when you rename one.
 
 ## Releases
 
