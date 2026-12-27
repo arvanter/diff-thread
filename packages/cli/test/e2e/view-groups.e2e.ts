@@ -591,6 +591,16 @@ test('a file that something covers, or the lower edge cuts off, comes out by an 
   }
 });
 
+/** The map ends that far below the window, whatever room the tools above it take. */
+async function endBelowWindow(page: Page, width: number, pixels: number): Promise<void> {
+  const { y, height } = await boxOf(mapOf(page));
+
+  await page.setViewportSize({ width, height: y + height - pixels });
+  await page.locator('.map-and-panel').evaluate((element, above) => {
+    element.style.setProperty('--above-map', `${String(above)}px`);
+  }, y - pixels);
+}
+
 test('going down a column in a low or a narrow window moves the map and never the page', async ({
   page,
 }) => {
@@ -604,10 +614,7 @@ test('going down a column in a low or a narrow window moves the map and never th
     await page.goto('about:blank');
     await page.setViewportSize({ width, height });
     await showBoxes(page, usedByMany());
-
-    const map = await boxOf(mapOf(page));
-
-    await page.setViewportSize({ width, height: map.y + map.height - 30 });
+    await endBelowWindow(page, width, 30);
     await button(page, /^Zoom to 100%/).click();
     await tabTo(page, title);
     await page.evaluate(() => {
