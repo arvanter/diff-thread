@@ -1182,30 +1182,21 @@ test('the focus makes a very faint line the strongest one, with a line along bot
     await expect(lines.nth(index)).toBeFocused();
     await nextFrames(page);
 
-    const { ink, path, strength } = await standing(page).evaluate((element) => {
-      const probe = document.body.appendChild(document.createElement('span'));
+    const [ink, path] = [
+      await colorNamed(page, 'var(--ink)'),
+      await colorNamed(page, 'var(--path)'),
+    ];
 
-      probe.style.color = 'var(--path)';
+    await expect(standing(page)).toHaveCSS('stroke', ink);
+    expect(await strengthOf(standing(page))).toBe(1);
 
-      const { color: blue } = getComputedStyle(probe);
-
-      probe.remove();
-
-      return {
-        ink: getComputedStyle(element).stroke,
-        path: blue,
-        strength: getComputedStyle(element.closest('g[data-stands-out]') ?? element).opacity,
-      };
-    });
     const { x, y } = await middleOfLine(standing(page));
     const picture = await page.screenshot({
       clip: { x: x - 12, y: y - 12, width: 24, height: 24 },
     });
 
-    expect(strength).toBe('1');
-    expect(ink).toBe(await page.evaluate(() => getComputedStyle(document.body).color));
-    expect(await nearestTo(ink, picture, reader), 'small dots are not full ink').toBeLessThan(60);
-    expect(await nearestTo(path, picture, reader)).toBeLessThan(30);
+    expect(await nearestTo(reader, picture, ink), 'small dots are not full ink').toBeLessThan(60);
+    expect(await nearestTo(reader, picture, path)).toBeLessThan(30);
     await page.keyboard.press('ArrowDown');
   }
 });
@@ -1217,10 +1208,10 @@ test('a press of the mouse on a line leaves no look of the focus behind', async 
 
   await page.mouse.click(x, y);
   await expect(panelOf(page)).toBeVisible();
-  await expect(page.locator(`${lineThatStandsOut}[data-stands-out="focus"]`)).toHaveCount(0);
+  await expect(page.locator(`${lineThatStandsOut}[data-has-focus="true"]`)).toHaveCount(0);
   await button(page, 'Close').click();
   await expect(panelOf(page)).toBeHidden();
-  await expect(page.locator(`${lineThatStandsOut}[data-stands-out="focus"]`)).toHaveCount(0);
+  await expect(page.locator(`${lineThatStandsOut}[data-has-focus="true"]`)).toHaveCount(0);
 });
 
 test('a line with the focus has the color of a selection in high contrast colors', async ({
@@ -1230,23 +1221,15 @@ test('a line with the focus has the color of a selection in high contrast colors
   await showBoxes(page);
   await tabTo(page, linesOfBox(page, 'p1').first());
 
-  const { selection, strokes } = await page.locator(lineThatStandsOut).evaluate((element) => {
-    const probe = document.body.appendChild(document.createElement('span'));
-
-    probe.style.color = 'Highlight';
-
-    const { color } = getComputedStyle(probe);
-
-    probe.remove();
-
-    return {
-      selection: color,
-      strokes: Array.from(
+  const selection = await colorNamed(page, 'Highlight');
+  const strokes = await page
+    .locator(lineThatStandsOut)
+    .evaluate((element) =>
+      Array.from(
         element.querySelectorAll(':scope > path:first-child, :scope > g > path:first-child'),
         (path) => getComputedStyle(path).stroke,
       ),
-    };
-  });
+    );
 
   expect(strokes).toEqual([selection, selection]);
 });

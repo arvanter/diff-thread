@@ -146,7 +146,7 @@ describe('the line with the focus', () => {
     showBoxes();
     tabTo(stopIn('p1'));
 
-    expect(all(lineThatStandsOut).map((line) => line.dataset.standsOut)).toEqual(['focus']);
+    expect(all(lineThatStandsOut).map((line) => line.dataset.hasFocus)).toEqual(['true']);
     expect(all(frameOfLine)).toHaveLength(2);
 
     tabTo(stopNamed(/^src\/p\.ts, /u));
@@ -160,15 +160,15 @@ describe('the line with the focus', () => {
 
     const [first, second] = all('.pressable-line');
     const looks = (): (string | undefined)[] =>
-      all(lineThatStandsOut).map((line) => line.dataset.standsOut);
+      all(lineThatStandsOut).map((line) => line.dataset.hasFocus);
 
-    fireEvent.mouseEnter(found(first));
-    expect(looks()).toEqual(['focus']);
+    fireEvent.pointerEnter(found(first));
+    expect(looks()).toEqual(['true']);
     expect(all(frameOfLine)).toHaveLength(2);
 
-    fireEvent.mouseLeave(found(first));
-    fireEvent.mouseEnter(found(second));
-    expect(looks()).toEqual(['mouse', 'focus']);
+    fireEvent.pointerLeave(found(first));
+    fireEvent.pointerEnter(found(second));
+    expect(looks()).toEqual(['false', 'true']);
 
     const framed = boxesOnMap(frameOfLine).map(String);
 

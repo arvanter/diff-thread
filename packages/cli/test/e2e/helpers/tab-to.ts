@@ -20,7 +20,7 @@ export async function tabTo(page: Page, element: Locator, key = 'Tab'): Promise<
   await expect(element).toBeFocused();
 
   if ((await element.locator('xpath=parent::*[@role="toolbar"]').count()) > 0) {
-    await expect(page.locator('[data-stands-out="focus"]')).toHaveCount(1);
+    await expect(page.locator('[data-has-focus="true"]')).toHaveCount(1);
 
     return;
   }

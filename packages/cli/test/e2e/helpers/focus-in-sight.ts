@@ -10,7 +10,7 @@ export function isFocusInSight(page: Page): Promise<boolean> {
 
       return (
         Boolean(there?.closest('[role="application"]')) &&
-        document.querySelector('[data-stands-out="focus"]') !== null
+        document.querySelector('[data-has-focus="true"]') !== null
       );
     }
 
