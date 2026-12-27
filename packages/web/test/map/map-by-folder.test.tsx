@@ -75,6 +75,11 @@ const lit = (): string[] =>
     .filter(({ dataset }) => dataset.isOnPath === 'true')
     .map((card) => (card.getAttribute('aria-label') ?? '').split(', ')[0] ?? '');
 
+const dimmed = (): (string | null)[] =>
+  stops()
+    .filter(({ dataset }) => dataset.isDimmed === 'true')
+    .map((link) => link.getAttribute('aria-label'));
+
 /** One story in four folders, `src/a` to `src/d`, each with five pieces such as `a0`; `d4` is deeper. */
 function fourFolders(): ReviewPackage {
   const [first = 'a0', ...rest] = ['a', 'b', 'c', 'd'].flatMap((folder) =>
@@ -616,6 +621,30 @@ describe('following a path by folder', () => {
     fireEvent.click(row, { detail: 2 });
 
     expect(row.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('dims the links between folders that aren’t followed, or whose folder is left out', () => {
+    showFolders();
+
+    expect(dimmed()).toEqual([]);
+
+    press(stopNamed('Uses src/lib: 2 links'));
+
+    expect(dimmed()).toEqual(['Uses src/money: 2 links', 'Used src/money: 1 old link']);
+
+    press(stopNamed('Uses src/lib: 2 links'));
+    press(tool('Show only', /^Circular/));
+
+    expect(dimmed()).toEqual([]);
+
+    press(tool('Folders', 'Close all'));
+
+    expect(HIGHEST.map((title) => boxOf(title).dataset.hasFact)).toEqual([
+      'false',
+      'false',
+      'true',
+    ]);
+    expect(dimmed()).toEqual(['Uses src/money: 2 links']);
   });
 
   it('lights the line between two closed folders once, behind the boxes', () => {

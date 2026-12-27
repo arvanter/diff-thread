@@ -4,6 +4,7 @@ import { nodesOf, type Folder, type FolderSpot, type FolderUse } from '../model/
 import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import { isSecondPress } from '../ui/second-press.js';
+import { Tool } from '../ui/tool.js';
 import { BoxSize, SizeLine } from './box-size.js';
 import { BoxTitle } from './box-title.js';
 import { TITLE_LINE_HEIGHT, cardsWith, whatIsOnPath } from './box-text.js';
@@ -76,31 +77,35 @@ const FolderSize = ({
 
 interface UseRowProps extends Pick<FolderBoxProps, 'state' | 'onToggleUse' | 'onFocusUse'> {
   row: PlacedUse;
+  /** Whether its folder is marked as without what “Show only” shows. An open one never is. */
+  isLeftOut: boolean;
 }
 
-const UseRow = ({ row, state, onToggleUse, onFocusUse }: UseRowProps): JSX.Element => {
+const UseRow = ({ row, state, isLeftOut, onToggleUse, onFocusUse }: UseRowProps): JSX.Element => {
   const { use, x, y, width, height } = row;
   const { verb, path, count } = textOfUse(use);
+  const isOn = isUsePicked(state, use);
 
   return (
     <li>
-      <button
-        type="button"
-        className="use-row"
-        style={{ left: x, top: y, width, height }}
-        aria-pressed={isUsePicked(state, use)}
-        aria-label={labelOfUse(use)}
-        onClick={(event) => {
+      <Tool
+        name={labelOfUse(use)}
+        isSmall
+        isFullRow
+        isOn={isOn}
+        isDimmed={!isOn && (isLeftOut || state.picked !== undefined)}
+        place={{ left: x, top: y, width, height }}
+        onPress={(event) => {
           if (!isSecondPress(event)) {
             onToggleUse(use);
           }
         }}
-        onFocus={({ currentTarget }) => {
-          onFocusUse(row, currentTarget);
+        onFocus={(button) => {
+          onFocusUse(row, button);
         }}
       >
         {verb} {use.to.path === '' ? path.whole : <Cut text={path} />}: {count}
-      </button>
+      </Tool>
     </li>
   );
 };
@@ -142,8 +147,10 @@ const FolderCards = ({
   );
 };
 
+type BoxMarks = Partial<Record<'data-has-fact' | 'data-is-on-path', boolean | undefined>>;
+
 /** What marks a closed box; an open one has the marks on its cards. */
-function marksOf({ placed, state, path }: FolderSizeProps): Record<string, boolean | undefined> {
+function marksOf({ placed, state, path }: FolderSizeProps): BoxMarks {
   const { folder, isOpen } = placed;
   const { shownFact } = state;
 
@@ -163,12 +170,13 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
   const { folder, uses, isOpen, x, y, width, height } = placed;
   const [aboutId, countId] = [useId(), useId()];
   const hasCount = reviewed.size > 0 && folder.pieces.length > 0;
+  const marks = marksOf(props);
 
   return (
     <div
       className="story-box folder-box"
       data-open={isOpen}
-      {...marksOf(props)}
+      {...marks}
       style={{ left: x, top: y, width, height }}
     >
       <BoxTitle
@@ -205,7 +213,12 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
       {uses.length === 0 ? null : (
         <ul aria-label={usesLabel(folder)}>
           {uses.map((row) => (
-            <UseRow {...props} key={row.use.to.id} row={row} />
+            <UseRow
+              {...props}
+              key={row.use.to.id}
+              row={row}
+              isLeftOut={marks['data-has-fact'] === false}
+            />
           ))}
         </ul>
       )}

@@ -164,7 +164,7 @@ export const Overview = ({ review, headingRef, memory }: SectionProps): JSX.Elem
         <p className="size">{sizeOf(review)}</p>
         {reviewed.size === 0 ? null : <p>{piecesReviewed(countInChange(review, reviewed))}.</p>}
         {hasMap ? (
-          <MapLink className="button" onOpen={onOpen}>
+          <MapLink isMain onOpen={onOpen}>
             Open the map
           </MapLink>
         ) : null}

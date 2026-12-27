@@ -1,0 +1,107 @@
+.button {
+  display: inline-block;
+  min-height: var(--press);
+  padding: var(--space-tight) var(--space-inside);
+  border: var(--stroke-frame) solid var(--wire);
+  border-radius: var(--corner-control);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  line-height: var(--text-control-line);
+  --text-code: var(--text-label);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.button[data-size='small'] {
+  height: var(--press-small);
+  min-height: 0;
+  padding: 0 var(--space-near);
+  color: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+}
+
+.button[data-is-full-row='true'] {
+  overflow: hidden;
+  padding: calc(var(--space-tight) - var(--stroke-frame))
+    calc(var(--space-near) - var(--stroke-frame));
+  text-align: left;
+  white-space: nowrap;
+}
+
+.button:is([title], [data-is-full-row='true']) bdi {
+  white-space: pre;
+}
+
+.button[data-is-placed='true'] {
+  position: absolute;
+}
+
+.button[data-is-main='true'] {
+  display: inline-flex;
+  align-items: center;
+  border-color: var(--path);
+  background: var(--path);
+  color: var(--bg);
+}
+
+.button[data-is-dimmed='true'] {
+  background: var(--lane);
+  color: var(--mute);
+}
+
+.button:hover {
+  border-color: var(--ink);
+}
+
+.button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.button[aria-disabled='true'] {
+  border-style: dashed;
+  border-color: var(--wire);
+  color: var(--mute);
+  cursor: not-allowed;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-near);
+}
+
+.title {
+  color: var(--mute);
+  font-size: var(--text-label);
+  line-height: var(--text-label-line);
+  --text-code: var(--text-caption);
+}
+
+@media (forced-colors: active) {
+  .button[data-is-main='true'] {
+    padding: calc(var(--space-tight) + var(--stroke-frame) - var(--stroke-lit))
+      calc(var(--space-inside) + var(--stroke-frame) - var(--stroke-lit));
+    border: var(--stroke-lit) solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .button[aria-pressed='true'] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .button[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
