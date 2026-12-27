@@ -3,7 +3,7 @@ import { PickedKind } from '../../model/paths.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
 import type { MapByGroup } from '../drawn-map.js';
-import { MapKind, elementIdOf, pick, type FileSpot } from '../map-state.js';
+import { MapKind, elementIdOf, pick } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
 import { Glow } from '../pick/glow.js';
 import { LineLabel } from '../pick/line-label.js';
@@ -59,7 +59,7 @@ export const GroupsOnMap = ({
   const { onBlur, showFocused } = useShowFocused(state);
   const spot = shownPick?.spot;
 
-  useSteadyMap<FileSpot>(layout, placesRef, MapKind.group);
+  useSteadyMap(layout, placesRef, { key: MapKind.group, picked: spot });
   useTarget(layout, { state, change }, ({ card }) => spotOf(card));
 
   return (

@@ -29,6 +29,7 @@ import {
   inPanel,
   isOpen,
   movingMap,
+  onScreen,
   panel,
   pathButton,
   press,
@@ -46,7 +47,7 @@ vi.mock('../../src/map/pick/line-words.js', { spy: true });
 const { boxTitle, file, glow, group, layerOfLines, lineEnd, lineOfBoxes, wordsOnLine } =
   SHARED_PARTS;
 
-const HOW_TO_PICK = 'Pick a file to read its code. A line shows which box uses which.';
+const HOW_TO_PICK = 'Pick a box or a file to see what uses it, and what it uses.';
 
 const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
 const byFolder = (): HTMLElement => tool('Group', 'By folder');
@@ -120,6 +121,9 @@ const pressGround = (): void => {
 
 const linesIn = (strength: string): HTMLElement[] =>
   all(`${layerOfLines}[data-strength="${strength}"] > ${lineOfBoxes}`);
+
+const legend = (): HTMLElement => screen.getByRole('region', { name: 'What the marks mean' });
+const marks = (): string[] => within(legend()).getAllByRole('listitem').map(textOf);
 
 beforeEach(() => {
   vi.mocked(wordsOnLines).mockClear();
@@ -196,6 +200,15 @@ describe('a press on a file', () => {
     expect([placesOf(), viewNow()]).toEqual(before);
   });
 
+  it('does nothing with the second press of a double click, as a press on the name of a box', () => {
+    showGroups(aroundAPick());
+    fireEvent.click(fileNamed('p'), { detail: 2 });
+    fireEvent.click(boxNamed('p1'), { detail: 2 });
+
+    expect(isOpen()).toBe(false);
+    expect(isPlain()).toBe(true);
+  });
+
   it('works nothing out again when the file is picked already', () => {
     showGroups(aroundAPick());
     press(fileNamed('p'));
@@ -243,6 +256,17 @@ describe('what the code panel leads to', () => {
     expect(status()).toBe('a1 uses a2');
     expect(ends()).toEqual(['src/a.ts']);
     expect(all(`${lineOfBoxes}[data-is-picked="true"]`)).toEqual([]);
+  });
+});
+
+describe('a link with an end that has no card', () => {
+  it('says so in the bar, because no line stands for it', () => {
+    showGroups(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > b/b1'));
+    press(fileNamed('a'));
+    press(inPanel('line 3: a1 uses x'));
+
+    expect(status()).toBe('a1 uses x. Only one end has a card on the map');
+    expect(ends()).toEqual(['src/a.ts']);
   });
 });
 
@@ -338,6 +362,80 @@ describe('a pick and the other maps', () => {
     press(goBack());
 
     expect(status()).toBe(before);
+  });
+});
+
+describe('a pick from “Compact” to “Detailed”', () => {
+  it('stays, at its place in the window', () => {
+    showGroups(aroundAPick());
+    press(boxNamed('o1'));
+
+    const [left, top] = onScreen(boxNamed('o1'));
+    const said = status();
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(onScreen(boxNamed('o1')).slice(0, 2)).toEqual([left, top]);
+    expect(status()).toBe(said);
+
+    press(tool('Cards', 'Compact'));
+
+    expect(onScreen(boxNamed('o1')).slice(0, 2)).toEqual([left, top]);
+  });
+
+  it('stays there when the name of its box is above the window and its files are in it', () => {
+    showGroups(aroundAPick());
+    press(boxNamed('p1'));
+
+    for (let times = 0; times < 20; times += 1) {
+      fireEvent.keyDown(movingMap(), { key: '+' });
+    }
+
+    while ((onScreen(boxNamed('p1'))[0] ?? NaN) > 200) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
+    }
+
+    while ((onScreen(boxNamed('p1'))[1] ?? NaN) > -80) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowDown' });
+    }
+
+    const [left, top, , bottom = NaN] = onScreen(boxNamed('p1'));
+
+    expect(bottom).toBeGreaterThan(0);
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(onScreen(boxNamed('p1')).slice(0, 2)).toEqual([left, top]);
+  });
+
+  it('stays there when the reviewer switches on another map', () => {
+    showGroups(aroundAPick());
+    press(boxNamed('o1'));
+
+    const [left, top] = onScreen(boxNamed('o1'));
+
+    press(byFolder());
+    press(tool('Cards', 'Detailed'));
+    press(byGroup());
+
+    expect(onScreen(boxNamed('o1')).slice(0, 2)).toEqual([left, top]);
+  });
+
+  it('stays out of sight when it was', () => {
+    showGroups(aroundAPick());
+    press(boxNamed('p1'));
+
+    for (let times = 0; times < 20; times += 1) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
+    }
+
+    const [, , right = NaN] = onScreen(boxNamed('p1'));
+
+    expect(right).toBeLessThan(0);
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(onScreen(boxNamed('p1'))[2]).toBeLessThan(0);
   });
 });
 
@@ -546,6 +644,20 @@ describe('the bar above a pick', () => {
     expect(page()).not.toContain(HOW_TO_PICK);
   });
 
+  it('has the whole path of a file for the mouse, whose name is cut there', () => {
+    const name = 'refund-notification-controller-factory.service';
+
+    showGroups(linkedFiles([name, 'b'], `${name}/${name}1 > b/b1`));
+    press(fileNamed(name));
+
+    const shown = found(
+      screen.getByRole('status').querySelector<HTMLElement>('[title]') ?? undefined,
+    );
+
+    expect(textOf(shown)).toContain('…');
+    expect(shown.title).toBe(`src/${name}.ts`);
+  });
+
   it('is one message for a screen reader, without the button', () => {
     showGroups(aroundAPick());
     press(boxNamed('p1'));
@@ -642,6 +754,122 @@ describe('a pick in the change that brought the map by folder', () => {
     expect(shown.label.map(plain).join('')).toBe(label);
     expect(shown.after).toBe(
       `At least ${String(lit[1])} more further on, softer. The rest is faint`,
+    );
+  });
+});
+
+describe('the legend beside a pick', () => {
+  const OF_A_PICK = [
+    'Uses it',
+    'It uses',
+    'Both ways',
+    'Further on, in the same colors',
+    'The rest: no link with it was found',
+  ];
+  const LINE = 'The line that is picked';
+  const ENDS = 'The boxes and files with the code of its links';
+
+  it('explains the colors and strengths only while something is picked', () => {
+    showGroups(aroundAPick());
+
+    const before = marks();
+
+    expect(before.filter((mark) => [...OF_A_PICK, LINE, ENDS].includes(mark))).toEqual([]);
+
+    press(boxNamed('p1'));
+
+    expect(marks()).toEqual([...OF_A_PICK, ...before]);
+    expect(textOf(legend())).toContain(
+      'The numbers on the lines count the pieces of code with a link that was found. “It” is what is picked.',
+    );
+    expect(textOf(legend())).toContain(
+      'On a file, a dot says that it uses the pick, and an arrowhead that the pick uses it.',
+    );
+  });
+
+  it('explains a line and its ends for a link', () => {
+    showGroups(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
+    press(fileNamed('a'));
+    press(inPanel('line 3: a1 uses b1'));
+
+    expect(marks().slice(0, 2)).toEqual([LINE, ENDS]);
+    expect(marks()).not.toContain('Uses it');
+  });
+
+  const samplesOf = (selector: string): string[] =>
+    [...legend().querySelectorAll(selector)].map((each) =>
+      textOf(each.closest('li') ?? document.body),
+    );
+
+  it('draws each with the color and the strength it has on the map', () => {
+    showGroups(aroundAPick());
+    press(boxNamed('p1'));
+
+    const [uses, used, both, further, rest] = OF_A_PICK;
+
+    expect(samplesOf('[data-lit="in"]')).toEqual([uses, further]);
+    expect(samplesOf('[data-lit="out"]')).toEqual([used]);
+    expect(samplesOf('[data-lit="both"]')).toEqual([both]);
+    expect(samplesOf('[data-strength="further"]')).toEqual([further]);
+    expect(samplesOf('[data-strength="faint"]')).toEqual([rest]);
+  });
+
+  it('explains only what is on the map', () => {
+    showGroups(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
+    press(fileNamed('a'));
+
+    expect(marks().filter((mark) => OF_A_PICK.includes(mark))).toEqual(['It uses']);
+
+    press(inPanel('line 3: a1 uses a2'));
+
+    expect(marks()).toContain(ENDS);
+    expect(marks()).not.toContain(LINE);
+  });
+
+  it('says that a faint line can run through code without a card', () => {
+    showGroups(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > b/b1'));
+    press(fileNamed('a'));
+    press(inPanel(/^x\b/u));
+
+    expect(status()).toMatch(/^x: /u);
+    expect(marks()).toContain(
+      'The rest: no link with it was found, or a line only runs through it',
+    );
+  });
+
+  it('says that no line is red then, where the old code had links', () => {
+    const says = 'While something is picked no line is red.';
+
+    showGroups(aroundAPick());
+
+    expect(textOf(legend())).not.toContain(says);
+
+    press(boxNamed('p1'));
+
+    expect(textOf(legend())).toContain(says);
+  });
+
+  it('says when a line has no room for its words', () => {
+    const says = 'Some lines have no room for theirs.';
+
+    showGroups(aroundAPick());
+    press(boxNamed('p1'));
+
+    expect(textOf(legend())).not.toContain(says);
+
+    vi.mocked(wordsOnLines).mockReturnValueOnce([undefined]);
+    press(boxNamed('u1'));
+
+    expect(textOf(legend())).toContain(says);
+  });
+
+  it('says how to pick and how to let go', () => {
+    showGroups(aroundAPick());
+
+    const help = document.getElementById(movingMap().getAttribute('aria-describedby') ?? '');
+
+    expect(textOf(help ?? document.body)).toContain(
+      'Pick a box by its name, or a file, to see what uses it and what it uses. Escape, or a press beside the boxes, lets go.',
     );
   });
 });
