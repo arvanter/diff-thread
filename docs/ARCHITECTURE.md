@@ -670,7 +670,10 @@ too needs a build first.
 
 CI splits all Vitest files, of every package, into shards, which
 `vitest.shards.ts` fills by how long each file takes (DECISIONS.md, "CI runs
-the tests in shards of equal length").
+the tests in shards of equal length"). On a pull request into `main` they hold only
+the tests of the packages that the change can affect, by the rules in
+`vitest.affected.ts` (DECISIONS.md, "A pull request runs the tests it can
+affect").
 
 The browser tests are Playwright files in `packages/cli/test/e2e/`. Their
 shared setup (`global-setup.ts`) packs `diffthread`, `@diffthread/core` and

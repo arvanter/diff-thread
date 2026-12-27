@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
@@ -58,8 +58,13 @@ jobs:
           - { os: windows-latest, shard: 3/4 }
           - { os: windows-latest, shard: 4/4 }
     runs-on: ${{ matrix.os }}
+    env:
+      ONLY_AFFECTED_TESTS: ${{ github.event_name == 'pull_request' }}
     steps:
+      # The merge commit and its parents tell vitest.affected.ts what changed.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
