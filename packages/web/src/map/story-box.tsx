@@ -8,7 +8,10 @@ import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
 import type { ReviewStory } from '../model/stories.js';
 import { SourceText } from '../text/source-text.js';
+import { BoxCount } from '../ui/box-count.js';
+import { BoxFrame, BoxKind } from '../ui/frame.js';
 import { StoryWarnings } from '../ui/story-warnings.js';
+import { Tool } from '../ui/tool.js';
 import {
   PATH_BUTTON_ROOM,
   TITLE_LINE_HEIGHT,
@@ -93,23 +96,20 @@ const PathButton = ({ story, state, onFocusPath, onTogglePath }: PathButtonProps
   const { tree } = story;
 
   return (
-    <button
-      type="button"
-      className="path-button"
-      style={pathButtonPlace(tree.story, story)}
-      aria-pressed={isStoryPicked(state, tree.story)}
-      aria-label={`Path of story ${String(tree.story.number)}`}
-      onClick={(event) => {
+    <Tool
+      name={`Path of story ${String(tree.story.number)}`}
+      isSmall
+      isOn={isStoryPicked(state, tree.story)}
+      place={pathButtonPlace(tree.story, story)}
+      onPress={(event) => {
         if (!isSecondPress(event)) {
           onTogglePath(tree.story);
         }
       }}
-      onFocus={({ currentTarget }) => {
-        onFocusPath(currentTarget);
-      }}
+      onFocus={onFocusPath}
     >
       Path
-    </button>
+    </Tool>
   );
 };
 
@@ -205,12 +205,12 @@ export const StoryBox = ({
   const hasCount = reviewed.size > 0;
 
   return (
-    <div
-      className="story-box"
-      data-open={isOpen}
-      data-has-fact={isOpen ? undefined : factMark(state, hasShownFact)}
-      data-is-on-path={isOpen ? undefined : path?.closedStories.has(tree.story.number)}
-      style={{ left: x, top: y, width, height }}
+    <BoxFrame
+      kind={BoxKind.story}
+      place={{ left: x, top: y, width, height }}
+      isOpen={isOpen}
+      hasFact={factMark(state, hasShownFact)}
+      isOnPath={path?.closedStories.has(tree.story.number)}
     >
       <StoryTitle
         story={story}
@@ -219,9 +219,9 @@ export const StoryBox = ({
         onFocus={onFocus}
       />
       {hasCount ? (
-        <p id={countId} className="reviewed-count">
+        <BoxCount id={countId}>
           {amountReviewed(countReviewed(tree.story.pieces, reviewed))}
-        </p>
+        </BoxCount>
       ) : null}
       <PathButton
         story={story}
@@ -236,6 +236,6 @@ export const StoryBox = ({
           <ClosedStory story={story} state={state} path={path} facts={facts} />
         </div>
       )}
-    </div>
+    </BoxFrame>
   );
 };

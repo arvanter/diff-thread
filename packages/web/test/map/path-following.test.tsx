@@ -184,6 +184,15 @@ describe('path: a story', () => {
     expect(pathButton(1).getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('is still picked after a double click on its button', () => {
+    showMap(smallChange());
+    press(pathButton(1));
+    fireEvent.click(pathButton(1), { detail: 2 });
+
+    expect(pathButton(1).getAttribute('aria-pressed')).toBe('true');
+    expect(lit()).toEqual(['pay', 'log', 'now', 'tick']);
+  });
+
   it('is opened when it was closed', () => {
     showMap(smallChange());
     press(tool('Stories', 'Close all'));
@@ -739,6 +748,23 @@ describe('path: a circle', () => {
       'true',
       null,
     ]);
+  });
+
+  it('dims its chip with the card that it lies on', () => {
+    showMap(smallChange());
+
+    const looks = (): (string | undefined)[] =>
+      circleButtons().map(({ dataset }) => dataset.isDimmed);
+
+    expect(looks()).toEqual(['false']);
+
+    pickCard(/^fee/);
+
+    expect(looks()).toEqual(['true']);
+
+    pickCircle();
+
+    expect(looks()).toEqual(['false']);
   });
 
   it('shows no line for a step of which only the template is known', () => {

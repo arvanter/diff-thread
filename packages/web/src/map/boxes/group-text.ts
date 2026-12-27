@@ -1,6 +1,10 @@
-import type { FileGroup } from '../../model/file-groups.js';
-import { amount } from '../../text/amounts.js';
-import { nameWords, type NameWords } from '../../text/code-words.js';
+import { ChangeKind } from '@diffthread/core/types';
+import type { FileGroup, GroupFile } from '../../model/file-groups.js';
+import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
+import { nameInWords, nameWords, type NameWords } from '../../text/code-words.js';
+import { visible } from '../../text/visible.js';
+import { CHANGE_WORDS } from '../../text/words.js';
+import { CardMode } from '../card-text.js';
 import { cutName, type CutText } from '../fit-text.js';
 
 export interface GroupTitle extends Pick<NameWords, 'part'> {
@@ -26,6 +30,52 @@ export function groupTitle({ namedAfter }: Pick<FileGroup, 'namedAfter'>): Group
     : { part, name: { shown: cutName(whole, LONGEST_NAME - `${part} `.length), whole } };
 }
 
+/** Without its end cut off. */
+export function wholeTitle({ namedAfter }: Pick<FileGroup, 'namedAfter'>): string {
+  return namedAfter === undefined ? ON_THEIR_OWN : nameInWords(namedAfter.node.code.symbol);
+}
+
 export function cardCount({ cards }: Pick<FileGroup, 'cards'>): string {
   return amount(cards.length, 'card');
+}
+
+export function cardsWithWarning({ files }: Pick<FileGroup, 'files'>): number {
+  return files.reduce((sum, file) => sum + file.cardsWithWarning, 0);
+}
+
+function warningWords(count: number): string[] {
+  return count === 0 ? [] : [`${numberInWords(count)} with a warning`];
+}
+
+/** For a screen reader, with the whole name. */
+export function groupLabel(group: FileGroup): string {
+  const title = wholeTitle(group);
+  const isAlone = group.namedAfter === undefined;
+
+  return [
+    isAlone ? title : `Group ${title}`,
+    amount(group.files.length, 'file'),
+    cardCount(group),
+    ...warningWords(cardsWithWarning(group)),
+    ...(isAlone ? [NO_LINK_FOUND] : []),
+  ].join(', ');
+}
+
+function stateWords({ isRemoved, isUnchanged }: GroupFile): string[] {
+  if (isRemoved) {
+    return [CHANGE_WORDS[ChangeKind.removed]];
+  }
+
+  return isUnchanged ? ['unchanged'] : [];
+}
+
+/** For a screen reader, with the whole path. */
+export function fileLabel(file: GroupFile, mode: CardMode): string {
+  return [
+    visible(file.path),
+    cardCount(file),
+    ...warningWords(file.cardsWithWarning),
+    ...stateWords(file),
+    ...(mode === CardMode.compact || file.isUnchanged ? [] : [amountOfLines(file.lines)]),
+  ].join(', ');
 }

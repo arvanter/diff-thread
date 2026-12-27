@@ -28,7 +28,7 @@ const FONTS = { where: listOf('fonts (--font-…)'), names: /^font-/ };
 const WEIGHTS = { where: `“Text” in ${DOCUMENT}, which has 400, 500 and 600`, names: /^$/ };
 const SPACES = {
   where: listOf('spaces (--space-…)'),
-  names: /^space-/,
+  names: /^(space-|side$)/,
   inSums: /^(stroke-[\w-]+|icon-arrow|text-[\w-]+-line)$/,
 };
 const CORNERS = { where: listOf('corners (--corner-…)'), names: /^corner-/ };
@@ -38,10 +38,14 @@ const DISTANCES = {
   names: /^(space|stroke)-/,
 };
 const DASHES = { where: listOf('dashes (--dash-…)'), names: /^dash-/ };
+const BLURS = {
+  where: `${listOf('blurs (--glow-…-blur)')}, each inside blur()`,
+  names: /^$/,
+};
 const TIMES = { where: listOf('times (--time-…) and the curve (--ease)'), names: /^(time-|ease$)/ };
 const NO_COLOR = [
   ...['text', 'font', 'space', 'corner', 'stroke', 'dash', 'time', 'strength', 'press', 'icon'],
-  ...['ease', 'height', 'above-map', 'panel-width'],
+  ...['ease', 'glow', 'height', 'above-map', 'panel-width', 'side'],
 ];
 const COLORS = {
   where: listOf('colors'),
@@ -67,6 +71,8 @@ const FRAME = /^(border(-(top|right|bottom|left))?|outline)$/;
 const LINE = /^(solid|dashed|dotted|double)$/;
 const NAME = /^var\(--([\w-]+)\)$/;
 const NAMES = /var\(--([\w-]+)\)/g;
+const BLUR = /^blur\(var\(--glow-(near|far)-blur\)\)$/;
+const CORNER_OF_THE_GLOW = /^calc\(var\(--corner-[\w-]+\) \+ var\(--glow-(near|far)-out\)\)$/;
 const FACTOR = /(?<![\w.])(-1|2|3|0\.5) \*|\* (-1|2|3|0\.5)(?![\w.%])|\/ 2(?![\w.%])/g;
 const FONT = /^(\S+) (var\(\S+\)) \/ (var\(\S+\)) (var\(\S+\))$/;
 
@@ -105,7 +111,7 @@ const EXCEPTIONS = [
     why: 'The room for the number of a story.',
   },
   {
-    selector: '.card-top:has(.dot)',
+    selector: '.card-top:has([data-is-warned])',
     property: 'padding-right',
     value: '28px',
     why: 'The room for the largest dot.',
@@ -338,12 +344,16 @@ const KINDS: {
   { properties: /^font-family$/, wrongIn: ({ value }) => notOnList([value], FONTS) },
   { properties: /^font-weight$/, wrongIn: ({ value }) => notOnList([value], WEIGHTS) },
   {
-    properties: /^(padding|margin)(-[a-z]+)*$|^((row|column)-)?gap$/,
+    properties: /^(padding|margin)(-[a-z]+)*$|^((row|column)-)?gap$|^--side$/,
     wrongIn: ({ value }) => notOnList(partsOf(value), SPACES),
   },
   {
     properties: /^border(-[a-z]+)*-radius$/,
-    wrongIn: ({ value }) => notOnList(partsOf(value), CORNERS),
+    wrongIn: ({ value }) =>
+      notOnList(
+        partsOf(value).filter((part) => !CORNER_OF_THE_GLOW.test(part)),
+        CORNERS,
+      ),
   },
   {
     properties:
@@ -359,10 +369,18 @@ const KINDS: {
     properties: /^(outline|text-underline)-offset$/,
     wrongIn: ({ value }) => notOnList(partsOf(value), DISTANCES),
   },
+  {
+    properties: /^filter$/,
+    wrongIn: ({ value }) =>
+      notOnList(
+        partsOf(value).filter((part) => !BLUR.test(part)),
+        BLURS,
+      ),
+  },
   { properties: /^stroke-dasharray$/, wrongIn: ({ value }) => notOnList([value], DASHES) },
   { properties: /^transition$/, wrongIn: ({ value }) => wrongInMovement(value) },
   {
-    properties: /^(color|fill|stroke|--lit|(--xy-)?[a-z-]+-color)$/,
+    properties: /^(color|fill|stroke|--lit|--ground|(--xy-)?[a-z-]+-color)$/,
     wrongIn: ({ value }) => wrongColors(value),
   },
   { properties: /^([a-z]+-)?opacity$/, wrongIn: () => [] },

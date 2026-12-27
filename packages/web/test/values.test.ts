@@ -93,7 +93,7 @@ describe('the sizes that the TypeScript counts with', () => {
   it('leave a dot the room that the styles leave it, which the largest one fills', () => {
     const drawn = styles.filter(
       ({ selector, property }) =>
-        selector === '.card-top:has(.dot)' && property === 'padding-right',
+        selector === '.card-top:has([data-is-warned])' && property === 'padding-right',
     );
 
     expect(drawn.map(({ value }) => value)).toEqual([`${String(ROOM_FOR_DOT)}px`]);

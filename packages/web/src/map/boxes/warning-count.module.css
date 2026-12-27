@@ -1,0 +1,15 @@
+.warnings {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-tight);
+}
+
+.number {
+  color: var(--risk);
+  font-family: var(--font-code);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+  font-weight: 600;
+}

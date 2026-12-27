@@ -154,6 +154,7 @@ const IN_LINES = `Look in the line widths (--stroke-…) in packages/web/src/ui/
 const IN_DISTANCES = `Look in the spaces (--space-…) or the line widths (--stroke-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
 const IN_DASHES = `Look in the dashes (--dash-…) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
 const IN_TIMES = `Look in the times (--time-…) and the curve (--ease) in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
+const IN_BLURS = `Look in the blurs (--glow-…-blur) in packages/web/src/ui/values.css, each inside blur(). ${HOW_TO_ADD}`;
 const IN_COLORS = `Look in the colors in packages/web/src/ui/values.css. ${HOW_TO_ADD}`;
 
 /** What the check says of each of these rules for `.card` when it stands alone. */
@@ -275,6 +276,25 @@ describe('the values of the styles', () => {
     ]);
   });
 
+  it('can’t be on the wrong list behind a name of its own for a side or a ground', async () => {
+    expect(
+      await wrongWith(
+        '--side: 10px',
+        '--side: var(--stroke-frame)',
+        'padding: calc(var(--side) - 1px)',
+        '--ground: var(--space-near)',
+        '--side: var(--space-near)',
+        'padding: 0 calc(var(--side) - var(--stroke-frame))',
+        '--ground: var(--lane)',
+      ),
+    ).toEqual([
+      `{ --side: 10px } has 10px, which isn’t on the list. ${IN_SPACES}`,
+      `{ --side: var(--stroke-frame) } has var(--stroke-frame), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding: calc(var(--side) - 1px) } has calc(var(--side) - 1px), which isn’t on the list. ${IN_SPACES}`,
+      `{ --ground: var(--space-near) } has var(--space-near), which isn’t on the list. ${IN_COLORS}`,
+    ]);
+  });
+
   it('can’t be a corner of their own, one in percent, or one with the name of a space', async () => {
     expect(
       await wrongWith(
@@ -344,6 +364,72 @@ describe('the values of the styles', () => {
     expect(await wrongWith('color: var(--space-near)', '--lit: var(--stroke-lit)')).toEqual([
       `{ color: var(--space-near) } has var(--space-near), which isn’t on the list. ${IN_COLORS}`,
       `{ --lit: var(--stroke-lit) } has var(--stroke-lit), which isn’t on the list. ${IN_COLORS}`,
+    ]);
+  });
+
+  it('can’t be a blur of their own, another filter, or a name that is no blur or stands alone', async () => {
+    expect(await wrongWith('filter: blur(var(--glow-far-blur))', 'filter: none')).toEqual([]);
+    expect(
+      await wrongWith(
+        'filter: blur(9px)',
+        'filter: brightness(1.2)',
+        'filter: blur(var(--glow-far-blur)) drop-shadow(0 0 var(--stroke-lit) var(--path))',
+        'filter: blur(var(--glow-far-out))',
+        'filter: blur(calc(2 * var(--glow-far-blur)))',
+        'filter: var(--glow-far-blur)',
+      ),
+    ).toEqual([
+      `{ filter: blur(9px) } has blur(9px), which isn’t on the list. ${IN_BLURS}`,
+      `{ filter: brightness(1.2) } has brightness(1.2), which isn’t on the list. ${IN_BLURS}`,
+      `{ filter: blur(var(--glow-far-blur)) drop-shadow(0 0 var(--stroke-lit) var(--path)) } has drop-shadow(0 0 var(--stroke-lit) var(--path)), which isn’t on the list. ${IN_BLURS}`,
+      `{ filter: blur(var(--glow-far-out)) } has blur(var(--glow-far-out)), which isn’t on the list. ${IN_BLURS}`,
+      `{ filter: blur(calc(2 * var(--glow-far-blur))) } has blur(calc(2 * var(--glow-far-blur))), which isn’t on the list. ${IN_BLURS}`,
+      `{ filter: var(--glow-far-blur) } has var(--glow-far-blur), which isn’t on the list. ${IN_BLURS}`,
+    ]);
+  });
+
+  it('can be a corner and how far the glow reaches out, but no other sum with either', async () => {
+    expect(
+      await wrongWith(
+        'border-radius: calc(var(--corner-box) + var(--glow-near-out))',
+        'border-radius: calc(var(--corner-control) + var(--glow-far-out))',
+      ),
+    ).toEqual([]);
+    expect(
+      await wrongWith(
+        'border-radius: calc(var(--corner-box) + var(--glow-far-blur))',
+        'border-radius: calc(var(--corner-box) + var(--space-near))',
+        'border-radius: var(--glow-far-out)',
+        'border-radius: calc(2 * var(--glow-far-out))',
+        'padding: calc(var(--space-near) + var(--glow-far-out))',
+      ),
+    ).toEqual([
+      `{ border-radius: calc(var(--corner-box) + var(--glow-far-blur)) } has calc(var(--corner-box) + var(--glow-far-blur)), which isn’t on the list. ${IN_CORNERS}`,
+      `{ border-radius: calc(var(--corner-box) + var(--space-near)) } has calc(var(--corner-box) + var(--space-near)), which isn’t on the list. ${IN_CORNERS}`,
+      `{ border-radius: var(--glow-far-out) } has var(--glow-far-out), which isn’t on the list. ${IN_CORNERS}`,
+      `{ border-radius: calc(2 * var(--glow-far-out)) } has calc(2 * var(--glow-far-out)), which isn’t on the list. ${IN_CORNERS}`,
+      `{ padding: calc(var(--space-near) + var(--glow-far-out)) } has calc(var(--space-near) + var(--glow-far-out)), which isn’t on the list. ${IN_SPACES}`,
+    ]);
+  });
+
+  it('can’t be a corner less the glow, or with more than one of its sizes', async () => {
+    const sums = [
+      'calc(var(--corner-control) - var(--glow-near-out))',
+      'calc(var(--corner-box) + 3 * var(--glow-near-out))',
+      'calc(var(--corner-box) + var(--glow-near-out) + var(--glow-far-out))',
+    ];
+
+    expect(await wrongWith(...sums.map((sum) => `border-radius: ${sum}`))).toEqual(
+      sums.map(
+        (sum) => `{ border-radius: ${sum} } has ${sum}, which isn’t on the list. ${IN_CORNERS}`,
+      ),
+    );
+  });
+
+  it('can’t be a color with the name of a size of the glow', async () => {
+    expect(await wrongWith('color: var(--glow-near-out)', 'fill: var(--glow-far-blur)')).toEqual([
+      `{ color: var(--glow-near-out) } has var(--glow-near-out), which isn’t on the list. ${IN_COLORS}`,
+      `{ fill: var(--glow-far-blur) } has var(--glow-far-blur), which isn’t on the list. ${IN_COLORS}`,
     ]);
   });
 

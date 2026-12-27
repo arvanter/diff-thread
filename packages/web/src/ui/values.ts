@@ -6,7 +6,7 @@ export const TEXT = {
 
 export const SPACE = { hair: 2, tight: 4, near: 8, inside: 12, apart: 16, part: 24 } as const;
 
-export const STROKE = { frame: 1 } as const;
+export const STROKE = { frame: 1, link: 1.5, lit: 2, strong: 3, stripe: 4 } as const;
 
 export const SIGN = { 'icon-arrow': 8 } as const;
 

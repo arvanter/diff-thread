@@ -1,0 +1,19 @@
+.counts {
+  font-family: var(--font-code);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+  white-space: nowrap;
+}
+
+.added {
+  color: var(--add);
+}
+
+.removed {
+  color: var(--del);
+}
+
+[data-is-dimmed='true'] :is(.added, .removed) {
+  color: inherit;
+}

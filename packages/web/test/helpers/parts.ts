@@ -2,7 +2,8 @@
 export const COUNTED = '[style*="height"]:not([style*="width"])';
 
 const BOX = '[data-open]';
-const CARD = 'button[data-kind]';
+const GROUP = '[data-kind="group"]';
+const CARD = `button[data-kind]:not(${GROUP} > *)`;
 const OTHER_BUTTON = 'button:not([data-kind])';
 
 /**
@@ -19,11 +20,17 @@ export const SHARED_PARTS = {
   pathButton: `${OTHER_BUTTON}[aria-label^="Path of story "]`,
   folderLink: `${OTHER_BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
   circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
+  glow: '[data-around]',
   card: CARD,
-  chip: `:is(${CARD} > span > ${COUNTED} > :only-child:not(:has(> bdi)))`,
-  tick: `:is(${CARD} > span > [aria-hidden="true"])`,
+  group: GROUP,
+  file: `:is(${GROUP} > button[data-kind])`,
+  chip: `:is(${CARD} [data-chip])`,
+  tick: `:is(${CARD} [data-is-on-corner="true"])`,
   dot: '[data-is-warned]',
   ring: '[data-is-warned="true"]',
+  lineOfBoxes: 'g[data-width]',
+  layerOfLines: 'g[data-strength]',
+  wordsOnLine: '[data-is-in-row]',
   unseenWords: '.visually-hidden',
   viewport: '.react-flow__viewport',
 } as const;

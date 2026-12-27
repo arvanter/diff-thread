@@ -1,6 +1,10 @@
 import type { JSX } from 'react';
+import { Chip, ChipKind } from '../ui/chip.js';
+import { isDimmed } from '../ui/dimmed.js';
 import { Dot } from '../ui/dot.js';
+import { CardFrame } from '../ui/frame.js';
 import { LineCounts } from '../ui/line-counts.js';
+import { NO_LINES } from '../model/changed-lines.js';
 import type { CodeRef } from '../model/code-refs.js';
 import { WARNING_KINDS } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
@@ -24,8 +28,6 @@ import type { PlacedCard } from './layout.js';
 import { ON_PATH_ID, elementIdOf, factMark, type MapSpot, type MapState } from './map-state.js';
 import { NameLines } from './name-lines.js';
 
-const NO_LINES = { added: 0, removed: 0 };
-
 const RowContent = ({ row }: { row: CardRow }): JSX.Element => {
   switch (row.kind) {
     case RowKind.place:
@@ -40,13 +42,13 @@ const RowContent = ({ row }: { row: CardRow }): JSX.Element => {
     case RowKind.words:
       return <>{row.words}</>;
     case RowKind.fact:
-      return <span className="chip chip-plain">{row.words}</span>;
+      return <Chip kind={ChipKind.fact}>{row.words}</Chip>;
     case RowKind.warning:
       return (
-        <span className="chip">
+        <Chip kind={ChipKind.warning}>
           {row.words}
           {row.gap === undefined ? null : <Cut text={row.gap} />}
-        </span>
+        </Chip>
       );
   }
 };
@@ -63,7 +65,7 @@ const CardFace = ({ node, text, isReviewed }: CardFaceProps): JSX.Element => {
 
   return (
     <span aria-hidden="true" className="card-face">
-      {isReviewed ? <ReviewedSign /> : null}
+      {isReviewed ? <ReviewedSign isOnCorner /> : null}
       <span className="card-top">
         <NameLines part={part} {...name} lineHeight={NAME_LINE_HEIGHT} />
         {node.kind === MapNodeKind.changed || isWarned ? (
@@ -107,11 +109,21 @@ interface PartProps extends CardProps {
   text: CardText;
 }
 
+function factMarkOf({
+  card: { node },
+  state,
+}: Pick<CardProps, 'card' | 'state'>): boolean | undefined {
+  const { shownFact } = state;
+
+  return factMark(state, shownFact !== undefined && hasFact(node, shownFact));
+}
+
 const CardCircles = ({
   card,
   text,
   state,
   storyNumber,
+  isOnPath,
   onOpen,
   onFocus,
 }: PartProps): JSX.Element => {
@@ -135,6 +147,7 @@ const CardCircles = ({
         height: place.height,
       }}
       picked={state.picked}
+      isDimmed={isDimmed(factMarkOf({ card, state }), isOnPath)}
       onOpen={(circle) => {
         onOpen(node.code, spot, circle);
       }}
@@ -164,30 +177,28 @@ const CardButton = ({
   const spot = { story: storyNumber, card: node.id };
 
   return (
-    <button
-      type="button"
+    <CardFrame
       id={elementIdOf(spot)}
-      className="card"
-      style={{ left: x, top: y, width, height }}
-      aria-label={cardLabel(node, { mode, shownFact, isReviewed, otherLinks })}
-      aria-describedby={isOnPath === true ? ON_PATH_ID : undefined}
-      aria-current={isOpened ? true : undefined}
-      data-kind={kind}
-      data-has-fact={factMark(state, shownFact !== undefined && hasFact(node, shownFact))}
-      data-is-on-path={isOnPath}
-      onClick={() => {
+      name={cardLabel(node, { mode, shownFact, isReviewed, otherLinks })}
+      kind={kind}
+      place={{ left: x, top: y, width, height }}
+      hasFact={factMarkOf({ card, state })}
+      isOnPath={isOnPath}
+      isOpen={isOpened}
+      describedBy={isOnPath === true ? ON_PATH_ID : undefined}
+      onPress={() => {
         if (kind === MapNodeKind.tag && code.piece !== undefined) {
           onGoTo?.(code.piece);
         } else {
           onOpen(code, spot);
         }
       }}
-      onFocus={({ currentTarget }) => {
-        onFocus(spot, currentTarget);
+      onFocus={(button) => {
+        onFocus(spot, button);
       }}
     >
       <CardFace node={node} text={text} isReviewed={isReviewed} />
-    </button>
+    </CardFrame>
   );
 };
 

@@ -68,6 +68,10 @@ export const STYLE_NAMES: StyleNames = {
       why: 'It has tests that are made up.',
     },
     {
+      file: 'packages/web/test/map/boxes/box-looks.test.ts',
+      why: 'It reads the rules for a box of files.',
+    },
+    {
       file: 'packages/web/test/page-styles.test.ts',
       why: 'It has styles that are made up.',
     },
@@ -137,7 +141,5 @@ export const STYLE_EXCEPTIONS: StyleExceptions = {
       why: 'By the kind of a label. A line of code isn’t one.',
     },
   ],
-  fromOutside: [
-    { file: 'ui/map-link.tsx', why: 'It is a link in a text, or a row that leads to the map.' },
-  ],
+  fromOutside: [],
 };

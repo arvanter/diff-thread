@@ -46,9 +46,17 @@ jobs:
       - run: pnpm typecheck
 
   test:
+    # Each system needs all of its shards here (packages/cli/test/ci-shards.test.ts).
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - { os: ubuntu-latest, shard: 1/2 }
+          - { os: ubuntu-latest, shard: 2/2 }
+          - { os: windows-latest, shard: 1/4 }
+          - { os: windows-latest, shard: 2/4 }
+          - { os: windows-latest, shard: 3/4 }
+          - { os: windows-latest, shard: 4/4 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +69,7 @@ jobs:
       - run: git config --global user.name "DiffThread CI"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm test
+      - run: pnpm run test --shard=${{ matrix.shard }}
 
   browser:
     runs-on: ubuntu-latest

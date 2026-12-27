@@ -1,5 +1,6 @@
 import { useId, type JSX } from 'react';
 import { DotLegend } from '../ui/dot-legend.js';
+import { CardSample } from '../ui/frame.js';
 import { LineCounts } from '../ui/line-counts.js';
 import { isUnchanged } from '../model/code-refs.js';
 import type { FolderLevel } from '../model/folders.js';
@@ -66,13 +67,13 @@ const CardMarks = ({
     {Object.values(MapNodeKind).map((kind) =>
       CARD_WORDS[kind] === undefined || (level !== undefined && kind === MapNodeKind.tag) ? null : (
         <li key={kind}>
-          <span aria-hidden="true" className="card-sample" data-kind={kind} /> {CARD_WORDS[kind]}
+          <CardSample kind={kind} /> {CARD_WORDS[kind]}
         </li>
       ),
     )}
     {hasOpenedCard ? (
       <li>
-        <span aria-hidden="true" className="card-sample" data-is-open /> The code that is open
+        <CardSample isOpen /> The code that is open
       </li>
     ) : null}
     {hasReviewed ? (
@@ -207,8 +208,7 @@ export const MapLegend = ({
           <LineCounts lines={{ added: 3, removed: 1 }} /> Lines added and removed
         </li>
         <li>
-          <span aria-hidden="true" className="card-sample" data-has-fact={false} /> Doesn’t have
-          what you picked under “Show only”
+          <CardSample hasFact={false} /> Doesn’t have what you picked under “Show only”
         </li>
         {shownPath === undefined ? null : <PathMarks shownPath={shownPath} />}
       </ul>
