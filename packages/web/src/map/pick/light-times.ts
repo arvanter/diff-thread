@@ -1,17 +1,16 @@
 import { LinkWay } from '../../model/link-way.js';
-import type { STROKE } from '../../ui/values.js';
-import type { Point } from '../boxes/line-shape.js';
+import type { LineWidth, Point } from '../boxes/line-shape.js';
 import type { Frame } from './frame.js';
-import { BAND, DASHES, SPOT, TIMES, SPEED } from './light-values.js';
+import { BAND, DASHES, SPEED, SPOT, TIMES, type LineColor } from './light-values.js';
 
 /** All places and points count from the same corner. */
-export interface LitLine {
+export interface LineOfLight {
   /** In the order in which the map draws them. Between two of them the light goes straight. */
   points: readonly Point[];
   /** As the map draws it. */
   path: string;
-  width: keyof typeof STROKE;
-  color: LinkWay | 'path';
+  width: LineWidth;
+  color: LineColor;
   way: LinkWay;
   /** The points then come from what is linked with the pick, and end at the pick. */
   isPickAtEnd: boolean;
@@ -22,7 +21,7 @@ export interface LitLine {
 export interface Picked {
   /** None when lines were picked. Then `atPick` is either end of a line, and `way` counts from there. */
   thing?: { frame: Frame; isInBox: boolean };
-  lines: readonly LitLine[];
+  lines: readonly LineOfLight[];
 }
 
 /** From the moment when it begins to be seen to the one when it is gone, in milliseconds. */
@@ -36,16 +35,15 @@ export interface Light {
   lead: number;
   round: number;
   band?: Part & { frame: Frame };
-  lines: readonly (Part & { line: LitLine; length: number; isBack: boolean })[];
+  lines: readonly (Part & { line: LineOfLight; length: number; isBack: boolean })[];
   /** Where a frame catches the light, around the place where a line ends. */
   spots: readonly (Part & { frame: Frame; at: Point })[];
 }
 
 type Clock = (length: number) => number;
 
-/** The way of a light along a line, from the time when its middle leaves to the one when it arrives. */
 interface Run {
-  line: LitLine;
+  line: LineOfLight;
   length: number;
   isBack: boolean;
   leaves: number;
@@ -61,7 +59,7 @@ function clockAt(zoom: number): Clock {
   return (length) => (1000 * length * zoom) / SPEED;
 }
 
-function lengthOf({ points }: LitLine): number {
+function lengthOf({ points }: LineOfLight): number {
   return points.reduce((length, { x, y }, index) => {
     const before = points[index - 1] ?? { x, y };
 
@@ -69,7 +67,7 @@ function lengthOf({ points }: LitLine): number {
   }, 0);
 }
 
-function pointAt({ points, isPickAtEnd }: LitLine, end: keyof LitLine['ends']): Point {
+function pointAt({ points, isPickAtEnd }: LineOfLight, end: keyof LineOfLight['ends']): Point {
   const point = points.at((end === 'atPick') === isPickAtEnd ? -1 : 0);
 
   if (point === undefined) {
@@ -79,7 +77,7 @@ function pointAt({ points, isPickAtEnd }: LitLine, end: keyof LitLine['ends']): 
   return point;
 }
 
-function runOf(line: LitLine, leaves: number, clock: Clock): Omit<Run, 'isBack'> {
+function runOf(line: LineOfLight, leaves: number, clock: Clock): Omit<Run, 'isBack'> {
   const length = lengthOf(line);
 
   return { line, length, leaves, arrives: leaves + clock(length) };
@@ -116,8 +114,8 @@ function lineOf({ line, length, isBack, leaves }: Run, clock: Clock): Light['lin
 }
 
 function spotAt(
-  line: LitLine,
-  end: keyof LitLine['ends'],
+  line: LineOfLight,
+  end: keyof LineOfLight['ends'],
   arrives: number,
 ): Light['spots'][number] {
   return {
@@ -159,7 +157,8 @@ export function lightOf(picked: Picked, zoom: number): Light {
   const first = firstWave(picked, clock);
   const crossing = clock(thing?.frame.place.width ?? 0);
   const firstLasts = longest([crossing, ...first.map(({ arrives }) => arrives)]);
-  const secondLeaves = firstLasts === 0 ? 0 : firstLasts + TIMES.betweenWaves;
+  const isFirstEmpty = thing === undefined && first.length === 0;
+  const secondLeaves = isFirstEmpty ? 0 : firstLasts + TIMES.betweenWaves;
   const second = secondWave(picked, secondLeaves, clock);
   const secondArrives = longest(second.map(({ arrives }) => arrives));
 

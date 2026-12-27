@@ -14,8 +14,7 @@ function inPixels(size: number): string {
   return `${String(size)}px`;
 }
 
-/** `share` is the part of a round after which nothing is seen any more. */
-type StepsUntil = (share: number) => Keyframe[];
+type StepsUntil = (shareSeen: number) => Keyframe[];
 
 function movedBy(
   { light: { lead, round }, start }: MovingLight,
@@ -47,9 +46,9 @@ function bandAcross(width: number, room: number): StepsUntil {
     maskPosition: `${inPixels(left)} ${inPixels(0)}`,
   }));
 
-  return (share) => [
+  return (shareSeen) => [
     { ...before, offset: 0 },
-    { ...behind, offset: share },
+    { ...behind, offset: shareSeen },
     { ...behind, offset: 1 },
   ];
 }
@@ -61,18 +60,18 @@ function dashAlong(dash: number, length: number, isBack: boolean): StepsUntil {
   });
   const behind = middleAt(length + half);
 
-  return (share) => [
+  return (shareSeen) => [
     { ...middleAt(-half), offset: 0 },
-    { ...behind, offset: share },
+    { ...behind, offset: shareSeen },
     { ...behind, offset: 1 },
   ];
 }
 
-function flash(share: number): Keyframe[] {
+function flash(shareSeen: number): Keyframe[] {
   return [
     { opacity: 0, offset: 0 },
-    { opacity: SPOT.strength, offset: share * SPOT.strongestAt },
-    { opacity: 0, offset: share },
+    { opacity: SPOT.strength, offset: shareSeen * SPOT.strongestAt },
+    { opacity: 0, offset: shareSeen },
     { opacity: 0, offset: 1 },
   ];
 }
@@ -144,7 +143,7 @@ interface LitFrameProps {
   ref: RefCallback<Element>;
   frame: Frame;
   mask: string;
-  lightColor: string;
+  lightColor: typeof COLORS.band | typeof COLORS.spot;
 }
 
 const LitFrame = ({

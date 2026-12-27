@@ -1,3 +1,5 @@
+import { LinkWay } from '../../model/link-way.js';
+
 /** Pixels of the screen in a second, at every zoom. All lengths below are pixels of the map. */
 export const SPEED = 190;
 
@@ -40,7 +42,12 @@ export const COLORS = {
   spot: '#ffffff',
 } as const;
 
-export function colorOnLine(name: string): string {
+/** As the map colors the line. */
+export const LineColor = { ...LinkWay, path: 'path' } as const;
+
+export type LineColor = (typeof LineColor)[keyof typeof LineColor];
+
+export function colorOnLine(name: LineColor): string {
   return atStrength(`color-mix(in srgb, var(--${name}) 25%, #ffffff)`, 0.2);
 }
 

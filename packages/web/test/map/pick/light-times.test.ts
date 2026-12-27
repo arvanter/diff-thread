@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Point } from '../../../src/map/boxes/line-shape.js';
+import { LineWidth, type Point } from '../../../src/map/boxes/line-shape.js';
 import { FrameKind, type Frame } from '../../../src/map/pick/frame.js';
 import {
   lightOf,
   type Light,
-  type LitLine,
+  type LineOfLight,
   type Part,
   type Picked,
 } from '../../../src/map/pick/light-times.js';
@@ -20,11 +20,11 @@ const LEFT: Frame = { place: { x: -280, y: 0, width: 190, height: 40 }, kind: Fr
 
 const THING = { frame: PICK, isInBox: false };
 
-function line(points: readonly Point[], given: Partial<LitLine>): LitLine {
+function line(points: readonly Point[], given: Partial<LineOfLight>): LineOfLight {
   return {
     points,
     path: '',
-    width: 'lit',
+    width: LineWidth.lit,
     color: LinkWay.out,
     way: LinkWay.out,
     isPickAtEnd: false,
@@ -50,7 +50,7 @@ const IN = line(
   { way: LinkWay.in, isPickAtEnd: true, ends: { atPick: PICK, far: LEFT } },
 );
 
-function pick(...lines: readonly LitLine[]): Picked {
+function pick(...lines: readonly LineOfLight[]): Picked {
   return { thing: THING, lines };
 }
 
@@ -212,6 +212,16 @@ describe('the times of the light on a pick', () => {
 
 describe('the times of the light on a line that was picked', () => {
   const ends = { atPick: LEFT, far: RIGHT };
+
+  it('are in turns also for a line of no length', () => {
+    const point = { x: 290, y: 20 };
+    const light = lightOf({ lines: [line([point, point], { way: LinkWay.both, ends })] }, 1);
+
+    expect(runs(light)).toEqual([
+      { isBack: false, length: 0, times: [0, 0] },
+      { isBack: true, length: 0, times: [200, 200] },
+    ]);
+  });
 
   it('have no band, and both ends catch the light', () => {
     const light = lightOf({ lines: [{ ...OUT, ends }] }, 1);

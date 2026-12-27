@@ -1,11 +1,14 @@
 import { cleanup, render, type RenderResult } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { LineWidth } from '../../../src/map/boxes/line-shape.js';
 import { FrameKind, type Frame } from '../../../src/map/pick/frame.js';
-import { lightOf, type LitLine, type Picked } from '../../../src/map/pick/light-times.js';
+import { lightOf, type LineOfLight, type Picked } from '../../../src/map/pick/light-times.js';
+import { LineColor } from '../../../src/map/pick/light-values.js';
 import { LightOnFrames, LightOnGlow, LightOnLines } from '../../../src/map/pick/moving-light.js';
 import { LinkWay } from '../../../src/model/link-way.js';
 import { standInForAnimations, type AskedAnimation } from '../../helpers/animations.js';
+import { pageStyles } from '../../helpers/page-styles.js';
 import { SHARED_PARTS } from '../../helpers/parts.js';
 
 const LIGHT = SHARED_PARTS.light;
@@ -17,33 +20,33 @@ const RIGHT: Frame = { place: { x: 670, y: 0, width: 190, height: 60 }, kind: Fr
 const LEFT: Frame = { place: { x: -280, y: 0, width: 190, height: 40 }, kind: FrameKind.card };
 const IN_ITS_BOX: Frame = { place: { x: 12, y: 46, width: 190, height: 40 }, kind: FrameKind.card };
 
-const OUT: LitLine = {
+const OUT: LineOfLight = {
   points: [
     { x: 290, y: 20 },
     { x: 670, y: 20 },
   ],
   path: 'M290 20L663 20',
-  width: 'strong',
+  width: LineWidth.strong,
   color: LinkWay.out,
   way: LinkWay.out,
   isPickAtEnd: false,
   ends: { atPick: PICK, far: RIGHT },
 };
-const IN: LitLine = {
+const IN: LineOfLight = {
   points: [
     { x: -90, y: 20 },
     { x: 100, y: 20 },
   ],
   path: 'M-90 20L93 20',
-  width: 'lit',
+  width: LineWidth.lit,
   color: LinkWay.in,
   way: LinkWay.in,
   isPickAtEnd: true,
   ends: { atPick: PICK, far: LEFT },
 };
-const BOTH: LitLine = { ...OUT, color: LinkWay.both, way: LinkWay.both };
+const BOTH: LineOfLight = { ...OUT, color: LinkWay.both, way: LinkWay.both };
 
-function thing(...lines: readonly LitLine[]): Picked {
+function thing(...lines: readonly LineOfLight[]): Picked {
   return { thing: { frame: PICK, isInBox: false }, lines };
 }
 
@@ -203,7 +206,7 @@ describe('the light on a pick', () => {
   });
 
   it('goes against the path where the use does, and never turns the path round', () => {
-    show(thing({ ...IN, isPickAtEnd: false, points: [...IN.points].reverse() }));
+    show(thing({ ...IN, isPickAtEnd: false }));
 
     const paths = layer('lines').flatMap((each) => [...each.querySelectorAll('path')]);
     const [first] = paths;
@@ -254,9 +257,60 @@ describe('the light on a pick', () => {
   });
 });
 
+describe('the look of the light', () => {
+  it('has the colors, sizes and the shape of the design system', () => {
+    show(thing(OUT));
+
+    const [glow] = layer('glow');
+    const [band, spot] = layer('frames').flatMap((each) => [...each.children]);
+    const line = document.querySelector('path')?.parentElement;
+
+    expect(own(glow, '--light-color')).toBe(
+      'light-dark(color-mix(in srgb, #4f7dff 75%, transparent), color-mix(in srgb, #d3deff 50%, transparent))',
+    );
+    expect(['--light-room', '--light-out', '--light-blur'].map((name) => own(glow, name))).toEqual([
+      '30px',
+      '3px',
+      '5px',
+    ]);
+    expect(own(line, '--light-color')).toBe(
+      'color-mix(in srgb, color-mix(in srgb, var(--out) 25%, #ffffff) 20%, transparent)',
+    );
+    expect(own(band, '--light-color')).toBe('light-dark(#cddaff, #ffffff)');
+    expect(own(spot, '--light-color')).toBe('#ffffff');
+    expect(own(band, '--light-mask')).toMatch(/^linear-gradient\(to right, .* \/ 190px 100%$/);
+    expect(own(band, '--light-mask').match(/[\d.]+(?=\))/g)).toEqual([
+      '0',
+      '0.04',
+      '0.16',
+      '0.42',
+      '0.78',
+      '1',
+      '0.78',
+      '0.42',
+      '0.16',
+      '0.04',
+      '0',
+    ]);
+  });
+
+  it('lets a press through to what is below it', async () => {
+    const presses = (await pageStyles()).filter(
+      ({ file, property }) =>
+        file === 'map/pick/moving-light.module.css' && property === 'pointer-events',
+    );
+
+    expect(presses.map(({ value, media }) => [value, media])).toEqual([
+      ['none', []],
+      ['none', []],
+      ['none', []],
+    ]);
+  }, 120_000);
+});
+
 describe('the light on a line that was picked', () => {
   it('has no band, and lights both its ends', () => {
-    show({ lines: [{ ...OUT, color: 'path', ends: { atPick: LEFT, far: RIGHT } }] });
+    show({ lines: [{ ...OUT, color: LineColor.path, ends: { atPick: LEFT, far: RIGHT } }] });
 
     const spots = layer('frames').flatMap((each) => [...each.children]);
 

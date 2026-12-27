@@ -86,7 +86,7 @@ const EXCEPTIONS = [
   {
     file: 'map/pick/moving-light.tsx',
     code: "'--light-color': lightColor",
-    why: 'A color of the light alone. The design system gives it no name, because nothing else may use it.',
+    why: 'The color of the band or of the light at the end of a line. Its type allows these two alone.',
   },
 ];
 
