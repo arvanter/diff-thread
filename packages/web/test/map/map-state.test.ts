@@ -87,7 +87,7 @@ describe('a box, a file and a line that are picked again', () => {
   const [line, otherLine] = twoOf(links);
   const [only, other] = twoOf(line.toSecond);
 
-  it.each<{ what: string; picked: Picked; others: Picked[] }>([
+  const picks: { what: string; picked: Picked; others: Picked[] }[] = [
     {
       what: 'a box',
       picked: { kind: PickedKind.group, group },
@@ -120,7 +120,9 @@ describe('a box, a file and a line that are picked again', () => {
         { kind: PickedKind.groups, line },
       ],
     },
-  ])('leave the map as it is: $what', ({ picked, others }) => {
+  ];
+
+  it.each(picks)('leave the map as it is: $what', ({ picked, others }) => {
     const state = pick(OPEN, picked);
 
     expect(pick(state, { ...picked })).toBe(state);
