@@ -1,8 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BalancedShards, SLOW_FILES } from '../../../vitest.shards.js';
+import { ciTestJob } from './helpers/ci-test-job.js';
 
 interface TestFile {
   moduleId: string;
@@ -25,8 +26,7 @@ const testFiles = readdirSync(join(ROOT, 'packages'))
   )
   .filter((path) => /\.test\.tsx?$/u.test(path));
 
-const ciFile = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-const [, testJob = ''] = /^ {2}test:\n((?: {4}.*\n|\n)+)/mu.exec(ciFile) ?? [];
+const testJob = ciTestJob();
 const ciShards = [...testJob.matchAll(/^ {10}- \{ os: (\S+), shard: (\d+)\/(\d+) \}$/gmu)].map(
   ([, os = '', index, count]) => ({ os, index: Number(index), count: Number(count) }),
 );
@@ -49,6 +49,17 @@ describe('the shards of the tests', () => {
     expect(testFiles.length).toBeGreaterThan(100);
     expect(shards.flat().sort()).toEqual([...testFiles].sort());
   });
+
+  it.each([2, 4])(
+    'hold every test file of the page and the command line exactly once when there are %i',
+    async (count) => {
+      const chosen = testFiles.filter((path) => /[\\/]packages[\\/](?:cli|web)[\\/]/u.test(path));
+      const shards = await shardsOf(chosen, count);
+
+      expect(chosen.length).toBeGreaterThan(50);
+      expect(shards.flat().sort()).toEqual([...chosen].sort());
+    },
+  );
 
   it('are the same whatever order the files are found in', async () => {
     expect(await shardsOf([...testFiles].reverse(), 4)).toEqual(await shardsOf(testFiles, 4));

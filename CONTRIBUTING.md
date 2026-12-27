@@ -90,8 +90,9 @@ pnpm test
 pnpm format:check
 ```
 
-CI runs the first three, after a build, on ubuntu and windows; run
-`format:check` yourself, as CI doesn't. When all four pass, you're set up.
+CI runs the first three, after a build, on ubuntu and windows (on a pull
+request, only [the tests it can affect](#testing)); run `format:check`
+yourself, as CI doesn't. When all four pass, you're set up.
 
 The browser test is separate, because it needs a browser download. Once
 per machine, install Playwright's Chromium, then run it after a build:
@@ -316,6 +317,9 @@ responsible for it. To set it up, see
 - CI splits the tests into shards, and `vitest.shards.ts` lists the slow test
   files, so that every shard takes about as long. Add a file that takes over
   10 seconds on Windows, and update the list when you rename one.
+- On a pull request into `main`, CI runs only the tests of the packages that the change
+  can affect. When a package starts to use another one, or a doc, a test tells
+  you which rule in `vitest.affected.ts` to change.
 
 ## Releases
 
