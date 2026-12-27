@@ -251,6 +251,14 @@ no map shows yet. The components there only draw: the map says where each one
 stands, and puts it in its layer. The glow comes first on its ground, and all that stands
 there has a `position`, or the glow would lie above it.
 
+The light that passes over a pick is there too, and no map shows it yet.
+`light-times.ts` works out once when each part of it moves, from the places of the
+pick and its lines and from the zoom, and reads no clock. `moving-light.tsx` draws
+it in three layers, on the glow, on the lines and on the frames, and the map hands
+all three the same start. Each shape has one animation of the browser that repeats
+with the length of a round, so nothing counts time while the light runs, and it
+stops when its layer is taken away. Its values are in `light-values.ts`.
+
 On the map with boxes of files, words are to stand on the lines beside a pick,
 which the page doesn't show yet. `map/pick/line-words.ts` says where. It uses plain
 arithmetic, without a root or an angle, and stops after a number of tries and

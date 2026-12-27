@@ -208,6 +208,10 @@ that the components give:
   - A component's code sets no look: only a width, a height or a place in its
     `style`, no `stroke` or `fill`, and no size in a text. The look is in its style
     file. The same test checks it.
+  - The light on a pick is the one part with colors, lengths and strengths of its
+    own, because nothing else may use them. They stand in
+    `src/map/pick/light-values.ts`, and `moving-light.tsx` hands them to its styles
+    by names that begin with `--light-`.
   - The few values that have to differ stand in `test/helpers/listed-values.ts`,
     and those of components in `test/helpers/component-looks.ts`, each with its
     reason.
