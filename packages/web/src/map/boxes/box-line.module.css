@@ -44,3 +44,51 @@
 [data-old-use='true'] > .end {
   fill: var(--del);
 }
+
+[data-is-dimmed='true'] > .line {
+  stroke: var(--wire);
+}
+
+[data-is-dimmed='true'] > .end {
+  fill: var(--wire);
+}
+
+[data-lit='in'] > .line {
+  stroke: var(--in);
+}
+
+[data-lit='in'] > .end {
+  fill: var(--in);
+}
+
+[data-lit='out'] > .line {
+  stroke: var(--out);
+}
+
+[data-lit='out'] > .end {
+  fill: var(--out);
+}
+
+[data-lit='both'] > .line {
+  stroke: var(--both);
+}
+
+[data-lit='both'] > .end {
+  fill: var(--both);
+}
+
+[data-is-picked='true'] > .line {
+  stroke: var(--path);
+}
+
+[data-is-picked='true'] > .end {
+  fill: var(--path);
+}
+
+.layer[data-strength='further'] {
+  opacity: var(--strength-further);
+}
+
+.layer[data-strength='faint'] {
+  opacity: var(--strength-faint);
+}

@@ -236,10 +236,15 @@ each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
-`map/pick/` has what a pick adds to any map, so far its glow (`glow.tsx`), which
-no map shows yet. The parts there only draw: the map says where each one stands,
-and puts it in its layer. The glow comes first on its ground, and all that stands
+`map/pick/` has what a pick adds to any map, such as its glow (`glow.tsx`), which
+no map shows yet. The components there only draw: the map says where each one
+stands, and puts it in its layer. The glow comes first on its ground, and all that stands
 there has a `position`, or the glow would lie above it.
+
+On the map with boxes of files, which the page doesn't show yet, words stand on
+the lines beside a pick. `map/pick/line-words.ts` says where. It uses plain
+arithmetic, without a root or an angle, and stops after a number of tries and
+never after a time, so every computer finds the same places.
 
 What is reviewed is a set of pieces in `app/page-memory.ts`, so it lasts until
 the page is loaded again; `model/reviewed.ts` marks and counts them.
