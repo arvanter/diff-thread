@@ -168,6 +168,15 @@ map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `app/review-page.tsx`, so it lasts while another section is open. See
 DECISIONS.md, "The map of the stories".
 
+The map stays where it is for what is all in sight already. When it has to move,
+`view.ts` has two ways. What gets the focus gets free room around it
+(`bringIntoView`). What the map only follows comes just into sight, and gets free
+room when much of it was cut off (`moveIntoView`). So the file whose code is open
+goes along evenly with the edge of the code panel, where free room would make it
+jump. At its least height the map can go on below the window of the browser, which
+`view.ts` doesn't know. There it keeps the free room at its lower edge, or the
+browser would scroll the page for the next file.
+
 The sizes of text and the spaces that these functions count with are in
 `ui/values.ts`, and the styles have the same ones in `ui/values.css`. For one
 list, a build step would have to write the styles, or the page to read its own
@@ -761,7 +770,8 @@ folder. Each file then builds fixtures as repositories, runs
   any level, that what has the focus is in sight on a small map, a press on a
   line between folders and on one between cards, forced colors, and axe.
 - `view-groups.e2e.ts` does the same for the boxes of files: that all are in
-  sight when the map opens, that a press on a file moves no box, that a drag
+  sight when the map opens, that a press on a file moves no box, that neither the
+  map nor the page moves for what is in sight already, that a drag
   may start on a name, that a box keeps its column, how each file and line
   looks, that the kinds of lines can be told apart on a small map, read from a
   picture, that the list of lines behind boxes has them all, the keyboard, and axe.
