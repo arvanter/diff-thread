@@ -3,7 +3,11 @@ import { amountReviewed } from '../text/amounts.js';
 import { nodesOf, type Folder, type FolderSpot, type FolderUse } from '../model/folders.js';
 import { countWithFact } from '../model/map-facts.js';
 import { countReviewed, isReviewed, type Reviewed } from '../model/reviewed.js';
+import { BoxCount } from '../ui/box-count.js';
+import { Chip, ChipKind } from '../ui/chip.js';
+import { BoxFrame, BoxKind, type Marks } from '../ui/frame.js';
 import { isSecondPress } from '../ui/second-press.js';
+import { Tool } from '../ui/tool.js';
 import { BoxSize, SizeLine } from './box-size.js';
 import { BoxTitle } from './box-title.js';
 import { TITLE_LINE_HEIGHT, cardsWith, whatIsOnPath } from './box-text.js';
@@ -76,31 +80,35 @@ const FolderSize = ({
 
 interface UseRowProps extends Pick<FolderBoxProps, 'state' | 'onToggleUse' | 'onFocusUse'> {
   row: PlacedUse;
+  /** Whether its folder is marked as without what “Show only” shows. An open one never is. */
+  isLeftOut: boolean;
 }
 
-const UseRow = ({ row, state, onToggleUse, onFocusUse }: UseRowProps): JSX.Element => {
+const UseRow = ({ row, state, isLeftOut, onToggleUse, onFocusUse }: UseRowProps): JSX.Element => {
   const { use, x, y, width, height } = row;
   const { verb, path, count } = textOfUse(use);
+  const isOn = isUsePicked(state, use);
 
   return (
     <li>
-      <button
-        type="button"
-        className="use-row"
-        style={{ left: x, top: y, width, height }}
-        aria-pressed={isUsePicked(state, use)}
-        aria-label={labelOfUse(use)}
-        onClick={(event) => {
+      <Tool
+        name={labelOfUse(use)}
+        isSmall
+        isFullRow
+        isOn={isOn}
+        isDimmed={!isOn && (isLeftOut || state.picked !== undefined)}
+        place={{ left: x, top: y, width, height }}
+        onPress={(event) => {
           if (!isSecondPress(event)) {
             onToggleUse(use);
           }
         }}
-        onFocus={({ currentTarget }) => {
-          onFocusUse(row, currentTarget);
+        onFocus={(button) => {
+          onFocusUse(row, button);
         }}
       >
         {verb} {use.to.path === '' ? path.whole : <Cut text={path} />}: {count}
-      </button>
+      </Tool>
     </li>
   );
 };
@@ -142,20 +150,11 @@ const FolderCards = ({
   );
 };
 
-/** What marks a closed box; an open one has the marks on its cards. */
-function marksOf({ placed, state, path }: FolderSizeProps): Record<string, boolean | undefined> {
-  const { folder, isOpen } = placed;
+function marksOf({ placed: { folder }, state, path }: FolderSizeProps): Marks {
   const { shownFact } = state;
+  const hasShownFact = shownFact !== undefined && countWithFact(nodesOf(folder), shownFact) > 0;
 
-  return isOpen
-    ? {}
-    : {
-        'data-has-fact': factMark(
-          state,
-          shownFact !== undefined && countWithFact(nodesOf(folder), shownFact) > 0,
-        ),
-        'data-is-on-path': path?.closedFolders.has(folder),
-      };
+  return { hasFact: factMark(state, hasShownFact), isOnPath: path?.closedFolders.has(folder) };
 }
 
 export const FolderBox = (props: FolderBoxProps): JSX.Element => {
@@ -163,13 +162,14 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
   const { folder, uses, isOpen, x, y, width, height } = placed;
   const [aboutId, countId] = [useId(), useId()];
   const hasCount = reviewed.size > 0 && folder.pieces.length > 0;
+  const marks = marksOf(props);
 
   return (
-    <div
-      className="story-box folder-box"
-      data-open={isOpen}
-      {...marksOf(props)}
-      style={{ left: x, top: y, width, height }}
+    <BoxFrame
+      kind={BoxKind.folder}
+      place={{ left: x, top: y, width, height }}
+      isOpen={isOpen}
+      {...marks}
     >
       <BoxTitle
         id={elementIdOf({ folder })}
@@ -186,9 +186,7 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
         <FolderTitle folder={folder} />
       </BoxTitle>
       {hasCount ? (
-        <p id={countId} className="reviewed-count">
-          {amountReviewed(countReviewed(folder.pieces, reviewed))}
-        </p>
+        <BoxCount id={countId}>{amountReviewed(countReviewed(folder.pieces, reviewed))}</BoxCount>
       ) : null}
       <div id={aboutId}>
         <SizeLine>
@@ -197,7 +195,9 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
         {folder.warnings.length === 0 ? null : (
           <ul className="story-warnings">
             {folder.warnings.map(({ kind, cards }) => (
-              <li key={kind}>{cardsWith(kind, cards)}</li>
+              <Chip key={kind} kind={ChipKind.warning} isItem>
+                {cardsWith(kind, cards)}
+              </Chip>
             ))}
           </ul>
         )}
@@ -205,11 +205,16 @@ export const FolderBox = (props: FolderBoxProps): JSX.Element => {
       {uses.length === 0 ? null : (
         <ul aria-label={usesLabel(folder)}>
           {uses.map((row) => (
-            <UseRow {...props} key={row.use.to.id} row={row} />
+            <UseRow
+              {...props}
+              key={row.use.to.id}
+              row={row}
+              isLeftOut={!isOpen && marks.hasFact === false}
+            />
           ))}
         </ul>
       )}
       <FolderCards {...props} />
-    </div>
+    </BoxFrame>
   );
 };

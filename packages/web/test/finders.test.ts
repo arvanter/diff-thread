@@ -202,6 +202,17 @@ describe('the tests', () => {
     expect(withoutUse({ code, styles: keptByTheBuild(declarations) })).toEqual([]);
   });
 
+  it('can’t leave a file on the list that names no style of the page, but can one that the build renames', () => {
+    const names = { ...NONE, filesAboutStyles: [{ file: FILE, why: 'It is made up.' }] };
+    const neededWith = (text: string): boolean =>
+      withoutUse({ code: { [FILE]: text }, styles: MADE_UP }, names).length === 0;
+
+    expect(neededWith("const STYLES = '.made-up { color: red }';")).toBe(true);
+    expect(neededWith("const STYLES = '.sample { color: red }';")).toBe(true);
+    expect(neededWith('card.className;')).toBe(true);
+    expect(neededWith("const STYLES = '.not-a-style { color: red }';")).toBe(false);
+  });
+
   it('know the names in every style file, also where one stands inside another', async () => {
     const css = '.made-up:has(.thought-up) > a.other { margin: 0 }\n';
 

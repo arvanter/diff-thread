@@ -366,15 +366,38 @@ describe('resolveRevisions', { timeout: 120_000 }, () => {
 });
 
 describe('resolveRevisions abort', { timeout: 120_000 }, () => {
+  let manyFiles: TestRepo;
+  let commit: string;
   let restoreConfig: () => Promise<void>;
 
   beforeAll(async () => {
     restoreConfig = await useGitConfig();
-  });
+    manyFiles = await makeRepo();
+
+    for (let i = 0; i < 3000; i += 1) {
+      await manyFiles.write(
+        `files/f${String(i)}.ts`,
+        `export const v${String(i)} = ${String(i)};\n`,
+      );
+    }
+
+    commit = await manyFiles.commit('many files');
+  }, 120_000);
 
   afterAll(async () => {
+    await manyFiles.cleanup();
     await restoreConfig();
-  });
+  }, 120_000);
+
+  async function repoWithManyFiles(): Promise<TestRepo> {
+    const repo = await makeRepo();
+    const objects = join(manyFiles.dir, '.git', 'objects').replaceAll('\\', '/');
+
+    await repo.write('.git/objects/info/alternates', `${objects}\n`);
+    await repo.git('update-ref', 'HEAD', commit);
+
+    return repo;
+  }
 
   const TEMP_VARIABLES = ['TMPDIR', 'TMP', 'TEMP'] as const;
 
@@ -401,15 +424,9 @@ describe('resolveRevisions abort', { timeout: 120_000 }, () => {
     { phase: 'worktree registration', trigger: /^worktrees\/base\/locked$/ },
     { phase: 'checkout', trigger: /^worktrees\/base\/index\.lock$/ },
   ])('leaves nothing behind when aborted during $phase', async ({ trigger }) => {
-    const repo = await makeRepo();
+    const repo = await repoWithManyFiles();
 
     try {
-      for (let i = 0; i < 3000; i += 1) {
-        await repo.write(`files/f${String(i)}.ts`, `export const v${String(i)} = ${String(i)};\n`);
-      }
-
-      await repo.commit('many files');
-
       const gitDir = join(repo.dir, '.git');
       const admin = join(gitDir, 'worktrees');
 

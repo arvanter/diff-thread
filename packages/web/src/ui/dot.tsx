@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import type { ChangedLines } from '../model/changed-lines.js';
+import styles from './dot.module.css';
 
 export const LARGEST_SMALL_DOT = 28;
 
@@ -21,7 +22,7 @@ export const Dot = ({ lines, isWarned = false, isSmall = false }: DotProps): JSX
   return (
     <span
       aria-hidden="true"
-      className={isWarned ? 'dot dot-warned' : 'dot'}
+      className={styles.dot}
       data-is-warned={isWarned}
       style={{ width: size, height: size }}
     />

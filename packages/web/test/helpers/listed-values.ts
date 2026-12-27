@@ -38,10 +38,14 @@ const DISTANCES = {
   names: /^(space|stroke)-/,
 };
 const DASHES = { where: listOf('dashes (--dash-…)'), names: /^dash-/ };
+const BLURS = {
+  where: `${listOf('blurs (--glow-…-blur)')}, each inside blur()`,
+  names: /^$/,
+};
 const TIMES = { where: listOf('times (--time-…) and the curve (--ease)'), names: /^(time-|ease$)/ };
 const NO_COLOR = [
   ...['text', 'font', 'space', 'corner', 'stroke', 'dash', 'time', 'strength', 'press', 'icon'],
-  ...['ease', 'height', 'above-map', 'panel-width'],
+  ...['ease', 'glow', 'height', 'above-map', 'panel-width'],
 ];
 const COLORS = {
   where: listOf('colors'),
@@ -67,6 +71,8 @@ const FRAME = /^(border(-(top|right|bottom|left))?|outline)$/;
 const LINE = /^(solid|dashed|dotted|double)$/;
 const NAME = /^var\(--([\w-]+)\)$/;
 const NAMES = /var\(--([\w-]+)\)/g;
+const BLUR = /^blur\(var\(--glow-(near|far)-blur\)\)$/;
+const CORNER_OF_THE_GLOW = /^calc\(var\(--corner-[\w-]+\) \+ var\(--glow-(near|far)-out\)\)$/;
 const FACTOR = /(?<![\w.])(-1|2|3|0\.5) \*|\* (-1|2|3|0\.5)(?![\w.%])|\/ 2(?![\w.%])/g;
 const FONT = /^(\S+) (var\(\S+\)) \/ (var\(\S+\)) (var\(\S+\))$/;
 
@@ -105,7 +111,7 @@ const EXCEPTIONS = [
     why: 'The room for the number of a story.',
   },
   {
-    selector: '.card-top:has(.dot)',
+    selector: '.card-top:has([data-is-warned])',
     property: 'padding-right',
     value: '28px',
     why: 'The room for the largest dot.',
@@ -343,7 +349,11 @@ const KINDS: {
   },
   {
     properties: /^border(-[a-z]+)*-radius$/,
-    wrongIn: ({ value }) => notOnList(partsOf(value), CORNERS),
+    wrongIn: ({ value }) =>
+      notOnList(
+        partsOf(value).filter((part) => !CORNER_OF_THE_GLOW.test(part)),
+        CORNERS,
+      ),
   },
   {
     properties:
@@ -358,6 +368,14 @@ const KINDS: {
   {
     properties: /^(outline|text-underline)-offset$/,
     wrongIn: ({ value }) => notOnList(partsOf(value), DISTANCES),
+  },
+  {
+    properties: /^filter$/,
+    wrongIn: ({ value }) =>
+      notOnList(
+        partsOf(value).filter((part) => !BLUR.test(part)),
+        BLURS,
+      ),
   },
   { properties: /^stroke-dasharray$/, wrongIn: ({ value }) => notOnList([value], DASHES) },
   { properties: /^transition$/, wrongIn: ({ value }) => wrongInMovement(value) },
