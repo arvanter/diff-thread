@@ -242,10 +242,12 @@ because its files fill the rest. Of two as near it is the first in the order of 
 where there is none, the key moves the map.
 `app/page-memory.ts` keeps the two maps that were worked out, so another section or
 another way to group doesn't work them out again. A press on the title of a box picks
-the box, and a press on a file picks the file and opens its code; Escape or a press on
-the ground lets go. `group-legend.tsx` explains the marks of this map. `lines-behind.tsx`
-makes the list of the lines without a free way, which the code panel shows without
-knowing what is in it. See
+the box, and a press on a file picks the file and opens its code. A press on a line
+picks the line and lists its links, or opens the only one; what takes that press lies
+above the lines, and stays there when a pick puts a line in another layer. Escape or a
+press on the ground lets go. `group-legend.tsx` explains the marks of this map.
+`lines-behind.tsx` makes the list of the lines without a free way, which the code panel
+shows without knowing what is in it. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the map with boxes of files goes from card to card.
@@ -332,8 +334,10 @@ line is split and what is written out. The panel's state (`panel-state.ts`)
 holds the trail of opened code, with the file that it was opened with, whose
 pieces `pieces-of-file.tsx` lists, or that the list of the map is open, and
 which button gets the focus when it closes; it is kept next to the map's.
+Below the trail can lie a line between two boxes, whose links
+`links-of-line.tsx` lists, so that the way back from their code leads there.
 The two meet in `panel-actions.ts`, where opening code also picks it, or the
-file that was pressed, and moves the map to its card, and in
+file or the line that was pressed, and moves the map to its card, and in
 `map/map-and-panel.tsx`, which gives each its room. `code-place.ts` keeps
 what is read where it is on the screen. See
 DECISIONS.md, "The code panel".

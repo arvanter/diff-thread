@@ -1,9 +1,12 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from '@axe-core/playwright';
+import type { ReviewPackage } from '@diffthread/core/types';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { codeAt, linked } from '../../../web/test/helpers/made-up-change.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import { fullStep, modified, packageOf, story } from '../../../web/test/helpers/review-package.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { middleOfLine } from './helpers/middle-of-line.js';
 import {
@@ -838,4 +841,58 @@ test('of the two boxes of a line, the panel does not cover the one further to th
   }).toPass();
   expect((await boxOf(further)).x).toBeGreaterThanOrEqual(beside.x);
   expect((await boxOf(further)).width).toBe(zoomed);
+});
+
+/** One line with 14 links between two files, whose pieces all use each other. */
+function manyLinks(): ReviewPackage {
+  const [left, right] = ['a', 'b'].map((file) =>
+    Array.from({ length: 14 }, (_, index) => `${file}/${file}${String(index + 1)}`),
+  );
+  const insideOf = (names: string[] = []): string[] =>
+    names.flatMap((from) => names.filter((to) => to !== from).map((to) => `${from} > ${to}`));
+  const between = (left ?? []).map((from, index) => `${from} > ${String(right?.[index])}`);
+  const [first = '', ...others] = [...(left ?? []), ...(right ?? [])];
+
+  return packageOf({
+    stories: [
+      story(modified(codeAt(first)), ...others.map((name) => fullStep(modified(codeAt(name)), 1))),
+    ],
+    edgeUses: linked(...insideOf(left), ...insideOf(right), ...between),
+  });
+}
+
+test('the links of a line are scrolled as they were, after the code and a second press', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, manyLinks());
+  await button(page, 'Boxes of files').click();
+
+  const pressLine = (): Promise<void> =>
+    lineToPress(page).evaluate((line) => {
+      line.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    });
+
+  await pressLine();
+
+  const links = page.getByRole('group', { name: 'Links behind the line' });
+  const scrolled = (): Promise<number> => links.evaluate(({ scrollTop }) => scrollTop);
+
+  await links.hover();
+  await page.mouse.wheel(0, 90);
+  await nextFrames(page);
+
+  const before = await scrolled();
+
+  expect(before).toBeGreaterThan(0);
+
+  await links.getByRole('button').nth(8).click();
+  await expect(links).toBeHidden();
+  await button(page, 'Back to the links').click();
+  await expect(links).toBeVisible();
+  expect(await scrolled()).toBe(before);
+
+  await pressLine();
+  await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
+  expect(await scrolled()).toBe(before);
 });
