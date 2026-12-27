@@ -177,6 +177,7 @@ const WINDOWS = [
   { width: 1440, height: 900, spare: [0] },
   { width: 1280, height: 900, spare: [0] },
   { width: 1280, height: 700, spare: [0] },
+  { width: 1210, height: 900, spare: [0] },
   { width: 1060, height: 900, spare: [0, ROW_OF_TOOLS] },
   { width: 1000, height: 900, spare: [0, ROW_OF_TOOLS] },
   { width: 480, height: 900, spare: undefined },

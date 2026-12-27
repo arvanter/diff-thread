@@ -257,6 +257,25 @@ test('the boxes of files are used with the keyboard alone', async ({ page }) => 
   await expect(button(page, /^src\/b\.ts, /)).toBeFocused();
 });
 
+test('a file that gets the focus out of sight comes into sight, above the zoom buttons', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showBoxes(page, bigChange(15));
+  await button(page, 'Zoom in').click({ clickCount: 3, delay: 400 });
+
+  const last = page.locator(group).last().getByRole('button').last();
+
+  expect(await outOfSight(page, last)).toBeGreaterThan(0);
+
+  await tabTo(page, last);
+  await expect.poll(() => outOfSight(page, last)).toBeLessThanOrEqual(0);
+
+  const [file, tools] = [await boxOf(last), await boxOf(button(page, 'Whole map'))];
+
+  expect(file.y + file.height).toBeLessThanOrEqual(tools.y);
+});
+
 test('the boxes of files are accessible and offline, in light and dark', async ({ page }) => {
   const { messages, requests } = logOf(page);
 

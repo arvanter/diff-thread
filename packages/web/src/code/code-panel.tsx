@@ -105,7 +105,7 @@ const OpenedBar = ({
         circle={circle}
         code={code}
         circles={circles}
-        isMapHidden={panel.layout === PanelLayout.full || mapKind === MapKind.group}
+        isReadOut={panel.layout === PanelLayout.full || mapKind === MapKind.group}
         actions={actions}
       />
     );

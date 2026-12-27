@@ -157,6 +157,45 @@ describe('the map with boxes of files', () => {
     expect(edges.flat().every((edge) => edge >= 0 && edge <= 500)).toBe(true);
   });
 
+  it('is there as a whole too when code at the bottom of it was open before', () => {
+    const change = linkedFiles(
+      ['a', 'b', 'c', 'd', 'e', 'f'],
+      ...['b', 'c', 'd', 'e', 'f'].map((file) => `a/a1 > ${file}/${file}1`),
+    );
+
+    showGroups(change);
+
+    const [whole, lowest] = [viewNow(), Math.max(...boxes().flatMap(onScreen))];
+    const atTheBottom = boxes().findIndex((box) => Math.max(...onScreen(box)) === lowest);
+    const code = /^Group (\w+)/u.exec(boxNames()[atTheBottom] ?? '')?.[1] ?? '';
+
+    cleanup();
+    showMap(change);
+    press(stopNamed(new RegExp(`^${code}, `, 'u')));
+    press(byGroup());
+
+    expect(openFiles()).toHaveLength(1);
+    expect(viewNow()).toEqual(whole);
+  });
+
+  it('has the file of the open code in sight again when it comes back', () => {
+    showMap(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
+    press(byGroup());
+
+    for (let times = 0; times < 20; times += 1) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
+    }
+
+    press(byGroup());
+    press(stopNamed(/^b1, /));
+    press(byGroup());
+
+    const [left = NaN, , right = NaN] = onScreen(boxes()[1] ?? document.body);
+
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(500);
+  });
+
   it('says of the files on their own that no link was found', () => {
     showGroups(sameNames());
 
@@ -249,6 +288,29 @@ describe('the map with boxes of files', () => {
     expect(
       linesOn().map(({ dataset }) => [dataset.width, dataset.oldUse, dataset.isThrough]),
     ).toEqual([looks]);
+  });
+
+  it.each([
+    { what: 'the first box uses the second', between: ['a/a1 > b/b1'], ends: [false, true] },
+    { what: 'the second box uses the first', between: ['b/b1 > a/a1'], ends: [true, false] },
+    {
+      what: 'each uses the other',
+      between: ['a/a1 > b/b1', 'b/b2 > a/a1'],
+      ends: [true, true],
+    },
+  ])('has an arrowhead only where a box is used: $what', ({ between, ends }) => {
+    showGroups(twoBoxes(...between));
+
+    const [first, second] = boxes().map(({ style: { top, height } }) => ({
+      top: Number.parseFloat(top),
+      bottom: Number.parseFloat(top) + Number.parseFloat(height),
+    }));
+    const [, heads] = linesOn()[0]?.querySelectorAll('path') ?? [];
+    const tips = [...(heads?.getAttribute('d') ?? '').matchAll(/M\S+ ([\d.]+)/gu)];
+
+    expect(tips.map(([, y]) => Number(y))).toEqual(
+      [first?.bottom, second?.top].filter((_, end) => ends[end]),
+    );
   });
 
   it('hides the lines from a screen reader, until they have a name', () => {
@@ -621,6 +683,40 @@ describe('the legend of the boxes of files', () => {
     press(byGroup());
 
     expect(legend()).toBe(byStory);
+  });
+
+  it('shows more links as thick as the thickest line on the map', () => {
+    showGroups(twoBoxes('a/a1 > b/b1', 'a/a2 > b/b1'));
+
+    const item = within(screen.getByRole('region', { name: 'What the marks mean' }))
+      .getAllByRole('listitem')
+      .find((each) => textOf(each) === THICK);
+
+    expect(linesOn().map(({ dataset }) => dataset.width)).toEqual(['lit']);
+    expect(item?.querySelector('svg g')?.getAttribute('data-width')).toBe('lit');
+  });
+
+  it('has no sample that a screen reader reads out', () => {
+    showGroups(sameNames());
+    press(tool('Cards', 'Detailed'));
+
+    const heard = within(screen.getByRole('region', { name: 'What the marks mean' }))
+      .getAllByRole('listitem')
+      .map((item) => {
+        const copy = item.cloneNode(true) as Element;
+
+        copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
+          hidden.remove();
+        });
+
+        return textOf(copy);
+      });
+
+    expect(heard).toEqual([
+      'How many cards a file or a box has',
+      'It has a card with a warning. The number beside it says how many',
+      'The lines added and removed in the file',
+    ]);
   });
 
   it('has a sample of each line for the eye, and none for a screen reader', () => {

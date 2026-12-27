@@ -62,9 +62,13 @@ const ON_PURPOSE = {
   'reviewedCount and the edge of its box': 'It lies on the edge, where no words are.',
 };
 
+export const KINDS_OF_FILE = ['changed', 'unchanged', 'removed'].map(
+  (kind) => `${PARTS.file}[data-kind="${kind}"]`,
+);
+
 /** Each has a frame of its own, which takes room from its words in high contrast. */
 const FILES = [
-  ...['changed', 'unchanged', 'removed'].map((kind) => `${PARTS.file}[data-kind="${kind}"]`),
+  ...KINDS_OF_FILE,
   `${PARTS.file}[aria-current="true"]`,
   `${PARTS.file} ${PARTS.ring}`,
 ];

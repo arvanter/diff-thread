@@ -1,11 +1,12 @@
 import { useId, type JSX, type ReactNode } from 'react';
+import { linkCount } from '../../model/group-links.js';
 import { MapNodeKind } from '../../model/story-tree.js';
 import { CardSample } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { CardMode } from '../card-text.js';
 import { BoxLine } from './box-line.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
-import { LineWidth, type DrawnLine } from './line-shape.js';
+import { LineWidth, widthFor, type DrawnLine } from './line-shape.js';
 import { WarningCount } from './warning-count.js';
 
 const SAMPLE_SIZE = { width: 32, height: 14 };
@@ -27,7 +28,7 @@ interface MarkProps {
 
 const Mark = ({ sample, words }: MarkProps): JSX.Element => (
   <li>
-    {sample} {words}
+    <span aria-hidden="true">{sample}</span> {words}
   </li>
 );
 
@@ -53,31 +54,29 @@ const LineMark = ({
   />
 );
 
-function linksIn({ link: { toFirst, toSecond } }: GroupLine): number {
-  return toFirst.length + toSecond.length;
-}
-
 function isUsedBothWays({ link: { toFirst, toSecond } }: GroupLine): boolean {
   return toFirst.length > 0 && toSecond.length > 0;
 }
 
-const LineMarks = ({ lines }: Pick<GroupLayout, 'lines'>): JSX.Element => (
-  <>
-    {lines.some((line) => !isUsedBothWays(line)) ? (
-      <LineMark words="The arrowhead points at the box that is used. At a dot the line only starts" />
-    ) : null}
-    {lines.some(isUsedBothWays) ? <LineMark isStartUsed words="Each uses the other" /> : null}
-    {lines.some((line) => linksIn(line) > 1) ? (
-      <LineMark width={LineWidth.strong} words="More links" />
-    ) : null}
-    {lines.some(({ link }) => link.isOldUse) ? (
-      <LineMark isOldUse words="Links that only the old code had" />
-    ) : null}
-    {lines.some(({ link }) => link.isThrough && !link.isOldUse) ? (
-      <LineMark isThrough words="Links that run through unchanged code without a card" />
-    ) : null}
-  </>
-);
+const LineMarks = ({ lines }: Pick<GroupLayout, 'lines'>): JSX.Element => {
+  const most = Math.max(...lines.map(({ link }) => linkCount(link)));
+
+  return (
+    <>
+      {lines.some((line) => !isUsedBothWays(line)) ? (
+        <LineMark words="The arrowhead points at the box that is used. At a dot the line only starts" />
+      ) : null}
+      {lines.some(isUsedBothWays) ? <LineMark isStartUsed words="Each uses the other" /> : null}
+      {most > 1 ? <LineMark width={widthFor(most)} words="More links" /> : null}
+      {lines.some(({ link }) => link.isOldUse) ? (
+        <LineMark isOldUse words="Links that only the old code had" />
+      ) : null}
+      {lines.some(({ link }) => link.isThrough && !link.isOldUse) ? (
+        <LineMark isThrough words="Links that run through unchanged code without a card" />
+      ) : null}
+    </>
+  );
+};
 
 type FileMarksProps = Pick<GroupLegendProps, 'mode' | 'hasOpenFile'> & Pick<GroupLayout, 'groups'>;
 
@@ -94,7 +93,7 @@ const FileMarks = ({ groups, mode, hasOpenFile }: FileMarksProps): JSX.Element =
           words={`It has a card with a warning${isDetailed ? '. The number beside it says how many' : ''}`}
         />
       ) : null}
-      {isDetailed && files.some(({ isUnchanged }) => !isUnchanged) ? (
+      {isDetailed ? (
         <Mark
           sample={<LineCounts lines={{ added: 3, removed: 1 }} />}
           words="The lines added and removed in the file"
@@ -102,11 +101,7 @@ const FileMarks = ({ groups, mode, hasOpenFile }: FileMarksProps): JSX.Element =
       ) : null}
       {files.some(({ isRemoved }) => isRemoved) ? (
         <Mark
-          sample={
-            <span aria-hidden="true" className="removed-name">
-              old.ts
-            </span>
-          }
+          sample={<span className="removed-name">old.ts</span>}
           words="A file of which all code was removed"
         />
       ) : null}

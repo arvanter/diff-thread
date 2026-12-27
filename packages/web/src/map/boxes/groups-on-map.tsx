@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { linkCount } from '../../model/group-links.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
 import type { MapByGroup } from '../drawn-map.js';
@@ -24,7 +25,7 @@ const GroupLines = ({ lines, width, height }: GroupLayout): JSX.Element => (
         <BoxLine
           key={keyOf(line)}
           points={line.points}
-          width={widthFor(toFirst.length + toSecond.length)}
+          width={widthFor(linkCount(line.link))}
           isStartUsed={toFirst.length > 0}
           isEndUsed={toSecond.length > 0}
           isOldUse={isOldUse}

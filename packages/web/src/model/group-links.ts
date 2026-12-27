@@ -18,6 +18,10 @@ export interface GroupLink {
 }
 
 /** Each two linked groups once, in the order of the groups. */
+export function linkCount({ toFirst, toSecond }: Pick<GroupLink, 'toFirst' | 'toSecond'>): number {
+  return toFirst.length + toSecond.length;
+}
+
 export function groupLinks(
   groups: readonly FileGroup[],
   links: readonly LinkedCards[],
@@ -42,7 +46,7 @@ export function groupLinks(
         toSecond: [...toSecond(second)],
         toFirst: [...toFirst(second)],
       }))
-      .filter((pair) => pair.toSecond.length + pair.toFirst.length > 0)
+      .filter((pair) => linkCount(pair) > 0)
       .map((pair) => {
         const all = [...pair.toSecond, ...pair.toFirst];
 

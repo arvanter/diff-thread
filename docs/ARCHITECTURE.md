@@ -189,34 +189,36 @@ such a line, and draws it once, as an old one only when all links between them a
 `boxes/groups-on-map.tsx`; what these share is in `both-maps.tsx`. See
 DECISIONS.md, "The map by folder".
 
-The model also sorts the files into groups that mostly use each other. They start from `placed-code.ts` and `links-past.ts` too.
-`model/card-links.ts` has the links between each two cards once for each direction,
-direct or through code without a card.
+The model also sorts the files into groups that mostly use each other. They start from
+`placed-code.ts` and `links-past.ts` too. `model/card-links.ts` has the links between
+each two cards once for each direction, direct or through code without a card.
 `model/file-groups.ts` starts with each file alone and joins the two groups that gain
 most by it, until none gains. It names a group after its most used code, and files
-without a link to another one on the map come last. `model/group-links.ts` has the links between
-each two groups. All of them count in whole numbers, and every order ends with the
-reading order, so the order in which cards and links come in changes nothing. See
+without a link to another one on the map come last. `model/group-links.ts` has the links
+between each two groups. All of them count in whole numbers, and every order ends with
+the reading order, so the order in which cards and links come in changes nothing. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "Groups".
 
-`map/boxes/` places these groups as boxes of files.
-`group-layout.ts` puts it together: from the groups and their links to the place of each
-box and file and the points of each line, once compact and once detailed, and both are
-kept. `file-names.ts` gives the short names, and `box-sizes.ts` how large a box is with
-its files in one, two or three columns, or in any number for the files on their own.
-`linked-boxes.ts` puts the boxes that have a line in columns. It fills them
-(`columns.ts`), compares what each way costs (`arrangement-cost.ts`), draws the lines of
-the best one for each number of columns, and keeps the best map. When a line finds no
-way, it tries more room between the boxes. The detailed map takes the columns of the
-compact one. `box-lines.ts` draws all lines of a map, each in a lane of its own
-(`find-way.ts`, on the grid of `lane-grid.ts`), or straight when there is no free way
-(`straight-line.ts`). `boxes-without-line.ts` puts the other boxes in rows, below or
-beside. The limits count places that were looked at and not time, and nothing is measured
-in the browser. `groups-on-map.tsx` draws the map: the lines below (`box-line.tsx`), and
-above them each box where it was placed (`group-box.tsx`) with its files (`file-button.tsx`).
-`app/page-memory.ts` keeps the two maps that were worked out, so another section or another
-way to group doesn't work them out again. This map lights no path, so it leaves what is
-picked on the other maps alone; `group-legend.tsx` explains its marks. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
+`map/boxes/` places these groups as boxes of files. `group-layout.ts` puts it together:
+from the groups and their links to the place of each box and file and the points of each
+line, once compact and once detailed, and both are kept. `file-names.ts` gives the short
+names, and `box-sizes.ts` how large a box is with its files in one, two or three
+columns, or in any number for the files on their own. `linked-boxes.ts` puts the boxes
+that have a line in columns. It fills them (`columns.ts`), compares what each way costs
+(`arrangement-cost.ts`), draws the lines of the best one for each number of columns, and
+keeps the best map. When a line finds no way, it tries more room between the boxes. The
+detailed map takes the columns of the compact one. `box-lines.ts` draws all lines of a
+map, each in a lane of its own (`find-way.ts`, on the grid of `lane-grid.ts`), or
+straight when there is no free way (`straight-line.ts`). `boxes-without-line.ts` puts
+the other boxes in rows, below or beside. The limits count places that were looked at
+and not time, and nothing is measured in the browser. `groups-on-map.tsx` draws the map:
+the lines below (`box-line.tsx`), and above them each box where it was placed
+(`group-box.tsx`) with its files (`file-button.tsx`). `app/page-memory.ts` keeps the two
+maps that were worked out, so another section or another way to group doesn't work them
+out again. This map lights no path, and Escape or a press on its ground lets go of none.
+Opening code picks its path for the other maps, as it does there; `group-legend.tsx`
+explains its marks. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The
+numbers".
 
 What the reviewer follows (a story, a piece of code, a link, a circle or the
 links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
@@ -700,9 +702,9 @@ folder. Each file then builds fixtures as repositories, runs
   may start on a name, that a box keeps its column, how each file and line
   looks, the keyboard, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
-  with, by story, by folder and in boxes of files, also with forced colors: how high each line is,
-  what has to stand beside or below what, and that nothing covers another thing
-  or leaves its box. In a wide, a normal and a narrow window it also checks the
+  with, by story, by folder and in boxes of files, also with forced colors: how
+  high each line is, what has to stand beside or below what, and that nothing
+  covers another thing or leaves its box. In a wide, a normal and a narrow window it also checks the
   whole page: that no words are cut off and that nothing that can be pressed and
   no heading is covered. Where the panel stands beside the map, the map ends
   just above the edge of the window, or one row of tools higher in a narrow

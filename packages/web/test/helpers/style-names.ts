@@ -28,6 +28,7 @@ export const STYLE_NAMES: StyleNames = {
     'code-panel',
     'code-table',
     'escape',
+    'legend',
     'line',
     'line-start',
     'line-text',

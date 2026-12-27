@@ -11,7 +11,7 @@ import { ON_PATH_ID, type MapSpot } from './map-state.js';
 /** Of the map by story, of the one by folder, or of the one with boxes of files. */
 export type AnyLayout = MapLayout | FolderLayout | GroupLayout;
 
-/** What a map needs, by story or by folder. */
+/** What a map needs. */
 export interface OnMapProps
   extends
     Pick<PageMemory, 'state' | 'change' | 'placesRef' | 'reviewed'>,

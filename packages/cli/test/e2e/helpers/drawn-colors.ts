@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 import { laidOver, ratioOf, type Rgb } from '../../../../web/test/helpers/contrast.js';
-import { PARTS } from './drawn-as-counted.js';
+import { KINDS_OF_FILE, PARTS } from './drawn-as-counted.js';
 
 export const MAIN_BUTTON = 'main h1 ~ a[href="#map"]';
 const TAB = 'nav a[aria-current]';
@@ -44,7 +44,7 @@ export const FRAMED = [
   `${PARTS.box}[data-has-fact="true"]`,
   `${PARTS.box}[data-is-on-path="true"]`,
   PARTS.group,
-  ...['changed', 'unchanged', 'removed'].map((kind) => `${PARTS.file}[data-kind="${kind}"]`),
+  ...KINDS_OF_FILE,
   `${PARTS.file}[aria-current]`,
 ];
 

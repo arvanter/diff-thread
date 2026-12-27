@@ -119,7 +119,7 @@ const MoreTools = ({ review, memory }: BoxToolsProps): JSX.Element => {
 
 export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
   const { review, memory } = props;
-  const { state, change, panel } = memory;
+  const { state, change, panel, placesRef } = memory;
   const shown = shownMap(state);
 
   const show = (next: (before: MapState) => MapState): void => {
@@ -133,7 +133,11 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
           <Tool
             isOn={shown === MapKind.group}
             onPress={() => {
-              show(toggleGroups);
+              if (placesRef.current.has(MapKind.group)) {
+                show(toggleGroups);
+              } else {
+                change(toggleGroups);
+              }
             }}
           >
             Boxes of files
