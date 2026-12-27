@@ -95,6 +95,19 @@ export function linesOnTop(lines: readonly LineOfPlaces[]): Found[] {
   return pairsWith(lines, haveSome(doLieOnTop));
 }
 
+const doOverlap = (one: Box, other: Box): boolean =>
+  one.x < other.x + other.width &&
+  other.x < one.x + one.width &&
+  one.y < other.y + other.height &&
+  other.y < one.y + one.height;
+
+/** Pairs of boxes; those that only touch don't count. */
+export function overlappingBoxes(boxes: readonly Box[]): Found[] {
+  return boxes.flatMap((one, i) =>
+    boxes.flatMap((other, j): Found[] => (j > i && doOverlap(one, other) ? [[i, j]] : [])),
+  );
+}
+
 function runsBehind(piece: Piece, { x, y, width, height }: Box): boolean {
   const { from, to } = piece;
   const [right, bottom] = [x + width, y + height];

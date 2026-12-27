@@ -5,6 +5,7 @@ import {
   crossingPlaces,
   linesBehindBoxes,
   linesOnTop,
+  overlappingBoxes,
   type LineOfPlaces,
 } from './helpers/drawn-lines.js';
 
@@ -80,6 +81,20 @@ describe('the lines on top of each other', () => {
     expect(linesOnTop([level, line([2, 3], [120, 0], [120, 120])])).toEqual([]);
     expect(linesOnTop([level, line([2, 3], [240, 60], [480, 60])])).toEqual([]);
     expect(linesOnTop([level, line([2, 3], [0, 66], [240, 66])])).toEqual([]);
+  });
+});
+
+describe('the boxes on top of each other', () => {
+  it('are found, also one inside another, but not two that only touch', () => {
+    const [large, inside] = [boxAt(0, 0, [240, 240]), boxAt(96, 96, [48, 48])];
+    const [beside, below, apart] = [boxAt(240, 0), boxAt(0, 240), boxAt(960, 960)];
+
+    expect(
+      overlappingBoxes([large, beside, below, apart, inside, boxAt(-12, 96, [24, 24])]),
+    ).toEqual([
+      [0, 4],
+      [0, 5],
+    ]);
   });
 });
 
