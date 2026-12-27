@@ -143,11 +143,12 @@ addresses next to the page.
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
 by kind, the gaps by reason and the set-aside files by group. These are
-plain functions without React. They count, group and look up. Four things
+plain functions without React. They count, group and look up. Five things
 they work out themselves: which changed lines of the set-aside files are in
 no story and no group (`set-aside-files.ts`), how the cards of a story hang
 together on the map (`story-tree.ts`), how the two sides of a file line up
-(`code-rows.ts`), and what is on a path (`paths.ts`). `app/app.tsx` loads the
+(`code-rows.ts`), what is on a path (`paths.ts`), and where a link leads through
+code without a card (`links-past.ts`). `app/app.tsx` loads the
 package and shows one of two messages when that fails: nothing answers,
 or the page can't show the answer. `app/review-page.tsx` holds the sections
 (`overview/overview.tsx`, `map/map-section.tsx`, `lists/gaps-section.tsx`,
@@ -175,9 +176,13 @@ compares heights and places on the drawn map with what was counted.
 The map can also be grouped by folder. `model/folders.ts` works out the
 levels once for a change: at each level the folders with their cards, sizes,
 warnings and links to other folders, and which card here stands for a card of
-a story. `folder-text.ts` and `folder-layout.ts` do what `box-text.ts` and
-`layout.ts` do for stories, and `path-on-folders.ts` what `path-on-map.ts`
-does; lines through code without a card come from `path-ways.ts` for both.
+a story. It starts from `model/placed-code.ts`, which has each piece of code with
+a card once, in reading order. `folder-text.ts` and `folder-layout.ts` do what
+`box-text.ts` and `layout.ts` do for stories, and `path-on-folders.ts` what
+`path-on-map.ts` does. For both maps, `model/links-past.ts` finds which code with
+a card a link leads to through code without one, and whether only the old code
+went there from that link. `path-ways.ts` picks the two cards or closed boxes for
+such a line, and draws it once, as an old one only when all links between them are.
 `drawn-map.ts` places the one of the two maps that the state asks for, and
 `story-map.tsx` draws it, by `stories-on-map.tsx` or `folders-on-map.tsx`;
 what both of these share is in `both-maps.tsx`. See
