@@ -875,7 +875,7 @@ describe('the legend beside a pick', () => {
 
     press(boxNamed('p1'));
 
-    expect(marks()).toEqual([...OF_A_PICK, ...before]);
+    expect(marks()).toEqual([...before, ...OF_A_PICK]);
     expect(textOf(legend())).toContain(
       'The numbers on the lines count the pieces of code with a link that was found. “It” is what is picked.',
     );
@@ -889,7 +889,7 @@ describe('the legend beside a pick', () => {
     press(fileNamed('a'));
     press(inPanel('line 3: a1 uses b1'));
 
-    expect(marks().slice(0, 2)).toEqual([LINE, ENDS]);
+    expect(marks().slice(-2)).toEqual([LINE, ENDS]);
     expect(marks()).not.toContain('Uses it');
   });
 

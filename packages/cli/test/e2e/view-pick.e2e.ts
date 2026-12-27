@@ -225,6 +225,64 @@ test('at the end of the page a pick and letting go leave the map where it is', a
   }
 });
 
+test('a pick, letting go, and opening and closing code leave the legend where it is', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const legend = page.getByRole('region', { name: 'What the marks mean' });
+
+  const partsOf = (): Promise<string[]> =>
+    legend.evaluate((section) => {
+      const start = section.getBoundingClientRect();
+
+      return Array.from(section.querySelectorAll('li, p'), (part) => {
+        const { x, y, width, height } = part.getBoundingClientRect();
+
+        return `${part.textContent}: ${[x - start.x, y - start.y, width, height].map(Math.round).join(' ')}`;
+      });
+    });
+
+  for (const width of [1440, 1000, 375]) {
+    await page.setViewportSize({ width, height: 1600 });
+    await nextFrames(page);
+
+    const before = await partsOf();
+
+    const expectBefore = async (step: string): Promise<void> => {
+      expect(await partsOf(), `${String(width)}, ${step}`).toEqual(expect.arrayContaining(before));
+    };
+
+    await button(page, /^p1$/).click();
+    await expect(legend).toContainText('Uses it');
+    await expectBefore('a box');
+
+    await button(page, /^src\/p\.ts, /).click();
+    await expect(panelOf(page)).toBeVisible();
+    await expectBefore('a file');
+
+    const withCode = await partsOf();
+
+    await page.keyboard.press('Escape');
+    await expect(panelOf(page)).toBeHidden();
+    expect(await partsOf(), `${String(width)}, code closed`).toEqual(withCode);
+
+    await button(page, /^src\/p\.ts, /).click();
+    await panelOf(page)
+      .getByRole('button', { name: /^line \d+: .* uses / })
+      .first()
+      .click();
+    await expect(legend).not.toContainText('Uses it');
+    await expectBefore('a link');
+
+    await button(page, 'Clear').click();
+    await expect(statusOf(page)).not.toContainText('Clear');
+    expect(await partsOf(), `${String(width)}, let go`).toEqual(before);
+
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('a double click on a file leaves the focus in its code', async ({ page }) => {
   await showBoxes(page);
 

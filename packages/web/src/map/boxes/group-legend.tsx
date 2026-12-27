@@ -27,10 +27,12 @@ interface MarkProps {
   /** For the eye. */
   sample: ReactNode;
   words: string;
+  /** Keeps its room, so that nothing moves when it comes or goes. */
+  isHidden?: boolean;
 }
 
-const Mark = ({ sample, words }: MarkProps): JSX.Element => (
-  <li>
+const Mark = ({ sample, words, isHidden = false }: MarkProps): JSX.Element => (
+  <li {...(isHidden ? { style: { visibility: 'hidden' } } : {})}>
     <span aria-hidden="true">{sample}</span> {words}
   </li>
 );
@@ -158,11 +160,12 @@ const CodeMarks = ({ looks, isPlaced }: CodeMarksProps): JSX.Element => {
   );
 };
 
-interface PickNotesProps extends Pick<PickOnGroups, 'isWithoutSomeWords'> {
+interface PickNotesProps
+  extends Pick<PickOnGroups, 'isWithoutSomeWords'>, Pick<GroupLayout, 'lines'> {
   looks: LooksOnMap;
 }
 
-const PickNotes = ({ looks, isWithoutSomeWords }: PickNotesProps): JSX.Element => (
+const PickNotes = ({ lines, looks, isWithoutSomeWords }: PickNotesProps): JSX.Element => (
   <>
     {looks.lines.some(({ state }) => state === LineState.lit) ? (
       <p className="note">
@@ -173,6 +176,12 @@ const PickNotes = ({ looks, isWithoutSomeWords }: PickNotesProps): JSX.Element =
     {looks.frames.some(({ state }) => state === FrameState.lit) ? (
       <p className="note">
         On a file, a dot says that it uses the pick, and an arrowhead that the pick uses it.
+      </p>
+    ) : null}
+    {lines.some(({ link }) => link.isOldUse) ? (
+      <p className="note">
+        While something is picked no line is red. Links that only the old code had keep their
+        dashes. A line is dashed or dotted only when all its links are.
       </p>
     ) : null}
   </>
@@ -211,9 +220,9 @@ const LineMarks = ({ lines, isPicked }: LineMarksProps): JSX.Element => {
   );
 };
 
-type FileMarksProps = Pick<GroupLegendProps, 'mode' | 'hasOpenFile'> & Pick<GroupLayout, 'groups'>;
+type FileMarksProps = Pick<GroupLegendProps, 'mode'> & Pick<GroupLayout, 'groups'>;
 
-const FileMarks = ({ groups, mode, hasOpenFile }: FileMarksProps): JSX.Element => {
+const FileMarks = ({ groups, mode }: FileMarksProps): JSX.Element => {
   const files = groups.flatMap(({ group }) => group.files);
   const isDetailed = mode === CardMode.detailed;
 
@@ -244,21 +253,14 @@ const FileMarks = ({ groups, mode, hasOpenFile }: FileMarksProps): JSX.Element =
           words="A file with unchanged code only"
         />
       ) : null}
-      {hasOpenFile ? (
-        <Mark sample={<CardSample isOpen />} words="The file whose code is open" />
-      ) : null}
     </>
   );
 };
 
-type GroupNotesProps = LineMarksProps & Pick<GroupLayout, 'groups'>;
-
-const GroupNotes = ({ groups, lines, isPicked }: GroupNotesProps): JSX.Element => (
+const GroupNotes = ({ groups, lines }: Pick<GroupLayout, 'groups' | 'lines'>): JSX.Element => (
   <>
     {lines.length > 0 ? (
-      <p className="note">
-        A line is {isPicked ? 'dashed' : 'red'} or dotted only when all its links are.
-      </p>
+      <p className="note">A line is red or dotted only when all its links are.</p>
     ) : null}
     <p className="note">
       Files that mostly use each other share a box, named after one piece of code in it, as a rule
@@ -282,6 +284,18 @@ const GroupNotes = ({ groups, lines, isPicked }: GroupNotesProps): JSX.Element =
   </>
 );
 
+interface PickMarksProps {
+  looks: LooksOnMap;
+  pick: PickOnGroups;
+}
+
+const PickMarks = ({ looks, pick }: PickMarksProps): JSX.Element =>
+  pick.isLink ? (
+    <LinkMarks looks={looks} />
+  ) : (
+    <CodeMarks looks={looks} isPlaced={pick.spot !== undefined} />
+  );
+
 interface GroupLegendProps {
   layout: GroupLayout;
   pick: PickOnGroups | undefined;
@@ -297,7 +311,6 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
   const keptRef = useKeptHeight();
   const { groups, lines } = layout;
   const looks = pick && looksOnMap(layout, pick);
-  const isPicked = pick !== undefined;
 
   return (
     <section ref={keptRef} aria-labelledby={titleId} className="map-legend">
@@ -312,23 +325,23 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
         <b>What the marks mean</b>
       </p>
       <ul className="legend">
-        {looks && pick.isLink ? <LinkMarks looks={looks} /> : null}
-        {looks && !pick.isLink ? (
-          <CodeMarks looks={looks} isPlaced={pick.spot !== undefined} />
-        ) : null}
-        <FileMarks groups={groups} mode={mode} hasOpenFile={hasOpenFile} />
-        <LineMarks lines={lines} isPicked={isPicked} />
+        <FileMarks groups={groups} mode={mode} />
+        <LineMarks lines={lines} isPicked={looks !== undefined} />
+        <Mark
+          sample={<CardSample isOpen />}
+          words="The file whose code is open"
+          isHidden={!hasOpenFile}
+        />
       </ul>
-      {looks && !pick.isLink ? (
-        <PickNotes looks={looks} isWithoutSomeWords={pick.isWithoutSomeWords} />
+      <GroupNotes groups={groups} lines={lines} />
+      {looks ? (
+        <>
+          <ul aria-label="For what is picked" className="legend">
+            <PickMarks looks={looks} pick={pick} />
+          </ul>
+          <PickNotes lines={lines} looks={looks} isWithoutSomeWords={pick.isWithoutSomeWords} />
+        </>
       ) : null}
-      {isPicked && lines.some(({ link }) => link.isOldUse) ? (
-        <p className="note">
-          While something is picked no line is red. Links that only the old code had keep their
-          dashes.
-        </p>
-      ) : null}
-      <GroupNotes groups={groups} lines={lines} isPicked={isPicked} />
     </section>
   );
 };
