@@ -51,15 +51,24 @@ export interface PanelStep extends CodeGoal {
   placeRef: RefObject<CodePlace | undefined>;
 }
 
+export interface OpenList {
+  /** Where the reviewer is in the list; empty until it is first drawn. */
+  placeRef: RefObject<CodePlace | undefined>;
+}
+
 export interface PanelState {
   layout: PanelLayout;
   columns: Readonly<Record<OpenLayout, Columns>>;
-  /** How the reviewer came to the open code, which is the last; empty while the reading order is open. */
+  /** How the reviewer came to the open code, which is the last; empty while the reading order or a list is open. */
   trail: readonly PanelStep[];
+  /** What the button beside “Code panel” opens; absent while that isn’t open. */
+  list?: OpenList;
   /** The last changed piece that was opened, which may be open still. */
   lastPiece?: Piece;
   /** Whether what is there now still has to get the focus: the code, the reading order, or the button for it. */
   isFocusDue: boolean;
+  /** Whether the focus is due at the button of the list, which was open last. */
+  isDueAtListButton?: true;
 }
 
 export const FIRST_PANEL_STATE: PanelState = {
@@ -92,11 +101,15 @@ function firstStep(goal: CodeGoal): PanelStep {
   return { ...goal, shown: new Map(), wholeLines: new Set(), placeRef: { current: undefined } };
 }
 
+function withoutList({ list: _list, isDueAtListButton: _isDue, ...state }: PanelState): PanelState {
+  return state;
+}
+
 function withTrail(state: PanelState, trail: readonly PanelStep[]): PanelState {
   const piece = trail.at(-1)?.code.piece;
 
   return {
-    ...state,
+    ...withoutList(state),
     layout: openLayout(state),
     trail,
     ...(piece === undefined ? {} : { lastPiece: piece }),
@@ -125,12 +138,17 @@ export function openReadingOrder(state: PanelState): PanelState {
   return withTrail(state, []);
 }
 
+export function openList(state: PanelState): PanelState {
+  return { ...withTrail(state, []), list: { placeRef: { current: undefined } } };
+}
+
 export function closePanel(state: PanelState): PanelState {
   return {
-    ...state,
+    ...withoutList(state),
     layout: PanelLayout.closed,
     trail: [],
     isFocusDue: openStep(state)?.card === undefined,
+    ...(state.list === undefined ? {} : { isDueAtListButton: true }),
   };
 }
 

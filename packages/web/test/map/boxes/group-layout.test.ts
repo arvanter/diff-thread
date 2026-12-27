@@ -17,6 +17,7 @@ import { CardMode } from '../../../src/map/card-text.js';
 import { cardLinks } from '../../../src/model/card-links.js';
 import { fileGroups } from '../../../src/model/file-groups.js';
 import { groupLinks } from '../../../src/model/group-links.js';
+import { reviewOf } from '../../../src/model/review.js';
 import {
   crossingPairs,
   linesBehindBoxes,
@@ -26,6 +27,7 @@ import {
 } from '../../helpers/drawn-lines.js';
 import { madeUpChange, type CardsAndLinks } from '../../helpers/made-up-change.js';
 import { mapByFolderChange } from '../../helpers/map-by-folder-change.js';
+import { usedByMany } from '../../helpers/used-by-many.js';
 
 const BOTH = [CardMode.compact, CardMode.detailed] as const;
 
@@ -468,5 +470,29 @@ describe.each(BOTH)('the map of 60 groups, %s', (mode) => {
     expect(layout.lines).toHaveLength(39);
     expect(linesBehindBoxes(linesOf(layout), layout.groups)).toEqual([]);
     expect(linesOnTop(linesOf(layout))).toEqual([]);
+  });
+});
+
+describe.each(BOTH)('the map of a small box that very many others use, %s', (mode) => {
+  const layoutFor = (boxes: number): GroupLayout =>
+    groupLayouts(reviewOf(usedByMany(boxes)).groupedFiles)(mode);
+
+  it('has all their lines, of which some run behind boxes and all others are free', () => {
+    const layout = layoutFor(40);
+    const lines = linesOf(layout);
+    const behind = linesBehindBoxes(lines, layout.groups).map(([line]) => layout.lines[line]);
+
+    expect(layout.groups).toHaveLength(40);
+    expect(layout.lines).toHaveLength(39);
+    expect(behind.length).toBeGreaterThan(0);
+    expect(behind.filter((line) => line?.hasFreeWay !== false)).toEqual([]);
+    expect(linesOnTop(lines.filter((_, i) => layout.lines[i]?.hasFreeWay))).toEqual([]);
+  });
+
+  it('has a free way for each line while its edges have room for them', () => {
+    const layout = layoutFor(28);
+
+    expect(layout.lines).toHaveLength(27);
+    expect(layout.lines.every(({ hasFreeWay }) => hasFreeWay)).toBe(true);
   });
 });

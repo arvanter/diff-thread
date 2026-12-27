@@ -1,17 +1,16 @@
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, useRef, type JSX, type ReactNode, type RefObject } from 'react';
 import type { PageMemory } from '../app/page-memory.js';
 import { Tool } from '../ui/tool.js';
-import { PanelLayout, closePanel, giveFocus, openReadingOrder } from './panel-state.js';
+import { PanelLayout, closePanel, giveFocus, openList, openReadingOrder } from './panel-state.js';
 
-/** Opens the panel at the reading order, and closes it. */
-export const PanelButton = ({
-  memory: { panel, changePanel },
-}: {
-  memory: Pick<PageMemory, 'panel' | 'changePanel'>;
-}): JSX.Element => {
+type PanelMemory = Pick<PageMemory, 'panel' | 'changePanel'>;
+
+function useFocusAfterClosing(
+  { panel, changePanel }: PanelMemory,
+  isDueHere: boolean,
+): RefObject<HTMLButtonElement | null> {
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const isOpen = panel.layout !== PanelLayout.closed;
-  const isFocusDue = panel.isFocusDue && !isOpen;
+  const isFocusDue = panel.isFocusDue && panel.layout === PanelLayout.closed && isDueHere;
 
   useEffect(() => {
     if (isFocusDue) {
@@ -20,15 +19,54 @@ export const PanelButton = ({
     }
   }, [isFocusDue]);
 
+  return buttonRef;
+}
+
+interface PanelButtonProps {
+  memory: PanelMemory;
+  hasListButton: boolean;
+}
+
+/** Opens the panel at the reading order, and closes it. */
+export const PanelButton = ({ memory, hasListButton }: PanelButtonProps): JSX.Element => {
+  const { panel, changePanel } = memory;
+  const buttonRef = useFocusAfterClosing(memory, !(hasListButton && panel.isDueAtListButton));
+  const isListShown = hasListButton && panel.list !== undefined;
+  const isOn = panel.layout !== PanelLayout.closed && !isListShown;
+
   return (
     <Tool
       ref={buttonRef}
-      isOn={isOpen}
+      isOn={isOn}
       onPress={() => {
-        changePanel(isOpen ? closePanel : openReadingOrder);
+        changePanel(isOn ? closePanel : openReadingOrder);
       }}
     >
       Code panel
+    </Tool>
+  );
+};
+
+interface ListButtonProps {
+  memory: PanelMemory;
+  children: ReactNode;
+}
+
+/** Opens the panel at a list, and closes it. */
+export const ListButton = ({ memory, children }: ListButtonProps): JSX.Element => {
+  const { panel, changePanel } = memory;
+  const buttonRef = useFocusAfterClosing(memory, panel.isDueAtListButton === true);
+  const isOn = panel.list !== undefined;
+
+  return (
+    <Tool
+      ref={buttonRef}
+      isOn={isOn}
+      onPress={() => {
+        changePanel(isOn ? closePanel : openList);
+      }}
+    >
+      {children}
     </Tool>
   );
 };

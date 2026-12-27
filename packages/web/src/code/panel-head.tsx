@@ -1,5 +1,5 @@
 import { FactKind } from '@diffthread/core/types';
-import type { JSX, Ref } from 'react';
+import type { JSX, ReactNode, Ref } from 'react';
 import { amountOfLines } from '../text/amounts.js';
 import { CodeLine, CodeName, PlaceText } from '../text/code-text.js';
 import { nameInWords, outsideInWords } from '../text/code-words.js';
@@ -29,11 +29,21 @@ function whatItIs({ piece, ...code }: CodeRef): string {
   ].join(', ');
 }
 
+/** What the panel shows in place of the code or the reading order. */
+export interface PanelList {
+  title: ReactNode;
+  about: ReactNode;
+  /** For a screen reader, of the part that scrolls. */
+  contentName: string;
+  content: JSX.Element;
+}
+
 interface PanelHeadProps {
   review: Review;
   /** Which map stands beside it. */
   mapKind: MapKind;
   panel: PanelState;
+  list: PanelList | undefined;
   /** Of the open code. */
   parts: readonly OpenedPart[];
   actions: PanelActions;
@@ -65,7 +75,7 @@ const CodeTools = ({
   parts,
   marks,
   actions: { open, showColumns },
-}: Omit<PanelHeadProps, 'titleRef' | 'mapKind'>): JSX.Element => {
+}: Omit<PanelHeadProps, 'titleRef' | 'mapKind' | 'list'>): JSX.Element => {
   const { previous, next } = neighbours(review.stories, panel);
 
   return (
@@ -135,52 +145,72 @@ const WhereAndWhat = ({ code }: { code: CodeRef }): JSX.Element => (
   </>
 );
 
+const AboutShown = ({ titleRef, mapKind, list, ...props }: PanelHeadProps): JSX.Element => {
+  const { code, circle } = openStep(props.panel) ?? {};
+
+  if (list !== undefined) {
+    return (
+      <>
+        <h2 ref={titleRef} tabIndex={-1}>
+          {list.title}
+        </h2>{' '}
+        <p className="note">{list.about}</p>
+      </>
+    );
+  }
+
+  if (code === undefined) {
+    return (
+      <p className="note">
+        Pick a piece here, or a {mapKind === MapKind.group ? 'file' : 'card'} on the map, to read
+        its code.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <h2 ref={titleRef} tabIndex={-1}>
+        {circle === undefined ? (
+          <CodeName symbol={code.symbol} />
+        ) : (
+          FACT_WORDS[FactKind.circularDependency].title
+        )}
+      </h2>{' '}
+      {circle === undefined ? (
+        <WhereAndWhat code={code} />
+      ) : (
+        <p className="note">
+          It closes at <CodeLine code={code} />
+        </p>
+      )}
+      <CodeTools {...props} />
+    </>
+  );
+};
+
 /** What is open and where to go from there. */
-export const PanelHead = ({ titleRef, mapKind, ...props }: PanelHeadProps): JSX.Element => {
-  const { panel, actions } = props;
-  const step = openStep(panel);
-  const code = step?.code;
+export const PanelHead = (props: PanelHeadProps): JSX.Element => {
+  const { panel, list, actions, titleRef } = props;
+  const isOrder = list === undefined && openStep(panel) === undefined;
 
   return (
     <div className="panel-head">
       <div className="panel-tools">
-        {code === undefined ? (
+        {isOrder ? (
           <h2 ref={titleRef} tabIndex={-1}>
             Reading order
           </h2>
         ) : (
           <Tool onPress={actions.showOrder}>Reading order</Tool>
         )}
-        <BackTool {...props} />
+        <BackTool panel={panel} actions={actions} />
         <Tool onPress={actions.toggleFull}>
           {panel.layout === PanelLayout.full ? 'Back to the map' : 'Full screen'}
         </Tool>
         <Tool onPress={actions.close}>Close</Tool>
       </div>
-      {code === undefined ? (
-        <p className="note">
-          Pick a piece here, or a {mapKind === MapKind.group ? 'file' : 'card'} on the map, to read
-          its code.
-        </p>
-      ) : (
-        <>
-          <h2 ref={titleRef} tabIndex={-1}>
-            {step?.circle === undefined ? (
-              <CodeName symbol={code.symbol} />
-            ) : (
-              FACT_WORDS[FactKind.circularDependency].title
-            )}
-          </h2>{' '}
-          {step?.circle === undefined ? (
-            <WhereAndWhat code={code} />
-          ) : (
-            <p className="note">
-              It closes at <CodeLine code={code} />
-            </p>
-          )}
-          <CodeTools {...props} />
-        </>
-      )}
+      <AboutShown {...props} />
     </div>
   );
 };
