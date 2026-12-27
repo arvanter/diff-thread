@@ -1,8 +1,7 @@
 import type { JSX } from 'react';
 import { amount } from '../text/amounts.js';
 import { TextWithNames } from '../text/code-text.js';
-import { nameInWords, type WordsNamesAndPaths } from '../text/code-words.js';
-import { visible } from '../text/visible.js';
+import { nameOrPath } from '../text/code-words.js';
 import type { FolderLevel } from '../model/folders.js';
 import type { MapFact } from '../model/map-facts.js';
 import type { Review } from '../model/review.js';
@@ -46,12 +45,6 @@ const PathStatus = ({ shownPath }: { shownPath: ShownPath }): JSX.Element => {
   );
 };
 
-type Name = Exclude<WordsNamesAndPaths[number], string>;
-
-function wholeName(name: Name): string {
-  return 'path' in name ? visible(name.whole ?? name.path) : nameInWords(name);
-}
-
 /** Where there is little room only the names are cut off, and never the numbers. */
 const PickStatus = ({ label, after }: PickText): JSX.Element => (
   <>
@@ -62,7 +55,7 @@ const PickStatus = ({ label, after }: PickText): JSX.Element => (
             {part}
           </span>
         ) : (
-          <span key={index} className={styles.name} title={wholeName(part)}>
+          <span key={index} className={styles.name} title={nameOrPath(part)}>
             <TextWithNames words={[part]} />
           </span>
         ),

@@ -85,7 +85,8 @@ export function furtherOnOnly(look: GroupLook): string | undefined {
   return isFurtherOn(look) ? `${numberInWords(look.furtherOn)} further on` : undefined;
 }
 
-function lookWords(look: FrameLook, furtherOn = 'further on'): string[] {
+/** How something stands to the pick. */
+export function lookWords(look: FrameLook, furtherOn = 'further on'): string[] {
   switch (look.state) {
     case FrameState.picked:
       return ['picked'];

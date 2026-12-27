@@ -38,6 +38,11 @@ interface PathInWords {
 
 export type WordsNamesAndPaths = readonly (WordsAndNames[number] | PathInWords)[];
 
+/** Of a path the whole one. */
+export function nameOrPath(name: Exclude<WordsNamesAndPaths[number], string>): string {
+  return 'path' in name ? visible(name.whole ?? name.path) : nameInWords(name);
+}
+
 /** `pay uses send`. */
 export function linkInWords({
   from,
@@ -61,8 +66,8 @@ export function circleInWords(circle: readonly CodeRef[]): WordsAndNames {
 }
 
 /** For an attribute, as `nameInWords`. */
-export function plainWords(words: WordsAndNames): string {
-  return words.map((part) => (typeof part === 'string' ? part : nameInWords(part))).join('');
+export function plainWords(words: WordsNamesAndPaths): string {
+  return words.map((part) => (typeof part === 'string' ? part : nameOrPath(part))).join('');
 }
 
 export function pathAndLine({ filePath, line }: Omit<Place, 'isOldCode'>): string {
