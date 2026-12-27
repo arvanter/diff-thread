@@ -1,0 +1,47 @@
+.face {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-near);
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-label);
+  line-height: var(--text-label-line);
+  --text-code: var(--text-caption);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-kind='unchanged'] .name {
+  color: var(--mute);
+}
+
+[data-kind='removed'] .name {
+  color: var(--del);
+  text-decoration: line-through;
+}
+
+.cards {
+  flex: none;
+  color: var(--mute);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-tight);
+  margin-left: auto;
+}

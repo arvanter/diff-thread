@@ -38,7 +38,8 @@ of what it belongs to:
   folder").
 - `src/map/boxes/` is what only the map with boxes of files needs, which the page
   doesn't show yet. `group-layout.ts` gives the whole map (see `docs/ARCHITECTURE.md`,
-  "Inside the page"). `file-names.ts` and `group-text.ts` say how a file and a box are
+  "Inside the page"), and `group-box.tsx` and `file-button.tsx` draw a box and the
+  files in it. `file-names.ts` and `group-text.ts` say how a file and a box are
   named, and `box-sizes.ts` how large a box is and where its files are in it (see
   `docs/designs/design-system.md`, "Sizes on the new map").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and
@@ -113,10 +114,12 @@ Its styles are a CSS Module: a file whose names belong to one component. The
 build gives them other names, so two components can't get in each other's way.
 `src/ui/section-tabs.tsx` is an example.
 
-- **The component and its module have the same name and stand side by side** in
-  `src/ui/`. A family shares one file, such as a button and the group it stands
-  in. No other file imports the module, and the component imports it last, after
-  all other files. The styles of what holds a component then come after its own.
+- **The component and its module have the same name and stand side by side:** a
+  shared one in `src/ui/`, and one that belongs to the map alone in the map's
+  folder, as `box-line.tsx` in `src/map/boxes/`. A family shares one file, such as
+  a button and the group it stands in. No other file imports the module, and the
+  component imports it last, after all other files. The styles of what holds a
+  component then come after its own.
 - **An element that needs a look has one style name.** Its kinds and states are
   attributes: those for a screen reader, such as `aria-current`, and otherwise
   `data-` ones. A test finds the state by them too.

@@ -213,7 +213,8 @@ compact one. `box-lines.ts` draws all lines of a map, each in a lane of its own
 (`find-way.ts`, on the grid of `lane-grid.ts`), or straight when there is no free way
 (`straight-line.ts`). `boxes-without-line.ts` puts the other boxes in rows, below or
 beside. The limits count places that were looked at and not time, and nothing is measured
-in the browser. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
+in the browser. `group-box.tsx` draws a box where it was placed, and `file-button.tsx` each
+file in it. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What the reviewer follows (a story, a piece of code, a link, a circle or the
 links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
@@ -259,8 +260,9 @@ twice too, in `host/review-host.ts` and in the command's `files-to-open.ts` and
 
 The styles stand in three kinds of files. `ui/values.css` is the list of the
 values, by name. `app/styles.css` has the rules for the whole page, and for every
-part without a style file of its own. A shared component in `ui/` can have its
-styles in a CSS Module next to it, such as `ui/section-tabs.module.css`; Vite
+part without a style file of its own. A shared component in `ui/`, and one in
+`map/boxes/`, can have its styles in a CSS Module next to it, such as
+`ui/section-tabs.module.css`; Vite
 builds these into the one style file of the page and gives their names another
 form, so they can't meet the names of another file. A test compares the names in
 the styles with those that the components give. How such a component is written is

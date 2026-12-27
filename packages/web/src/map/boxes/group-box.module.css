@@ -1,0 +1,68 @@
+/* Counts from the corner of the box, and not from inside its line. */
+.strip {
+  position: absolute;
+  inset: calc(-1 * var(--stroke-frame)) calc(-1 * var(--stroke-frame)) auto;
+  padding: 0 var(--space-inside);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-apart);
+  height: calc(2 * var(--space-inside) + var(--text-body-line));
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--press-small);
+}
+
+.name {
+  overflow: hidden;
+  pointer-events: all;
+  font-size: var(--text-body);
+  line-height: var(--text-body-line);
+  --text-code: var(--text-label);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name bdi {
+  font-family: var(--font-code);
+  white-space: pre;
+}
+
+.part {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-tight);
+  margin-left: auto;
+  color: var(--mute);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+}
+
+.end[data-is-detailed='true'] {
+  gap: var(--space-near);
+}
+
+.words {
+  overflow: hidden;
+  margin: calc(-1 * var(--space-inside)) 0 0;
+  color: var(--mute);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
