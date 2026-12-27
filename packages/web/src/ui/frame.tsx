@@ -3,6 +3,7 @@ import type { PickedKind } from '../model/paths.js';
 import { isDirect, type Reached } from '../model/reach.js';
 import { MapNodeKind } from '../model/story-tree.js';
 import { isDimmed } from './dimmed.js';
+import { isSecondPress } from './second-press.js';
 import styles from './frame.module.css';
 
 /** Each of the two is absent while the map doesn’t ask for it. */
@@ -108,7 +109,11 @@ export const CardFrame = ({
     data-is-on-path={isOnPath}
     data-is-dimmed={isLeftOut({ hasFact, isOnPath }, look)}
     {...attributesOf(look)}
-    onClick={onPress}
+    onClick={(event) => {
+      if (!isSecondPress(event)) {
+        onPress();
+      }
+    }}
     onFocus={({ currentTarget }) => {
       onFocus(currentTarget);
     }}
@@ -159,8 +164,6 @@ interface GroupFrameProps extends FrameProps {
   /** Not when the button that picks the box has it. */
   id: string | undefined;
   name: string;
-  /** With it the keyboard stops at the box. */
-  onFocus?: (box: Element) => void;
 }
 
 /** The box of a group of files, which is always open. */
@@ -170,7 +173,6 @@ export const GroupFrame = ({
   name,
   place: { left, top, width, height },
   look = PLAIN,
-  onFocus,
 }: GroupFrameProps): JSX.Element => (
   <div
     role="group"
@@ -178,12 +180,6 @@ export const GroupFrame = ({
     className={styles.box}
     style={{ left, top, width, height }}
     aria-label={name}
-    tabIndex={onFocus === undefined ? undefined : 0}
-    onFocus={({ target, currentTarget }) => {
-      if (target === currentTarget) {
-        onFocus?.(currentTarget);
-      }
-    }}
     data-kind={BoxKind.group}
     data-is-dimmed={isLeftOut(NO_MARKS, look)}
     {...attributesOf(look)}

@@ -1,8 +1,9 @@
 import { useId, type JSX, type ReactNode } from 'react';
 import { linkCount } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
+import { isDirect } from '../../model/reach.js';
 import { MapNodeKind } from '../../model/story-tree.js';
-import { CardSample } from '../../ui/frame.js';
+import { CardSample, type FrameLook } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { CardMode } from '../card-text.js';
 import { BoxLine, LineLayer, LineState, LineStrength, type LineLook } from './box-line.js';
@@ -63,33 +64,70 @@ const LineMark = ({
   );
 };
 
-/** What the colors and strengths of a pick mean, or those of a line that is picked. */
-export const PickMarks = ({ isLink }: Pick<PickOnGroups, 'isLink'>): JSX.Element =>
-  isLink ? (
+const WAYS = [
+  { way: LinkWay.in, words: 'Uses it' },
+  { way: LinkWay.out, words: 'It uses' },
+  { way: LinkWay.both, words: 'Both ways' },
+];
+
+/** The looks beside a pick that are on the map. */
+function looksOnMap({ groups, lines }: GroupLayout, pick: PickOnGroups): (LineLook | FrameLook)[] {
+  return [
+    ...lines.flatMap((line) => pick.lookOfLine(line).look ?? []),
+    ...groups.flatMap(({ group }) => group.files.map(pick.looksOf(group).lookOfFile)),
+  ];
+}
+
+function isFurther(look: LineLook | FrameLook): boolean {
+  return look.state === LineState.further || ('steps' in look && !isDirect(look));
+}
+
+interface PickMarksProps {
+  layout: GroupLayout;
+  pick: PickOnGroups;
+}
+
+const PickMarks = ({ layout, pick }: PickMarksProps): JSX.Element => {
+  const looks = looksOnMap(layout, pick);
+  const hasWay = (way: LinkWay): boolean => looks.some((look) => 'way' in look && look.way === way);
+  const hasState = (state: LineLook['state']): boolean => looks.some((look) => look.state === state);
+
+  return pick.isLink ? (
     <>
-      <LineMark look={{ state: LineState.picked }} words="The line that is picked" />
+      {hasState(LineState.picked) ? (
+        <LineMark look={{ state: LineState.picked }} words="The line that is picked" />
+      ) : null}
       <Mark sample={<CardSample isEnd />} words="The boxes and files with the code of its links" />
     </>
   ) : (
     <>
-      <LineMark look={{ state: LineState.lit, way: LinkWay.in }} words="Uses it" />
-      <LineMark look={{ state: LineState.lit, way: LinkWay.out }} words="It uses" />
-      <LineMark look={{ state: LineState.lit, way: LinkWay.both }} isStartUsed words="Both ways" />
-      <LineMark
-        look={{ state: LineState.further, way: LinkWay.in }}
-        strength={LineStrength.further}
-        words="Further on, in the same colors"
-      />
-      <LineMark
-        look={{ state: LineState.dimmed }}
-        strength={LineStrength.faint}
-        words="The rest: no link with it was found"
-      />
+      {WAYS.filter(({ way }) => hasWay(way)).map(({ way, words }) => (
+        <LineMark
+          key={way}
+          look={{ state: LineState.lit, way }}
+          isStartUsed={way === LinkWay.both}
+          words={words}
+        />
+      ))}
+      {looks.some(isFurther) ? (
+        <LineMark
+          look={{ state: LineState.further, way: LinkWay.in }}
+          strength={LineStrength.further}
+          words="Further on, in the same colors"
+        />
+      ) : null}
+      {hasState(LineState.dimmed) ? (
+        <LineMark
+          look={{ state: LineState.dimmed }}
+          strength={LineStrength.faint}
+          words={`The rest: no link with it was found${pick.spot === undefined ? ', or a line only runs through it' : ''}`}
+        />
+      ) : null}
     </>
   );
+};
 
-/** About the words on lines, and the ends of lines on files. */
-export const PickNotes = ({
+const PickNotes = ({
   isWithoutSomeWords,
 }: Pick<PickOnGroups, 'isWithoutSomeWords'>): JSX.Element => (
   <>
@@ -205,13 +243,14 @@ interface GroupLegendProps {
 }
 
 export const GroupLegend = ({
-  layout: { groups, lines },
+  layout,
   pick,
   mode,
   hasOpenFile,
   helpId,
 }: GroupLegendProps): JSX.Element => {
   const titleId = useId();
+  const { groups, lines } = layout;
 
   return (
     <section aria-labelledby={titleId} className="map-legend">
@@ -226,11 +265,17 @@ export const GroupLegend = ({
         <b>What the marks mean</b>
       </p>
       <ul className="legend">
-        {pick === undefined ? null : <PickMarks isLink={pick.isLink} />}
+        {pick === undefined ? null : <PickMarks layout={layout} pick={pick} />}
         <FileMarks groups={groups} mode={mode} hasOpenFile={hasOpenFile} />
         <LineMarks lines={lines} />
       </ul>
       {pick === undefined || pick.isLink ? null : <PickNotes {...pick} />}
+      {pick !== undefined && lines.some(({ link }) => link.isOldUse) ? (
+        <p className="note">
+          While something is picked no line is red. Links that only the old code had keep their
+          dashes.
+        </p>
+      ) : null}
       <GroupNotes groups={groups} lines={lines} />
     </section>
   );

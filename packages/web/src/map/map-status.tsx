@@ -8,7 +8,6 @@ import type { MapFact } from '../model/map-facts.js';
 import type { Review } from '../model/review.js';
 import type { PageMemory } from '../app/page-memory.js';
 import { Tool } from '../ui/tool.js';
-import type { PickOnGroups } from './boxes/pick-on-groups.js';
 import { cardsWith } from './box-text.js';
 import {
   MAP_ID,
@@ -22,6 +21,7 @@ import {
 } from './map-state.js';
 import { COVERS_CHANGE } from './folder-text.js';
 import { pathWords } from './path-words.js';
+import type { PickText } from './pick/pick-text.js';
 import type { ShownPath } from './shown-path.js';
 import styles from './map-status.module.css';
 
@@ -49,11 +49,11 @@ const PathStatus = ({ shownPath }: { shownPath: ShownPath }): JSX.Element => {
 type Name = Exclude<WordsNamesAndPaths[number], string>;
 
 function wholeName(name: Name): string {
-  return 'path' in name ? visible(name.path) : nameInWords(name);
+  return 'path' in name ? visible(name.whole ?? name.path) : nameInWords(name);
 }
 
 /** Where there is little room only the names are cut off, and never the numbers. */
-const PickStatus = ({ label, after }: Pick<PickOnGroups, 'label' | 'after'>): JSX.Element => (
+const PickStatus = ({ label, after }: PickText): JSX.Element => (
   <>
     <span className={styles.label}>
       {label.map((part, index) =>
@@ -124,7 +124,7 @@ export interface MapStatusProps {
   memory: Pick<PageMemory, 'state' | 'change'>;
   shownPath: ShownPath | undefined;
   /** On the map with boxes of files. */
-  pick: PickOnGroups | undefined;
+  pick: PickText | undefined;
 }
 
 /** What is lit on the map, and how to light all of it again. */

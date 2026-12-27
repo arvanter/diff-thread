@@ -1,9 +1,9 @@
-import { useLayoutEffect, type JSX, type KeyboardEvent } from 'react';
+import type { JSX, KeyboardEvent } from 'react';
 import { PickedKind } from '../../model/paths.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
 import type { MapByGroup } from '../drawn-map.js';
-import { MapKind, elementIdOf, pick, type FileSpot } from '../map-state.js';
+import { MapKind, elementIdOf, pick } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
 import { Glow } from '../pick/glow.js';
 import { LineLabel } from '../pick/line-label.js';
@@ -47,7 +47,6 @@ interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpen' | 'onO
   onOpenFile: FileActions['onPress'];
 }
 
-/** From the bottom: the glow of a box, the lines, the boxes with their files, and the words on lines. */
 export const GroupsOnMap = ({
   state,
   change,
@@ -58,13 +57,10 @@ export const GroupsOnMap = ({
   onOpenFile,
 }: GroupsOnMapProps): JSX.Element => {
   const { onBlur, showFocused } = useShowFocused(state);
-  const keptRef = useSteadyMap<FileSpot>(layout, placesRef, MapKind.group);
   const spot = shownPick?.spot;
 
+  useSteadyMap(layout, placesRef, { key: MapKind.group, picked: spot });
   useTarget(layout, { state, change }, ({ card }) => spotOf(card));
-  useLayoutEffect(() => {
-    keptRef.current = spot && { ...spot, isOnlyInSight: true };
-  }, [layout, spot]);
 
   return (
     <BoxesOnMap

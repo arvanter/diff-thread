@@ -4,7 +4,7 @@
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Tickets:** [DT-035 (#83)](https://github.com/arvanter/diff-thread/issues/83), the trial, and [DT-053 (#104)](https://github.com/arvanter/diff-thread/issues/104), the Feature that builds it
 **Decision:** [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md)
-**Status:** `Agreed, partly built` (the boxes of files are a choice beside the map by story and by folder, without anything lit): picked by Jj from pictures on 2026-12-24, tried on seven real changes and changed on four points the same day, then agreed with the new wording for DS-001. Its sizes, strengths and colors, and the look and words of a pick, changed with the design system on 2026-12-26. Until all its stories are built, the rest of the page works as the older records say
+**Status:** `Agreed, partly built` (the boxes of files are a choice beside the map by story and by folder, where a box or a file can be picked): picked by Jj from pictures on 2026-12-24, tried on seven real changes and changed on four points the same day, then agreed with the new wording for DS-001. Its sizes, strengths and colors, and the look and words of a pick, changed with the design system on 2026-12-26. Until all its stories are built, the rest of the page works as the older records say
 **Mockups:** <https://claude.ai/artifact/52fZoZNZ9y9HewwADMpMBG> (private to Jj; the pictures that count are in this file)
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-24

@@ -4,6 +4,7 @@ import {
   PickedKind,
   hasLinks,
   hasPieces,
+  linkedCode,
   pickedCode,
   type Picked,
   type PickedLinks,
@@ -12,7 +13,6 @@ import {
 import { pickCounts } from '../../model/pick-counts.js';
 import type { ReachedTogether } from '../../model/reach.js';
 import type { Review } from '../../model/review.js';
-import type { WordsNamesAndPaths } from '../../text/code-words.js';
 import { visible } from '../../text/visible.js';
 import { FrameState, PLAIN, type FrameLook } from '../../ui/frame.js';
 import { cardOf, type FileSpot } from '../map-state.js';
@@ -22,7 +22,7 @@ import {
   type OtherLine,
   type PlacedWords,
 } from '../pick/line-words.js';
-import { linksLabel, piecesText } from '../pick/pick-text.js';
+import { endsText, linksLabel, piecesText, type PickText } from '../pick/pick-text.js';
 import { LineState, LineStrength, type LineLook } from './box-line.js';
 import type { FileNameOf } from './file-names.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
@@ -41,12 +41,9 @@ interface LooksOfGroup {
   lookOfFile: (file: GroupFile) => FrameLook;
 }
 
-export interface PickOnGroups {
+export interface PickOnGroups extends PickText {
   /** Whether a line, or one link, is picked, and not code. */
   isLink: boolean;
-  /** For the bar above the map. */
-  label: WordsNamesAndPaths;
-  after?: string;
   /** Absent for a link, and for code without a card. */
   spot?: FileSpot;
   looksOf: (group: FileGroup) => LooksOfGroup;
@@ -179,7 +176,11 @@ function piecesOnGroups(
   };
 }
 
-function linksOnGroups({ details }: PickSources, picked: PickedLinks): PickOnGroups {
+function linksOnGroups({ trees, details }: PickSources, picked: PickedLinks): PickOnGroups {
+  const after =
+    picked.kind === PickedKind.link
+      ? endsText(linkedCode(picked).filter((code) => cardOf(trees, code) !== undefined).length)
+      : undefined;
   const { isEnd, isPicked } = pickedEnds(picked);
   const lookAt = (place: FileGroup | GroupFile): GroupLook & FrameLook => ({
     state: isEnd(place) ? FrameState.end : FrameState.dimmed,
@@ -188,6 +189,7 @@ function linksOnGroups({ details }: PickSources, picked: PickedLinks): PickOnGro
   return {
     isLink: true,
     label: linksLabel(picked, ({ from, to }) => details.connection(from, to)?.isOldUse === true),
+    ...(after === undefined ? {} : { after }),
     looksOf: (group) => ({ look: lookAt(group), lookOfFile: lookAt }),
     lookOfLine: (line) =>
       isPicked(line.link)

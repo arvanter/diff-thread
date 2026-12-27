@@ -10,8 +10,8 @@ import { groupName } from '../boxes/group-text.js';
 export interface PickText {
   /** What is picked, and how many pieces of code are linked with it directly. */
   label: WordsNamesAndPaths;
-  /** How many are further on, and what the page does with the rest. */
-  after: string;
+  /** What else there is to know, such as how many are further on. */
+  after?: string;
 }
 
 export interface PickFacts {
@@ -26,7 +26,7 @@ function nameOf(picked: PickedPieces, nameOfFile: FileNameOf): WordsNamesAndPath
     case PickedKind.code:
       return picked.code.symbol;
     case PickedKind.file:
-      return { path: nameOfFile(picked.file.path) };
+      return { path: nameOfFile(picked.file.path), whole: picked.file.path };
     case PickedKind.group:
       return groupName(picked.group);
   }
@@ -60,7 +60,7 @@ function linksInWords({ usedBy, uses }: PickCounts): string {
 export function piecesText(
   picked: PickedPieces,
   { counts, hasCard, nameOfFile }: PickFacts,
-): PickText {
+): Required<PickText> {
   const { furtherOn } = counts;
 
   return {
@@ -73,6 +73,11 @@ export function piecesText(
       'The rest is faint',
     ].join('. '),
   };
+}
+
+/** For a link that is picked; undefined when both ends are on the map. */
+export function endsText(endsWithCard: number): string | undefined {
+  return ['Neither end has a card on the map', 'Only one end has a card on the map'][endsWithCard];
 }
 
 type IsOldUse = (link: Pick<Connection, 'from' | 'to'>) => boolean;

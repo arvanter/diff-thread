@@ -204,8 +204,10 @@ The page has four sections, and a panel for the code beside the map:
   other in one box, and draws one line for all the links between two boxes. A
   line is thicker with more links, and its arrowhead points at the box that is
   used. When a line finds no free way and runs behind boxes, a button says how
-  many there are and lists the two boxes of each. A file opens its code. Paths
-  and facts can't be picked out on this map yet.
+  many there are and lists the two boxes of each. Pick a box by its name, or a
+  file, to see what uses it, what it uses, and, softer, what is further on. A
+  file opens its code too. Stories, circles and facts can't be picked out on
+  this map yet.
 - **Code, beside the map:** a card opens its code before and after the
   change, in one column or side by side, with each gap labeled where it is.
   From there you can open more of the file, go to what the code uses and what

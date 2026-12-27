@@ -1,7 +1,7 @@
 .label {
   display: flex;
   align-items: center;
-  height: var(--press);
+  min-height: var(--press);
   padding: 0 var(--space-inside);
   border-radius: var(--corner-control);
   background: var(--ink);
@@ -13,14 +13,14 @@
   white-space: pre;
 }
 
-.words,
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.words {
+  white-space: pre-wrap;
 }
 
 /* The name has what the numbers leave, but no less than this width, or its own when that is less. */
 .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   flex: 1 0 5ch;
   max-width: max-content;
 }

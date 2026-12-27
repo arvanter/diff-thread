@@ -16,7 +16,6 @@ interface LinesOfGroupsProps {
   pick: PickOnGroups | undefined;
 }
 
-/** From the bottom: the glow of a box that is picked, and the lines. */
 export const LinesOfGroups = ({
   layout: { groups, lines, width, height },
   pick,

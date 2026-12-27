@@ -50,7 +50,7 @@ const picksOn = (page: Page): { what: string; press: Locator; framed: Locator }[
   ];
 };
 
-/** On the map, each box, each file, and each word in them. */
+/** On the map, each box, each file, and each word in them, in the 64ths of a pixel of a browser. */
 function placesOn(page: Page): Promise<number[][]> {
   return page.locator(`${group}, ${file}`).evaluateAll((all, moving) => {
     const start = document.querySelector(moving)?.getBoundingClientRect() ?? new DOMRect();
@@ -68,7 +68,7 @@ function placesOn(page: Page): Promise<number[][]> {
       }
 
       return places.map(({ x, y, width, height }) =>
-        [x - start.x, y - start.y, width, height].map((one) => Math.round(one * 10) / 10),
+        [x - start.x, y - start.y, width, height].map((one) => Math.round(one * 64) / 64),
       );
     });
   }, viewport);
@@ -137,7 +137,7 @@ test('the bar keeps its height with a pick, also in a narrow window', async ({ p
   await showBoxes(page);
 
   for (const width of [1320, 1000, 800, 600, 375]) {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize({ width, height: 1600 });
     await nextFrames(page);
 
     const before = await boxOf(mapOf(page));
@@ -145,6 +145,45 @@ test('the bar keeps its height with a pick, also in a narrow window', async ({ p
     await button(page, /^p1$/).click();
     await expect(statusOf(page)).toContainText('p1: used by 3, uses at least 5');
 
+    expect((await boxOf(mapOf(page))).y, String(width)).toBe(before.y);
+
+    await button(page, 'Clear').click();
+  }
+});
+
+test('the bar shows all numbers of its longest words, at the same height', async ({ page }) => {
+  const numbers = ': used by code without a card, nothing it uses was found';
+  const after =
+    'It has no card on the map. At least 1,106 more further on, softer. The rest is faint';
+
+  const write = (part: HTMLElement | SVGElement, text: string): void => {
+    part.textContent = text;
+  };
+
+  await showBoxes(page);
+
+  for (const width of [1320, 900, 880, 760, 600, 375]) {
+    await page.setViewportSize({ width, height: 1600 });
+    await nextFrames(page);
+
+    const before = await boxOf(mapOf(page));
+
+    await button(page, /^p1$/).click();
+
+    const label = statusOf(page).locator('[title]').locator('..');
+    const words = label.locator('> :last-child');
+
+    await words.evaluate(write, numbers);
+    await statusOf(page).locator('> :last-child').evaluate(write, after);
+
+    const [around, inside] = [await boxOf(label), await boxOf(words)];
+
+    expect(
+      await words.evaluate(({ clientWidth, scrollWidth }) => scrollWidth - clientWidth),
+      String(width),
+    ).toBe(0);
+    expect(inside.x + inside.width, String(width)).toBeLessThanOrEqual(around.x + around.width);
+    expect(inside.y + inside.height, String(width)).toBeLessThanOrEqual(around.y + around.height);
     expect((await boxOf(mapOf(page))).y, String(width)).toBe(before.y);
 
     await button(page, 'Clear').click();

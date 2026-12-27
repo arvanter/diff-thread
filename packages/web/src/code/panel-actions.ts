@@ -80,7 +80,7 @@ function useOpenCard({ change, changePanel }: Memory): CardActions['onOpen'] {
   );
 }
 
-/** Opens the first code of a file and picks the file; the same function for as long as the page is open. */
+/** The same function for as long as the page is open, as for a card. */
 function useOpenFile({ change, changePanel }: Memory): MapActions['onOpenFile'] {
   return useCallback(
     (file) => {

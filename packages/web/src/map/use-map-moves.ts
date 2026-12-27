@@ -32,6 +32,7 @@ import {
   isOutOfSight,
   moveIntoView,
   placeAfter,
+  type MapMove,
 } from './view.js';
 
 const STEP = 80;
@@ -148,19 +149,16 @@ export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView
   };
 }
 
-type SpotToKeep<Kept extends Spot> = Kept & {
-  /** Out of sight it isn't kept. */
-  isOnlyInSight?: true;
-};
+interface MapToKeep {
+  key?: MapKey;
+  /** Stays where it is too, while some of it is in sight. */
+  picked?: Spot | undefined;
+}
 
-function spotToKeep<Kept extends Spot>(
-  asked: SpotToKeep<Kept> | undefined,
-  layout: AnyLayout | undefined,
-  isAway: (box: Box) => boolean,
-): SpotToKeep<Kept> | undefined {
-  const box = asked?.isOnlyInSight && layout && boxOfSpot(layout, asked);
+function inSight(spot: Spot | undefined, move: Omit<MapMove, 'after'>): Spot | undefined {
+  const box = spot && boxToShow(move.before, spot);
 
-  return box && isAway(box) ? undefined : asked;
+  return box && !isOutOfSight(box, move.place, move.window) ? spot : undefined;
 }
 
 /**
@@ -170,39 +168,34 @@ function spotToKeep<Kept extends Spot>(
 export function useSteadyMap<Kept extends Spot>(
   layout: AnyLayout,
   placesRef: PageMemory['placesRef'],
-  key?: MapKey,
-): RefObject<SpotToKeep<Kept> | undefined> {
+  { key, picked }: MapToKeep = {},
+): RefObject<Kept | undefined> {
   const { getViewport, setViewport } = useReactFlow();
   const show = useShowBox();
   const measure = useMeasure();
   const isDrawnRef = useRef(false);
-  const keptRef = useRef<SpotToKeep<Kept>>(undefined);
+  const keptRef = useRef<Kept>(undefined);
 
   useLayoutEffect(() => {
     const window = measure();
     const last = placesRef.current.get(key);
-    const kept = spotToKeep(keptRef.current, last?.layout, (box) =>
-      isOutOfSight(box, getViewport(), window),
-    );
-    const title = kept && boxOfSpot(layout, kept);
-    const place =
-      last === undefined
-        ? firstView(layout, window)
-        : placeAfter(
-            {
-              place: isDrawnRef.current ? getViewport() : last.place,
-              window,
-              before: last.layout,
-              after: layout,
-            },
-            kept,
-          );
+    const asked = keptRef.current;
+    const title = asked && boxOfSpot(layout, asked);
+    const move = last && {
+      place: isDrawnRef.current ? getViewport() : last.place,
+      window,
+      before: last.layout,
+      after: layout,
+    };
+    const place = move
+      ? placeAfter(move, asked ?? inSight(picked, move))
+      : firstView(layout, window);
 
     placesRef.current.set(key, { place, layout });
     void setViewport(place);
 
-    if (kept && title && isOutOfSight(title, getViewport(), window)) {
-      show(boxInFocus(layout, kept));
+    if (asked && title && isOutOfSight(title, getViewport(), window)) {
+      show(boxInFocus(layout, asked));
     }
 
     isDrawnRef.current = true;
