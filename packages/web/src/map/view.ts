@@ -1,4 +1,4 @@
-import { SPACE } from '../ui/values.js';
+import { PRESS, SPACE } from '../ui/values.js';
 import { CLOSED_WIDTH, PATH_BUTTON_SIZE, pathButtonPlace } from './box-text.js';
 import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
@@ -29,6 +29,16 @@ export const HIGHEST_ZOOM = 2;
 const READABLE_ZOOM = 0.6;
 const LOWEST_ZOOM = 0.1;
 const MARGIN = SPACE.part;
+/** Larger than the step of an arrow key on the edge of the code panel. */
+const SMALL_STEP = 2 * MARGIN;
+/** Sums with a zoom are not exact, and the frame of the map is a pixel wide. */
+const TOLERANCE = 1;
+
+/** The corners at the bottom of the map that the zoom buttons and the library’s name cover. */
+const ZOOM_BUTTONS: Size = { width: 300, height: PRESS.press + SPACE.inside };
+const LIBRARY_NAME: Size = { width: 72, height: 28 };
+/** The styles make the map no lower, also where it goes on below the browser’s window then. */
+const LEAST_HEIGHT = 420;
 
 export function isTooSmallToRead(zoom: number): boolean {
   return zoom < READABLE_ZOOM;
@@ -80,10 +90,42 @@ function onScreen({ x, y, width, height }: Box, place: MapPlace): Box {
   };
 }
 
-/** Moves the map no further than it has to, at the zoom it has. */
-export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
-  const { x, y, width, height } = onScreen(box, place);
+/** How far down a box on the screen can go. `window` ends above the zoom buttons. */
+function lowestEdge({ x, width }: Box, window: Size): number {
+  const height = window.height + ZOOM_BUTTONS.height;
 
+  if (height < LEAST_HEIGHT) {
+    return window.height - MARGIN;
+  }
+
+  if (x + width > window.width - ZOOM_BUTTONS.width) {
+    return window.height;
+  }
+
+  return x < LIBRARY_NAME.width ? height - LIBRARY_NAME.height : height;
+}
+
+/** Below zero before the start of the room, and without end for what hardly fits in it. */
+function outOfRoom(start: number, length: number, room: number): number {
+  const out = start < 0 ? start : Math.max(0, start + length - room);
+  const hardlyFits = length > room - 2 * MARGIN;
+
+  return out !== 0 && hardlyFits ? Infinity : out;
+}
+
+/** By how much a box on the screen is cut off or covered. */
+function cutOff(box: Box, window: Size): Pick<MapPlace, 'x' | 'y'> {
+  const x = outOfRoom(box.x, box.width, window.width);
+  const lowest = lowestEdge({ ...box, x: box.x - x }, window);
+
+  return { x, y: outOfRoom(box.y, box.height, lowest) };
+}
+
+function isWithin(limit: number, { x, y }: Pick<MapPlace, 'x' | 'y'>): boolean {
+  return Math.abs(x) <= limit && Math.abs(y) <= limit;
+}
+
+function moveWithRoom(place: MapPlace, { x, y, width, height }: Box, window: Size): MapPlace {
   return {
     ...place,
     x: place.x + moveIntoRoom(x, width, window.width),
@@ -91,13 +133,25 @@ export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace 
   };
 }
 
+/** Moves the map no further than it has to, at the zoom it has. */
+export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
+  const shown = onScreen(box, place);
+  const cut = cutOff(shown, window);
+
+  return isWithin(SMALL_STEP, cut)
+    ? { ...place, x: place.x - cut.x, y: place.y - cut.y }
+    : moveWithRoom(place, shown, window);
+}
+
 /** Moves the map no further than it has to, and only makes it larger where it can't be read. */
 export function bringIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
   const zoom = Math.max(place.zoom, READABLE_ZOOM);
   const x = place.x + (box.x + box.width / 2) * (place.zoom - zoom);
   const y = place.y + (box.y + box.height / 2) * (place.zoom - zoom);
+  const next = { x, y, zoom };
+  const shown = onScreen(box, next);
 
-  return moveIntoView({ x, y, zoom }, box, window);
+  return isWithin(TOLERANCE, cutOff(shown, window)) ? next : moveWithRoom(next, shown, window);
 }
 
 export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {
