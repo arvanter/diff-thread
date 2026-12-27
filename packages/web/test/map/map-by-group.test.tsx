@@ -529,9 +529,9 @@ describe('the bar above the boxes of files', () => {
 
     press(byGroup());
 
-    expect(status()).toBe('');
+    expect(status()).toMatch(/^amount: /);
     expect(screen.queryByRole('button', { name: 'Clear the path' })).toBeNull();
-    expect(textOf(screen.getByRole('main'))).toContain(HINT);
+    expect(textOf(screen.getByRole('main'))).not.toContain(HINT);
   });
 
   it('says in the empty panel that a file can be picked', () => {
