@@ -240,7 +240,9 @@ test('a removed file, an unchanged one and each kind of line look like what they
     true,
     true,
   ]);
-  expect(await looksOf(page.locator(`.legend ${lineOfBoxes}`))).toEqual([plain, old, through]);
+  const legend = page.getByRole('region', { name: 'What the marks mean' });
+
+  expect(await looksOf(legend.locator(lineOfBoxes))).toEqual([plain, old, through]);
 });
 
 test('the boxes of files are used with the keyboard alone', async ({ page }) => {

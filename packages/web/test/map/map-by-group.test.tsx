@@ -646,13 +646,13 @@ describe('the legend of the boxes of files', () => {
   });
 
   it('says what a box is, and which links the map can’t show', () => {
-    showGroups(twoBoxes());
+    showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1'));
 
     const first = 'A line is red or dotted only when all its links are.';
     const sentences = [
       first,
       'Files that mostly use each other share a box, named after one piece of code in it, as a rule the one that most others use.',
-      '“Files on their own” have no link to another file.',
+      'For “Files on their own”, no link to another file on the map was found.',
       'Links inside a box, and inside one file, aren’t drawn.',
       'Not on the map: links the change removed, uses that couldn’t be followed, and uses in unchanged code around the change. Links to and from removed code are there all the same. Unchanged code is counted only on the way from one changed piece to the next.',
       'Code past the limits of the analysis may be missing. Loading may also have stopped at code that has no card.',
@@ -668,6 +668,14 @@ describe('the legend of the boxes of files', () => {
 
     expect(boxNames().some((name) => name.startsWith('Files on their own, '))).toBe(false);
     expect(legend()).not.toContain('Files on their own');
+  });
+
+  it('says nothing about the colors of lines on a map without a line', () => {
+    showGroups(twoBoxes());
+
+    expect(linesOn()).toHaveLength(0);
+    expect(legend()).toContain('Files that mostly use each other share a box');
+    expect(legend()).not.toContain('A line is');
   });
 
   it('is not that of the other maps, which have their own', () => {

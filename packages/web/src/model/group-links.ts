@@ -17,11 +17,11 @@ export interface GroupLink {
   isThrough: boolean;
 }
 
-/** Each two linked groups once, in the order of the groups. */
 export function linkCount({ toFirst, toSecond }: Pick<GroupLink, 'toFirst' | 'toSecond'>): number {
   return toFirst.length + toSecond.length;
 }
 
+/** Each two linked groups once, in the order of the groups. */
 export function groupLinks(
   groups: readonly FileGroup[],
   links: readonly LinkedCards[],

@@ -118,15 +118,19 @@ const FileMarks = ({ groups, mode, hasOpenFile }: FileMarksProps): JSX.Element =
   );
 };
 
-const GroupNotes = ({ groups }: Pick<GroupLayout, 'groups'>): JSX.Element => (
+const GroupNotes = ({ groups, lines }: Pick<GroupLayout, 'groups' | 'lines'>): JSX.Element => (
   <>
-    <p className="note">A line is red or dotted only when all its links are.</p>
+    {lines.length > 0 ? (
+      <p className="note">A line is red or dotted only when all its links are.</p>
+    ) : null}
     <p className="note">
       Files that mostly use each other share a box, named after one piece of code in it, as a rule
       the one that most others use.
     </p>
     {groups.some(({ group }) => group.namedAfter === undefined) ? (
-      <p className="note">“Files on their own” have no link to another file.</p>
+      <p className="note">
+        For “Files on their own”, no link to another file on the map was found.
+      </p>
     ) : null}
     <p className="note">Links inside a box, and inside one file, aren’t drawn.</p>
     <p className="note">
@@ -172,7 +176,7 @@ export const GroupLegend = ({
         <FileMarks groups={groups} mode={mode} hasOpenFile={hasOpenFile} />
         <LineMarks lines={lines} />
       </ul>
-      <GroupNotes groups={groups} />
+      <GroupNotes groups={groups} lines={lines} />
     </section>
   );
 };
