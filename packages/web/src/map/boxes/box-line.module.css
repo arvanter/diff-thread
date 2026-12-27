@@ -36,6 +36,10 @@
   stroke-dasharray: var(--dash-through-stripe);
 }
 
+[data-is-tiny='true'] [data-old-use='false'][data-is-through='true'] > .line {
+  stroke-dasharray: var(--dash-through-tiny);
+}
+
 [data-old-use='true'] > .line {
   stroke: var(--del);
   stroke-dasharray: var(--dash-old);

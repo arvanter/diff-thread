@@ -1,13 +1,21 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
+import { everyFile } from '../../../web/test/helpers/every-file.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { linkedFiles } from '../../../web/test/helpers/linked-files.js';
+import {
+  KindOfLine,
+  KINDS_OF_LINE,
+  kindOfLine,
+  linesOfEachKind,
+} from '../../../web/test/helpers/lines-of-each-kind.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
+import { longestPiece, widthsAlong } from './helpers/line-in-picture.js';
 import {
   HIGH,
   boxOf,
@@ -307,6 +315,35 @@ test('the boxes of files are accessible and offline, in light and dark', async (
   expect(requests.filter((url) => !url.startsWith(new URL(served.address).origin))).toEqual([]);
 });
 
+test('the boxes of files are accessible with a removed, an unchanged and an unlinked file, in light and dark', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await showBoxes(page, everyFile());
+
+    for (const kind of ['removed', 'unchanged']) {
+      await expect(page.locator(`${file}[data-kind="${kind}"]`).first()).toBeVisible();
+    }
+
+    await expect(page.getByRole('group', { name: /^Files on their own, / })).toBeVisible();
+
+    for (const press of ['Detailed', 'Compact']) {
+      await button(page, press).click();
+
+      const { violations } = await new AxeBuilder({ page }).analyze();
+
+      expect({
+        colorScheme,
+        press,
+        violations: violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]),
+      }).toEqual({ colorScheme, press, violations: [] });
+    }
+  }
+});
+
 const LIST_BUTTON = /^\d+ lines? behind boxes$/;
 
 async function openLinesBehind(page: Page): Promise<string[]> {
@@ -465,4 +502,139 @@ test('the list of lines behind boxes is accessible, in light and dark', async ({
 
     expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
   }
+});
+
+async function zoomTo(page: Page, goal: number): Promise<void> {
+  const { x, y } = await boxOf(mapOf(page));
+  const { zoom } = await moveOf(page);
+  const scale = await page.evaluate(() => devicePixelRatio);
+
+  await page.mouse.move(x + 40, y + 40);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, scale * 500 * Math.log2(zoom / goal));
+  await page.keyboard.up('Control');
+  await expect.poll(async () => (await moveOf(page)).zoom).toBeCloseTo(goal, 3);
+  await nextFrames(page);
+}
+
+interface Strength {
+  /** Both as a share of what the solid line has. */
+  mean: number;
+  /** How much it goes up and down, where that is least. */
+  swing: number;
+}
+
+const meanOf = (widths: readonly number[]): number =>
+  widths.reduce((sum, width) => sum + width, 0) / widths.length;
+
+function leastSwing(widths: readonly number[], length: number): number {
+  const swings = widths.slice(length - 1).map((_, start) => {
+    const stretch = widths.slice(start, start + length);
+
+    return Math.max(...stretch) - Math.min(...stretch);
+  });
+
+  return Math.min(...swings);
+}
+
+const SHORTEST_PIECE = 10;
+const STRETCH = 8;
+
+async function strengthsOf(
+  page: Page,
+  reader: Page,
+  scale: number,
+): Promise<Map<KindOfLine | undefined, Strength>> {
+  const lines = await page.locator(`${viewport} ${lineOfBoxes}`).all();
+  const kinds = await Promise.all(
+    lines.map(async (line) =>
+      kindOfLine({
+        isOld: (await line.getAttribute('data-old-use')) === 'true',
+        isThrough: (await line.getAttribute('data-is-through')) === 'true',
+      }),
+    ),
+  );
+  const pieces = await Promise.all(lines.map((line) => longestPiece(line.locator('path').first())));
+  const read = await widthsAlong(reader, await page.screenshot(), { pieces, scale });
+  const solid = meanOf(read[kinds.indexOf(KindOfLine.solid)] ?? []);
+
+  expect(Math.min(...read.map(({ length }) => length))).toBeGreaterThanOrEqual(
+    SHORTEST_PIECE * scale,
+  );
+
+  return new Map(
+    read.map((widths, index) => [
+      kinds[index],
+      { mean: meanOf(widths) / solid, swing: leastSwing(widths, STRETCH * scale) / solid },
+    ]),
+  );
+}
+
+const LINKS_OF_WIDTH = { link: 1, lit: 3, strong: 8, stripe: 32 };
+
+const NONE: Strength = { mean: NaN, swing: NaN };
+
+function wrongKinds(strengths: ReadonlyMap<KindOfLine | undefined, Strength>): string[] {
+  const [solid, dashed, dotted, dottedAndOld] = KINDS_OF_LINE.map(
+    (kind) => strengths.get(kind) ?? NONE,
+  ) as [Strength, Strength, Strength, Strength];
+  const isRight: Record<KindOfLine, boolean> = {
+    solid: solid.swing <= 0.1,
+    dashed: dashed.mean >= 0.5 && dashed.mean <= 0.8 && dashed.swing >= 0.4,
+    dotted: dotted.mean <= 0.45 && dotted.swing >= 0.4 && dashed.mean - dotted.mean >= 0.1,
+    dottedAndOld: Math.abs(dottedAndOld.mean - dashed.mean) <= 0.05 && dottedAndOld.swing >= 0.4,
+  };
+
+  return KINDS_OF_LINE.filter((kind) => !isRight[kind]).map((kind) => {
+    const { mean, swing } = strengths.get(kind) ?? NONE;
+
+    return `${kind}: mean ${mean.toFixed(2)}, swing ${swing.toFixed(2)}`;
+  });
+}
+
+const LOOKS_ON_SMALL_MAP = [0.22, 0.2, 0.19].flatMap((zoom) =>
+  (['none', 'active'] as const).flatMap((forcedColors) =>
+    (['light', 'dark'] as const).map((colorScheme) => ({ zoom, forcedColors, colorScheme })),
+  ),
+);
+
+async function hardToTellApart(browser: Browser, scale: number): Promise<string[]> {
+  const context = await browser.newContext({ viewport: HIGH, deviceScaleFactor: scale });
+  const [page, reader] = [await context.newPage(), await context.newPage()];
+  const wrong: string[] = [];
+
+  for (const [width, links] of Object.entries(LINKS_OF_WIDTH)) {
+    await showBoxes(page, linesOfEachKind(links));
+    await expect(page.locator(`${viewport} [data-width="${width}"]`)).toHaveCount(4);
+
+    for (const { zoom, ...colors } of LOOKS_ON_SMALL_MAP) {
+      await zoomTo(page, zoom);
+      await page.emulateMedia(colors);
+      await nextFrames(page);
+
+      const strengths = await strengthsOf(page, reader, scale);
+
+      wrong.push(
+        ...wrongKinds(strengths).map((each) =>
+          [width, zoom, ...Object.values(colors), each].join(', '),
+        ),
+      );
+    }
+  }
+
+  await context.close();
+
+  return wrong;
+}
+
+test('solid, dashed and dotted lines can be told apart on a small map, on a normal screen', async ({
+  browser,
+}) => {
+  expect(await hardToTellApart(browser, 1)).toEqual([]);
+});
+
+test('solid, dashed and dotted lines can be told apart on a small map, on a sharp screen', async ({
+  browser,
+}) => {
+  expect(await hardToTellApart(browser, 2)).toEqual([]);
 });
