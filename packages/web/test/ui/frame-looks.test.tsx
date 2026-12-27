@@ -378,6 +378,24 @@ describe('a frame in high contrast colors', () => {
     ]);
   });
 
+  it.each([
+    ['a file', drawFile],
+    ['a box by its title', drawBox],
+  ])('has that color on its own border when it is dimmed: %s', (_, draw) => {
+    const own = (now?: string): string[] =>
+      styled(
+        draw({ look: 'dimmed', rules: IN_HIGH_CONTRAST, ...(now === undefined ? {} : { now }) }),
+        ['--own', '--edge'],
+      );
+
+    expect(own()).toEqual(['GrayText', 'var(--line)']);
+    expect(own(Now.mouse)).toEqual(['var(--edge)', 'Highlight']);
+
+    for (const now of [Now.press, Now.focus, Now.keyboard]) {
+      expect(own(now)[0]).toBe('var(--ground)');
+    }
+  });
+
   it('has a stripe on open code, but none on a pick, and the words stay in their place', () => {
     const files = ALL.map((look) => {
       const button = drawFile({ look, isOpen: true, rules: IN_HIGH_CONTRAST });

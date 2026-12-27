@@ -145,7 +145,10 @@ build gives them other names, so two components can't get in each other's way.
   `[data-open] h2 button` would over the plain name of a module.
 - **The outline of what can be pressed belongs to the focus,** which is one rule
   for the whole page. A module that needs one there for a state sets it with
-  `:not(:focus-visible)`. What can't be pressed, such as a chip, may have an
+  `:not(:focus-visible)`. What shows links with a pick (`data-shows-links`) is the
+  exception: `ui/frame.module.css` draws one outline inside its edge for a press,
+  the focus and a pick. The title of a box has none, because its box shows it.
+  What can't be pressed, such as a chip, may have an
   outline (see "High contrast colors" in the design system).
 - **No rule stands inside another one.** The checks of the styles don't read those,
   and say so.

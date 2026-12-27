@@ -35,7 +35,7 @@ export const PLAIN = { state: FrameState.plain } as const satisfies FrameLook;
 
 interface FrameProps {
   children: ReactNode;
-  /** Absent on a map that doesn’t show what is linked with a pick. */
+  /** Absent on a map that doesn’t show what is linked with a pick. A group is plain then. */
   look?: FrameLook;
   /** Where the map counted it to be, in the nearest part around it that is positioned. */
   place: { left: number; top: number; width: number; height: number };

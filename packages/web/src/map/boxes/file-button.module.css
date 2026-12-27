@@ -53,3 +53,9 @@
   gap: var(--space-tight);
   margin-left: auto;
 }
+
+@media (forced-colors: active) {
+  [data-is-dimmed='true'] > .face .name {
+    color: GrayText;
+  }
+}

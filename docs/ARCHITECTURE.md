@@ -241,10 +241,11 @@ each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
-`map/pick/` has what a pick adds to any map, such as its glow (`glow.tsx`) or the
-end of a line on what is lit (`line-end.tsx`), which no map shows yet. The components there only draw: the map says where each one
-stands, and puts it in its layer. The glow comes first on its ground, and all that stands
-there has a `position`, or the glow would lie above it.
+`map/pick/` has what a pick adds to any map, such as its glow (`glow.tsx`) or
+the end of a line on what is lit (`line-end.tsx`), which no map shows yet. The
+components there only draw: the map says where each one stands, and puts it in
+its layer. The glow comes first on its ground, and all that stands there has a
+`position`, or the glow would lie above it.
 
 On the map with boxes of files, words are to stand on the lines beside a pick,
 which the page doesn't show yet. `map/pick/line-words.ts` says where. It uses plain

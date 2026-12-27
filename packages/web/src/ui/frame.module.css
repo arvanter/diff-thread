@@ -97,7 +97,6 @@
     0 0 0 calc(3 * var(--stroke-lit)) var(--ink);
 }
 
-/* What shows links: a frame that a state adds is a layer over its own one, so nothing moves. */
 :is(.box, .card)[data-shows-links='true'] {
   --edge: var(--wire);
   --width: 0;
@@ -279,8 +278,19 @@
     --edge: Highlight;
   }
 
+  .card[data-shows-links='true'][data-is-dimmed='true']:hover:not(:focus, :active),
+  .box[data-shows-links='true'][data-is-dimmed='true']:has(
+      [data-picks-box]:hover:not(:focus, :active)
+    ) {
+    border-color: var(--edge);
+  }
+
   :is(.box, .card)[data-shows-links='true'][data-is-picked='true'][data-kind] {
     outline-color: CanvasText;
+  }
+
+  .box[data-kind='group'] > .card[aria-current='true']::after {
+    left: calc(-1 * var(--stroke-stripe));
   }
 
   .box[data-kind='group'] > .card[aria-current='true']:focus-visible::after {

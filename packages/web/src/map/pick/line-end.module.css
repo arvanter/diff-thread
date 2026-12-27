@@ -1,5 +1,6 @@
 .end {
   position: absolute;
+  z-index: 1;
   width: var(--icon-arrow);
   background: var(--lit);
   pointer-events: none;
@@ -26,5 +27,9 @@
 @media (forced-colors: active) {
   .end {
     forced-color-adjust: none;
+  }
+
+  [aria-current='true'] > .end[data-line-end='arrowhead'] {
+    left: calc(var(--icon-arrow) / -2 - var(--stroke-stripe));
   }
 }
