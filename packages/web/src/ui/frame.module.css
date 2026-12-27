@@ -97,6 +97,136 @@
     0 0 0 calc(3 * var(--stroke-lit)) var(--ink);
 }
 
+/* What shows links: a frame that a state adds is a layer over its own one, so nothing moves. */
+:is(.box, .card)[data-shows-links='true'] {
+  --edge: var(--wire);
+  --width: 0;
+  --dashes: solid;
+  --strength: 1;
+  border-color: var(--edge);
+  background: var(--ground);
+}
+
+:is(.box, .card)[data-shows-links='true']::after {
+  position: absolute;
+  inset: calc(-1 * var(--stroke-frame));
+  border: var(--width) var(--dashes) var(--edge);
+  border-radius: inherit;
+  opacity: var(--strength);
+  content: '';
+  pointer-events: none;
+}
+
+.box[data-kind='group'] > .card[data-shows-links='true'][data-is-picked='false'] {
+  --frame: 0 0 0 var(--stroke-lit) var(--lane);
+  box-shadow: var(--frame);
+}
+
+.card[data-shows-links='true'][data-kind='unchanged'] {
+  --dashes: dashed;
+}
+
+.card[data-shows-links='true'][data-kind='unchanged']::after {
+  inset: calc(-1 * var(--stroke-link));
+}
+
+.card[data-shows-links='true'][aria-current='true'] {
+  --edge: var(--path);
+}
+
+:is(.box, .card)[data-shows-links='true'][data-lit='in'] {
+  --lit: var(--in);
+  --ground: var(--in-bg);
+}
+
+:is(.box, .card)[data-shows-links='true'][data-lit='out'] {
+  --lit: var(--out);
+  --ground: var(--out-bg);
+}
+
+:is(.box, .card)[data-shows-links='true'][data-lit='both'] {
+  --lit: var(--both);
+  --ground: var(--both-bg);
+}
+
+.card[data-shows-links='true'][data-is-picked='true'] {
+  --ground: var(--card);
+}
+
+.card[data-shows-links='true'][data-kind='removed'] {
+  --ground: var(--del-bg);
+}
+
+:is(.box, .card)[data-shows-links='true']:is([data-is-around='true'], [data-is-end='true']) {
+  --edge: var(--path);
+  --width: var(--stroke-lit);
+  border-color: var(--ground);
+}
+
+:is(.box, .card)[data-shows-links='true'][data-lit] {
+  --edge: var(--lit);
+  --width: var(--stroke-lit);
+  border-color: var(--ground);
+}
+
+:is(.box, .card)[data-shows-links='true'][data-is-further='true'] {
+  --ground: var(--card);
+  --width: var(--stroke-link);
+  --strength: var(--strength-further);
+}
+
+.card[data-shows-links='true'][data-is-further='true'][data-kind='unchanged'] {
+  --ground: var(--lane);
+}
+
+:is(.box, .card)[data-shows-links='true'][data-is-dimmed='true'] {
+  --edge: var(--line);
+  --ground: var(--lane);
+}
+
+.box[data-shows-links='true'][data-kind] {
+  --ground: var(--lane);
+}
+
+.card[data-shows-links='true']:hover,
+.box[data-shows-links='true']:has([data-picks-box]:hover) {
+  --edge: var(--ink);
+  --strength: 1;
+}
+
+:is(.box, .card)[data-shows-links='true'][data-is-picked='true'],
+:is(.box, .card)[data-shows-links='true']:focus,
+.card[data-shows-links='true']:active,
+.box[data-shows-links='true']:has([data-picks-box]:focus),
+.box[data-shows-links='true']:has([data-picks-box]:active) {
+  --width: 0;
+  border-color: var(--ground);
+  outline: var(--stroke-strong) var(--dashes) var(--path);
+  outline-offset: calc(-1 * var(--stroke-strong));
+}
+
+.card[data-shows-links='true'][aria-current='true'][data-is-picked='false'] {
+  border-left-color: var(--path);
+  background: linear-gradient(
+      to right,
+      var(--path) var(--stroke-stripe),
+      var(--ground) var(--stroke-stripe)
+    )
+    border-box;
+}
+
+.card[data-shows-links='true'][aria-current='true']::after {
+  border-left: 0;
+}
+
+:is(.box, .card)[data-shows-links='true']:focus-visible::after,
+.box[data-shows-links='true']:has([data-picks-box]:focus-visible)::after {
+  inset: calc(var(--stroke-strong) + var(--space-hair) - var(--stroke-frame));
+  border: var(--stroke-frame) solid var(--path);
+  border-radius: var(--corner-mark);
+  opacity: 1;
+}
+
 @media (forced-colors: active) {
   :is(.box, .card)[data-has-fact='true'],
   :is(.box, .card, .sample)[data-is-on-path='true'] {
@@ -138,5 +268,22 @@
 
   .sample[data-is-open='true'] {
     border-left: calc(2 * var(--stroke-stripe)) solid Highlight;
+  }
+
+  :is(.box, .card)[data-shows-links='true'][data-is-around='true'] {
+    --edge: CanvasText;
+  }
+
+  .card[data-shows-links='true']:hover,
+  .box[data-shows-links='true']:has([data-picks-box]:hover) {
+    --edge: Highlight;
+  }
+
+  :is(.box, .card)[data-shows-links='true'][data-is-picked='true'][data-kind] {
+    outline-color: CanvasText;
+  }
+
+  .box[data-kind='group'] > .card[aria-current='true']:focus-visible::after {
+    left: calc(var(--stroke-strong) + var(--space-hair) - var(--stroke-stripe));
   }
 }

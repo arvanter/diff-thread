@@ -593,3 +593,31 @@ describe('the looks of the components', () => {
     ]);
   });
 });
+
+describe('the blue frame of what shows links', () => {
+  it('is one rule for a press, the focus and a pick', () => {
+    const outlines = styles.filter(
+      ({ file, property }) => file === 'ui/frame.module.css' && property === 'outline',
+    );
+    const selectors = outlines.map(({ selector }) => selector.split(/, (?!\.card\))/));
+
+    expect(selectors).toEqual([
+      [
+        ":is(.box, .card)[data-shows-links='true'][data-is-picked='true']",
+        ":is(.box, .card)[data-shows-links='true']:focus",
+        ".card[data-shows-links='true']:active",
+        ".box[data-shows-links='true']:has([data-picks-box]:focus)",
+        ".box[data-shows-links='true']:has([data-picks-box]:active)",
+      ],
+    ]);
+  });
+
+  it('isn’t joined by the frame that the page draws outside of all other cards', () => {
+    const selectors = styles
+      .filter(({ file, property }) => file === 'app/styles.css' && property === 'outline')
+      .flatMap(({ selector }) => selector.split(', '))
+      .filter((selector) => selector.startsWith('button[data-kind]'));
+
+    expect(selectors).toEqual(["button[data-kind]:not([data-shows-links='true']):focus"]);
+  });
+});

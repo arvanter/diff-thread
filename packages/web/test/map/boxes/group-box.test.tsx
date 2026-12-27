@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GroupBox } from '../../../src/map/boxes/group-box.js';
 import { groupLayouts, type PlacedGroup } from '../../../src/map/boxes/group-layout.js';
 import { CardMode } from '../../../src/map/card-text.js';
+import type { GroupLook } from '../../../src/map/boxes/group-text.js';
 import { fileGroups, type FileGroup, type GroupFile } from '../../../src/model/file-groups.js';
+import { LinkWay } from '../../../src/model/link-way.js';
+import { FrameState, PLAIN, type FrameLook } from '../../../src/ui/frame.js';
 import { HIDDEN_TEXT } from '../../helpers/hidden-text.js';
 import { madeUpChange } from '../../helpers/made-up-change.js';
 import { SHARED_PARTS } from '../../helpers/parts.js';
@@ -218,5 +221,168 @@ describe('a box of files', () => {
 
     fireEvent.focus(second);
     expect(onFocus.mock.calls).toEqual([[group.files[1]?.file, second]]);
+  });
+});
+
+const lookOf = (way: LinkWay, steps: number, furtherOn = 0): GroupLook => ({
+  state: FrameState.lit,
+  way,
+  steps,
+  furtherOn,
+});
+
+const pressable = { onPress: NOTHING, onFocus: NOTHING };
+
+describe('the title of a box of files', () => {
+  it('is no button until the box is told what a press on it does', () => {
+    const box = renderGroup(placed());
+
+    expect(within(box).queryByRole('button', { name: /^send/u })).toBeNull();
+    expect(box.querySelector(SHARED_PARTS.boxTitle)).toBeNull();
+    expect(box.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(box.id).toBe(groupIdOf(placed().group));
+  });
+
+  it('is a button with the id of the box when it is told, and hides only what the box says', () => {
+    const group = placed(PAY, { warnings: [2] });
+    const box = renderGroup(group, { title: pressable });
+    const title = within(box).getByRole('button', { name: 'send' });
+
+    expect(title.id).toBe(groupIdOf(group.group));
+    expect(box.id).toBe('');
+    expect(title.closest('[aria-hidden]')).toBeNull();
+    expect(within(box).getByText('4 cards').closest('[aria-hidden]')).not.toBeNull();
+    expect(screen.getByRole('group', { name: /^Group send, 3 files, 4 cards/u })).toBe(box);
+    expect(title.querySelector('button')).toBeNull();
+  });
+
+  it('has the whole of a long name, and that of the files on their own', () => {
+    const name = 'NotificationControllerFactory';
+
+    renderGroup(namedAfter(`${name}.<template>`), { title: pressable });
+    expect(screen.getByRole('button', { name: `template of ${name}` })).toBeDefined();
+    cleanup();
+
+    renderGroup(placed(ON_THEIR_OWN), { title: pressable });
+    expect(screen.getByRole('button', { name: ALONE })).toBeDefined();
+  });
+
+  it('says which box was pressed or has the focus, and a file in the box doesn’t', () => {
+    const onPress = vi.fn();
+    const onFocus = vi.fn();
+    const group = placed();
+    const box = renderGroup(group, { title: { onPress, onFocus } });
+    const [file] = filesIn(box);
+    const title = within(box).getByRole('button', { name: 'send' });
+
+    if (file === undefined) {
+      throw new Error('The box has no file');
+    }
+
+    fireEvent.click(file);
+    fireEvent.focus(file);
+    expect([onPress, onFocus].map(({ mock }) => mock.calls)).toEqual([[], []]);
+
+    fireEvent.click(title);
+    expect(onPress.mock.calls).toEqual([[group.group]]);
+
+    fireEvent.focus(title);
+    expect(onFocus.mock.calls).toEqual([[group.group, title]]);
+  });
+});
+
+describe('a box of files beside a pick', () => {
+  it.each<{ what: string; look: GroupLook; name: string }>([
+    { what: 'nothing is picked', look: PLAIN, name: 'send' },
+    { what: 'picked', look: { state: FrameState.picked }, name: 'send, picked' },
+    { what: 'around the pick', look: { state: FrameState.around }, name: 'send' },
+    {
+      what: 'uses the pick',
+      look: lookOf(LinkWay.in, 1, 2),
+      name: 'send, incoming, 1 step away',
+    },
+    {
+      what: 'the pick uses it',
+      look: lookOf(LinkWay.out, 1),
+      name: 'send, outgoing, 1 step away',
+    },
+    {
+      what: 'both ways',
+      look: lookOf(LinkWay.both, 1),
+      name: 'send, both ways, 1 step away',
+    },
+    {
+      what: 'nothing direct',
+      look: lookOf(LinkWay.in, 2, 4),
+      name: 'send, incoming, 4 further on, 2 steps away',
+    },
+    {
+      what: 'at a picked line',
+      look: { state: FrameState.end },
+      name: 'send, end of the picked line',
+    },
+    { what: 'dimmed', look: { state: FrameState.dimmed }, name: 'send' },
+  ])('says its state in the name of its button alone: $what', ({ look, name }) => {
+    const box = renderGroup(placed(), { look, title: pressable });
+
+    expect(box.querySelector(SHARED_PARTS.boxTitle)?.getAttribute('aria-label')).toBe(name);
+    expect(box.getAttribute('aria-label')).toBe('Group send, 3 files, 4 cards');
+  });
+
+  it('says how much is further on in place of its cards and its ring, with nothing direct', () => {
+    const box = renderGroup(placed(PAY, { warnings: [2] }), { look: lookOf(LinkWay.in, 2, 4) });
+    const strip = box.firstElementChild;
+
+    expect(strip?.textContent).toBe('send4 further on');
+    expect(strip?.querySelector(SHARED_PARTS.ring)).toBeNull();
+  });
+
+  it('keeps its cards and its ring with something direct, also when more is further on', () => {
+    const box = renderGroup(placed(PAY, { warnings: [2] }), { look: lookOf(LinkWay.in, 1, 4) });
+    const strip = box.firstElementChild;
+
+    expect(strip?.textContent).toBe('send4 cards');
+    expect(strip?.querySelector(SHARED_PARTS.ring)).not.toBeNull();
+  });
+
+  it('gives each file the state that the map says it has', () => {
+    const looks: Readonly<Record<string, FrameLook>> = {
+      'src/pay.ts': { state: FrameState.picked },
+      'src/shop.ts': { state: FrameState.lit, way: LinkWay.in, steps: 1 },
+      'src/cart.ts': { state: FrameState.dimmed },
+    };
+    const box = renderGroup(placed(), {
+      look: { state: FrameState.around },
+      lookOfFile: ({ path }) => looks[path] ?? PLAIN,
+    });
+
+    expect(box.dataset.isAround).toBe('true');
+    expect(
+      filesIn(box).map(({ dataset }) => [dataset.isPicked, dataset.lit, dataset.isDimmed]),
+    ).toEqual([
+      ['true', undefined, 'false'],
+      ['false', 'in', 'false'],
+      ['false', undefined, 'true'],
+    ]);
+  });
+
+  it('has its files as with nothing picked while it is picked itself', () => {
+    const states = (box: HTMLElement) => filesIn(box).map(({ dataset }) => Object.entries(dataset));
+    const before = states(renderGroup(placed()));
+
+    cleanup();
+
+    expect(
+      states(renderGroup(placed(), { look: { state: FrameState.picked }, title: pressable })),
+    ).toEqual(before);
+  });
+
+  it('has what the map puts behind its files before its title and the files', () => {
+    const box = renderGroup(placed(), { behind: <i data-testid="glow" /> });
+    const behind = screen.getByTestId('glow');
+
+    expect(box.firstElementChild?.contains(behind)).toBe(true);
+    expect(box.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(box.firstElementChild?.textContent).toBe('');
   });
 });

@@ -32,7 +32,7 @@ const SPACES = {
   inSums: /^(stroke-[\w-]+|icon-arrow|text-[\w-]+-line)$/,
 };
 const CORNERS = { where: listOf('corners (--corner-…)'), names: /^corner-/ };
-const LINES = { where: listOf('line widths (--stroke-…)'), names: /^stroke-/ };
+const LINES = { where: listOf('line widths (--stroke-…)'), names: /^(stroke-|width$)/ };
 const DISTANCES = {
   where: listOf('spaces (--space-…) or the line widths (--stroke-…)'),
   names: /^(space|stroke)-/,
@@ -45,7 +45,7 @@ const BLURS = {
 const TIMES = { where: listOf('times (--time-…) and the curve (--ease)'), names: /^(time-|ease$)/ };
 const NO_COLOR = [
   ...['text', 'font', 'space', 'corner', 'stroke', 'dash', 'time', 'strength', 'press', 'icon'],
-  ...['ease', 'glow', 'height', 'above-map', 'panel-width', 'side'],
+  ...['ease', 'glow', 'height', 'above-map', 'panel-width', 'side', 'width'],
 ];
 const COLORS = {
   where: listOf('colors'),
@@ -88,7 +88,7 @@ const ONLY_WORDS = [
   ...['flex-wrap', 'forced-color-adjust', 'justify-content', 'list-style', 'list-style-type'],
   ...['overflow', 'overflow-anchor', 'overflow-wrap', 'overflow-x', 'overflow-y', 'pointer-events'],
   ...['position', 'stroke-linecap', 'table-layout', 'text-align', 'text-overflow', 'touch-action'],
-  ...['user-select', 'vertical-align', 'white-space'],
+  ...['user-select', 'vertical-align', 'white-space', '--dashes'],
 ];
 
 const EXCEPTIONS = [
@@ -357,7 +357,7 @@ const KINDS: {
   },
   {
     properties:
-      /^((border(-(top|right|bottom|left))?|outline)-width|stroke-width|text-decoration-thickness)$/,
+      /^((border(-(top|right|bottom|left))?|outline)-width|stroke-width|--width|text-decoration-thickness)$/,
     wrongIn: ({ value }) => notOnList(partsOf(value), LINES),
   },
   {
@@ -380,10 +380,10 @@ const KINDS: {
   { properties: /^stroke-dasharray$/, wrongIn: ({ value }) => notOnList([value], DASHES) },
   { properties: /^transition$/, wrongIn: ({ value }) => wrongInMovement(value) },
   {
-    properties: /^(color|fill|stroke|--lit|--ground|(--xy-)?[a-z-]+-color)$/,
+    properties: /^(color|fill|stroke|--edge|--lit|--ground|(--xy-)?[a-z-]+-color)$/,
     wrongIn: ({ value }) => wrongColors(value),
   },
-  { properties: /^([a-z]+-)?opacity$/, wrongIn: () => [] },
+  { properties: /^(([a-z]+-)?opacity|--strength)$/, wrongIn: () => [] },
   {
     properties: new RegExp(`^(${[...SIZES_OF_THE_CONTENT, ...ONLY_WORDS].join('|')})$`),
     wrongIn: () => [],

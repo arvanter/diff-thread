@@ -1,9 +1,12 @@
 import { ChangeKind } from '@diffthread/core/types';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
+import { LinkWay } from '../../model/link-way.js';
+import { isDirect, type ReachedTogether } from '../../model/reach.js';
 import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
 import { nameInWords, nameWords, type NameWords } from '../../text/code-words.js';
 import { visible } from '../../text/visible.js';
 import { CHANGE_WORDS } from '../../text/words.js';
+import { FrameState, type FrameLook } from '../../ui/frame.js';
 import { CardMode } from '../card-text.js';
 import { cutName, type CutText } from '../fit-text.js';
 
@@ -15,6 +18,11 @@ export interface GroupTitle extends Pick<NameWords, 'part'> {
 export const LONGEST_NAME = 34;
 
 export const NO_LINK_FOUND = 'no link found to others on the map';
+
+type LitLook = ReachedTogether & { state: typeof FrameState.lit };
+
+/** Of a box, for all its files together. */
+export type GroupLook = Exclude<FrameLook, { state: typeof FrameState.lit }> | LitLook;
 
 const ON_THEIR_OWN = 'Files on their own';
 
@@ -61,6 +69,41 @@ export function groupLabel(group: FileGroup): string {
   ].join(', ');
 }
 
+const WAY_WORDS: Readonly<Record<LinkWay, string>> = {
+  [LinkWay.in]: 'incoming',
+  [LinkWay.out]: 'outgoing',
+  [LinkWay.both]: 'both ways',
+};
+
+/** What a box says in place of its number of cards when nothing in it has a direct link. */
+export function furtherOnOnly(look: GroupLook): string | undefined {
+  return look.state === FrameState.lit && !isDirect(look)
+    ? `${numberInWords(look.furtherOn)} further on`
+    : undefined;
+}
+
+function lookWords(look: FrameLook, furtherOn = 'further on'): string[] {
+  switch (look.state) {
+    case FrameState.picked:
+      return ['picked'];
+    case FrameState.end:
+      return ['end of the picked line'];
+    case FrameState.lit:
+      return [
+        WAY_WORDS[look.way],
+        ...(isDirect(look) ? [] : [furtherOn]),
+        `${amount(look.steps, 'step')} away`,
+      ];
+    default:
+      return [];
+  }
+}
+
+/** For a screen reader, of the button that picks the box: the box itself says what it holds. */
+export function titleLabel(group: Pick<FileGroup, 'namedAfter'>, look: GroupLook): string {
+  return [wholeTitle(group), ...lookWords(look, furtherOnOnly(look))].join(', ');
+}
+
 function stateWords({ isRemoved, isUnchanged }: GroupFile): string[] {
   if (isRemoved) {
     return [CHANGE_WORDS[ChangeKind.removed]];
@@ -70,12 +113,13 @@ function stateWords({ isRemoved, isUnchanged }: GroupFile): string[] {
 }
 
 /** For a screen reader, with the whole path. */
-export function fileLabel(file: GroupFile, mode: CardMode): string {
+export function fileLabel(file: GroupFile, mode: CardMode, look: FrameLook): string {
   return [
     visible(file.path),
     cardCount(file),
     ...warningWords(file.cardsWithWarning),
     ...stateWords(file),
     ...(mode === CardMode.compact || file.isUnchanged ? [] : [amountOfLines(file.lines)]),
+    ...lookWords(look),
   ].join(', ');
 }

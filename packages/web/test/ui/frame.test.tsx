@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LinkWay } from '../../src/model/link-way.js';
 import { PickedKind } from '../../src/model/paths.js';
 import { MapNodeKind } from '../../src/model/story-tree.js';
 import {
@@ -9,7 +10,10 @@ import {
   CardFrame,
   CardKind,
   CardSample,
+  FrameState,
   GroupFrame,
+  PLAIN,
+  type FrameLook,
 } from '../../src/ui/frame.js';
 
 afterEach(cleanup);
@@ -186,5 +190,80 @@ describe('the sample of a card', () => {
     ]);
     expect(samples.every((sample) => sample.getAttribute('aria-hidden') === 'true')).toBe(true);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('the frame of what shows its links with a pick', () => {
+  const NONE = {
+    showsLinks: 'true',
+    isPicked: 'false',
+    isAround: 'false',
+    isEnd: 'false',
+    isFurther: 'false',
+    isDimmed: 'false',
+  };
+
+  const LOOKS: { what: string; look: FrameLook; says: Record<string, string> }[] = [
+    { what: 'nothing', look: PLAIN, says: {} },
+    { what: 'picked', look: { state: FrameState.picked }, says: { isPicked: 'true' } },
+    { what: 'around it', look: { state: FrameState.around }, says: { isAround: 'true' } },
+    { what: 'an end', look: { state: FrameState.end }, says: { isEnd: 'true' } },
+    { what: 'dimmed', look: { state: FrameState.dimmed }, says: { isDimmed: 'true' } },
+    ...Object.values(LinkWay).flatMap((way) => [
+      { what: way, look: { state: FrameState.lit, way, steps: 1 }, says: { lit: way } },
+      {
+        what: `${way}, further on`,
+        look: { state: FrameState.lit, way, steps: 2 },
+        says: { lit: way, isFurther: 'true' },
+      },
+    ]),
+  ];
+
+  const saysOf = ({ dataset }: HTMLElement): Record<string, string | undefined> =>
+    Object.fromEntries(
+      Object.entries(dataset).filter(([name]) => !['kind', 'open'].includes(name)),
+    );
+
+  function renderGroup(look: FrameLook): HTMLElement {
+    render(
+      <GroupFrame id={undefined} name="Group tax" place={PLACE} look={look}>
+        tax
+      </GroupFrame>,
+    );
+
+    return screen.getByRole('group');
+  }
+
+  it.each(LOOKS)('says its state, a file and a box alike: $what', ({ look, says }) => {
+    const parts = [
+      () => renderCard({ look }),
+      () => renderBox({ look }),
+      () => renderBox({ look, isOpen: true }),
+      () => renderGroup(look),
+    ].map((draw) => {
+      const drawn = saysOf(draw());
+
+      cleanup();
+
+      return drawn;
+    });
+
+    expect(parts).toEqual(parts.map(() => ({ ...NONE, ...says })));
+  });
+
+  it('is dimmed by the pick alone while there is one', () => {
+    const withoutFact = (look: FrameLook): (string | undefined)[] =>
+      [renderCard({ look, hasFact: false }), renderBox({ look, hasFact: false })].map(
+        ({ dataset }) => dataset.isDimmed,
+      );
+
+    expect(withoutFact({ state: FrameState.picked })).toEqual(['false', 'false']);
+    cleanup();
+    expect(withoutFact(PLAIN)).toEqual(['true', 'true']);
+  });
+
+  it('is not there on a map that shows no links', () => {
+    expect(saysOf(renderCard())).toEqual({ isDimmed: 'false' });
+    expect(saysOf(renderBox())).toEqual({ isDimmed: 'false' });
   });
 });

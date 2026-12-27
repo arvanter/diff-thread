@@ -89,7 +89,7 @@ a:hover {
 }
 
 :focus-visible,
-button[data-kind]:focus,
+button[data-kind]:not([data-shows-links='true']):focus,
 [data-open] h2 button:focus {
   outline: var(--stroke-strong) solid var(--path);
   outline-offset: var(--space-hair);

@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FileButton } from '../../../src/map/boxes/file-button.js';
 import { CardMode } from '../../../src/map/card-text.js';
 import { fileGroups, type GroupFile } from '../../../src/model/file-groups.js';
+import { LinkWay } from '../../../src/model/link-way.js';
+import { FrameState, PLAIN, type FrameLook } from '../../../src/ui/frame.js';
 import { HIDDEN_TEXT } from '../../helpers/hidden-text.js';
 import { madeUpChange } from '../../helpers/made-up-change.js';
 import { SHARED_PARTS } from '../../helpers/parts.js';
@@ -236,5 +238,65 @@ describe('what a screen reader says of a file in a box', () => {
 
     expect([...file.children].map((part) => part.getAttribute('aria-hidden'))).toEqual(['true']);
     expect(file.title).toBe('');
+  });
+});
+
+const lookOf = (way: LinkWay, steps: number): FrameLook => ({ state: FrameState.lit, way, steps });
+
+describe('a file beside a pick', () => {
+  it.each<{ what: string; look: FrameLook; words: string; ends: string[] }>([
+    { what: 'nothing is picked', look: PLAIN, words: '', ends: [] },
+    { what: 'picked', look: { state: FrameState.picked }, words: ', picked', ends: [] },
+    {
+      what: 'uses the pick',
+      look: lookOf(LinkWay.in, 1),
+      words: ', incoming, 1 step away',
+      ends: ['dot'],
+    },
+    {
+      what: 'the pick uses it',
+      look: lookOf(LinkWay.out, 1),
+      words: ', outgoing, 1 step away',
+      ends: ['arrowhead'],
+    },
+    {
+      what: 'both ways',
+      look: lookOf(LinkWay.both, 1),
+      words: ', both ways, 1 step away',
+      ends: ['dot', 'arrowhead'],
+    },
+    {
+      what: 'further on',
+      look: lookOf(LinkWay.both, 2),
+      words: ', both ways, further on, 2 steps away',
+      ends: ['dot', 'arrowhead'],
+    },
+    {
+      what: 'at a picked line',
+      look: { state: FrameState.end },
+      words: ', end of the picked line',
+      ends: [],
+    },
+    { what: 'dimmed', look: { state: FrameState.dimmed }, words: '', ends: [] },
+  ])('says its state at the end of its name, and has the ends of its line: $what', (state) => {
+    const file = renderFile(fileWith(22), { look: state.look });
+    const ends = [...file.querySelectorAll<HTMLElement>(SHARED_PARTS.lineEnd)];
+
+    expect(file.getAttribute('aria-label')).toBe(`${PATH}, 22 cards${state.words}`);
+    expect(ends.map(({ dataset }) => dataset.lineEnd)).toEqual(state.ends);
+    expect(file.textContent).toBe('model/folders.ts22');
+  });
+
+  it.each([
+    { about: REMOVED, kind: 'removed' },
+    { about: UNCHANGED, kind: 'unchanged' },
+  ])('still says that it is $kind', ({ about, kind }) => {
+    const file = renderFile(fileWith(2, about), { look: lookOf(LinkWay.in, 1) });
+
+    expect(file.getAttribute('aria-label')).toBe(
+      `${PATH}, 2 cards, ${kind}, incoming, 1 step away`,
+    );
+    expect(file.dataset.kind).toBe(kind);
+    expect(file.dataset.lit).toBe('in');
   });
 });
