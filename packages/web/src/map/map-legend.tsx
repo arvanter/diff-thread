@@ -5,7 +5,7 @@ import { LineCounts } from '../ui/line-counts.js';
 import { isUnchanged } from '../model/code-refs.js';
 import type { FolderLevel } from '../model/folders.js';
 import { isSharedFile } from '../model/names.js';
-import { PickedKind } from '../model/paths.js';
+import { PickedKind, pickedLink } from '../model/paths.js';
 import { MapNodeKind, type MapLink, type StoryTree } from '../model/story-tree.js';
 import { ReviewedSign } from '../ui/reviewed-sign.js';
 import { COVERS_CHANGE } from './folder-text.js';
@@ -84,14 +84,21 @@ const CardMarks = ({
   </>
 );
 
-/** Not a link between changed pieces, a circle or the links between folders: they have an end. */
+function hasUnchangedEnd(link: ReturnType<typeof pickedLink>): boolean {
+  return link !== undefined && [link.from, link.to].some(isUnchanged);
+}
+
+/** Not a link between changed pieces, a circle or the links between folders or boxes: they have an end. */
 function canBeLonger({ picked }: ShownPath): boolean {
   switch (picked.kind) {
     case PickedKind.story:
     case PickedKind.code:
+    case PickedKind.file:
+    case PickedKind.group:
       return true;
     case PickedKind.link:
-      return isUnchanged(picked.from) || isUnchanged(picked.to);
+    case PickedKind.groups:
+      return hasUnchangedEnd(pickedLink(picked));
     case PickedKind.circle:
     case PickedKind.folders:
       return false;

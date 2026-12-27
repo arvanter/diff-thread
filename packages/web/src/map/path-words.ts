@@ -2,9 +2,22 @@ import { amount, listOf, numberInWords } from '../text/amounts.js';
 import { circlePath, linkInWords, type WordsNamesAndPaths } from '../text/code-words.js';
 import { isUnchanged, type CodeRef } from '../model/code-refs.js';
 import { uniqueBy } from '../model/collections.js';
-import { connectionKey } from '../model/connections.js';
+import { connectionKey, type Connection } from '../model/connections.js';
+import type { FileGroup } from '../model/file-groups.js';
 import type { LinkEnd } from '../model/followed-code.js';
-import { PickedKind, type CodePath, type Picked } from '../model/paths.js';
+import { linkCount } from '../model/group-links.js';
+import { fileName } from '../model/names.js';
+import {
+  PickedKind,
+  hasLinks,
+  hasPieces,
+  pickedCode,
+  pickedLink,
+  type CodePath,
+  type Picked,
+  type PickedLine,
+} from '../model/paths.js';
+import { groupName } from './boxes/group-text.js';
 import { FILES_IN, folderName } from './folder-text.js';
 import type { ShownPath } from './shown-path.js';
 
@@ -15,11 +28,14 @@ interface PathWords {
   about: string;
 }
 
-function linkTitle(from: CodeRef, to: CodeRef, { links }: CodePath): WordsNamesAndPaths {
-  const key = connectionKey({ from, to });
-  const isOldUse = links.some((link) => link.isOldUse && connectionKey(link) === key);
+function linkTitle(link: Pick<Connection, 'from' | 'to' | 'isOldUse'>): WordsNamesAndPaths {
+  return [...linkInWords(link), ...(link.isOldUse ? [' in the old code'] : [])];
+}
 
-  return [...linkInWords({ from, to, isOldUse }), ...(isOldUse ? [' in the old code'] : [])];
+function hasOldLink({ links }: CodePath, ends: Pick<Connection, 'from' | 'to'>): boolean {
+  const key = connectionKey(ends);
+
+  return links.some((link) => link.isOldUse && connectionKey(link) === key);
 }
 
 function isOnlyOld({ links }: CodePath): boolean {
@@ -30,6 +46,26 @@ function folderInWords(path: string): WordsNamesAndPaths[number] {
   return path === '' ? folderName(path) : { path };
 }
 
+function groupTitle(group: FileGroup): WordsNamesAndPaths {
+  return group.namedAfter === undefined
+    ? ['Path of the files on their own']
+    : ['Path of the box ', groupName(group)];
+}
+
+function lineTitle(picked: PickedLine): WordsNamesAndPaths {
+  const { line, only } = picked;
+  const ends = pickedLink(picked);
+
+  return only === undefined || ends === undefined
+    ? [
+        `${amount(linkCount(line), 'link')} between `,
+        groupName(line.first),
+        ' and ',
+        groupName(line.second),
+      ]
+    : linkTitle({ ...ends, isOldUse: only.isOldUse });
+}
+
 function titleOf(picked: Picked, path: CodePath): WordsNamesAndPaths {
   switch (picked.kind) {
     case PickedKind.story:
@@ -37,7 +73,7 @@ function titleOf(picked: Picked, path: CodePath): WordsNamesAndPaths {
     case PickedKind.code:
       return ['Path of ', picked.code.symbol];
     case PickedKind.link:
-      return linkTitle(picked.from, picked.to, path);
+      return linkTitle({ ...picked, isOldUse: hasOldLink(path, picked) });
     case PickedKind.circle:
       return ['Circular dependency ', ...circlePath(picked.circle)];
     case PickedKind.folders:
@@ -47,6 +83,12 @@ function titleOf(picked: Picked, path: CodePath): WordsNamesAndPaths {
         ' to ',
         folderInWords(picked.to),
       ];
+    case PickedKind.file:
+      return ['Path of ', { path: fileName(picked.file.path) }];
+    case PickedKind.group:
+      return groupTitle(picked.group);
+    case PickedKind.groups:
+      return lineTitle(picked);
   }
 }
 
@@ -67,7 +109,7 @@ function storiesOf(codes: readonly CodeRef[]): string[] {
 }
 
 function whatIsOnIt(picked: Picked, { codes }: CodePath): string {
-  if (picked.kind === PickedKind.code && codes.length === 1) {
+  if (hasPieces(picked) && codes.length === pickedCode(picked).length) {
     return 'nothing else that changed was found on it';
   }
 
@@ -101,7 +143,7 @@ function filesMeant(picked: Picked): string[] {
 function whatIsSpecial({ picked, path: { links }, onMap: { withoutCard } }: ShownPath): string[] {
   const old = links.filter(({ isOldUse }) => isOldUse).length;
   const isInTitle =
-    (picked.kind === PickedKind.link && links.length === 1) ||
+    (hasLinks(picked) && pickedLink(picked) !== undefined && links.length === 1) ||
     (picked.kind === PickedKind.folders && old === links.length);
 
   return [

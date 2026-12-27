@@ -22,7 +22,7 @@ export function isSharedFile({ qualifiedName }: SymbolId): boolean {
   return SHARED_FILES.includes(qualifiedName);
 }
 
-function fileName(filePath: string): string {
+export function fileName(filePath: string): string {
   return filePath.slice(filePath.lastIndexOf('/') + 1);
 }
 

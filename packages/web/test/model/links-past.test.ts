@@ -64,6 +64,29 @@ describe('the links through code without a card', () => {
   });
 });
 
+describe('the link that a way through code without a card starts with', () => {
+  const startsIn = (...links: string[]): string[] => {
+    const connections = connectionsOf(codeLinks(walkthroughOf({ edgeUses: linked(...links) }), []));
+
+    return linksPast(connections, ({ symbol }) => WITH_CARD.includes(symbol.qualifiedName)).map(
+      ({ to, start }) => {
+        expect(connections).toContain(start);
+
+        return `${to.symbol.qualifiedName} by ${start.from.symbol.qualifiedName} > ${start.to.symbol.qualifiedName}`;
+      },
+    );
+  };
+
+  it('is kept, and not a later one', () => {
+    expect(startsIn('a > x', 'x > y', 'y > b')).toEqual(['b by a > x']);
+  });
+
+  it('is kept for each way when two lead to the same code, and when one leads to two', () => {
+    expect(startsIn('a > x', 'a > y', 'x > b', 'y > b')).toEqual(['b by a > x', 'b by a > y']);
+    expect(startsIn('a > x', 'x > b', 'x > c')).toEqual(['b by a > x', 'c by a > x']);
+  });
+});
+
 describe('a link through code without a card', () => {
   it('is an old one when each way there has a link that only the old code had', () => {
     expect(inEitherOrder('a > x', 'x - b')).toEqual([['a - b'], ['a - b']]);

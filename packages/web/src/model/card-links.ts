@@ -1,6 +1,6 @@
 import { codeKey, type CodeRef } from './code-refs.js';
-import { lookupBy, uniqueBy } from './collections.js';
-import type { Connection } from './connections.js';
+import { compareTexts, lookupBy, uniqueBy } from './collections.js';
+import { connectionKey, type Connection } from './connections.js';
 import { linksPast } from './links-past.js';
 import type { PlacedCode } from './placed-code.js';
 
@@ -12,6 +12,8 @@ export interface LinkedCards {
   isOldUse: boolean;
   /** Whether they all run through code without a card. */
   isThrough: boolean;
+  /** The direct link, or else the first one of a way through code without a card. */
+  toOpen: Connection;
 }
 
 export function compareLinks(left: LinkedCards, right: LinkedCards): number {
@@ -20,6 +22,21 @@ export function compareLinks(left: LinkedCards, right: LinkedCards): number {
 
 function keyOf({ from, to }: LinkedCards): string {
   return `${String(from.order)} ${String(to.order)}`;
+}
+
+function lineOf({ to: { place } }: Connection): number {
+  return place.line ?? Number.MAX_SAFE_INTEGER;
+}
+
+/** First the one to open: a direct one, one of the new code, and the one whose next code comes first. */
+function compareWays(left: LinkedCards, right: LinkedCards): number {
+  return (
+    Number(left.isThrough) - Number(right.isThrough) ||
+    Number(left.isOldUse) - Number(right.isOldUse) ||
+    compareTexts(left.toOpen.to.place.filePath, right.toOpen.to.place.filePath) ||
+    lineOf(left.toOpen) - lineOf(right.toOpen) ||
+    compareTexts(connectionKey(left.toOpen), connectionKey(right.toOpen))
+  );
 }
 
 /** Each two of them once in each direction, in reading order: by the one that uses, then the other. */
@@ -31,22 +48,22 @@ export function cardLinks(
   const placedOf = (code: CodeRef): PlacedCode | undefined => placed.get(codeKey(code));
   const past = linksPast(connections, (code) => placedOf(code) !== undefined);
   const ways = [
-    ...connections.map((link) => ({ link, isThrough: false })),
-    ...past.map((link) => ({ link, isThrough: true })),
-  ].flatMap(({ link, isThrough }) => {
+    ...connections.map((link) => ({ link, isThrough: false, toOpen: link })),
+    ...past.map((link) => ({ link, isThrough: true, toOpen: link.start })),
+  ].flatMap(({ link, ...way }) => {
     const [from, to] = [placedOf(link.from), placedOf(link.to)];
 
     return from === undefined || to === undefined || from === to
       ? []
-      : [{ from, to, isOldUse: link.isOldUse, isThrough }];
+      : [{ from, to, isOldUse: link.isOldUse, ...way }];
   });
   const waysWith = lookupBy(ways, keyOf);
 
   return uniqueBy(ways, keyOf)
-    .map((way) => ({
-      ...way,
-      isOldUse: waysWith(keyOf(way)).every(({ isOldUse }) => isOldUse),
-      isThrough: waysWith(keyOf(way)).every(({ isThrough }) => isThrough),
-    }))
+    .map((way) => {
+      const all = [...waysWith(keyOf(way))].sort(compareWays);
+
+      return { ...(all[0] ?? way), isOldUse: all.every(({ isOldUse }) => isOldUse) };
+    })
     .sort(compareLinks);
 }

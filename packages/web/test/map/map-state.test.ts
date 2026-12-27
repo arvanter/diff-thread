@@ -24,6 +24,7 @@ import {
 import { PickedKind, type Picked } from '../../src/model/paths.js';
 import { reviewOf, type Review } from '../../src/model/review.js';
 import type { ReviewStory } from '../../src/model/stories.js';
+import { linkedFiles } from '../helpers/linked-files.js';
 import {
   fullStep,
   modified,
@@ -63,6 +64,71 @@ describe('a link that is picked again', () => {
     expect(pick(state, { kind: PickedKind.link, from: to, to: from })).not.toBe(state);
     expect(pick(state, { kind: PickedKind.link, from, to: from })).not.toBe(state);
     expect(pick(state, { kind: PickedKind.code, code: from })).not.toBe(state);
+  });
+});
+
+describe('a box, a file and a line that are picked again', () => {
+  const { groups, links } = reviewOf(
+    linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'a/a2 > b/b1', 'b/b1 > c/c1'),
+  ).groupedFiles;
+
+  const twoOf = <T>(items: readonly T[] = []): [T, T] => {
+    const [first, second] = items;
+
+    if (first === undefined || second === undefined) {
+      throw new Error('The review has too few boxes or lines.');
+    }
+
+    return [first, second];
+  };
+
+  const [group, otherGroup] = twoOf(groups);
+  const [file, otherFile] = twoOf(groups.flatMap(({ files }) => files));
+  const [line, otherLine] = twoOf(links);
+  const [only, other] = twoOf(line.toSecond);
+
+  it.each<{ what: string; picked: Picked; others: Picked[] }>([
+    {
+      what: 'a box',
+      picked: { kind: PickedKind.group, group },
+      others: [
+        { kind: PickedKind.group, group: otherGroup },
+        { kind: PickedKind.file, file },
+      ],
+    },
+    {
+      what: 'a file',
+      picked: { kind: PickedKind.file, file },
+      others: [
+        { kind: PickedKind.file, file: otherFile },
+        { kind: PickedKind.group, group },
+      ],
+    },
+    {
+      what: 'a line',
+      picked: { kind: PickedKind.groups, line },
+      others: [
+        { kind: PickedKind.groups, line: otherLine },
+        { kind: PickedKind.groups, line, only },
+      ],
+    },
+    {
+      what: 'one link of a line',
+      picked: { kind: PickedKind.groups, line, only },
+      others: [
+        { kind: PickedKind.groups, line, only: other },
+        { kind: PickedKind.groups, line },
+      ],
+    },
+  ])('leave the map as it is: $what', ({ picked, others }) => {
+    const state = pick(OPEN, picked);
+
+    expect(pick(state, { ...picked })).toBe(state);
+
+    for (const next of others) {
+      expect(pick(state, next)).not.toBe(state);
+      expect(pick(state, next).picked).toBe(next);
+    }
   });
 });
 
