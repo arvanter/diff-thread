@@ -784,7 +784,7 @@ test('where a line runs behind a box, a press is for the box', async ({ page }) 
   await nextFrames(page);
 
   const found = await page.locator(group).evaluateAll((boxes) => {
-    const lines = [...document.querySelectorAll('.pressable-line')] as SVGPathElement[];
+    const lines = Array.from(document.querySelectorAll<SVGPathElement>('.pressable-line'));
 
     return boxes.flatMap((box) => {
       const { x, y, width, height } = box.getBoundingClientRect();
