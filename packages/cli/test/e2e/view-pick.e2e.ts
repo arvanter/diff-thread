@@ -182,6 +182,61 @@ test('what is picked, and what is picked next, stays where it is in the window',
   }
 });
 
+test('at the end of the page a pick and letting go leave the map where it is', async ({ page }) => {
+  await showBoxes(page);
+
+  for (const width of [1440, 1000, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await nextFrames(page);
+
+    const scrollToEnd = (): Promise<void> =>
+      page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+
+    const titleOf = (name: string): Locator =>
+      page.locator(`${group}[aria-label^="Group ${name}, "]`).getByRole('button').first();
+
+    const pressOnMap = (stop: Locator): Promise<void> =>
+      stop.evaluate((element) => {
+        element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      });
+
+    await scrollToEnd();
+
+    const before = await boxOf(mapOf(page));
+
+    await pressOnMap(titleOf('p1'));
+    await expect(statusOf(page)).toContainText('p1: used by 3');
+    expect(await boxOf(mapOf(page)), `${String(width)}, picked`).toEqual(before);
+
+    await scrollToEnd();
+
+    const atEnd = await boxOf(mapOf(page));
+
+    await pressOnMap(titleOf('o1'));
+    await expect(statusOf(page)).toContainText('o1: ');
+    expect(await boxOf(mapOf(page)), `${String(width)}, another`).toEqual(atEnd);
+
+    await pressOnMap(button(page, 'Clear'));
+    await expect(statusOf(page)).not.toContainText('o1: ');
+    await nextFrames(page);
+    expect(await boxOf(mapOf(page)), `${String(width)}, let go`).toEqual(atEnd);
+  }
+});
+
+test('a double click on a file leaves the focus in its code', async ({ page }) => {
+  await showBoxes(page);
+
+  const { x, y, width, height } = await boxOf(button(page, /^src\/u\.ts, /));
+
+  await page.mouse.dblclick(x + width / 2, y + height / 2);
+  await nextFrames(page);
+
+  await expect(panelOf(page).getByRole('heading').first()).toBeFocused();
+  await expect(statusOf(page)).toContainText('u.ts: ');
+});
+
 test('the bar keeps its height with a pick, also in a narrow window', async ({ page }) => {
   await showBoxes(page);
 

@@ -22,7 +22,7 @@ import { changeInFolders } from '../helpers/change-in-folders.js';
 import { everyKind } from '../helpers/every-kind.js';
 import { found } from '../helpers/found.js';
 import { linkedFiles } from '../helpers/linked-files.js';
-import { codeAt } from '../helpers/made-up-change.js';
+import { codeAt, linked } from '../helpers/made-up-change.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
 import {
   circleButtons,
@@ -41,6 +41,7 @@ import {
 } from '../helpers/map-page.js';
 import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
+import { fullStep, modified, packageOf, story } from '../helpers/review-package.js';
 
 vi.mock('../../src/map/pick/line-words.js', { spy: true });
 
@@ -366,6 +367,77 @@ describe('a pick and the other maps', () => {
 });
 
 describe('a pick from “Compact” to “Detailed”', () => {
+  const fileOnScreen = (name: string): { left: number; top: number; bottom: number } => {
+    const { x, y, zoom } = viewNow();
+    const [box, inBox] = [boxAround(name) as HTMLElement, fileNamed(name)].map(({ style }) => ({
+      left: parseFloat(style.left),
+      top: parseFloat(style.top),
+      height: parseFloat(style.height),
+    }));
+    const { left = NaN, top = NaN, height = NaN } = inBox ?? {};
+    const start = y + ((box?.top ?? NaN) + top) * zoom;
+
+    return {
+      left: Math.round(x + ((box?.left ?? NaN) + left) * zoom),
+      top: Math.round(start),
+      bottom: Math.round(start + height * zoom),
+    };
+  };
+
+  const zoomIn = (): void => {
+    for (let times = 0; times < 20; times += 1) {
+      fireEvent.keyDown(movingMap(), { key: '+' });
+    }
+  };
+
+  it('keeps a file of a high box in sight when only its lower files are', () => {
+    const names = ['c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+
+    showGroups(linkedFiles(['a', 'b', ...names], 'a/a1 > b/b1'));
+    press(tool('Cards', 'Detailed'));
+    press(stopNamed(/^Files on their own/u));
+    zoomIn();
+
+    const lowest = (): string =>
+      names.reduce((low, name) => (fileOnScreen(name).top > fileOnScreen(low).top ? name : low));
+
+    while (fileOnScreen(lowest()).left > 200) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
+    }
+
+    while (fileOnScreen(lowest()).top > 80) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowDown' });
+    }
+
+    const inSight = names.filter((name) => fileOnScreen(name).top >= 0);
+    const before = new Map(inSight.map((name) => [name, fileOnScreen(name)]));
+
+    expect(onScreen(stopNamed(/^Files on their own/u))[1]).toBeLessThan(-200);
+
+    press(tool('Cards', 'Compact'));
+
+    const kept = inSight.filter(
+      (name) =>
+        fileOnScreen(name).top === before.get(name)?.top &&
+        fileOnScreen(name).left === before.get(name)?.left,
+    );
+
+    expect(kept).not.toEqual([]);
+  });
+
+  it('keeps an end of a picked link at its place', () => {
+    showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b1 > c/c1'));
+    press(fileNamed('a'));
+    press(inPanel('line 3: a1 uses b1'));
+
+    const { left, top } = fileOnScreen('a');
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(ends()).toEqual(['src/a.ts', 'src/b.ts']);
+    expect(fileOnScreen('a')).toMatchObject({ left, top });
+  });
+
   it('stays, at its place in the window', () => {
     showGroups(aroundAPick());
     press(boxNamed('o1'));
@@ -419,6 +491,31 @@ describe('a pick from “Compact” to “Detailed”', () => {
     press(byGroup());
 
     expect(onScreen(boxNamed('o1')).slice(0, 2)).toEqual([left, top]);
+  });
+
+  it('leaves what is in sight there when the pick is out of sight', () => {
+    showGroups(aroundAPick());
+    press(boxNamed('p1'));
+
+    while ((onScreen(boxNamed('p1'))[2] ?? NaN) >= 0) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
+    }
+
+    const before = ['u', 'o', 'b', 't', 'w', 'd', 'z', 'n']
+      .map((name) => ({ name, ...fileOnScreen(name) }))
+      .filter(({ left }) => left >= 0);
+
+    expect(before).not.toEqual([]);
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(
+      before.some(({ name, left, top }) => {
+        const now = fileOnScreen(name);
+
+        return now.left === left && now.top === top;
+      }),
+    ).toBe(true);
   });
 
   it('stays out of sight when it was', () => {
@@ -826,6 +923,78 @@ describe('the legend beside a pick', () => {
     expect(marks()).not.toContain(LINE);
   });
 
+  it('draws the line and the ends of a link as they are on the map', () => {
+    showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b1 > c/c1'));
+    press(fileNamed('a'));
+    press(inPanel('line 3: a1 uses b1'));
+
+    expect(samplesOf('[data-is-picked="true"]')).toEqual([LINE]);
+    expect(samplesOf('[data-is-end="true"]')).toEqual([ENDS]);
+    expect(samplesOf('[data-strength="faint"]')).toEqual(['The rest']);
+  });
+
+  it('explains no ends of a link when neither is on the map', () => {
+    showGroups(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > y/y', 'y/y > b/b1'));
+    press(fileNamed('a'));
+    press(inPanel(/^x\b/u));
+    press(inPanel(/uses y$/u));
+
+    expect(status()).toContain('Neither end has a card on the map');
+    expect(marks()).not.toContain(ENDS);
+  });
+
+  it('explains a color that only a box has', () => {
+    const names = ['p1', 'p2', 'p3', 'u1', 'u2', 'u3', 'd1', 'd2', 'd3'].map(
+      (name) => `${name[0] ?? ''}/${name}`,
+    );
+    const both = ['a/a1', 'a/a2', 'a/a3', 'b/b1', 'b/b2', 'b/b3'];
+    const [first = '', ...rest] = [...names, ...both];
+
+    showGroups(
+      packageOf({
+        stories: [
+          story(
+            modified(codeAt(first)),
+            ...rest.map((name) => fullStep(modified(codeAt(name)), 1)),
+          ),
+        ],
+        edgeUses: linked(
+          ...names.flatMap((from) =>
+            names
+              .filter((to) => to !== from && to.startsWith(from.slice(0, 2)))
+              .map((to) => `${from} > ${to}`),
+          ),
+          ...['a/a2 > b/b2', 'b/b2 > a/a2', 'a/a3 > b/b3', 'b/b3 > a/a3', 'a/a2 > b/b3'],
+          ...['a/a1 > u/u1', 'u/u1 > p/p1', 'p/p1 > d/d1', 'd/d1 > b/b1'],
+        ),
+      }),
+    );
+    press(fileNamed('p'));
+
+    const waysOn = (selector: string): (string | undefined)[] =>
+      all(selector).map(({ dataset }) => dataset.lit);
+
+    expect(waysOn(group)).toContain('both');
+    expect([...waysOn(file), ...waysOn(lineOfBoxes)]).not.toContain('both');
+    expect(marks()).toContain('Both ways');
+  });
+
+  it('has no words about numbers and ends when nothing is linked with the pick', () => {
+    showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1'));
+    press(fileNamed('c'));
+
+    expect(textOf(legend())).not.toContain('The numbers on the lines');
+    expect(textOf(legend())).not.toContain('On a file, a dot says');
+  });
+
+  it('draws what is further on with a color that is on the map', () => {
+    showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b1 > c/c1'));
+    press(fileNamed('a'));
+
+    expect(samplesOf('[data-lit="out"]')).toEqual(['It uses', 'Further on, in the same colors']);
+    expect(samplesOf('[data-lit="in"]')).toEqual([]);
+  });
+
   it('says that a faint line can run through code without a card', () => {
     showGroups(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > b/b1'));
     press(fileNamed('a'));
@@ -842,15 +1011,21 @@ describe('the legend beside a pick', () => {
 
     showGroups(aroundAPick());
 
+    const redSamples = (): string[] =>
+      samplesOf('[data-old-use="true"][data-is-dimmed="false"]:not([data-lit])');
+
     expect(textOf(legend())).not.toContain(says);
+    expect(redSamples()).toEqual(['Links that only the old code had']);
 
     press(boxNamed('p1'));
 
     expect(textOf(legend())).toContain(says);
+    expect(redSamples()).toEqual([]);
+    expect(textOf(legend())).toContain('A line is dashed or dotted only when all its links are.');
   });
 
-  it('says when a line has no room for its words', () => {
-    const says = 'Some lines have no room for theirs.';
+  it('says when a line is without its words', () => {
+    const says = 'Some lines are without theirs.';
 
     showGroups(aroundAPick());
     press(boxNamed('p1'));

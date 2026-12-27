@@ -59,7 +59,7 @@ export const GroupsOnMap = ({
   const { onBlur, showFocused } = useShowFocused(state);
   const spot = shownPick?.spot;
 
-  useSteadyMap(layout, placesRef, { key: MapKind.group, picked: spot });
+  useSteadyMap(layout, placesRef, { key: MapKind.group, picked: shownPick?.places ?? [] });
   useTarget(layout, { state, change }, ({ card }) => spotOf(card));
 
   return (

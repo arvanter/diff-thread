@@ -46,10 +46,12 @@ export interface PickOnGroups extends PickText {
   isLink: boolean;
   /** Absent for a link, and for code without a card. */
   spot?: FileSpot;
+  /** Where it is on the map: the spot, or the ends of its links. */
+  places: readonly FileSpot[];
   looksOf: (group: FileGroup) => LooksOfGroup;
   lookOfLine: (line: GroupLine) => LineOnMap;
   words: readonly PlacedWords[];
-  /** Whether a line that is lit in full had no room for its words. */
+  /** Whether a line that is lit in full is without its words. */
   isWithoutSomeWords: boolean;
 }
 
@@ -157,6 +159,7 @@ function piecesOnGroups(
       nameOfFile: namesIn(layout),
     }),
     ...(spot === undefined ? {} : { spot }),
+    places: spot === undefined ? [] : [spot],
     looksOf: (group) => {
       if (group !== spot?.group) {
         return { look: lookOf(lit.ofBox(group)), lookOfFile: (file) => lookOf(lit.ofFile(file)) };
@@ -176,11 +179,12 @@ function piecesOnGroups(
   };
 }
 
-function linksOnGroups({ trees, details }: PickSources, picked: PickedLinks): PickOnGroups {
-  const after =
-    picked.kind === PickedKind.link
-      ? endsText(linkedCode(picked).filter((code) => cardOf(trees, code) !== undefined).length)
-      : undefined;
+function linksOnGroups(
+  { trees, groupedFiles, details }: PickSources,
+  picked: PickedLinks,
+): PickOnGroups {
+  const ends = linkedCode(picked).flatMap((code) => cardOf(trees, code) ?? []);
+  const after = picked.kind === PickedKind.link ? endsText(ends.length) : undefined;
   const { isEnd, isPicked } = pickedEnds(picked);
   const lookAt = (place: FileGroup | GroupFile): GroupLook & FrameLook => ({
     state: isEnd(place) ? FrameState.end : FrameState.dimmed,
@@ -188,6 +192,7 @@ function linksOnGroups({ trees, details }: PickSources, picked: PickedLinks): Pi
 
   return {
     isLink: true,
+    places: ends.flatMap(({ card }) => groupedFiles.spotOf(card) ?? []),
     label: linksLabel(picked, ({ from, to }) => details.connection(from, to)?.isOldUse === true),
     ...(after === undefined ? {} : { after }),
     looksOf: (group) => ({ look: lookAt(group), lookOfFile: lookAt }),

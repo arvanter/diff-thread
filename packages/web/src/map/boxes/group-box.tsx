@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import { SourceText } from '../../text/source-text.js';
 import { GroupFrame, PLAIN, type FrameLook } from '../../ui/frame.js';
-import { isSecondPress } from '../../ui/second-press.js';
+import { isSecondPress, keepFocusOnSecondPress } from '../../ui/second-press.js';
 import { CardMode } from '../card-text.js';
 import { FileButton, type FileActions } from './file-button.js';
 import type { PlacedGroup } from './group-layout.js';
@@ -59,6 +59,7 @@ const Title = ({ id, group, look, actions }: TitleProps): JSX.Element =>
       className={styles.title}
       aria-label={titleLabel(group, look)}
       data-picks-box
+      onMouseDown={keepFocusOnSecondPress}
       onClick={(event) => {
         if (!isSecondPress(event)) {
           actions.onPress(group);

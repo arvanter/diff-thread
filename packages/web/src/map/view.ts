@@ -267,6 +267,21 @@ function spotInSight(move: MapMove): Spot | undefined {
   return (firstClosed ?? nearestToMiddle(parts.length === 0 ? spots : parts, move))?.spot;
 }
 
+/** What can be seen of a spot: itself, or the file of a box whose title is out of sight. */
+export function partInSight(spot: Spot, move: MapMove): Spot | undefined {
+  const { before, place, window } = move;
+  const isInSight = (box: Box | undefined): boolean =>
+    box !== undefined && !isOutOfSight(box, place, window);
+
+  if (isInSight(boxOfSpot(before, spot))) {
+    return spot;
+  }
+
+  const inside = partOf(spot) === undefined ? boxWith(before, spot)?.inside : [];
+
+  return nearestToMiddle(inside?.filter(({ box }) => isInSight(box)) ?? [], move)?.spot;
+}
+
 /**
  * Keeps one spot where it is on the screen when the places on the map change: `kept`, or else what
  * is in sight. In a direction in which the whole map still fits where it is, it doesn't move. A

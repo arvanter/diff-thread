@@ -1,10 +1,10 @@
-import { useId, type JSX, type ReactNode } from 'react';
+import { memo, useId, type JSX, type ReactNode } from 'react';
 import { linkCount } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
-import { isDirect } from '../../model/reach.js';
 import { MapNodeKind } from '../../model/story-tree.js';
-import { CardSample, type FrameLook } from '../../ui/frame.js';
+import { CardSample, FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
+import { useKeptHeight } from '../../ui/use-kept-height.js';
 import { CardMode } from '../card-text.js';
 import { BoxLine, LineLayer, LineState, LineStrength, type LineLook } from './box-line.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
@@ -70,39 +70,71 @@ const WAYS = [
   { way: LinkWay.both, words: 'Both ways' },
 ];
 
-/** The looks beside a pick that are on the map. */
-function looksOnMap({ groups, lines }: GroupLayout, pick: PickOnGroups): (LineLook | FrameLook)[] {
-  return [
-    ...lines.flatMap((line) => pick.lookOfLine(line).look ?? []),
-    ...groups.flatMap(({ group }) => group.files.map(pick.looksOf(group).lookOfFile)),
-  ];
+interface LooksOnMap {
+  lines: LineLook[];
+  frames: FrameLook[];
 }
 
-function isFurther(look: LineLook | FrameLook): boolean {
-  return look.state === LineState.further || ('steps' in look && !isDirect(look));
+function looksOnMap({ groups, lines }: GroupLayout, pick: PickOnGroups): LooksOnMap {
+  return {
+    lines: lines.flatMap((line) => pick.lookOfLine(line).look ?? []),
+    frames: groups.flatMap(({ group }) => {
+      const { look, lookOfFile } = pick.looksOf(group);
+
+      return [look, ...group.files.map(lookOfFile)];
+    }),
+  };
 }
 
-interface PickMarksProps {
-  layout: GroupLayout;
-  pick: PickOnGroups;
+function waysOf(looks: readonly (LineLook | FrameLook)[]): LinkWay[] {
+  return looks.flatMap((look) => ('way' in look ? [look.way] : []));
 }
 
-const PickMarks = ({ layout, pick }: PickMarksProps): JSX.Element => {
-  const looks = looksOnMap(layout, pick);
-  const hasWay = (way: LinkWay): boolean => looks.some((look) => 'way' in look && look.way === way);
-  const hasState = (state: LineLook['state']): boolean =>
-    looks.some((look) => look.state === state);
+function hasDimmed({ lines, frames }: LooksOnMap): boolean {
+  return (
+    lines.some(({ state }) => state === LineState.dimmed) ||
+    frames.some(({ state }) => state === FrameState.dimmed)
+  );
+}
 
-  return pick.isLink ? (
-    <>
-      {hasState(LineState.picked) ? (
-        <LineMark look={{ state: LineState.picked }} words="The line that is picked" />
-      ) : null}
+interface RestMarkProps {
+  looks: LooksOnMap;
+  words: string;
+}
+
+const RestMark = ({ looks, words }: RestMarkProps): JSX.Element | null =>
+  hasDimmed(looks) ? (
+    <LineMark look={{ state: LineState.dimmed }} strength={LineStrength.faint} words={words} />
+  ) : null;
+
+const LinkMarks = ({ looks }: Pick<RestMarkProps, 'looks'>): JSX.Element => (
+  <>
+    {looks.lines.some(({ state }) => state === LineState.picked) ? (
+      <LineMark look={{ state: LineState.picked }} words="The line that is picked" />
+    ) : null}
+    {looks.frames.some(({ state }) => state === FrameState.end) ? (
       <Mark sample={<CardSample isEnd />} words="The boxes and files with the code of its links" />
-    </>
-  ) : (
+    ) : null}
+    <RestMark looks={looks} words="The rest" />
+  </>
+);
+
+interface CodeMarksProps {
+  looks: LooksOnMap;
+  /** Whether what is picked is on the map. */
+  isPlaced: boolean;
+}
+
+const CodeMarks = ({ looks, isPlaced }: CodeMarksProps): JSX.Element => {
+  const ways = waysOf([...looks.lines, ...looks.frames]);
+  const [furtherWay] = waysOf([
+    ...looks.lines.filter(({ state }) => state === LineState.further),
+    ...looks.frames.filter(isFurtherOn),
+  ]);
+
+  return (
     <>
-      {WAYS.filter(({ way }) => hasWay(way)).map(({ way, words }) => (
+      {WAYS.filter(({ way }) => ways.includes(way)).map(({ way, words }) => (
         <LineMark
           key={way}
           look={{ state: LineState.lit, way }}
@@ -110,35 +142,39 @@ const PickMarks = ({ layout, pick }: PickMarksProps): JSX.Element => {
           words={words}
         />
       ))}
-      {looks.some(isFurther) ? (
+      {furtherWay === undefined ? null : (
         <LineMark
-          look={{ state: LineState.further, way: LinkWay.in }}
+          look={{ state: LineState.further, way: furtherWay }}
+          isStartUsed={furtherWay === LinkWay.both}
           strength={LineStrength.further}
           words="Further on, in the same colors"
         />
-      ) : null}
-      {hasState(LineState.dimmed) ? (
-        <LineMark
-          look={{ state: LineState.dimmed }}
-          strength={LineStrength.faint}
-          words={`The rest: no link with it was found${pick.spot === undefined ? ', or a line only runs through it' : ''}`}
-        />
-      ) : null}
+      )}
+      <RestMark
+        looks={looks}
+        words={`The rest: no link with it was found${isPlaced ? '' : ', or a line only runs through it'}`}
+      />
     </>
   );
 };
 
-const PickNotes = ({
-  isWithoutSomeWords,
-}: Pick<PickOnGroups, 'isWithoutSomeWords'>): JSX.Element => (
+interface PickNotesProps extends Pick<PickOnGroups, 'isWithoutSomeWords'> {
+  looks: LooksOnMap;
+}
+
+const PickNotes = ({ looks, isWithoutSomeWords }: PickNotesProps): JSX.Element => (
   <>
-    <p className="note">
-      The numbers on the lines count the pieces of code with a link that was found. “It” is what is
-      picked.{isWithoutSomeWords ? ' Some lines have no room for theirs.' : ''}
-    </p>
-    <p className="note">
-      On a file, a dot says that it uses the pick, and an arrowhead that the pick uses it.
-    </p>
+    {looks.lines.some(({ state }) => state === LineState.lit) ? (
+      <p className="note">
+        The numbers on the lines count the pieces of code with a link that was found. “It” is what
+        is picked.{isWithoutSomeWords ? ' Some lines are without theirs.' : ''}
+      </p>
+    ) : null}
+    {looks.frames.some(({ state }) => state === FrameState.lit) ? (
+      <p className="note">
+        On a file, a dot says that it uses the pick, and an arrowhead that the pick uses it.
+      </p>
+    ) : null}
   </>
 );
 
@@ -146,7 +182,12 @@ function isUsedBothWays({ link: { toFirst, toSecond } }: GroupLine): boolean {
   return toFirst.length > 0 && toSecond.length > 0;
 }
 
-const LineMarks = ({ lines }: Pick<GroupLayout, 'lines'>): JSX.Element => {
+interface LineMarksProps extends Pick<GroupLayout, 'lines'> {
+  /** No line is red then. */
+  isPicked: boolean;
+}
+
+const LineMarks = ({ lines, isPicked }: LineMarksProps): JSX.Element => {
   const most = Math.max(...lines.map(({ link }) => linkCount(link)));
 
   return (
@@ -157,7 +198,11 @@ const LineMarks = ({ lines }: Pick<GroupLayout, 'lines'>): JSX.Element => {
       {lines.some(isUsedBothWays) ? <LineMark isStartUsed words="Each uses the other" /> : null}
       {most > 1 ? <LineMark width={widthFor(most)} words="More links" /> : null}
       {lines.some(({ link }) => link.isOldUse) ? (
-        <LineMark isOldUse words="Links that only the old code had" />
+        <LineMark
+          isOldUse
+          {...(isPicked ? { look: { state: LineState.dimmed } } : {})}
+          words="Links that only the old code had"
+        />
       ) : null}
       {lines.some(({ link }) => link.isThrough && !link.isOldUse) ? (
         <LineMark isThrough words="Links that run through unchanged code without a card" />
@@ -206,10 +251,14 @@ const FileMarks = ({ groups, mode, hasOpenFile }: FileMarksProps): JSX.Element =
   );
 };
 
-const GroupNotes = ({ groups, lines }: Pick<GroupLayout, 'groups' | 'lines'>): JSX.Element => (
+type GroupNotesProps = LineMarksProps & Pick<GroupLayout, 'groups'>;
+
+const GroupNotes = ({ groups, lines, isPicked }: GroupNotesProps): JSX.Element => (
   <>
     {lines.length > 0 ? (
-      <p className="note">A line is red or dotted only when all its links are.</p>
+      <p className="note">
+        A line is {isPicked ? 'dashed' : 'red'} or dotted only when all its links are.
+      </p>
     ) : null}
     <p className="note">
       Files that mostly use each other share a box, named after one piece of code in it, as a rule
@@ -243,41 +292,46 @@ interface GroupLegendProps {
   helpId: string;
 }
 
-export const GroupLegend = ({
-  layout,
-  pick,
-  mode,
-  hasOpenFile,
-  helpId,
-}: GroupLegendProps): JSX.Element => {
+const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps): JSX.Element => {
   const titleId = useId();
+  const keptRef = useKeptHeight();
   const { groups, lines } = layout;
+  const looks = pick && looksOnMap(layout, pick);
+  const isPicked = pick !== undefined;
 
   return (
-    <section aria-labelledby={titleId} className="map-legend">
+    <section ref={keptRef} aria-labelledby={titleId} className="map-legend">
       <p id={helpId} className="note">
         Pick a file to read its code. Drag or scroll to move the map. Pinch, or hold Ctrl or ⌘ while
         you scroll, to zoom. On the keyboard, the arrow keys move the map. From a box or a file they
         go to the nearest one in that direction, if there is one. Press + and − to zoom, and 0 to
         see it at full size. Pick a box by its name, or a file, to see what uses it and what it
-        uses. Escape, or a press beside the boxes, lets go.
+        uses. Escape, or a press beside the boxes, lets go. From the code, Escape closes that first.
       </p>
       <p id={titleId}>
         <b>What the marks mean</b>
       </p>
       <ul className="legend">
-        {pick === undefined ? null : <PickMarks layout={layout} pick={pick} />}
+        {looks && pick.isLink ? <LinkMarks looks={looks} /> : null}
+        {looks && !pick.isLink ? (
+          <CodeMarks looks={looks} isPlaced={pick.spot !== undefined} />
+        ) : null}
         <FileMarks groups={groups} mode={mode} hasOpenFile={hasOpenFile} />
-        <LineMarks lines={lines} />
+        <LineMarks lines={lines} isPicked={isPicked} />
       </ul>
-      {pick === undefined || pick.isLink ? null : <PickNotes {...pick} />}
-      {pick !== undefined && lines.some(({ link }) => link.isOldUse) ? (
+      {looks && !pick.isLink ? (
+        <PickNotes looks={looks} isWithoutSomeWords={pick.isWithoutSomeWords} />
+      ) : null}
+      {isPicked && lines.some(({ link }) => link.isOldUse) ? (
         <p className="note">
           While something is picked no line is red. Links that only the old code had keep their
           dashes.
         </p>
       ) : null}
-      <GroupNotes groups={groups} lines={lines} />
+      <GroupNotes groups={groups} lines={lines} isPicked={isPicked} />
     </section>
   );
 };
+
+/** The code panel changes more often than what it explains. */
+export const GroupLegend = memo(LegendOf);

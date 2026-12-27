@@ -6,7 +6,7 @@ import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
 import { nameWords, plainWords, type NameWords } from '../../text/code-words.js';
 import { visible } from '../../text/visible.js';
 import { CHANGE_WORDS } from '../../text/words.js';
-import { FrameState, type FrameLook } from '../../ui/frame.js';
+import { FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
 import { CardMode } from '../card-text.js';
 import { cutName, type CutText } from '../fit-text.js';
 
@@ -82,9 +82,7 @@ const WAY_WORDS: Readonly<Record<LinkWay, string>> = {
 
 /** What a box says in place of its number of cards when nothing in it has a direct link. */
 export function furtherOnOnly(look: GroupLook): string | undefined {
-  return look.state === FrameState.lit && !isDirect(look)
-    ? `${numberInWords(look.furtherOn)} further on`
-    : undefined;
+  return isFurtherOn(look) ? `${numberInWords(look.furtherOn)} further on` : undefined;
 }
 
 function lookWords(look: FrameLook, furtherOn = 'further on'): string[] {

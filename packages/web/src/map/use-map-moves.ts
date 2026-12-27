@@ -31,6 +31,7 @@ import {
   firstView,
   isOutOfSight,
   moveIntoView,
+  partInSight,
   placeAfter,
   type MapMove,
 } from './view.js';
@@ -151,14 +152,12 @@ export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView
 
 interface MapToKeep {
   key?: MapKey;
-  /** Stays where it is too, while some of it is in sight. */
-  picked?: Spot | undefined;
+  /** The first of them that is in sight stays where it is too. */
+  picked?: readonly Spot[];
 }
 
-function inSight(spot: Spot | undefined, move: Omit<MapMove, 'after'>): Spot | undefined {
-  const box = spot && boxToShow(move.before, spot);
-
-  return box && !isOutOfSight(box, move.place, move.window) ? spot : undefined;
+function firstInSight(spots: readonly Spot[], move: MapMove): Spot | undefined {
+  return spots.flatMap((spot) => partInSight(spot, move) ?? [])[0];
 }
 
 /**
@@ -168,7 +167,7 @@ function inSight(spot: Spot | undefined, move: Omit<MapMove, 'after'>): Spot | u
 export function useSteadyMap<Kept extends Spot>(
   layout: AnyLayout,
   placesRef: PageMemory['placesRef'],
-  { key, picked }: MapToKeep = {},
+  { key, picked = [] }: MapToKeep = {},
 ): RefObject<Kept | undefined> {
   const { getViewport, setViewport } = useReactFlow();
   const show = useShowBox();
@@ -188,7 +187,7 @@ export function useSteadyMap<Kept extends Spot>(
       after: layout,
     };
     const place = move
-      ? placeAfter(move, asked ?? inSight(picked, move))
+      ? placeAfter(move, asked ?? firstInSight(picked, move))
       : firstView(layout, window);
 
     placesRef.current.set(key, { place, layout });

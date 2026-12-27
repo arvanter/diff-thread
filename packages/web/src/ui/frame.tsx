@@ -3,7 +3,7 @@ import type { PickedKind } from '../model/paths.js';
 import { isDirect, type Reached } from '../model/reach.js';
 import { MapNodeKind } from '../model/story-tree.js';
 import { isDimmed } from './dimmed.js';
-import { isSecondPress } from './second-press.js';
+import { isSecondPress, keepFocusOnSecondPress } from './second-press.js';
 import styles from './frame.module.css';
 
 /** Each of the two is absent while the map doesn’t ask for it. */
@@ -32,6 +32,13 @@ export type FrameLook =
   | (Reached & { state: typeof FrameState.lit })
   | { state: Exclude<FrameState, typeof FrameState.lit> };
 
+/** Linked with the pick only through other code. */
+export function isFurtherOn<Look extends FrameLook>(
+  look: Look,
+): look is Extract<Look, { state: typeof FrameState.lit }> {
+  return look.state === FrameState.lit && !isDirect(look);
+}
+
 export const PLAIN = { state: FrameState.plain } as const satisfies FrameLook;
 
 interface FrameProps {
@@ -57,7 +64,7 @@ function attributesOf(look: FrameLook | undefined): LookAttributes {
         'data-is-around': look.state === FrameState.around,
         'data-is-end': look.state === FrameState.end,
         'data-lit': look.state === FrameState.lit ? look.way : undefined,
-        'data-is-further': look.state === FrameState.lit && !isDirect(look),
+        'data-is-further': isFurtherOn(look),
       };
 }
 
@@ -109,6 +116,7 @@ export const CardFrame = ({
     data-is-on-path={isOnPath}
     data-is-dimmed={isLeftOut({ hasFact, isOnPath }, look)}
     {...attributesOf(look)}
+    onMouseDown={keepFocusOnSecondPress}
     onClick={(event) => {
       if (!isSecondPress(event)) {
         onPress();

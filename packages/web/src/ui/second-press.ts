@@ -4,3 +4,10 @@ import type { MouseEvent } from 'react';
 export function isSecondPress({ detail }: Pick<MouseEvent, 'detail'>): boolean {
   return detail > 1;
 }
+
+/** Where the first press moved the map, the second one is over something else. */
+export function keepFocusOnSecondPress(event: MouseEvent): void {
+  if (isSecondPress(event)) {
+    event.preventDefault();
+  }
+}
