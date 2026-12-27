@@ -36,8 +36,8 @@ function valueOf({ file, property, media = '' }: Asked, ...selectors: string[]):
 
 const GROUND = { file: FRAME, property: '--ground' };
 
-describe('the look of a file', () => {
-  it('is red with its name struck out when removed, also while open', () => {
+describe('the look of a file in a box', () => {
+  it('is red with a line through its name when it was removed, also while it is open', () => {
     const name = `${REMOVED} .name`;
 
     expect(valueOf({ file: FILE, property: 'color' }, name)).toBe('var(--del)');
@@ -49,7 +49,7 @@ describe('the look of a file', () => {
     );
   });
 
-  it('is quiet with a dashed frame when unchanged', () => {
+  it('is quiet with a dashed frame when its code is unchanged', () => {
     const card = ['.card', `.card${UNCHANGED}`];
 
     expect(valueOf({ file: FILE, property: 'color' }, `${UNCHANGED} .name`)).toBe('var(--mute)');
@@ -72,8 +72,8 @@ describe('the look of a file', () => {
   });
 });
 
-describe('the look of a box', () => {
-  it('lets the pointer reach its name', () => {
+describe('the look of a box of files', () => {
+  it('lets the pointer reach its name, which the moving map does not', () => {
     expect(valueOf({ file: BOX, property: 'pointer-events' }, '.name')).toBe('all');
   });
 });

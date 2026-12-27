@@ -50,7 +50,7 @@ const { compact, detailed } = CardMode;
 const REMOVED = { isRemoved: true, lines: { added: 0, removed: 40 } };
 const UNCHANGED = { isUnchanged: true, lines: { added: 0, removed: 0 } };
 
-describe('a file drawn', () => {
+describe('what a file in a box shows', () => {
   it.each([
     { what: 'compact', mode: compact, cards: 22, warnings: 0, shown: 'model/folders.ts22' },
     {
@@ -108,7 +108,7 @@ describe('a file drawn', () => {
   });
 });
 
-describe('the state of a file', () => {
+describe('the state of a file in a box', () => {
   it.each([
     { what: 'removed', about: REMOVED, kind: 'removed' },
     { what: 'unchanged', about: UNCHANGED, kind: 'unchanged' },
@@ -158,7 +158,7 @@ describe('a file in a box', () => {
   });
 });
 
-describe('a file read out', () => {
+describe('what a screen reader says of a file in a box', () => {
   it.each([
     { what: 'its cards', mode: compact, cards: 22, about: {}, words: '22 cards' },
     {

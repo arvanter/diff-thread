@@ -75,7 +75,7 @@ const filesIn = (box: HTMLElement): HTMLElement[] => [
   ...box.querySelectorAll<HTMLElement>(SHARED_PARTS.file),
 ];
 
-describe('a box read out', () => {
+describe('what a screen reader says of a box of files', () => {
   it('is its kind, its name and its numbers', () => {
     renderGroup(placed());
 
@@ -129,7 +129,7 @@ describe('a box read out', () => {
   });
 });
 
-describe('a box drawn', () => {
+describe('what a box of files shows', () => {
   const titleOf = (box: HTMLElement): string => {
     const files = filesIn(box).map((file) => file.textContent);
 
