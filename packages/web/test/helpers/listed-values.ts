@@ -2,10 +2,12 @@ import {
   DOCUMENT,
   LIST,
   LIST_FILE,
+  isAt,
   isInSameRule,
   measuredColors,
   placeOf,
   valuesOfTheList,
+  withoutUse,
   type StyleDeclaration,
 } from './page-styles.js';
 
@@ -245,20 +247,6 @@ const EXCEPTIONS = [
     why: 'Keeps the room of a button that isn’t there, so that nothing moves for it.',
   },
 ];
-
-type Exception = (typeof EXCEPTIONS)[number];
-
-function isAt(
-  { file, selector, property, value }: StyleDeclaration,
-  exception: Exception,
-): boolean {
-  return (
-    (exception.file === undefined || file === exception.file) &&
-    selector === exception.selector &&
-    property === exception.property &&
-    value === exception.value
-  );
-}
 
 /** At its spaces, commas and slashes, but not at those inside parentheses. */
 function partsOf(value: string): string[] {
@@ -541,7 +529,7 @@ export function namesTheCheckDoesNotKnow(styles: readonly StyleDeclaration[]): s
 }
 
 export function exceptionsWithoutUse(styles: readonly StyleDeclaration[]): string[] {
-  return EXCEPTIONS.filter((exception) => !styles.some((style) => isAt(style, exception))).map(
+  return withoutUse(EXCEPTIONS, styles).map(
     ({ selector, property, value }) =>
       `No style has ${selector} { ${property}: ${value} } any more. Take the exception out of ${THIS_FILE}.`,
   );

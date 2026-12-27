@@ -3,11 +3,13 @@ import {
   HIGH_CONTRAST,
   LIST,
   LIST_FILE,
+  isAt,
   isInSameRule,
   measuredColors,
   placeOf,
   strengthsOfTheList,
   SYSTEM_COLORS,
+  withoutUse,
   type StyleDeclaration,
 } from './page-styles.js';
 
@@ -60,14 +62,6 @@ const EXCEPTIONS = [
     why: 'The gap between a line and its focus. It lies over the wider line of the focus, on the ground of the map.',
   },
 ];
-
-type Exception = (typeof EXCEPTIONS)[number];
-
-function isAt(style: StyleDeclaration, exception: Exception): boolean {
-  return (['file', 'selector', 'property', 'value'] as const).every(
-    (part) => style[part] === exception[part],
-  );
-}
 
 function fillsItsGround(style: StyleDeclaration, styles: readonly StyleDeclaration[]): boolean {
   return styles.some(
@@ -167,7 +161,7 @@ export function colorsInTheWrongJob(styles: readonly StyleDeclaration[]): string
 }
 
 export function colorExceptionsWithoutUse(styles: readonly StyleDeclaration[]): string[] {
-  return EXCEPTIONS.filter((exception) => !styles.some((style) => isAt(style, exception))).map(
+  return withoutUse(EXCEPTIONS, styles).map(
     ({ file, selector, property, value }) =>
       `packages/web/src/${file} has no ${selector} { ${property}: ${value} } any more. Take the exception out of ${THIS_FILE}.`,
   );

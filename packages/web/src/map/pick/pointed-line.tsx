@@ -9,24 +9,19 @@ interface PointedLineProps extends Omit<ComponentProps<typeof BoxLine>, 'isPoint
   hasFocus: boolean;
 }
 
-/** Drawn above all other lines, because a line can’t be stronger than its own layer. */
 export const PointedLine = ({ hasFocus, ...line }: PointedLineProps): JSX.Element => {
   const width = drawnWidth(line.width, line.look, true);
   const { line: path } = shapeOf({ ...line, width });
 
   return (
     <g
-      data-stands-out={hasFocus ? 'focus' : 'mouse'}
+      data-stands-out
+      data-has-focus={hasFocus}
       style={{ '--line-width': `var(--stroke-${width})` } as CSSProperties}
     >
-      {hasFocus ? (
-        <>
-          <path className={styles.sides} d={path} />
-          <path className={styles.gap} d={path} />
-        </>
-      ) : (
-        <path className={styles.band} d={path} />
-      )}
+      {hasFocus ? <path className={styles.sides} d={path} /> : null}
+      {hasFocus || line.isThrough ? <path className={styles.gap} d={path} /> : null}
+      {hasFocus ? null : <path className={styles.band} d={path} />}
       <BoxLine {...line} isPointed />
     </g>
   );

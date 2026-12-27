@@ -235,7 +235,8 @@ time, and nothing is measured in the browser. Weights come from halving and addi
 and places are whole numbers, so no sum depends on the order of the links.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
-files (`file-button.tsx`), and on top the words on the lines.
+files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
+the line under the mouse.
 `nearest-spot.ts` says where an arrow key goes from the box or file with the focus. It
 measures from edge to edge and counts the room to the side twice, so what is straight
 ahead wins over what is nearer but further to the side. A box counts as its title,
@@ -290,7 +291,8 @@ and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
 `map/pick/` has what a pick adds to any map, such as its glow (`glow.tsx`) or
-the end of a line on what is lit (`line-end.tsx`). The map with boxes of files shows
+the end of a line on what is lit (`line-end.tsx`), and how a line stands out
+(`pointed-line.tsx`). The map with boxes of files shows
 them. The components there only draw: the map says where each one stands, and puts it in
 its layer. The glow comes first on its ground, and all that stands there has a
 `position`, or the glow would lie above it.

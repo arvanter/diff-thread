@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import type { GroupLineOpener } from '../../code/panel-actions.js';
 import type { GroupLink } from '../../model/group-links.js';
-import { FrameState, PLAIN } from '../../ui/frame.js';
+import { hasFrameOfPick } from '../../ui/frame.js';
 import type { Box } from '../layout.js';
 import { elementIdOf } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
@@ -101,23 +101,20 @@ const LayersOfLines = memo(({ layout: { lines }, pick }: ShownLines): JSX.Elemen
   );
 });
 
-const OF_THE_PICK: readonly FrameState[] = [FrameState.picked, FrameState.around, FrameState.end];
-
-/** The boxes at both ends, without those that have a frame of the pick. */
 function endsToFrame(
   { link: { first, second } }: GroupLine,
   { layout: { groups }, pick }: ShownLines,
 ): PlacedGroup[] {
-  return groups.filter(({ group }) => {
-    const { state } = pick?.looksOf(group).look ?? PLAIN;
-
-    return (group === first || group === second) && !OF_THE_PICK.includes(state);
-  });
+  return groups.filter(
+    ({ group }) =>
+      (group === first || group === second) &&
+      !(pick !== undefined && hasFrameOfPick(pick.looksOf(group).look)),
+  );
 }
 
 interface LinesOfGroupsProps extends ShownLines, Pick<LinesToPressProps, 'onOpenLine'> {
   moving: MovingLight | undefined;
-  /** What is above the lines. None of it is drawn again for a line under the mouse. */
+  /** What is above the lines. */
   children: ReactNode;
 }
 

@@ -208,6 +208,10 @@
   outline-offset: calc(-1 * var(--stroke-strong));
 }
 
+.box[data-shows-links='true']:has([data-picks-box]:focus) {
+  z-index: 1;
+}
+
 .card[data-shows-links='true'][aria-current='true'][data-is-picked='false'] {
   border-left-color: var(--path);
   background: linear-gradient(

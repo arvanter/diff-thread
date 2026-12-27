@@ -17,6 +17,9 @@ const RULES = [
 
 type Line = ComponentProps<typeof PointedLine>;
 
+/** For each width, in their order. */
+const ONE_STEP_WIDER = [LineWidth.lit, LineWidth.strong, LineWidth.stripe, LineWidth.stripe];
+
 const LINE: Line = {
   points: [
     { x: 0, y: 0 },
@@ -92,7 +95,7 @@ describe('the width of a line that stands out', () => {
 
     for (const look of looks) {
       expect(Object.values(LineWidth).map((width) => widthOf({ ...look, width }))).toEqual(
-        ['lit', 'strong', 'stripe', 'stripe'].map((width) => `var(--stroke-${width})`),
+        ONE_STEP_WIDER.map((width) => `var(--stroke-${width})`),
       );
     }
   });
@@ -124,6 +127,13 @@ describe('what tells a line that stands out', () => {
     expect(behind({}, true)).toEqual([['var(--path)', '22', 'var(--strength-faint)']]);
   });
 
+  it('has the ground between the band and the line below, whose dots stand elsewhere', () => {
+    expect(behind({ isThrough: true })).toEqual([
+      ['var(--bg)', 'calc(var(--line-width) + 2 * var(--space-hair))', ''],
+      ['var(--path)', '14', 'var(--strength-faint)'],
+    ]);
+  });
+
   it('is a line along both its sides with the focus, with a gap, and no band', () => {
     expect(behind({ hasFocus: true })).toEqual([
       [
@@ -146,7 +156,7 @@ describe('what tells a line that stands out', () => {
       const line = container.querySelector<SVGElement>(SHARED_PARTS.lineThatStandsOut);
 
       expect(line?.style.getPropertyValue('--line-width')).toBe(
-        `var(--stroke-${['lit', 'strong', 'stripe', 'stripe'][index] ?? ''})`,
+        `var(--stroke-${ONE_STEP_WIDER[index] ?? ''})`,
       );
     },
   );

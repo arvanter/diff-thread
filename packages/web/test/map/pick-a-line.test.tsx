@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FrameState } from '../../src/ui/frame.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
+import { found } from '../helpers/found.js';
 import {
   boxesOnMap,
   inPanel,
@@ -131,11 +132,11 @@ describe('a press on a line between boxes', () => {
 });
 
 const mouseOn = (index: number): void => {
-  fireEvent.mouseEnter(pressableLines()[index] ?? document.body);
+  fireEvent.pointerEnter(found(pressableLines()[index]));
 };
 
 const mouseOff = (index: number): void => {
-  fireEvent.mouseLeave(pressableLines()[index] ?? document.body);
+  fireEvent.pointerLeave(found(pressableLines()[index]));
 };
 
 /** The line itself, as it is drawn a second time. */
@@ -180,11 +181,12 @@ describe('the mouse on a line between boxes', () => {
     showBoxes();
     press(all(boxTitle)[0] as HTMLElement);
 
-    const [before, words] = [all(`${SHARED_PARTS.layerOfLines} path`), status()];
+    const layers = (): string[] => all(SHARED_PARTS.layerOfLines).map((each) => each.outerHTML);
+    const [before, words] = [layers(), status()];
 
     mouseOn(TO_B);
 
-    expect(all(`${SHARED_PARTS.layerOfLines} path`)).toEqual(before);
+    expect(layers()).toEqual(before);
     expect(status()).toBe(words);
     expect(standingLine()?.getAttribute('data-is-pointed')).toBe('true');
   });
@@ -211,6 +213,26 @@ describe('the mouse on a line between boxes', () => {
     expect(all(frameOfLine)).toEqual([]);
 
     press(tool('Cards', 'Compact'));
+    expect(all(lineThatStandsOut)).toEqual([]);
+  });
+
+  it('comes back there with the next move of a mouse that never left it', () => {
+    showBoxes();
+    mouseOn(TO_B);
+    press(tool('Cards', 'Detailed'));
+    fireEvent.pointerMove(found(pressableLines()[TO_B]));
+
+    expect(all(lineThatStandsOut)).toHaveLength(1);
+    expect(pathOf(standingLine())).toBe(pathToPress(TO_B));
+  });
+
+  it('isn’t there for a finger, which leaves nothing behind that takes it away', () => {
+    showBoxes();
+
+    const line = found(pressableLines()[TO_B]);
+
+    fireEvent.pointerEnter(line, { pointerType: 'touch' });
+    fireEvent.pointerMove(line, { pointerType: 'touch' });
     expect(all(lineThatStandsOut)).toEqual([]);
   });
 });

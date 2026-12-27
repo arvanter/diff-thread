@@ -9,6 +9,7 @@ import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { fullStep, modified, packageOf, story } from '../../../web/test/helpers/review-package.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { nearestTo } from './helpers/colors-in-picture.js';
+import { colorNamed, strengthOf } from './helpers/computed.js';
 import { middleOfLine } from './helpers/middle-of-line.js';
 import {
   HIGH,
@@ -935,29 +936,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const around = { x: x - 12, y: y - 12, width: 24, height: 24 };
 
       await page.mouse.move(2, 2);
+      await expect(standing(page)).toHaveCount(0);
 
       const before = await page.screenshot({ clip: around });
 
       await page.mouse.move(x, y);
       await expect(standing(page)).toHaveAttribute('d', (await line.getAttribute('d')) ?? '');
 
-      const { color, ink, strength } = await standing(page).evaluate((path) => {
-        const strengthOf = (element: Element | null): number =>
-          element === null
-            ? 1
-            : Number(getComputedStyle(element).opacity) * strengthOf(element.parentElement);
+      const ink = await colorNamed(page, 'var(--ink)');
 
-        return {
-          color: getComputedStyle(path).stroke,
-          ink: getComputedStyle(document.body).color,
-          strength: strengthOf(path),
-        };
-      });
-
-      expect({ kind, color, strength }).toEqual({ kind, color: ink, strength: 1 });
-      expect(await nearestTo(color, before, reader), kind).toBeGreaterThan(100);
+      await expect(standing(page), kind).toHaveCSS('stroke', ink);
+      expect(await strengthOf(standing(page)), kind).toBe(1);
+      expect(await nearestTo(reader, before, ink), kind).toBeGreaterThan(100);
       expect(
-        await nearestTo(color, await page.screenshot({ clip: around }), reader),
+        await nearestTo(reader, await page.screenshot({ clip: around }), ink),
         kind,
       ).toBeLessThan(30);
     }
@@ -982,13 +974,23 @@ test('what stands out with a line lets a press through, to the line and to its b
 
   expect(new Set(taking)).toEqual(new Set(['none']));
 
+  const box = page.locator(`${group}[aria-label^="Group p1, "]`);
+  const { x: left, y: top, width, height } = await boxOf(box);
+  const takesTheMouse = await page.evaluate(
+    ({ at, frame }) => document.elementFromPoint(at.x, at.y)?.matches(frame),
+    { at: { x: left + 1, y: top + height / 2 }, frame: frameOfLine },
+  );
+
+  expect(takesTheMouse).toBe(false);
+
+  for (const each of await page.locator(frameOfLine).all()) {
+    await expect(each).toHaveCSS('border', `2px solid ${await colorNamed(page, 'var(--ink)')}`);
+  }
+
   await page.mouse.down();
   await expect(standing(page)).toHaveCount(1);
   await page.mouse.up();
   await expect(statusOf(page)).toHaveText('b3 and p1, 5 links');
-
-  const box = page.locator(`${group}[aria-label^="Group p1, "]`);
-  const { x: left, y: top, width } = await boxOf(box);
 
   await page.mouse.move(x, y);
   await expect(standing(page)).toHaveCount(1);
@@ -1020,6 +1022,37 @@ test('a pick keeps its frame when the mouse is on a line that ends there', async
   expect(await framesOf(framed)).toEqual(before);
 });
 
+test('a box with the focus keeps its blue frame when the mouse is on its line', async ({
+  page,
+  context,
+}) => {
+  const reader = await context.newPage();
+
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await page.keyboard.press('Escape');
+  await expect(statusOf(page)).toBeEmpty();
+  await expect(button(page, /^p1$/)).toBeFocused();
+
+  const box = await boxOf(page.locator(`${group}[aria-label^="Group p1, "]`));
+  const edge = { x: box.x, y: box.y + box.height - 20, width: 3, height: 6 };
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.move(2, 2);
+
+  const before = await page.screenshot({ clip: edge });
+
+  await page.mouse.move(x, y);
+  await expect(page.locator(frameOfLine)).toHaveCount(2);
+
+  const after = await page.screenshot({ clip: edge });
+  const [ink, path] = [await colorNamed(page, 'var(--ink)'), await colorNamed(page, 'var(--path)')];
+
+  expect(await nearestTo(reader, before, path)).toBeLessThan(30);
+  expect(await nearestTo(reader, after, path)).toBeLessThan(30);
+  expect(await nearestTo(reader, after, ink)).toBeGreaterThan(60);
+});
+
 test('in high contrast colors a line under the mouse and its two frames have the color of a selection', async ({
   page,
 }) => {
@@ -1027,21 +1060,15 @@ test('in high contrast colors a line under the mouse and its two frames have the
   await showBoxes(page);
 
   for (const kind of ['[data-old-use="false"]', '[data-old-use="true"]']) {
-    const { x, y } = await middleOfLine(lineWith(page, kind));
+    const line = lineWith(page, kind);
+    const { x, y } = await middleOfLine(line);
 
     await page.mouse.move(x, y);
+    await expect(standing(page)).toHaveAttribute('d', (await line.getAttribute('d')) ?? '');
     await expect(page.locator(frameOfLine)).toHaveCount(2);
 
     const found = await page.evaluate(
       ([line = '', frame = '']) => {
-        const probe = document.body.appendChild(document.createElement('span'));
-
-        probe.style.color = 'Highlight';
-
-        const { color } = getComputedStyle(probe);
-
-        probe.remove();
-
         const colors = [
           ...Array.from(document.querySelectorAll(line), (path) => {
             const { fill, stroke } = getComputedStyle(path);
@@ -1054,12 +1081,15 @@ test('in high contrast colors a line under the mouse and its two frames have the
           ),
         ];
 
-        return { color, colors: [...new Set(colors)] };
+        return [...new Set(colors)];
       },
       [`${lineThatStandsOut} ${lineOfBoxes} > path`, frameOfLine],
     );
 
-    expect({ kind, colors: found.colors }).toEqual({ kind, colors: [found.color] });
+    expect({ kind, colors: found }).toEqual({
+      kind,
+      colors: [await colorNamed(page, 'Highlight')],
+    });
   }
 });
 

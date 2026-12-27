@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, PointerEvent } from 'react';
 import type { LineOpener } from '../code/panel-actions.js';
 import { isSecondPress, keepFocusOnSecondPress } from '../ui/second-press.js';
 import type { Drawing, PlacedLink, PlacedStory } from './layout.js';
@@ -40,13 +40,23 @@ interface PressableLineProps extends Pick<Drawing, 'line'> {
   onPoint?: (isThere: boolean) => void;
 }
 
+/** Not for a finger: nothing would say that it is gone. A mouse that rests where a line is drawn anew doesn’t enter it. */
+const toldTo =
+  (onPoint: PressableLineProps['onPoint'], isThere: boolean) =>
+  ({ pointerType }: PointerEvent): void => {
+    if (pointerType !== 'touch') {
+      onPoint?.(isThere);
+    }
+  };
+
 /** Wide enough to press, with the mouse alone. */
 export const PressableLine = ({ line, onPress, onPoint }: PressableLineProps): JSX.Element => (
   <path
     className="pressable-line"
     d={line}
-    onMouseEnter={() => onPoint?.(true)}
-    onMouseLeave={() => onPoint?.(false)}
+    onPointerEnter={toldTo(onPoint, true)}
+    onPointerMove={toldTo(onPoint, true)}
+    onPointerLeave={toldTo(onPoint, false)}
     onMouseDown={keepFocusOnSecondPress}
     onClick={(event) => {
       if (!isSecondPress(event)) {

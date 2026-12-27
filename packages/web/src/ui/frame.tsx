@@ -39,6 +39,11 @@ export function isFurtherOn<Look extends FrameLook>(
   return look.state === FrameState.lit && !isDirect(look);
 }
 
+/** It is blue, and nothing else takes its place. */
+export function hasFrameOfPick({ state }: FrameLook): boolean {
+  return state === FrameState.picked || state === FrameState.around || state === FrameState.end;
+}
+
 export const PLAIN = { state: FrameState.plain } as const satisfies FrameLook;
 
 interface FrameProps {
