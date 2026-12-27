@@ -133,6 +133,55 @@ test('a pick moves nothing on the map, from the press to the pick and on', async
   }
 });
 
+test('what is picked, and what is picked next, stays where it is in the window', async ({
+  page,
+}) => {
+  for (const width of [1440, 1000]) {
+    await showBoxes(page);
+    await page.setViewportSize({ width, height: 900 });
+
+    const map = mapOf(page);
+    const frame = await boxOf(map);
+    const [first, next] = [button(page, /^src\/p\.ts, /), button(page, /^src\/u\.ts, /)];
+    const box = page.locator(`${group}[aria-label^="Group o1, "]`).getByRole('button').first();
+
+    await box.click();
+    expect(await boxOf(map), `${String(width)}, a box`).toEqual(frame);
+    await button(page, 'Clear').click();
+    expect(await boxOf(map), `${String(width)}, let go`).toEqual(frame);
+
+    await first.click();
+    await expect(panelOf(page).getByRole('heading').first()).toBeFocused();
+    await nextFrames(page);
+
+    const beside = await boxOf(map);
+    const { x, width: wide } = await boxOf(next);
+    const isCut = Math.round(x + wide - beside.x - 20);
+
+    await page.mouse.move(beside.x + beside.width / 2, beside.y + beside.height - 8);
+    await page.mouse.wheel(isCut, 0);
+    await nextFrames(page);
+
+    const cut = await boxOf(next);
+
+    expect(cut.x).toBeLessThan(beside.x);
+    expect(cut.x + cut.width).toBeGreaterThan(beside.x);
+
+    await page.mouse.click(cut.x + cut.width - 6, cut.y + cut.height / 2);
+    await expect(next).toHaveAttribute('data-is-picked', 'true');
+    await nextFrames(page);
+
+    expect(await boxOf(next), `${String(width)}, the next file`).toEqual(cut);
+    expect(await boxOf(map), `${String(width)}, the next file`).toEqual(beside);
+
+    await button(page, 'Clear').click();
+    await nextFrames(page);
+
+    expect(await boxOf(next), `${String(width)}, let go again`).toEqual(cut);
+    expect(await boxOf(map), `${String(width)}, let go again`).toEqual(beside);
+  }
+});
+
 test('the bar keeps its height with a pick, also in a narrow window', async ({ page }) => {
   await showBoxes(page);
 

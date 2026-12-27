@@ -7,7 +7,7 @@ import type { GroupFile } from '../model/file-groups.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
-import { PickedKind, type Picked } from '../model/paths.js';
+import { PickedKind } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { Piece } from '../model/stories.js';
 import type { MapLink } from '../model/story-tree.js';
@@ -52,15 +52,11 @@ function goalOfLink(
   };
 }
 
-/** The pick on the map is always the code that opened last, unless it is the file with it. */
-function goAlong(
-  change: PageMemory['change'],
-  step: CodeGoal | undefined,
-  picked: Picked | undefined = step && pickedIn(step),
-): void {
-  if (step !== undefined && picked !== undefined) {
+/** The pick on the map is always the code that opened last, unless a file was pressed there. */
+function goAlong(change: PageMemory['change'], step: CodeGoal | undefined): void {
+  if (step !== undefined) {
     change((state) => {
-      const next = pick(state, picked);
+      const next = pick(state, pickedIn(step));
 
       return step.card === undefined ? next : follow(next, step.card);
     });
@@ -80,7 +76,7 @@ function useOpenCard({ change, changePanel }: Memory): CardActions['onOpen'] {
   );
 }
 
-/** The same function for as long as the page is open, as for a card. */
+/** The same function for as long as the page is open. The map doesn’t move to what is pressed on it. */
 function useOpenFile({ change, changePanel }: Memory): MapActions['onOpenFile'] {
   return useCallback(
     (file) => {
@@ -91,7 +87,7 @@ function useOpenFile({ change, changePanel }: Memory): MapActions['onOpenFile'] 
         const goal = { code, card: { story: first.story, card: id } };
 
         changePanel((panel) => openCode(panel, goal));
-        goAlong(change, goal, { kind: PickedKind.file, file });
+        change((state) => pick(state, { kind: PickedKind.file, file }));
       }
     },
     [change, changePanel],
