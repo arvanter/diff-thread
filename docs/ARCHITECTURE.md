@@ -143,12 +143,13 @@ addresses next to the page.
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
 by kind, the gaps by reason and the set-aside files by group. These are
-plain functions without React. They count, group and look up. Five things
+plain functions without React. They count, group and look up. Six things
 they work out themselves: which changed lines of the set-aside files are in
 no story and no group (`set-aside-files.ts`), how the cards of a story hang
 together on the map (`story-tree.ts`), how the two sides of a file line up
-(`code-rows.ts`), what is on a path (`paths.ts`), and where a link leads through
-code without a card (`links-past.ts`). `app/app.tsx` loads the
+(`code-rows.ts`), what is on a path (`paths.ts`), where a link leads through
+code without a card (`links-past.ts`), and which files belong together
+(`file-groups.ts`). `app/app.tsx` loads the
 package and shows one of two messages when that fails: nothing answers,
 or the page can't show the answer. `app/review-page.tsx` holds the sections
 (`overview/overview.tsx`, `map/map-section.tsx`, `lists/gaps-section.tsx`,
@@ -187,6 +188,17 @@ such a line, and draws it once, as an old one only when all links between them a
 `story-map.tsx` draws it, by `stories-on-map.tsx` or `folders-on-map.tsx`;
 what both of these share is in `both-maps.tsx`. See
 DECISIONS.md, "The map by folder".
+
+The model also sorts the files into groups that mostly use each other, which the
+page doesn't show yet. They start from `placed-code.ts` and `links-past.ts` too.
+`model/card-links.ts` has the links between each two cards once for each direction,
+direct or through code without a card.
+`model/file-groups.ts` starts with each file alone and joins the two groups that gain
+most by it, until none gains. It names a group after its most used code, and files
+without a link to another one on the map come last. `model/group-links.ts` has the links between
+each two groups. All of them count in whole numbers, and every order ends with the
+reading order, so the order in which cards and links come in changes nothing. See
+[DS-001-map-layout](designs/DS-001-map-layout.md), "Groups".
 
 What the reviewer follows (a story, a piece of code, a link, a circle or the
 links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
