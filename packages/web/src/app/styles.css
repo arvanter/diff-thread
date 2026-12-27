@@ -1311,7 +1311,7 @@ mark[data-place][data-gap] {
 
 @media (max-width: 759px) {
   .map-status {
-    min-height: 6lh;
+    min-height: 5lh;
   }
 
   .map-status[data-has-pick='true'] {
@@ -1326,6 +1326,12 @@ mark[data-place][data-gap] {
 
   .map-status[data-has-pick='true'] > button {
     grid-area: 2 / 2;
+  }
+}
+
+@media (max-width: 479px) {
+  .map-status {
+    min-height: 6lh;
   }
 }
 
