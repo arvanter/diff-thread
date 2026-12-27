@@ -5,6 +5,8 @@ export interface ChangedLines {
   removed: number;
 }
 
+export const NO_LINES: ChangedLines = { added: 0, removed: 0 };
+
 export function sumLines(parts: readonly ChangedLines[]): ChangedLines {
   return {
     added: parts.reduce((sum, { added }) => sum + added, 0),

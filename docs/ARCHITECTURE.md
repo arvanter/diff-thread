@@ -213,7 +213,8 @@ compact one. `box-lines.ts` draws all lines of a map, each in a lane of its own
 (`find-way.ts`, on the grid of `lane-grid.ts`), or straight when there is no free way
 (`straight-line.ts`). `boxes-without-line.ts` puts the other boxes in rows, below or
 beside. The limits count places that were looked at and not time, and nothing is measured
-in the browser. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
+in the browser. `group-box.tsx` draws a box where it was placed, and `file-button.tsx` each
+file in it. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the new maps goes from card to card, and the page doesn't use it
 yet. `model/reach.ts` goes from what is picked to its users and theirs, and by itself to

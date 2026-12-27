@@ -3,7 +3,14 @@ import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PickedKind } from '../../src/model/paths.js';
 import { MapNodeKind } from '../../src/model/story-tree.js';
-import { BoxFrame, BoxKind, CardFrame, CardSample } from '../../src/ui/frame.js';
+import {
+  BoxFrame,
+  BoxKind,
+  CardFrame,
+  CardKind,
+  CardSample,
+  GroupFrame,
+} from '../../src/ui/frame.js';
 
 afterEach(cleanup);
 
@@ -65,6 +72,11 @@ describe('the frame of a card', () => {
     expect(card.id).toBe('map-tax');
     expect(card.dataset.kind).toBe(kind);
     expect(card.textContent).toBe('tax');
+  });
+
+  it('has a kind for removed code too, beside those of the cards of a story', () => {
+    expect(Object.values(CardKind)).toEqual([...Object.values(MapNodeKind), 'removed']);
+    expect(renderCard({ kind: CardKind.removed }).dataset.kind).toBe('removed');
   });
 
   it('says when its code is open, and what describes it', () => {
@@ -131,6 +143,23 @@ describe('the frame of a box', () => {
     expect(dataset.hasFact).toBeUndefined();
     expect(dataset.isOnPath).toBeUndefined();
     expect(dataset.isDimmed).toBe('false');
+  });
+});
+
+describe('the frame of a group of files', () => {
+  it('is a group with a name and an id, and can’t be closed', () => {
+    render(
+      <GroupFrame id="map-group" name="Group tax, 2 files" place={PLACE}>
+        tax
+      </GroupFrame>,
+    );
+
+    const group = screen.getByRole('group', { name: 'Group tax, 2 files' });
+
+    expect(group.id).toBe('map-group');
+    expect(group.dataset.kind).toBe(BoxKind.group);
+    expect(group.dataset.open).toBeUndefined();
+    expect(group.textContent).toBe('tax');
   });
 });
 

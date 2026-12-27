@@ -4,6 +4,7 @@ import { isDimmed } from '../ui/dimmed.js';
 import { Dot } from '../ui/dot.js';
 import { CardFrame } from '../ui/frame.js';
 import { LineCounts } from '../ui/line-counts.js';
+import { NO_LINES } from '../model/changed-lines.js';
 import type { CodeRef } from '../model/code-refs.js';
 import { WARNING_KINDS } from '../model/facts.js';
 import { hasFact } from '../model/map-facts.js';
@@ -26,8 +27,6 @@ import { Cut } from './cut.js';
 import type { PlacedCard } from './layout.js';
 import { ON_PATH_ID, elementIdOf, factMark, type MapSpot, type MapState } from './map-state.js';
 import { NameLines } from './name-lines.js';
-
-const NO_LINES = { added: 0, removed: 0 };
 
 const RowContent = ({ row }: { row: CardRow }): JSX.Element => {
   switch (row.kind) {

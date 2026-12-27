@@ -2,7 +2,8 @@
 export const COUNTED = '[style*="height"]:not([style*="width"])';
 
 const BOX = '[data-open]';
-const CARD = 'button[data-kind]';
+const GROUP = '[data-kind="group"]';
+const CARD = `button[data-kind]:not(${GROUP} > *)`;
 const OTHER_BUTTON = 'button:not([data-kind])';
 
 /**
@@ -21,6 +22,8 @@ export const SHARED_PARTS = {
   circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
   glow: '[data-around]',
   card: CARD,
+  group: GROUP,
+  file: `:is(${GROUP} > button[data-kind])`,
   chip: `:is(${CARD} [data-chip])`,
   tick: `:is(${CARD} [data-is-on-corner="true"])`,
   dot: '[data-is-warned]',

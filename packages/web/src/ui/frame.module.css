@@ -6,15 +6,21 @@
 }
 
 .card {
+  --side: var(--space-inside);
+  --ground: var(--card);
   position: absolute;
-  padding: 0 calc(var(--space-inside) - var(--stroke-frame));
+  padding: 0 calc(var(--side) - var(--stroke-frame));
   border: var(--stroke-frame) solid var(--wire);
   border-radius: var(--corner-control);
-  background: var(--card);
+  background: var(--ground);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.box[data-kind='group'] > .card {
+  --side: var(--space-near);
 }
 
 .sample {
@@ -26,8 +32,8 @@
 }
 
 .card[data-kind='unchanged'] {
+  --ground: var(--lane);
   border: var(--stroke-link) dashed var(--wire);
-  background: var(--lane);
 }
 
 .sample[data-kind='unchanged'] {
@@ -56,12 +62,17 @@
 
 .card[aria-current='true'],
 .sample[data-is-open='true'] {
+  --ground: var(--path-bg);
   border-color: var(--path);
   background: linear-gradient(
     to right,
     var(--path) var(--stroke-stripe),
-    var(--path-bg) var(--stroke-stripe)
+    var(--ground) var(--stroke-stripe)
   );
+}
+
+.card[data-kind='removed'] {
+  --ground: var(--del-bg);
 }
 
 :is(.box, .card)[data-has-fact='true'] {
@@ -93,7 +104,7 @@
   }
 
   .card:is([data-has-fact='true'], [data-is-on-path='true']) {
-    padding: 0 calc(var(--space-inside) - var(--stroke-strong));
+    padding: 0 calc(var(--side) - var(--stroke-strong));
   }
 
   [data-picked='circle'] :is(.box, .card)[data-is-on-path='true'],
@@ -102,7 +113,7 @@
   }
 
   [data-picked='circle'] .card[data-is-on-path='true'] {
-    padding: 0 calc(var(--space-inside) - 2 * var(--stroke-lit));
+    padding: 0 calc(var(--side) - 2 * var(--stroke-lit));
   }
 
   :is(.box, .card)[data-is-dimmed='true'] {
@@ -117,7 +128,12 @@
   .card[aria-current='true'],
   .card[aria-current='true'][data-has-fact='true'][data-is-on-path='false'] {
     border-left: calc(2 * var(--stroke-stripe)) solid Highlight;
-    padding-left: calc(var(--space-inside) - 2 * var(--stroke-stripe));
+    padding-left: calc(var(--side) - 2 * var(--stroke-stripe));
+  }
+
+  .box[data-kind='group'] > .card[aria-current='true'] {
+    border-left-width: var(--stroke-stripe);
+    padding-left: calc(var(--side) - var(--stroke-stripe));
   }
 
   .sample[data-is-open='true'] {

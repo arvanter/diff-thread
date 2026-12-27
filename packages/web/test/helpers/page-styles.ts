@@ -14,7 +14,15 @@ export const DARK_COLORS = '(prefers-color-scheme: dark)';
 export const HIGH_CONTRAST = '(forced-colors: active)';
 export const SYSTEM_COLORS = ['Canvas', 'CanvasText', 'GrayText', 'Highlight'] as const;
 const PLACES_IN_THE_LIST = [':root', `${DARK_COLORS} :root`, `${HIGH_CONTRAST} :root`];
-const LOCAL_NAMES = ['--above-map', '--frame', '--height', '--lit', '--text-code'];
+const LOCAL_NAMES = [
+  '--above-map',
+  '--frame',
+  '--ground',
+  '--height',
+  '--lit',
+  '--side',
+  '--text-code',
+];
 const REACT_FLOW = '--xy-';
 const STRENGTH = 'strength-';
 const NOT_A_CSS_MODULE = 'styles.css';

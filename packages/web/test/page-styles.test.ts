@@ -276,6 +276,25 @@ describe('the values of the styles', () => {
     ]);
   });
 
+  it('can’t be on the wrong list behind a name of its own for a side or a ground', async () => {
+    expect(
+      await wrongWith(
+        '--side: 10px',
+        '--side: var(--stroke-frame)',
+        'padding: calc(var(--side) - 1px)',
+        '--ground: var(--space-near)',
+        '--side: var(--space-near)',
+        'padding: 0 calc(var(--side) - var(--stroke-frame))',
+        '--ground: var(--lane)',
+      ),
+    ).toEqual([
+      `{ --side: 10px } has 10px, which isn’t on the list. ${IN_SPACES}`,
+      `{ --side: var(--stroke-frame) } has var(--stroke-frame), which isn’t on the list. ${IN_SPACES}`,
+      `{ padding: calc(var(--side) - 1px) } has calc(var(--side) - 1px), which isn’t on the list. ${IN_SPACES}`,
+      `{ --ground: var(--space-near) } has var(--space-near), which isn’t on the list. ${IN_COLORS}`,
+    ]);
+  });
+
   it('can’t be a corner of their own, one in percent, or one with the name of a space', async () => {
     expect(
       await wrongWith(

@@ -28,7 +28,7 @@ const FONTS = { where: listOf('fonts (--font-…)'), names: /^font-/ };
 const WEIGHTS = { where: `“Text” in ${DOCUMENT}, which has 400, 500 and 600`, names: /^$/ };
 const SPACES = {
   where: listOf('spaces (--space-…)'),
-  names: /^space-/,
+  names: /^(space-|side$)/,
   inSums: /^(stroke-[\w-]+|icon-arrow|text-[\w-]+-line)$/,
 };
 const CORNERS = { where: listOf('corners (--corner-…)'), names: /^corner-/ };
@@ -45,7 +45,7 @@ const BLURS = {
 const TIMES = { where: listOf('times (--time-…) and the curve (--ease)'), names: /^(time-|ease$)/ };
 const NO_COLOR = [
   ...['text', 'font', 'space', 'corner', 'stroke', 'dash', 'time', 'strength', 'press', 'icon'],
-  ...['ease', 'glow', 'height', 'above-map', 'panel-width'],
+  ...['ease', 'glow', 'height', 'above-map', 'panel-width', 'side'],
 ];
 const COLORS = {
   where: listOf('colors'),
@@ -344,7 +344,7 @@ const KINDS: {
   { properties: /^font-family$/, wrongIn: ({ value }) => notOnList([value], FONTS) },
   { properties: /^font-weight$/, wrongIn: ({ value }) => notOnList([value], WEIGHTS) },
   {
-    properties: /^(padding|margin)(-[a-z]+)*$|^((row|column)-)?gap$/,
+    properties: /^(padding|margin)(-[a-z]+)*$|^((row|column)-)?gap$|^--side$/,
     wrongIn: ({ value }) => notOnList(partsOf(value), SPACES),
   },
   {
@@ -380,7 +380,7 @@ const KINDS: {
   { properties: /^stroke-dasharray$/, wrongIn: ({ value }) => notOnList([value], DASHES) },
   { properties: /^transition$/, wrongIn: ({ value }) => wrongInMovement(value) },
   {
-    properties: /^(color|fill|stroke|--lit|(--xy-)?[a-z-]+-color)$/,
+    properties: /^(color|fill|stroke|--lit|--ground|(--xy-)?[a-z-]+-color)$/,
     wrongIn: ({ value }) => wrongColors(value),
   },
   { properties: /^([a-z]+-)?opacity$/, wrongIn: () => [] },

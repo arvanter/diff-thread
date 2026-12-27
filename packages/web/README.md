@@ -39,7 +39,8 @@ of what it belongs to:
   folder").
 - `src/map/boxes/` is what only the map with boxes of files needs, which the page
   doesn't show yet. `group-layout.ts` gives the whole map (see `docs/ARCHITECTURE.md`,
-  "Inside the page"). `file-names.ts` and `group-text.ts` say how a file and a box are
+  "Inside the page"), and `group-box.tsx` and `file-button.tsx` draw a box and the
+  files in it. `file-names.ts` and `group-text.ts` say how a file and a box are
   named, and `box-sizes.ts` how large a box is and where its files are in it (see
   `docs/designs/design-system.md`, "Sizes on the new map").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and

@@ -36,7 +36,7 @@ const JOBS = [
     words: `for words. For them ${THESE} ${named(WORDS)}, and --bg where the same rule fills the ground with ${FILLED_NAMES}.`,
   },
   {
-    properties: /(^|-)(background(-color|-image)?|fill)$/,
+    properties: /(^|-)(background(-color|-image)?|fill)$|^--ground$/,
     colors: undefined,
     words: `for a ground. For it ${LIST_FILE} has all of its colors.`,
   },
