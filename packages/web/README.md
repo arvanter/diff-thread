@@ -124,13 +124,13 @@ build gives them other names, so two components can't get in each other's way.
   an attribute, or with a `style` that only sets a place and a size. The few that
   set more are listed in `test/helpers/component-looks.ts`, each with its reason.
 - **A module never uses the name of another module.** It can look at an attribute
-  of what is around it, such as `data-is-on-path="false"` on a card.
+  of what is around it, such as `data-is-dimmed="true"` on a card.
 - **A state that wins stands after the one it wins over,** in the module. Which one
   wins is in the design system, under "More than one at once".
 - **`app/styles.css` comes before all modules in the built page,** because
   `main.tsx` imports it before the components. Where a rule there and one of a
   module are equally strong, the module wins. A stronger rule there still wins, as
-  `.story-box h2 button` would over the plain name of a module.
+  `[data-open] h2 button` would over the plain name of a module.
 - **The outline of what can be pressed belongs to the focus,** which is one rule
   for the whole page. A module that needs one there for a state sets it with
   `:not(:focus-visible)`. What can't be pressed, such as a chip, may have an

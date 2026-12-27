@@ -77,7 +77,7 @@ const lit = (): string[] =>
 
 const dimmed = (): (string | null)[] =>
   stops()
-    .filter(({ dataset }) => dataset.isDimmed === 'true')
+    .filter((stop) => stop.dataset.isDimmed === 'true' && !stop.matches(SHARED_PARTS.card))
     .map((link) => link.getAttribute('aria-label'));
 
 /** One story in four folders, `src/a` to `src/d`, each with five pieces such as `a0`; `d4` is deeper. */

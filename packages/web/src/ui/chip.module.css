@@ -19,7 +19,7 @@ span.chip {
   color: var(--ink);
 }
 
-:is([data-has-fact='false'], [data-is-on-path='false']) .chip {
+[data-is-dimmed='true'] .chip {
   background: none;
   color: inherit;
 }

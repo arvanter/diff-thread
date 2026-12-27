@@ -14,6 +14,6 @@
   color: var(--del);
 }
 
-:is([data-has-fact='false'], [data-is-on-path='false']) :is(.added, .removed) {
+[data-is-dimmed='true'] :is(.added, .removed) {
   color: inherit;
 }

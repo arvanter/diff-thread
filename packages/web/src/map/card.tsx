@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { Chip, ChipKind } from '../ui/chip.js';
 import { isDimmed } from '../ui/dimmed.js';
 import { Dot } from '../ui/dot.js';
+import { CardFrame } from '../ui/frame.js';
 import { LineCounts } from '../ui/line-counts.js';
 import type { CodeRef } from '../model/code-refs.js';
 import { WARNING_KINDS } from '../model/facts.js';
@@ -177,30 +178,28 @@ const CardButton = ({
   const spot = { story: storyNumber, card: node.id };
 
   return (
-    <button
-      type="button"
+    <CardFrame
       id={elementIdOf(spot)}
-      className="card"
-      style={{ left: x, top: y, width, height }}
-      aria-label={cardLabel(node, { mode, shownFact, isReviewed, otherLinks })}
-      aria-describedby={isOnPath === true ? ON_PATH_ID : undefined}
-      aria-current={isOpened ? true : undefined}
-      data-kind={kind}
-      data-has-fact={factMarkOf({ card, state })}
-      data-is-on-path={isOnPath}
-      onClick={() => {
+      name={cardLabel(node, { mode, shownFact, isReviewed, otherLinks })}
+      kind={kind}
+      place={{ left: x, top: y, width, height }}
+      hasFact={factMarkOf({ card, state })}
+      isOnPath={isOnPath}
+      isOpen={isOpened}
+      describedBy={isOnPath === true ? ON_PATH_ID : undefined}
+      onPress={() => {
         if (kind === MapNodeKind.tag && code.piece !== undefined) {
           onGoTo?.(code.piece);
         } else {
           onOpen(code, spot);
         }
       }}
-      onFocus={({ currentTarget }) => {
-        onFocus(spot, currentTarget);
+      onFocus={(button) => {
+        onFocus(spot, button);
       }}
     >
       <CardFace node={node} text={text} isReviewed={isReviewed} />
-    </button>
+    </CardFrame>
   );
 };
 

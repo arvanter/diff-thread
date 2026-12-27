@@ -89,8 +89,8 @@ a:hover {
 }
 
 :focus-visible,
-.card:focus,
-.story-box h2 button:focus {
+button[data-kind]:focus,
+[data-open] h2 button:focus {
   outline: var(--stroke-strong) solid var(--path);
   outline-offset: var(--space-hair);
 }
@@ -542,31 +542,20 @@ li:last-child > .dot-cell::before {
   color: var(--mute);
 }
 
-.story-box {
-  position: absolute;
-  border: var(--stroke-frame) solid var(--wire);
-  border-radius: var(--corner-box);
-  background: var(--lane);
-}
-
-.story-box:is([data-has-fact='false'], [data-is-on-path='false']) {
-  border-color: var(--line);
-}
-
-.story-box h2 button,
-.story-box [data-size='small'],
-.card + button:not([data-kind]),
-.card {
+[data-open] h2 button,
+[data-open] [data-size='small'],
+button[data-kind] + button:not([data-kind]),
+button[data-kind] {
   pointer-events: all;
 }
 
-.story-box h2 {
+[data-open] h2 {
   font-size: var(--text-body);
   line-height: var(--text-body-line);
   --text-code: var(--text-label);
 }
 
-.story-box h2 button {
+[data-open] h2 button {
   display: flex;
   align-items: flex-start;
   gap: var(--space-near);
@@ -581,11 +570,11 @@ li:last-child > .dot-cell::before {
   cursor: pointer;
 }
 
-.story-box[data-open='true'] h2 button {
+[data-open='true'] h2 button {
   height: calc(2 * var(--space-inside) + var(--text-body-line));
 }
 
-.story-box h2 button::before {
+[data-open] h2 button::before {
   flex: none;
   width: var(--icon-arrow);
   height: var(--icon-arrow);
@@ -596,11 +585,11 @@ li:last-child > .dot-cell::before {
   content: '';
 }
 
-.story-box[data-open='true'] h2 button::before {
+[data-open='true'] h2 button::before {
   transform: rotate(45deg);
 }
 
-.story-box[data-open='false'] h2 button::after {
+[data-open='false'] h2 button::after {
   position: absolute;
   inset: 0;
   content: '';
@@ -612,18 +601,18 @@ li:last-child > .dot-cell::before {
   overflow: hidden;
 }
 
-.story-box[data-open='false'] :is(.name-lines, .story-size, .story-warnings),
-.story-box[data-open='true'] h2 {
+[data-open='false'] :is(.name-lines, .story-size, .story-warnings),
+[data-open='true'] h2 {
   position: relative;
   z-index: 2;
 }
 
-.story-box [data-size='small'] {
+[data-open] [data-size='small'] {
   z-index: 2;
 }
 
 /* Over the edge of the box, where no text or button of the story is. */
-.story-box > p {
+[data-open] > p {
   position: absolute;
   z-index: 2;
   top: -8px;
@@ -649,7 +638,7 @@ li:last-child > .dot-cell::before {
 
 .name-line .source,
 .circle-line .source,
-.card .source {
+button[data-kind] .source {
   font-family: var(--font-code);
   white-space: pre;
 }
@@ -667,11 +656,11 @@ li:last-child > .dot-cell::before {
   margin-bottom: var(--space-tight);
 }
 
-.folder-box[data-open='true'] h2 button {
+[data-kind='folder'][data-open='true'] h2 button {
   height: auto;
 }
 
-.folder-box :is(.story-size, .story-warnings) {
+[data-kind='folder'] :is(.story-size, .story-warnings) {
   position: relative;
   z-index: 2;
   padding-left: calc(var(--space-inside) + var(--icon-arrow) + var(--space-near));
@@ -785,100 +774,18 @@ li:last-child > .dot-cell::before {
   stroke-dasharray: var(--dash-circle);
 }
 
-.card {
-  position: absolute;
+button[data-kind] {
   z-index: 2;
-  padding: 0 calc(var(--space-inside) - var(--stroke-frame));
-  border: var(--stroke-frame) solid var(--wire);
-  border-radius: var(--corner-control);
-  background: var(--card);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
-.card[data-kind='unchanged'] {
-  border: var(--stroke-link) dashed var(--wire);
-  background: var(--lane);
-}
-
-.card[data-kind='unchanged'] .card-top {
+button[data-kind='unchanged'] .card-top {
   color: var(--mute);
-}
-
-.card[data-kind='tag'] {
-  border-radius: calc(2 * var(--corner-box));
-}
-
-.card:is([data-has-fact='false'], [data-is-on-path='false']) {
-  border-color: var(--line);
-  background: var(--lane);
-}
-
-.card[aria-current='true'],
-.card-sample[data-is-open='true'] {
-  border-color: var(--path);
-  background: linear-gradient(
-    to right,
-    var(--path) var(--stroke-stripe),
-    var(--path-bg) var(--stroke-stripe)
-  );
-}
-
-.story-box:is([data-has-fact='false'], [data-is-on-path='false']),
-.card:is([data-has-fact='false'], [data-is-on-path='false']) {
-  color: var(--mute);
-}
-
-:is(.story-box, .card)[data-has-fact='true'] {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 var(--stroke-frame) var(--ink);
-}
-
-:is(.story-box, .card, .card-sample)[data-is-on-path='true'] {
-  --frame: 0 0 0 var(--stroke-frame) var(--lit);
-  border-color: var(--lit);
-  box-shadow: var(--frame);
-}
-
-[data-picked='circle'] :is(.story-box, .card)[data-is-on-path='true'],
-.card-sample[data-picked='circle'] {
-  --frame: 0 0 0 var(--stroke-lit) var(--lane), 0 0 0 calc(2 * var(--stroke-lit)) var(--lit);
-}
-
-:is(.story-box, .card)[data-has-fact='true'][data-is-on-path='true'] {
-  box-shadow:
-    var(--frame),
-    0 0 0 calc(3 * var(--stroke-lit)) var(--ink);
 }
 
 .map-legend {
   display: flex;
   flex-direction: column;
   gap: var(--space-near);
-}
-
-.card-sample {
-  width: 26px;
-  height: 16px;
-  border: var(--stroke-frame) solid var(--wire);
-  border-radius: var(--corner-mark);
-  background: var(--card);
-}
-
-.card-sample[data-kind='unchanged'] {
-  border: var(--stroke-link) dashed var(--wire);
-  background: none;
-}
-
-.card-sample[data-kind='tag'] {
-  border-radius: var(--corner-control);
-}
-
-.card-sample:is([data-has-fact='false'], [data-is-on-path='false']) {
-  border-color: var(--line);
-  background: none;
 }
 
 .card-face {
@@ -929,7 +836,7 @@ li:last-child > .dot-cell::before {
   align-items: flex-start;
 }
 
-.card + button:not([data-kind]) {
+button[data-kind] + button:not([data-kind]) {
   z-index: 3;
 }
 
@@ -1429,55 +1336,13 @@ mark[data-place][data-gap] {
     forced-color-adjust: none;
   }
 
-  .story-box[data-has-fact='true'],
-  .card[data-has-fact='true'] {
-    border: var(--stroke-strong) solid Highlight;
-  }
-
-  .card[data-has-fact='true'] {
-    padding: 0 calc(var(--space-inside) - var(--stroke-strong));
-  }
-
-  :is(.story-box, .card, .card-sample)[data-is-on-path='true'] {
-    border: var(--stroke-strong) solid Highlight;
-  }
-
-  [data-picked='circle'] :is(.story-box, .card)[data-is-on-path='true'],
-  .card-sample[data-picked='circle'] {
-    border: calc(2 * var(--stroke-lit)) double Highlight;
-  }
-
-  .card[data-is-on-path='true'] {
-    padding: 0 calc(var(--space-inside) - var(--stroke-strong));
-  }
-
-  [data-picked='circle'] .card[data-is-on-path='true'] {
-    padding: 0 calc(var(--space-inside) - 2 * var(--stroke-lit));
-  }
-
-  :is(.story-box, .card):is([data-has-fact='false'], [data-is-on-path='false']),
-  :is(.story-box, .card):is([data-has-fact='false'], [data-is-on-path='false'])
+  [data-kind][data-is-dimmed='true']
     :not([data-is-on-corner='true'], [aria-pressed='true'], [aria-pressed='true'] *) {
     color: GrayText;
   }
 
-  :is(.story-box, .card):is([data-has-fact='false'], [data-is-on-path='false']),
-  .story-box:is([data-has-fact='false'], [data-is-on-path='false']) h2 button::before {
+  [data-open][data-is-dimmed='true'] h2 button::before {
     border-color: GrayText;
-  }
-
-  :is(.story-box, .card)[data-has-fact='true'][data-is-on-path='false'] {
-    border: var(--stroke-strong) dashed CanvasText;
-  }
-
-  .card[aria-current='true'],
-  .card[aria-current='true'][data-has-fact='true'][data-is-on-path='false'] {
-    border-left: calc(2 * var(--stroke-stripe)) solid Highlight;
-    padding-left: calc(var(--space-inside) - 2 * var(--stroke-stripe));
-  }
-
-  .card-sample[data-is-open='true'] {
-    border-left: calc(2 * var(--stroke-stripe)) solid Highlight;
   }
 
   .opened-line,
