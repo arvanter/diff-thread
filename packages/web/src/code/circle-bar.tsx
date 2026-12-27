@@ -12,8 +12,8 @@ interface CircleBarProps {
   code: CodeRef;
   /** All that close at the same code. */
   circles: readonly (readonly CodeRef[])[];
-  /** Without the map, nothing else says which circle comes next. */
-  isMapHidden: boolean;
+  /** Whether it is read out, where nothing above the map says which circle comes next. */
+  isReadOut: boolean;
   actions: Pick<PanelActions, 'follow' | 'goToCircle'>;
 }
 
@@ -22,14 +22,14 @@ export const CircleBar = ({
   circle,
   code,
   circles,
-  isMapHidden,
+  isReadOut,
   actions,
 }: CircleBarProps): JSX.Element => {
   const number = circles.indexOf(circle) + 1;
 
   return (
     <div role="group" aria-label="The circle" className="link-bar" data-picked={PickedKind.circle}>
-      <p {...(isMapHidden ? { 'aria-live': 'polite', 'aria-atomic': true } : {})}>
+      <p {...(isReadOut ? { 'aria-live': 'polite', 'aria-atomic': true } : {})}>
         <b>
           <TextWithNames words={circlePath(circle)} />
         </b>

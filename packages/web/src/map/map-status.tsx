@@ -7,7 +7,16 @@ import type { Review } from '../model/review.js';
 import type { PageMemory } from '../app/page-memory.js';
 import { Tool } from '../ui/tool.js';
 import { cardsWith } from './box-text.js';
-import { MAP_ID, STATUS_ID, clearPicked, shownFacts, shownLevel } from './map-state.js';
+import {
+  MAP_ID,
+  MapKind,
+  STATUS_ID,
+  clearPicked,
+  shownFacts,
+  shownLevel,
+  shownMap,
+  type MapState,
+} from './map-state.js';
 import { COVERS_CHANGE } from './folder-text.js';
 import { pathWords } from './path-words.js';
 import type { ShownPath } from './shown-path.js';
@@ -36,11 +45,29 @@ const PathStatus = ({ shownPath }: { shownPath: ShownPath }): JSX.Element => {
 const STORIES_HINT =
   'Pick a card, or “Path” in a story, to see what it leads to and what leads to it.';
 
+const GROUPS_HINT = 'Pick a file to read its code. A line shows which box uses which.';
+
 function foldersHint({ folders }: FolderLevel): string {
   const hasUses = folders.some(({ uses }) => uses.length > 0);
   const orLinks = hasUses ? ', or a line under a folder’s name to see those links' : '';
 
   return `Pick a card to see its path${orLinks}. ${COVERS_CHANGE}`;
+}
+
+function hintFor(state: MapState): string {
+  const level = shownLevel(state);
+
+  if (level !== undefined) {
+    return foldersHint(level);
+  }
+
+  return shownMap(state) === MapKind.group ? GROUPS_HINT : STORIES_HINT;
+}
+
+function shownFactOf(review: Review, state: MapState): MapFact | undefined {
+  return shownMap(state) === MapKind.group
+    ? undefined
+    : shownFacts(review, state).find(({ kind }) => kind === state.shownFact);
 }
 
 export interface MapStatusProps {
@@ -52,14 +79,11 @@ export interface MapStatusProps {
 /** What is lit on the map, and how to light all of it again. */
 export const MapStatus = ({ review, memory, shownPath }: MapStatusProps): JSX.Element => {
   const { state, change } = memory;
-  const level = shownLevel(state);
-  const shown = shownFacts(review, state).find(({ kind }) => kind === state.shownFact);
+  const shown = shownFactOf(review, state);
 
   return (
     <div className="map-status note">
-      {shown === undefined && shownPath === undefined ? (
-        <p>{level === undefined ? STORIES_HINT : foldersHint(level)}</p>
-      ) : null}
+      {shown === undefined && shownPath === undefined ? <p>{hintFor(state)}</p> : null}
       <p id={STATUS_ID} role="status">
         {shown === undefined ? null : wordsAbout(shown)}
         {shown === undefined || shownPath === undefined ? null : ' '}

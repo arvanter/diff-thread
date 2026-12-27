@@ -1,15 +1,18 @@
-import { memo, useId, type JSX } from 'react';
+import { memo, useId, type ComponentProps, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
 import { useOpenCard, useOpenLine } from '../code/panel-actions.js';
 import { PanelLayout, openStep } from '../code/panel-state.js';
 import type { Review } from '../model/review.js';
 import type { OnMapProps } from './both-maps.js';
+import { GroupLegend } from './boxes/group-legend.js';
+import { GroupsOnMap } from './boxes/groups-on-map.js';
+import type { CardMode } from './card-text.js';
 import { keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
 import { FoldersOnMap } from './folders-on-map.js';
 import { MapAndPanel } from './map-and-panel.js';
 import { MapLegend } from './map-legend.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { MapKind, type MapSpot } from './map-state.js';
+import { MapKind, clearPicked, shownMap, type MapSpot } from './map-state.js';
 import { MapToolbar } from './map-toolbar.js';
 import { MapView } from './map-view.js';
 import { StoriesOnMap } from './stories-on-map.js';
@@ -36,15 +39,42 @@ const DrawnMap = memo(
         layout={layout}
         placesRef={props.placesRef}
         openedSpot={spotOnMap(review, map, openedSpot)}
-        change={props.change}
         helpId={helpId}
+        onClear={
+          map.kind === MapKind.group
+            ? undefined
+            : () => {
+                props.change(clearPicked);
+              }
+        }
       >
         {map.kind === MapKind.story ? <StoriesOnMap {...onMap} review={review} map={map} /> : null}
         {map.kind === MapKind.folder ? <FoldersOnMap {...onMap} map={map} /> : null}
+        {map.kind === MapKind.group ? (
+          <GroupsOnMap {...onMap} map={map} spotOf={review.groupedFiles.spotOf} />
+        ) : null}
       </MapView>
     );
   },
 );
+
+interface LegendProps extends Omit<ComponentProps<typeof MapLegend>, 'trees' | 'level'> {
+  review: Review;
+  map: ShownMap;
+  mode: CardMode;
+}
+
+const Legend = ({ review, map, mode, ...props }: LegendProps): JSX.Element =>
+  map.kind === MapKind.group ? (
+    <GroupLegend
+      layout={map.layout}
+      mode={mode}
+      hasOpenFile={props.hasOpenedCard}
+      helpId={props.helpId}
+    />
+  ) : (
+    <MapLegend trees={review.trees} level={map.level} {...props} />
+  );
 
 interface StoryMapProps {
   review: Review;
@@ -52,11 +82,12 @@ interface StoryMapProps {
 }
 
 const OpenedPanel = ({ review, memory }: StoryMapProps): JSX.Element => {
-  const { panel, change, changePanel, orderPlaceRef, reviewed, changeReviewed } = memory;
+  const { state, panel, change, changePanel, orderPlaceRef, reviewed, changeReviewed } = memory;
 
   return (
     <CodePanel
       review={review}
+      mapKind={shownMap(state)}
       panel={panel}
       change={change}
       changePanel={changePanel}
@@ -81,6 +112,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
     <>
       {isFull ? null : <MapToolbar review={review} memory={memory} shownPath={shownPath} />}
       <MapAndPanel
+        kind={map.kind}
         panelWidthRef={memory.panelWidthRef}
         map={
           isFull ? null : (
@@ -106,9 +138,10 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
         }
       />
       {isFull ? null : (
-        <MapLegend
-          trees={review.trees}
-          level={map.level}
+        <Legend
+          review={review}
+          map={map}
+          mode={state.mode}
           shownPath={shownPath}
           hasOpenedCard={isCodeOpened && step.card !== undefined}
           hasReviewed={reviewed.size > 0}

@@ -6,9 +6,9 @@ CLI's build copies the built page into the `diffthread` package, which
 serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
 page and the local server").
 
-Today it has an overview of the change, a map of its stories or folders with
-the code of each piece beside it, its gaps, and what was set aside. A path can be
-followed through the map and the code, and code can be marked as reviewed
+Today it has an overview of the change, a map of its stories, its folders or
+its boxes of files with the code of each piece beside it, its gaps, and what was
+set aside. A path can be followed through the map and the code, and code can be marked as reviewed
 and opened in the reviewer's editor. More comes with the later stories of the
 M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
@@ -37,11 +37,13 @@ of what it belongs to:
   "Following a path"). `folder-text.ts`, `folder-layout.ts` and
   `path-on-folders.ts` are those of the map by folder (see "The map by
   folder").
-- `src/map/boxes/` is what only the map with boxes of files needs, which the page
-  doesn't show yet. `group-layout.ts` gives the whole map (see `docs/ARCHITECTURE.md`,
-  "Inside the page"), and `group-box.tsx` and `file-button.tsx` draw a box and the
-  files in it. `file-names.ts` and `group-text.ts` say how a file and a box are
-  named, and `box-sizes.ts` how large a box is and where its files are in it (see
+- `src/map/boxes/` is what only the map with boxes of files needs.
+  `group-layout.ts` gives the whole map (see `docs/ARCHITECTURE.md`,
+  "Inside the page"), and `groups-on-map.tsx` draws it: `group-box.tsx` and
+  `file-button.tsx` a box and the files in it, and `box-line.tsx` a line.
+  `group-legend.tsx` explains this map alone. `file-names.ts` and
+  `group-text.ts` say how a file and a box are named, and `box-sizes.ts` how
+  large a box is and where its files are in it (see
   `docs/designs/design-system.md`, "Sizes on the new map").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and
   `listed-code.tsx` in the gaps and set-aside sections. Both draw a

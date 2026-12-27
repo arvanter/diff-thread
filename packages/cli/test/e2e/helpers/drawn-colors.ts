@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 import { laidOver, ratioOf, type Rgb } from '../../../../web/test/helpers/contrast.js';
-import { PARTS } from './drawn-as-counted.js';
+import { KINDS_OF_FILE, PARTS } from './drawn-as-counted.js';
 
 export const MAIN_BUTTON = 'main h1 ~ a[href="#map"]';
 const TAB = 'nav a[aria-current]';
@@ -43,6 +43,9 @@ export const FRAMED = [
   `${PARTS.box}[data-open="false"]`,
   `${PARTS.box}[data-has-fact="true"]`,
   `${PARTS.box}[data-is-on-path="true"]`,
+  PARTS.group,
+  ...KINDS_OF_FILE,
+  `${PARTS.file}[aria-current]`,
 ];
 
 /** What is filled behind its words or its sign. */
@@ -100,7 +103,7 @@ export function contrastOfDrawn({ color, behind }: Drawn): number {
 
 export function drawnColors(page: Page): Promise<DrawnColors> {
   const names = {
-    pressable: `a, button, summary, ${PARTS.box}`,
+    pressable: `a, button, summary, ${PARTS.box}, ${PARTS.group}`,
     framed: FRAMED,
     looksOfWords: [...FILLED_BEHIND_WORDS, ...DIMMED_WORDS],
     dimmed: `${DIMMED}, ${DIMMED} + ${PARTS.circleButton}`,

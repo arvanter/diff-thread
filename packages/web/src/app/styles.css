@@ -361,6 +361,11 @@ details[open] > summary::before,
   gap: var(--space-near);
 }
 
+.removed-name {
+  color: var(--del);
+  text-decoration: line-through;
+}
+
 .story {
   padding: var(--space-part) 0;
   border-bottom: var(--stroke-frame) solid var(--line);
@@ -481,7 +486,8 @@ li:last-child > .dot-cell::before {
   line-height: 1;
 }
 
-.map-toolbar {
+.map-toolbar,
+.map-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -510,6 +516,10 @@ li:last-child > .dot-cell::before {
   --height: max(min(420px, calc(100vh - 88px)), calc(100vh - var(--above-map)));
   display: flex;
   height: var(--height);
+}
+
+.map-and-panel[data-map='group'] {
+  --above-map: 217px;
 }
 
 .map-and-panel[data-is-full='true'] {
@@ -1242,9 +1252,13 @@ mark[data-place][data-gap] {
   outline: var(--stroke-strong) solid var(--path);
 }
 
-/* The tools above the map take one more row. */
-@media (max-width: 1079px) {
-  .map-and-panel {
+/* The tools above the map take one more row, at the same width whatever the font. */
+@media (max-width: 1260px) {
+  .map-toolbar:has(~ .map-and-panel:not([data-map='group'])) > .map-tools {
+    flex-basis: 100%;
+  }
+
+  .map-and-panel:not([data-map='group']) {
     --above-map: 305px;
   }
 }
@@ -1254,8 +1268,12 @@ mark[data-place][data-gap] {
     min-height: 3lh;
   }
 
-  .map-and-panel {
+  .map-and-panel:not([data-map='group']) {
     --above-map: 325px;
+  }
+
+  .map-and-panel[data-map='group'] {
+    --above-map: 237px;
   }
 }
 

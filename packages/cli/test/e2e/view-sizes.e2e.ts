@@ -1,6 +1,7 @@
 import type { ReviewPackage } from '@diffthread/core/types';
 import { expect, test, type Page } from '@playwright/test';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
+import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { PRESS, SPACE } from '../../../web/src/ui/values.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
@@ -94,6 +95,8 @@ const MAPS = [
     ],
   },
   { change: longNames, presses: ['Compact', 'Detailed'] },
+  { change: longNames, presses: ['Boxes of files', /^src\/settle\.ts, /, 'Detailed', 'Close'] },
+  { change: () => bigChange(15), presses: ['Boxes of files', 'Detailed'] },
 ];
 
 /** What the presses above lead to, by story and by folder: the looks that have frames of their own. */
@@ -174,6 +177,7 @@ const WINDOWS = [
   { width: 1440, height: 900, spare: [0] },
   { width: 1280, height: 900, spare: [0] },
   { width: 1280, height: 700, spare: [0] },
+  { width: 1210, height: 900, spare: [0] },
   { width: 1060, height: 900, spare: [0, ROW_OF_TOOLS] },
   { width: 1000, height: 900, spare: [0, ROW_OF_TOOLS] },
   { width: 480, height: 900, spare: undefined },
@@ -225,6 +229,7 @@ const MAPS_AND_CODE = [
     ],
   },
   { change: changeInFolders, presses: ['By folder', 'Open all', 'Detailed', /^send, /] },
+  { change: everyKind, presses: ['Boxes of files', 'Detailed', /^src\/settle\.ts, /] },
 ];
 
 test('no words are cut off and nothing is covered, in a wide, a normal and a narrow window', async ({
@@ -247,6 +252,28 @@ test('no words are cut off and nothing is covered, in a wide, a normal and a nar
       await button(page, press).first().press('Enter');
       await expect(mapOf(page)).toBeVisible();
       wrong.push(...(await outOfPlace(page, `after “${String(press)}”`)));
+    }
+  }
+
+  expect(wrong).toEqual([]);
+});
+
+test('the map ends at the edge of the window with a wider font too', async ({ page }) => {
+  const wrong: string[] = [];
+
+  for (const { change, presses } of [
+    { change: everyKind, presses: ['Compact', 'Boxes of files'] },
+    { change: changeInFolders, presses: ['By folder'] },
+  ]) {
+    await page.goto('about:blank');
+    await showMapOf(page, served, change());
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--font-words', "Verdana, 'DejaVu Sans'");
+    });
+
+    for (const press of presses) {
+      await button(page, press).first().press('Enter');
+      wrong.push(...(await outOfPlace(page, `after “${press}”`)));
     }
   }
 

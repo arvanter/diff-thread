@@ -8,14 +8,17 @@ import type { PageMemory } from '../app/page-memory.js';
 import { FolderTools } from './folder-tools.js';
 import {
   closeAll,
+  MapKind,
   keepInSight,
   openAll,
   showCards,
   shownFacts,
-  shownLevel,
+  shownMap,
   toggleFact,
   toggleFolders,
+  toggleGroups,
   toggleOthers,
+  type MapState,
 } from './map-state.js';
 import { MapStatus, type MapStatusProps } from './map-status.js';
 
@@ -33,10 +36,11 @@ const ShowOnly = (props: MapToolbarProps): JSX.Element => {
   const mapFacts = shownFacts(review, memory.state);
   const notGiven = review.facts.filter(({ lostImports }) => lostImports !== undefined);
   const { shownFact } = memory.state;
+  const isHidden = shownMap(memory.state) === MapKind.group;
 
   return (
     <div className="map-toolbar">
-      {mapFacts.length + notGiven.length === 0 ? null : (
+      {isHidden || mapFacts.length + notGiven.length === 0 ? null : (
         <Tools title="Show only">
           {mapFacts.map(({ kind, cards }) => (
             <Tool
@@ -99,7 +103,7 @@ const MoreTools = ({ review, memory }: BoxToolsProps): JSX.Element => {
           </Tool>
         ))}
       </Tools>
-      {others === 0 || shownLevel(state) !== undefined ? null : (
+      {others === 0 || shownMap(state) !== MapKind.story ? null : (
         <Tools title="Links">
           <Tool
             isOn={state.areOthersShown}
@@ -115,29 +119,46 @@ const MoreTools = ({ review, memory }: BoxToolsProps): JSX.Element => {
 
 export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
   const { review, memory } = props;
-  const { state, change, panel } = memory;
-  const isByFolder = shownLevel(state) !== undefined;
+  const { state, change, panel, placesRef } = memory;
+  const shown = shownMap(state);
+
+  const show = (next: (before: MapState) => MapState): void => {
+    change((before) => keepInSight(next(before), openStep(panel)?.card));
+  };
 
   return (
     <>
       <div className="map-toolbar">
-        <Tools title="Group">
-          <Tool
-            isOn={isByFolder}
-            onPress={() => {
-              change((before) => keepInSight(toggleFolders(before, review), openStep(panel)?.card));
-            }}
-          >
-            By folder
-          </Tool>
-        </Tools>
-        {isByFolder ? (
-          <FolderTools review={review} memory={memory} />
-        ) : (
-          <StoryTools review={review} memory={memory} />
-        )}
-        <MoreTools review={review} memory={memory} />
-        <PanelButton memory={memory} />
+        <div className="map-tools">
+          <Tools title="Group">
+            <Tool
+              isOn={shown === MapKind.group}
+              onPress={() => {
+                if (placesRef.current.has(MapKind.group)) {
+                  show(toggleGroups);
+                } else {
+                  change(toggleGroups);
+                }
+              }}
+            >
+              Boxes of files
+            </Tool>
+            <Tool
+              isOn={shown === MapKind.folder}
+              onPress={() => {
+                show((before) => toggleFolders(before, review));
+              }}
+            >
+              By folder
+            </Tool>
+          </Tools>
+          {shown === MapKind.folder ? <FolderTools review={review} memory={memory} /> : null}
+          {shown === MapKind.story ? <StoryTools review={review} memory={memory} /> : null}
+        </div>
+        <div className="map-tools">
+          <MoreTools review={review} memory={memory} />
+          <PanelButton memory={memory} />
+        </div>
       </div>
       <ShowOnly {...props} />
     </>

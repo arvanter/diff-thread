@@ -1,8 +1,11 @@
 import { useState, type CSSProperties, type JSX } from 'react';
 import { PanelGrip } from '../code/panel-grip.js';
 import type { PageMemory } from '../app/page-memory.js';
+import type { MapKind } from './map-state.js';
 
 interface MapAndPanelProps extends Pick<PageMemory, 'panelWidthRef'> {
+  /** Each has its own tools above it, which take more room or less. */
+  kind: MapKind;
   /** Null while the panel is in full screen. */
   map: JSX.Element | null;
   /** Null while it is closed. */
@@ -10,12 +13,13 @@ interface MapAndPanelProps extends Pick<PageMemory, 'panelWidthRef'> {
 }
 
 /** Another width draws neither the map nor the code again. */
-export const MapAndPanel = ({ map, panel, panelWidthRef }: MapAndPanelProps): JSX.Element => {
+export const MapAndPanel = ({ kind, map, panel, panelWidthRef }: MapAndPanelProps): JSX.Element => {
   const [width, setWidth] = useState(panelWidthRef.current);
 
   return (
     <div
       className="map-and-panel"
+      data-map={kind}
       data-is-full={map === null}
       style={{ '--panel-width': `${String(width)}%` } as CSSProperties}
     >

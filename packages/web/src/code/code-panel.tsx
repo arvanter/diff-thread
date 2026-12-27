@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
 import type { PageMemory } from '../app/page-memory.js';
+import { MapKind } from '../map/map-state.js';
 import type { Review } from '../model/review.js';
 import { CircleBar } from './circle-bar.js';
 import { keepPlace, type CodePlace } from './code-place.js';
@@ -81,14 +82,19 @@ const PanelContent = ({ step, ...props }: PanelContentProps): JSX.Element => {
   );
 };
 
+interface OpenedBarProps extends PanelContentProps {
+  mapKind: MapKind;
+}
+
 /** For the link or the circle that is open. */
 const OpenedBar = ({
   review: { details },
   step,
   parts,
   memory: { panel },
+  mapKind,
   actions,
-}: PanelContentProps): JSX.Element | null => {
+}: OpenedBarProps): JSX.Element | null => {
   const { code, link, circle, spot } = step ?? {};
 
   if (code !== undefined && circle !== undefined) {
@@ -99,7 +105,7 @@ const OpenedBar = ({
         circle={circle}
         code={code}
         circles={circles}
-        isMapHidden={panel.layout === PanelLayout.full}
+        isReadOut={panel.layout === PanelLayout.full || mapKind === MapKind.group}
         actions={actions}
       />
     );
@@ -112,11 +118,13 @@ const OpenedBar = ({
 
 interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> {
   review: Review;
+  /** Which map stands beside it. */
+  mapKind: MapKind;
 }
 
 /** The code or the circle that is open, or else the reading order. */
 export const CodePanel = memo(
-  ({ review, orderPlaceRef, ...memory }: CodePanelProps): JSX.Element => {
+  ({ review, mapKind, orderPlaceRef, ...memory }: CodePanelProps): JSX.Element => {
     const { panel } = memory;
     const step = openStep(panel);
     const parts = useParts(review.details, step);
@@ -140,6 +148,7 @@ export const CodePanel = memo(
       >
         <PanelHead
           review={review}
+          mapKind={mapKind}
           panel={panel}
           parts={parts}
           actions={actions}
@@ -147,7 +156,14 @@ export const CodePanel = memo(
           titleRef={titleRef}
         />
         <div className="bar-and-body">
-          <OpenedBar review={review} step={step} parts={parts} memory={memory} actions={actions} />
+          <OpenedBar
+            review={review}
+            step={step}
+            parts={parts}
+            memory={memory}
+            mapKind={mapKind}
+            actions={actions}
+          />
           <div role="group" aria-label={bodyName(step)} tabIndex={0} className="panel-body">
             <div ref={contentRef}>
               <PanelContent

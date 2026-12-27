@@ -217,6 +217,16 @@ afterEach(() => {
   cleanup();
 });
 
+function* viewsOfBoxes(): Generator<string> {
+  fireEvent.click(screen.getByRole('button', { name: 'Boxes of files' }));
+  yield 'Boxes of files';
+
+  for (const file of document.body.querySelectorAll(SHARED_PARTS.file)) {
+    fireEvent.click(file);
+    yield `Code of ${file.id}`;
+  }
+}
+
 /** Each section as it opens, then the map with all there is to say on its cards, and all code. */
 async function* views(): AsyncGenerator<string> {
   for (const link of screen.getAllByRole('link', { name: /^(Overview|Map|Gaps|Set aside) ?/ })) {
@@ -273,6 +283,8 @@ async function* views(): AsyncGenerator<string> {
     fireEvent.click(row);
     yield 'The links to another folder';
   }
+
+  yield* viewsOfBoxes();
 }
 
 describe('hostile text on the page', () => {
@@ -299,6 +311,26 @@ describe('hostile text on the page', () => {
     expect(button.getAttribute('aria-label')).toBe(`Open in editor: ${path}:1`);
     expect(words?.textContent).toContain(`Your editor was asked to open ${path}${after}`);
     expect(words?.querySelector('bdi[dir="ltr"]')?.textContent).toBe(path);
+  });
+
+  it('is shown as the characters it is in the names of the boxes of files', async () => {
+    render(<App host={hostOf(hostilePackage())} />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+
+    const labelsOf = (part: string): string =>
+      [...document.body.querySelectorAll(part)]
+        .map((element) => element.getAttribute('aria-label'))
+        .join('\n');
+
+    expect(labelsOf(SHARED_PARTS.group)).toMatch(/^Group (piece name|owner of a line): /mu);
+    expect(labelsOf(SHARED_PARTS.group)).toContain(`: ${SHOWN}, `);
+    expect(labelsOf(SHARED_PARTS.file)).toContain(`piece path: ${SHOWN}`);
+    expect(
+      [...document.body.querySelectorAll(`${SHARED_PARTS.group} bdi[dir="ltr"]`)].some(
+        ({ textContent }) => textContent.includes('<img src=x'),
+      ),
+    ).toBe(true);
   });
 
   it('is shown as the characters it is, in every section', async () => {

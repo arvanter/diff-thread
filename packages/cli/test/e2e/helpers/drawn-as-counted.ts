@@ -15,6 +15,7 @@ export const PARTS = {
   wordsAboveName: `:is(${SHARED_PARTS.card} > span > span, h2) ${COUNTED}:not(:last-child, :has(bdi))`,
   row: `${SHARED_PARTS.card} > span > ${COUNTED}`,
   circleLine: `${SHARED_PARTS.circleButton} > ${COUNTED}`,
+  strip: `${SHARED_PARTS.group} > div`,
 } as const;
 
 type Part = keyof typeof PARTS;
@@ -38,6 +39,8 @@ const THINGS: Part[] = [
   'card',
   'tick',
   'circleButton',
+  'strip',
+  'file',
 ];
 
 const PLACES = {
@@ -48,6 +51,9 @@ const PLACES = {
   uses: 'the first link of a folder below the lines',
   count: 'the count of a box above its title and its buttons',
   end: 'the end of a closed story below its last line',
+  box: 'a box of files where it was counted to be',
+  file: 'a file where it was counted to be',
+  whole: 'all the words of a box of files and of a file',
 };
 
 /** What the rules find although it is meant to be so, and why, as long as the two still touch. */
@@ -55,6 +61,20 @@ const ON_PURPOSE = {
   'card + circleButton': 'The button writes out the circles of the row it lies on.',
   'reviewedCount and the edge of its box': 'It lies on the edge, where no words are.',
 };
+
+export const KINDS_OF_FILE = ['changed', 'unchanged', 'removed'].map(
+  (kind) => `${PARTS.file}[data-kind="${kind}"]`,
+);
+
+/** Each has a frame of its own, which takes room from its words in high contrast. */
+const FILES = [
+  ...KINDS_OF_FILE,
+  `${PARTS.file}[aria-current="true"]`,
+  `${PARTS.file} ${PARTS.ring}`,
+];
+
+/** Of two boxes of files. */
+const APART = 'group and group';
 
 function heightOf(line: string): string {
   return `the height of ${line}`;
@@ -66,6 +86,8 @@ export const TO_BE_SEEN = [
   ...THINGS,
   ...Object.values(PLACES),
   ...Object.keys(ON_PURPOSE),
+  ...FILES,
+  APART,
 ];
 
 export interface DrawnMap {
@@ -78,7 +100,7 @@ export interface DrawnMap {
 type Place = Record<'left' | 'right' | 'top' | 'bottom', number>;
 
 export function drawnMap(page: Page): Promise<DrawnMap> {
-  const rules = {
+  const counted = {
     parts: PARTS,
     lines: LINES.map((line) => ({
       line,
@@ -89,9 +111,12 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     places: PLACES,
     cardSide: CARD_SIDE,
     onPurpose: Object.keys(ON_PURPOSE),
+    files: FILES,
+    apart: APART,
   };
 
-  return mapOf(page).evaluate((map, { parts, lines, things, places, cardSide, onPurpose }) => {
+  return mapOf(page).evaluate((map, rules) => {
+    const { parts, lines, things, places, cardSide, onPurpose, files, apart } = rules;
     const seen = new Set<string>();
     const wrong: string[] = [];
 
@@ -274,6 +299,47 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       }
     };
 
+    /** Its `style` says where in the box around it, from the inside of the frame of that. */
+    const compareWithStyle = (what: string, shown: HTMLElement): void => {
+      const around = shown.offsetParent ?? map;
+      const { left, top } = placeOf(around);
+      const drawn = placeOf(shown);
+      const { style } = shown;
+
+      meet(what, shown, [
+        [drawn.left - left - pixels(around, 'border-left-width'), parseFloat(style.left)],
+        [drawn.top - top - pixels(around, 'border-top-width'), parseFloat(style.top)],
+        [drawn.right - drawn.left, parseFloat(style.width)],
+        [drawn.bottom - drawn.top, parseFloat(style.height)],
+      ]);
+    };
+
+    const sharedBy = (one: Place, other: Place): number =>
+      Math.min(
+        Math.min(one.right, other.right) - Math.max(one.left, other.left),
+        Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top),
+      );
+
+    const compareGroup = (box: HTMLElement): void => {
+      compareWithStyle(places.box, box);
+
+      for (const file of all(box, parts.file)) {
+        compareWithStyle(places.file, file);
+      }
+
+      for (const words of all(box, 'span, p')) {
+        if (getComputedStyle(words).textOverflow === 'ellipsis') {
+          const off = endOfWords(words) - placeOf(words).right;
+
+          compare(places.whole, words, { off, most: 0.5 });
+        }
+      }
+
+      for (const look of files.filter((each) => all(box, each).length > 0)) {
+        seen.add(look);
+      }
+    };
+
     const compareThings = (box: Element): void => {
       const edge = placeOf(box);
       const frame = pixels(box, 'border-top-width');
@@ -298,16 +364,11 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
         compare(`${thing} and the edge of its box`, element, { off: Math.max(...out), most: 1 });
 
         for (const other of found.slice(index + 1)) {
-          const shared = Math.min(
-            Math.min(right, other.place.right) - Math.max(left, other.place.left),
-            Math.min(bottom, other.place.bottom) - Math.max(top, other.place.top),
-          );
-
           if (!element.contains(other.element) && !other.element.contains(element)) {
             const isNext = other.element.previousElementSibling === element;
 
             compare(`${thing} ${isNext ? '+' : 'and'} ${other.thing}`, element, {
-              off: shared,
+              off: sharedBy(place, other.place),
               most: 1,
             });
           }
@@ -327,6 +388,17 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       compareThings(box);
     }
 
+    const groups = all(map, parts.group);
+
+    for (const [index, box] of groups.entries()) {
+      compareGroup(box);
+      compareThings(box);
+
+      for (const other of groups.slice(index + 1)) {
+        compare(apart, box, { off: sharedBy(placeOf(box), placeOf(other)), most: 0 });
+      }
+    }
+
     return { seen: [...seen], wrong };
-  }, rules);
+  }, counted);
 }
