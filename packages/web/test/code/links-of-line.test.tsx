@@ -18,6 +18,7 @@ import {
 } from '../helpers/map-page.js';
 import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
+import { renamed } from '../helpers/renamed.js';
 
 vi.mock('../../src/map/boxes/linked-boxes.js', { spy: true });
 
@@ -146,6 +147,7 @@ describe('the links behind a line', () => {
     showBoxes(sameStart());
     pressLine(0);
 
+    expect(ends()).toEqual(['src/a.ts', 'src/b.ts', 'src/d.ts']);
     expect(links()).toEqual([
       'a1 uses b1 through unchanged code',
       'a1 uses d1 through unchanged code',
@@ -164,15 +166,48 @@ describe('the links behind a line', () => {
     expect(status()).toBe('a1 uses d1');
     expect(ends()).toEqual(['src/a.ts', 'src/d.ts']);
   });
+
+  it('say so where a link is old, and one through other code is still there', () => {
+    showBoxes(linkedFiles(['a', 'b'], 'a/a1 - b/b1', 'a/a1 > x/x', 'x/x > b/b1', 'a/a2 > b/b2'));
+    pressLine(0);
+
+    expect(links()).toEqual(['a1 used b1, now through unchanged code', 'a2 uses b2']);
+  });
+
+  it('say in which file a name is that several of them have', () => {
+    showBoxes(renamed(sameStart(), 'd1', 'b1'));
+    pressLine(0);
+
+    expect(links()).toEqual([
+      'a1 uses b1 in src/b.ts through unchanged code',
+      'a1 uses b1 in src/d.ts through unchanged code',
+    ]);
+  });
+
+  it('say in which file each box is where both have one name', () => {
+    showBoxes(renamed(linkedFiles(['a', 'b'], 'b/b1 - a/a1', 'b/b2 - a/a1'), 'b1', 'a1'));
+    pressLine(0);
+
+    expect(title()).toBe('a1 in src/a.ts and a1 in src/b.ts, 2 links');
+    expect(status()).toBe(title());
+    expect(parts()).toEqual(['From a1 in src/b.ts to a1 in src/a.ts']);
+  });
+
+  it('open only with the first press of a double one', () => {
+    showBoxes();
+    pressLine(TO_B);
+    fireEvent.click(within(list()).getAllByRole('button')[0] ?? document.body, { detail: 2 });
+
+    expect(links()).toEqual(LINKS);
+  });
 });
 
 describe('hostile names behind a line', () => {
   it('are shown as the characters they are', () => {
     const payload = '<img src=x onerror=alert(1)> \u202e\u200b';
     const shown = '<img src=x onerror=alert(1)> \\u{202e}\\u{200b}';
-    const text = JSON.stringify(aroundAPick()).replaceAll('"p1"', () => JSON.stringify(payload));
 
-    showBoxes(JSON.parse(text) as ReviewPackage);
+    showBoxes(renamed(aroundAPick(), 'p1', payload));
     pressLine(TO_B);
 
     expect(heading().textContent).toBe(`b3 and ${shown}, 5 links`);
@@ -308,13 +343,18 @@ describe('the list of the links', () => {
     press(behind);
     expect(title()).toBe('Lines behind boxes');
 
-    pressLine(TO_B);
+    press(inPanel('b3 and p1, 5 links'));
     expect(title()).toBe('b3 and p1, 5 links');
     expect(behind.getAttribute('aria-pressed')).toBe('false');
     expect(orderButton().getAttribute('aria-pressed')).toBe('true');
 
     press(behind);
     expect(title()).toBe('Lines behind boxes');
+    expect(hasList()).toBe(false);
+
+    press(inPanel('b3 and p1, 5 links'));
+    press(inPanel('Reading order'));
+    expect(title()).toBe('Reading order');
     expect(hasList()).toBe(false);
   });
 

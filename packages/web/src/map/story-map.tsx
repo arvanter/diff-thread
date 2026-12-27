@@ -1,7 +1,7 @@
 import { memo, useId, type ComponentProps, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
 import { useMapActions, type MapActions } from '../code/panel-actions.js';
-import { PanelLayout, openStep } from '../code/panel-state.js';
+import { PanelLayout, lineBeside, openStep } from '../code/panel-state.js';
 import type { GroupLink } from '../model/group-links.js';
 import type { Review } from '../model/review.js';
 import type { OnMapProps } from './both-maps.js';
@@ -24,7 +24,7 @@ interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'> {
   map: ShownMap;
   /** The card of what is open beside the map: its code, or a link or a circle there. */
   openedSpot: MapSpot | undefined;
-  /** Whose links are listed beside the map. */
+  /** Whose links are listed beside the map, or whose only link is open there. */
   openedLine: GroupLink | undefined;
   isCodeOpened: boolean;
   onOpenFile: MapActions['onOpenFile'];
@@ -54,7 +54,7 @@ const DrawnMap = memo(
         mapKey={keyOf(map)}
         layout={layout}
         placesRef={props.placesRef}
-        openedSpot={spotOnMap(review, map, openedSpot) ?? boxFurtherRight(map, openedLine)}
+        openedSpot={boxFurtherRight(map, openedLine) ?? spotOnMap(review, map, openedSpot)}
         helpId={helpId}
         onClear={
           map.kind === MapKind.group && map.pick === undefined
@@ -133,7 +133,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const step = openStep(panel);
   const isCodeOpened = step !== undefined && step.circle === undefined;
   const actions = useMapActions(review, memory);
-  const linesBehind = useLinesBehind(map, actions.onOpenGroupLine);
+  const linesBehind = useLinesBehind(map, actions.onOpenLineFromList);
   const isFull = panel.layout === PanelLayout.full;
 
   return (
@@ -160,7 +160,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
               reviewed={reviewed}
               placesRef={placesRef}
               openedSpot={step?.card}
-              openedLine={panel.openLine?.line}
+              openedLine={lineBeside(panel)}
               isCodeOpened={isCodeOpened}
               {...actions}
               helpId={helpId}

@@ -143,6 +143,12 @@ const EXCEPTIONS = [
     why: 'The area to press of a line on a map that is zoomed far out.',
   },
   {
+    selector: ".map-view[data-is-tiny='true'] .lines-to-press .pressable-line",
+    property: 'stroke-width',
+    value: '22',
+    why: 'Less than twice the 12 between two lines that run side by side.',
+  },
+  {
     selector: '.map-title .note',
     property: 'line-height',
     value: '1',

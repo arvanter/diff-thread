@@ -10,6 +10,7 @@ import {
   inPanel,
   movingMap,
   press,
+  pressLine,
   showMap,
   status,
   stopNamed,
@@ -310,6 +311,16 @@ describe('the light on the map', () => {
     expect(
       onLines.every(({ style }) => style.getPropertyValue('--light-color').includes('var(--path)')),
     ).toBe(true);
+    expect(litFrames().sort()).toEqual([boxPlace('p'), boxPlace('b')].sort());
+  });
+
+  it('runs along a line that is pressed, over the frames of its two boxes and nothing else', () => {
+    showGroups();
+    pressLine(0);
+
+    expect(all('[data-light="glow"]')).toEqual([]);
+    expect(pathsOf('[data-light="lines"] path')).toEqual(linesIn('full'));
+    expect(linesIn('full').size).toBe(1);
     expect(litFrames().sort()).toEqual([boxPlace('p'), boxPlace('b')].sort());
   });
 

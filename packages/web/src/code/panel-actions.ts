@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { CardActions } from '../map/card.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { cardOf, comeBack, follow, leaveGroups, pick } from '../map/map-state.js';
+import { cardOf, comeBack, follow, keepInSight, leaveGroups, pick } from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { LinkedCards } from '../model/card-links.js';
 import type { GroupFile } from '../model/file-groups.js';
@@ -73,7 +73,7 @@ function goalInLine(trees: Trees, line: GroupLink, link: LinkedCards): CodeGoal 
   };
 }
 
-/** The pick on the map is always the code that opened last, unless a file was pressed there. */
+/** The pick on the map is always the code that opened last, unless a file or a line was pressed there. */
 function goAlong(change: PageMemory['change'], step: CodeGoal | undefined): void {
   if (step !== undefined) {
     change((state) => {
@@ -160,19 +160,41 @@ function useOpenGroupLine({ trees }: Trees, { change, changePanel }: Memory): Gr
   );
 }
 
+/** From a list beside the map, which moves so far that one end of the line is in sight. */
+function useOpenLineFromList(
+  { trees }: Trees,
+  { change }: Memory,
+  onOpenGroupLine: GroupLineOpener,
+): GroupLineOpener {
+  return useCallback(
+    (line) => {
+      const [link] = linksOfLine(pickedLine(line));
+      const card = link && goalInLine({ trees }, line, link).card;
+
+      onOpenGroupLine(line);
+      change((state) => keepInSight(state, card));
+    },
+    [trees, change, onOpenGroupLine],
+  );
+}
+
 export interface MapActions {
   onOpen: CardActions['onOpen'];
   onOpenFile: (file: GroupFile) => void;
   onOpenLine: LineOpener;
   onOpenGroupLine: GroupLineOpener;
+  onOpenLineFromList: GroupLineOpener;
 }
 
 export function useMapActions(review: TreesAndLinks, memory: Memory): MapActions {
+  const onOpenGroupLine = useOpenGroupLine(review, memory);
+
   return {
     onOpen: useOpenCard(memory),
     onOpenFile: useOpenFile(memory),
     onOpenLine: useOpenLine(review, memory),
-    onOpenGroupLine: useOpenGroupLine(review, memory),
+    onOpenGroupLine,
+    onOpenLineFromList: useOpenLineFromList(review, memory, onOpenGroupLine),
   };
 }
 
@@ -275,7 +297,6 @@ function followers(review: TreesAndLinks, { panel, change, changePanel }: Memory
   };
 }
 
-/** From the list of a line, and back to it. */
 function stepsOnTrail(
   review: TreesAndLinks,
   { panel, change, changePanel }: Memory,

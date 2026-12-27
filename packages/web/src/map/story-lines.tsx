@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { LineOpener } from '../code/panel-actions.js';
-import { isSecondPress } from '../ui/second-press.js';
+import { isSecondPress, keepFocusOnSecondPress } from '../ui/second-press.js';
 import type { Drawing, PlacedLink, PlacedStory } from './layout.js';
 
 export const LineKind = {
@@ -38,11 +38,12 @@ interface PressableLineProps extends Pick<Drawing, 'line'> {
   onPress: () => void;
 }
 
-/** Wide enough to press; a screen reader and the keyboard have a button for the same elsewhere. */
+/** Wide enough to press, with the mouse alone. */
 export const PressableLine = ({ line, onPress }: PressableLineProps): JSX.Element => (
   <path
     className="pressable-line"
     d={line}
+    onMouseDown={keepFocusOnSecondPress}
     onClick={(event) => {
       if (!isSecondPress(event)) {
         onPress();

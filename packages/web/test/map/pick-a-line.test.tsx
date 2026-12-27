@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { FrameState } from '../../src/ui/frame.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import {
   inPanel,
@@ -32,7 +33,7 @@ const endsAmong = (selector: string): string[] =>
     .map((label) => label.split(', ')[0] ?? '')
     .sort();
 
-const countOf = (selector: string, state: string): number =>
+const countOf = (selector: string, state: FrameState): number =>
   all(`${selector}[data-is-${state}="true"]`).length;
 
 function showBoxes(): void {
@@ -44,11 +45,11 @@ const clear = (): HTMLElement => screen.getByRole('button', { name: 'Clear' });
 
 function expectPickedLine(): void {
   expect(status()).toBe('b3 and p1, 5 links');
-  expect(countOf(lineOfBoxes, 'picked')).toBe(1);
-  expect(countOf(lineOfBoxes, 'dimmed')).toBe(all(lineOfBoxes).length - 1);
+  expect(countOf(lineOfBoxes, FrameState.picked)).toBe(1);
+  expect(countOf(lineOfBoxes, FrameState.dimmed)).toBe(all(lineOfBoxes).length - 1);
   expect(endsAmong(boxTitle)).toEqual(['b3', 'p1']);
   expect(endsAmong(file)).toEqual(['src/b.ts', 'src/p.ts']);
-  expect(countOf(file, 'dimmed')).toBe(all(file).length - 2);
+  expect(countOf(file, FrameState.dimmed)).toBe(all(file).length - 2);
   expect(all(glow)).toEqual([]);
   expect(all(wordsOnLine)).toEqual([]);
 }
@@ -73,16 +74,6 @@ describe('a press on a line between boxes', () => {
     press(pick() as HTMLElement);
     pressLine(TO_B);
     expectPickedLine();
-  });
-
-  it('keeps the frames of only two files once one of its links is open', () => {
-    showBoxes();
-    pressLine(TO_B);
-    press(inPanel('p1 uses b3'));
-
-    expect(status()).toBe('p1 uses b3');
-    expect(countOf(lineOfBoxes, 'picked')).toBe(1);
-    expect(endsAmong(file)).toEqual(['src/b.ts', 'src/p.ts']);
   });
 
   it('moves nothing, and leaves what was pressed there', () => {
@@ -130,8 +121,8 @@ describe('a press on a line between boxes', () => {
     letGo();
 
     expect(status()).toBe('');
-    expect(countOf(lineOfBoxes, 'picked')).toBe(0);
-    expect(countOf(file, 'dimmed')).toBe(0);
+    expect(countOf(lineOfBoxes, FrameState.picked)).toBe(0);
+    expect(countOf(file, FrameState.dimmed)).toBe(0);
     expect(isOpen()).toBe(true);
     expect(inPanel('p1 uses b3')).toBeDefined();
   });

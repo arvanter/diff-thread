@@ -161,7 +161,6 @@ interface ShownList extends Partial<OpenList> {
   list?: PanelList;
 }
 
-/** The links of a line, or else the list of what is on the map. */
 function listIn(
   panel: PanelState,
   { openInLine }: PanelActions,

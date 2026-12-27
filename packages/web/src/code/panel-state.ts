@@ -93,6 +93,15 @@ export const FIRST_PANEL_STATE: PanelState = {
   isFocusDue: false,
 };
 
+/** The line of the map whose links are listed, or whose only link is open. */
+export function lineBeside(state: PanelState): GroupLink | undefined {
+  const step = openStep(state);
+
+  return step === undefined || state.openLine === undefined
+    ? (step?.picked?.line ?? state.openLine?.line)
+    : undefined;
+}
+
 export function openStep({ trail }: PanelState): PanelStep | undefined {
   return trail.at(-1);
 }

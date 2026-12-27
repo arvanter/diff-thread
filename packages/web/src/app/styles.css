@@ -772,6 +772,10 @@ button[data-kind] .source {
   stroke-width: 32;
 }
 
+.map-view[data-is-tiny='true'] .lines-to-press .pressable-line {
+  stroke-width: 22;
+}
+
 .pressable-line:hover {
   stroke: var(--path);
   stroke-opacity: var(--strength-faint);
