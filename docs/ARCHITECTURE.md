@@ -633,6 +633,10 @@ server, the `view` command and the built page are tested in Node against
 real sockets, and `built-page.test.ts` reads the real `dist/page`, so it
 too needs a build first.
 
+CI splits all Vitest files, of every package, into shards, which
+`vitest.shards.ts` fills by how long each file takes (DECISIONS.md, "CI runs
+the tests in shards of equal length").
+
 The browser tests are Playwright files in `packages/cli/test/e2e/`. Their
 shared setup (`global-setup.ts`) packs `diffthread`, `@diffthread/core` and
 `@diffthread/vcs-git` once and installs them with npm in a temporary
