@@ -2,20 +2,22 @@ import { ReactFlow, ReactFlowProvider, ViewportPortal, useViewportStore } from '
 import type { JSX, KeyboardEvent, ReactNode } from 'react';
 import type { AnyLayout } from './both-maps.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { MAP_ID, clearPicked, type MapKey, type Spot } from './map-state.js';
+import { MAP_ID, type MapKey, type Spot } from './map-state.js';
 import { isSecondPress } from '../ui/second-press.js';
 import { useKeptInSight, useMapKeys, useMapWindow, useSafariPinch } from './use-map-moves.js';
 import { HIGHEST_ZOOM, isTooSmallToRead, lowestZoom, type MapPlace } from './view.js';
 import { ZoomTools } from './zoom-tools.js';
 import '@xyflow/react/dist/base.css';
 
-interface MapViewProps extends Pick<PageMemory, 'placesRef' | 'change'> {
+interface MapViewProps extends Pick<PageMemory, 'placesRef'> {
   mapKey: MapKey;
   layout: AnyLayout;
   /** The card of what is open beside the map, which stays in sight. */
   openedSpot: Spot | undefined;
   /** The id of the text that says how to move and zoom. */
   helpId: string;
+  /** Lets go of what is picked; undefined on a map that doesn’t show it. */
+  onClear: (() => void) | undefined;
   children: ReactNode;
 }
 
@@ -36,7 +38,7 @@ const MapWindow = ({
   placesRef,
   openedSpot,
   helpId,
-  change,
+  onClear,
   children,
 }: MapViewProps): JSX.Element => {
   const window = useMapWindow();
@@ -46,13 +48,9 @@ const MapWindow = ({
 
   useKeptInSight(layout, openedSpot, window);
 
-  const onClear = (): void => {
-    change(clearPicked);
-  };
-
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' && !event.repeat) {
-      onClear();
+      onClear?.();
     }
 
     onMapKey(event);
@@ -81,7 +79,7 @@ const MapWindow = ({
         onKeyDown={onKeyDown}
         onPaneClick={(event) => {
           if (!isSecondPress(event)) {
-            onClear();
+            onClear?.();
           }
         }}
         onViewportChange={(place) => {

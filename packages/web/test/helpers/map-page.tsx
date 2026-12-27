@@ -38,11 +38,11 @@ export function inPanel(name: string | RegExp): HTMLElement {
 
 /** What the keyboard stops at on the map, in the order of the page, apart from the buttons for a path or a circle. */
 export function stops(): HTMLElement[] {
-  const { box, circleButton } = SHARED_PARTS;
+  const { box, circleButton, file } = SHARED_PARTS;
 
   return [
     ...movingMap().querySelectorAll<HTMLElement>(
-      `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"]`,
+      `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"], ${file}`,
     ),
   ];
 }
@@ -144,11 +144,14 @@ export function viewNow(): { x: number; y: number; zoom: number } {
   return { x, y, zoom };
 }
 
-/** Where a story's title or a card is on the screen: left, top, right, bottom. */
+/** Where a story's title, a card, or a box of files is on the screen: left, top, right, bottom. */
 export function onScreen(stop: HTMLElement): number[] {
   const { x, y, zoom } = viewNow();
-  const [storyLeft = NaN, storyTop = NaN] = pixelsOf(stop.closest(SHARED_PARTS.box) ?? stop);
-  const [left = NaN, top = NaN, width = NaN, height = NaN] = stop.matches(SHARED_PARTS.card)
+  const { box, card, group } = SHARED_PARTS;
+  const [storyLeft = NaN, storyTop = NaN] = stop.matches(group)
+    ? [0, 0]
+    : pixelsOf(stop.closest(box) ?? stop);
+  const [left = NaN, top = NaN, width = NaN, height = NaN] = stop.matches(`${card}, ${group}`)
     ? pixelsOf(stop)
     : [0, 0, 0, 0];
 

@@ -3,6 +3,7 @@ import type { JSX, Ref } from 'react';
 import { amountOfLines } from '../text/amounts.js';
 import { CodeLine, CodeName, PlaceText } from '../text/code-text.js';
 import { nameInWords, outsideInWords } from '../text/code-words.js';
+import { MapKind } from '../map/map-state.js';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
 import type { Review } from '../model/review.js';
 import { Tool } from '../ui/tool.js';
@@ -30,6 +31,8 @@ function whatItIs({ piece, ...code }: CodeRef): string {
 
 interface PanelHeadProps {
   review: Review;
+  /** Which map stands beside it. */
+  mapKind: MapKind;
   panel: PanelState;
   /** Of the open code. */
   parts: readonly OpenedPart[];
@@ -62,7 +65,7 @@ const CodeTools = ({
   parts,
   marks,
   actions: { open, showColumns },
-}: Omit<PanelHeadProps, 'titleRef'>): JSX.Element => {
+}: Omit<PanelHeadProps, 'titleRef' | 'mapKind'>): JSX.Element => {
   const { previous, next } = neighbours(review.stories, panel);
 
   return (
@@ -133,7 +136,7 @@ const WhereAndWhat = ({ code }: { code: CodeRef }): JSX.Element => (
 );
 
 /** What is open and where to go from there. */
-export const PanelHead = ({ titleRef, ...props }: PanelHeadProps): JSX.Element => {
+export const PanelHead = ({ titleRef, mapKind, ...props }: PanelHeadProps): JSX.Element => {
   const { panel, actions } = props;
   const step = openStep(panel);
   const code = step?.code;
@@ -155,7 +158,10 @@ export const PanelHead = ({ titleRef, ...props }: PanelHeadProps): JSX.Element =
         <Tool onPress={actions.close}>Close</Tool>
       </div>
       {code === undefined ? (
-        <p className="note">Pick a piece here, or a card on the map, to read its code.</p>
+        <p className="note">
+          Pick a piece here, or a {mapKind === MapKind.group ? 'file' : 'card'} on the map, to read
+          its code.
+        </p>
       ) : (
         <>
           <h2 ref={titleRef} tabIndex={-1}>
