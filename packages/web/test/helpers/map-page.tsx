@@ -38,13 +38,11 @@ export function inPanel(name: string | RegExp): HTMLElement {
 
 /** What the keyboard stops at on the map, in the order of the page, apart from the buttons for a path or a circle. */
 export function stops(): HTMLElement[] {
-  const { box, circleButton, file } = SHARED_PARTS;
+  const { box, boxTitle, circleButton, file, group } = SHARED_PARTS;
 
-  return [
-    ...movingMap().querySelectorAll<HTMLElement>(
-      `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"], ${file}`,
-    ),
-  ];
+  const stop = `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"], ${group}[tabindex="0"], ${boxTitle}, ${file}`;
+
+  return [...movingMap().querySelectorAll<HTMLElement>('*')].filter((each) => each.matches(stop));
 }
 
 export function pathButton(story: number): HTMLElement {

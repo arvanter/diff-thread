@@ -159,6 +159,8 @@ interface GroupFrameProps extends FrameProps {
   /** Not when the button that picks the box has it. */
   id: string | undefined;
   name: string;
+  /** With it the keyboard stops at the box. */
+  onFocus?: ((box: Element) => void) | undefined;
 }
 
 /** The box of a group of files, which is always open. */
@@ -168,6 +170,7 @@ export const GroupFrame = ({
   name,
   place: { left, top, width, height },
   look = PLAIN,
+  onFocus,
 }: GroupFrameProps): JSX.Element => (
   <div
     role="group"
@@ -175,6 +178,12 @@ export const GroupFrame = ({
     className={styles.box}
     style={{ left, top, width, height }}
     aria-label={name}
+    tabIndex={onFocus === undefined ? undefined : 0}
+    onFocus={({ target, currentTarget }) => {
+      if (target === currentTarget) {
+        onFocus?.(currentTarget);
+      }
+    }}
     data-kind={BoxKind.group}
     data-is-dimmed={isLeftOut(NO_MARKS, look)}
     {...attributesOf(look)}

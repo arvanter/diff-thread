@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, KeyboardEvent } from 'react';
 import { linkCount } from '../../model/group-links.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
@@ -11,6 +11,7 @@ import type { FileActions } from './file-button.js';
 import { GroupBox } from './group-box.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
 import { widthFor } from './line-shape.js';
+import { Direction, nearestSpot, spotsOf } from './nearest-spot.js';
 
 const keyOf = ({ link: { first, second } }: GroupLine): string =>
   [first, second].map((group) => elementIdOf({ group })).join(' ');
@@ -35,6 +36,32 @@ const GroupLines = ({ lines, width, height }: GroupLayout): JSX.Element => (
     })}
   </svg>
 );
+
+const DIRECTIONS: ReadonlyMap<string, Direction> = new Map([
+  ['ArrowLeft', Direction.left],
+  ['ArrowRight', Direction.right],
+  ['ArrowUp', Direction.up],
+  ['ArrowDown', Direction.down],
+]);
+
+/** Gives the focus to the nearest box or file. Where there is none, the key goes on to the map. */
+function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
+  const { key, target, ctrlKey, metaKey, altKey } = event;
+  const direction = DIRECTIONS.get(key);
+
+  if (direction === undefined || ctrlKey || metaKey || altKey || !(target instanceof Element)) {
+    return;
+  }
+
+  const from = spotsOf(layout).find((spot) => elementIdOf(spot) === target.id);
+  const next = from && nearestSpot(layout, from, direction);
+
+  if (next !== undefined) {
+    event.preventDefault();
+    event.stopPropagation();
+    document.getElementById(elementIdOf(next))?.focus();
+  }
+}
 
 interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpenLine'> {
   map: MapByGroup;
@@ -64,7 +91,13 @@ export const GroupsOnMap = ({
   };
 
   return (
-    <BoxesOnMap picked={undefined} onBlur={onBlur}>
+    <BoxesOnMap
+      picked={undefined}
+      onBlur={onBlur}
+      onKeyDown={(event) => {
+        goToNearest(layout, event);
+      }}
+    >
       <GroupLines {...layout} />
       {layout.groups.map((placed) => {
         const { group } = placed;
@@ -78,6 +111,9 @@ export const GroupsOnMap = ({
             group={placed}
             mode={state.mode}
             openFile={spotOf(openedCard?.card)?.file.path}
+            onFocusBox={(box) => {
+              showFocused(box, boxInFocus(layout, { group }));
+            }}
             onPress={onPress}
             onFocus={(file, button) => {
               showFocused(button, boxInFocus(layout, { group, file }));

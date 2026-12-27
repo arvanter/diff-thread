@@ -40,7 +40,7 @@ function distanceTo(from: Box, to: Box, direction: Direction): number {
 }
 
 /** In the order in which Tab goes through them. */
-function spotsOf({ groups }: GroupLayout): FileSpot[] {
+export function spotsOf({ groups }: GroupLayout): FileSpot[] {
   return groups.flatMap(({ group }) => [
     { group },
     ...group.files.map((file) => ({ group, file })),

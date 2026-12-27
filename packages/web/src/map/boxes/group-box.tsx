@@ -100,6 +100,8 @@ interface GroupBoxProps extends FileActions {
   lookOfFile?: (file: GroupFile) => FrameLook;
   /** Without it the title is no button. With it that has the id, because it gets the focus. */
   title?: TitleActions;
+  /** Without a button in the title, the keyboard stops at the box itself. */
+  onFocusBox?: (box: Element) => void;
   /** Such as the glow of a picked file. It is cut off at the edge of the box. */
   behind?: ReactNode;
 }
@@ -113,6 +115,7 @@ export const GroupBox = ({
   look = PLAIN,
   lookOfFile = () => PLAIN,
   title,
+  onFocusBox,
   behind,
   onPress,
   onFocus,
@@ -122,6 +125,7 @@ export const GroupBox = ({
     name={groupLabel(group)}
     place={{ left: x, top: y, width, height }}
     look={look}
+    onFocus={onFocusBox}
   >
     {behind === undefined ? null : (
       <div aria-hidden="true" className={styles.behind}>
