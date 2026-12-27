@@ -2,4 +2,4 @@
 'diffthread': patch
 ---
 
-On a small map with boxes of files, dotted lines have larger gaps, so that they don't look like pale solid ones.
+On a small map with boxes of files, the dots of a line no longer run together, so that it doesn't look like a pale solid one.

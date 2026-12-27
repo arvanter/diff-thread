@@ -3,18 +3,35 @@ import { codeAt, linked } from './made-up-change.js';
 import { fullStep, modified, packageOf, story, unchanged } from './review-package.js';
 
 /** What the names of the two files of each line begin with. */
-export const KINDS_OF_LINE = ['solid', 'dashed', 'dotted', 'dottedAndOld'] as const;
+export const KindOfLine = {
+  solid: 'solid',
+  dashed: 'dashed',
+  dotted: 'dotted',
+  dottedAndOld: 'dottedAndOld',
+} as const;
 
-export type KindOfLine = (typeof KINDS_OF_LINE)[number];
+export type KindOfLine = (typeof KindOfLine)[keyof typeof KindOfLine];
 
-const SIGN: Readonly<Record<KindOfLine, string>> = {
-  solid: '>',
-  dashed: '-',
-  dotted: '>',
-  dottedAndOld: '-',
+export const KINDS_OF_LINE = Object.values(KindOfLine);
+
+/** What `data-old-use` and `data-is-through` say of a line. */
+export interface MarksOfLine {
+  isOld: boolean;
+  isThrough: boolean;
+}
+
+const MARKS_OF_LINE: Readonly<Record<KindOfLine, MarksOfLine>> = {
+  [KindOfLine.solid]: { isOld: false, isThrough: false },
+  [KindOfLine.dashed]: { isOld: true, isThrough: false },
+  [KindOfLine.dotted]: { isOld: false, isThrough: true },
+  [KindOfLine.dottedAndOld]: { isOld: true, isThrough: true },
 };
 
-const isDotted = (kind: KindOfLine): boolean => kind === 'dotted' || kind === 'dottedAndOld';
+export function kindOfLine({ isOld, isThrough }: MarksOfLine): KindOfLine | undefined {
+  return KINDS_OF_LINE.find(
+    (kind) => MARKS_OF_LINE[kind].isOld === isOld && MARKS_OF_LINE[kind].isThrough === isThrough,
+  );
+}
 
 /**
  * A line of each kind with so many links, between two files of its own: `solid1.ts` and `solid2.ts`.
@@ -34,17 +51,20 @@ export function linesOfEachKind(links: number): ReviewPackage {
       inFile.filter((to) => to !== from).map((to) => `${codeIn(file, from)} > ${codeIn(file, to)}`),
     ),
   );
-  const between = KINDS_OF_LINE.flatMap((kind) =>
-    numbers.flatMap((index) => {
+  const between = KINDS_OF_LINE.flatMap((kind) => {
+    const { isOld, isThrough } = MARKS_OF_LINE[kind];
+    const sign = isOld ? '-' : '>';
+
+    return numbers.flatMap((index) => {
       const from = codeIn(`${kind}1`, index % inFile.length);
       const to = codeIn(`${kind}2`, Math.floor(index / inFile.length));
       const middle = `${kind}Between/c${String(index)}`;
 
-      return isDotted(kind)
-        ? [`${from} ${SIGN[kind]} ${middle}`, `${middle} ${SIGN[kind]} ${to}`]
-        : [`${from} ${SIGN[kind]} ${to}`];
-    }),
-  );
+      return isThrough
+        ? [`${from} ${sign} ${middle}`, `${middle} ${sign} ${to}`]
+        : [`${from} ${sign} ${to}`];
+    });
+  });
 
   return packageOf({
     stories: [
@@ -52,7 +72,7 @@ export function linesOfEachKind(links: number): ReviewPackage {
     ],
     edgeUses: linked(...within, ...between),
     context: {
-      symbols: KINDS_OF_LINE.filter(isDotted).flatMap((kind) =>
+      symbols: KINDS_OF_LINE.filter((kind) => MARKS_OF_LINE[kind].isThrough).flatMap((kind) =>
         numbers.map((index) => unchanged(codeAt(`${kind}Between/c${String(index)}`), 1)),
       ),
       edges: [],

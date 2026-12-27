@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 import { laidOver, ratioOf, type Rgb } from '../../../../web/test/helpers/contrast.js';
-import type { KindOfLine } from '../../../../web/test/helpers/lines-of-each-kind.js';
+import type { MarksOfLine } from '../../../../web/test/helpers/lines-of-each-kind.js';
 import { KINDS_OF_FILE, PARTS } from './drawn-as-counted.js';
 
 export const MAIN_BUTTON = 'main h1 ~ a[href="#map"]';
@@ -86,7 +86,7 @@ export interface DrawnColors {
   frames: Drawn[];
   words: Drawn[];
   /** With their arrowheads and rings, on the map and in the legend. */
-  lines: (Colored & { isOnPath: boolean; strength: number; betweenBoxes?: KindOfLine })[];
+  lines: (Colored & { isOnPath: boolean; strength: number; betweenBoxes?: MarksOfLine })[];
   system: { CanvasText: Color; GrayText: Color; Highlight: Color };
   /** What the page fills its main button and what is on with. */
   fills: { path: Color; ink: Color };
@@ -177,14 +177,6 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
           ? 1
           : Number(getComputedStyle(element).opacity) * strengthOf(element.parentElement);
 
-      const kindOf = ({ oldUse, isThrough }: DOMStringMap): KindOfLine => {
-        if (isThrough === 'true') {
-          return oldUse === 'true' ? 'dottedAndOld' : 'dotted';
-        }
-
-        return oldUse === 'true' ? 'dashed' : 'solid';
-      };
-
       const lines = Array.from(body.querySelectorAll('g[data-old-use] > path'), (path) => {
         const { stroke, fill } = getComputedStyle(path);
         const boxLine = path.closest<SVGGElement>(lineOfBoxes);
@@ -194,7 +186,14 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
           color: colorOf(stroke === 'none' ? fill : stroke),
           isOnPath: path.parentElement?.hasAttribute('data-kind') === true,
           strength: strengthOf(path),
-          ...(boxLine === null ? {} : { betweenBoxes: kindOf(boxLine.dataset) }),
+          ...(boxLine === null
+            ? {}
+            : {
+                betweenBoxes: {
+                  isOld: boxLine.dataset.oldUse === 'true',
+                  isThrough: boxLine.dataset.isThrough === 'true',
+                },
+              }),
         };
       });
 

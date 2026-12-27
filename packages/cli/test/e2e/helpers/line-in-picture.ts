@@ -8,7 +8,8 @@ export interface StraightPiece {
   color: string;
 }
 
-interface PieceInPicture extends StraightPiece {
+interface PiecesInPicture {
+  pieces: readonly StraightPiece[];
   /** Pixels of the picture for each of the page. */
   scale: number;
 }
@@ -56,16 +57,16 @@ export async function longestPiece(line: Locator): Promise<StraightPiece> {
 }
 
 /**
- * How wide the line is at each pixel along the piece, in pixels of the picture: 0 in a gap. `reader`
+ * For each piece how wide its line is at each pixel along it, in pixels of the picture: 0 in a gap. `reader`
  * is an empty page, because the page of a review refuses pictures from elsewhere.
  */
 export async function widthsAlong(
   reader: Page,
   picture: Buffer,
-  { from, to, color, scale }: PieceInPicture,
-): Promise<number[]> {
+  { pieces, scale }: PiecesInPicture,
+): Promise<number[][]> {
   return reader.evaluate(
-    async ({ data, start, end, lineColor }) => {
+    async ({ data, found, perPixel }) => {
       const image = new Image();
 
       image.src = `data:image/png;base64,${data}`;
@@ -88,34 +89,37 @@ export async function widthsAlong(
         return [...pixels.slice(at, at + 3)];
       };
 
-      const full = Array.from(lineColor.matchAll(/\d+/g), Number).slice(0, 3);
-      const isLevel = Math.abs(end.x - start.x) > Math.abs(end.y - start.y);
-      const [first, last] = (isLevel ? [start.x, end.x] : [start.y, end.y]).sort((a, b) => a - b);
-      const middle = Math.floor(isLevel ? start.y : start.x);
-      const around = 8;
-      const ground = isLevel
-        ? colorAt(Math.floor(start.x), middle - around)
-        : colorAt(middle - around, Math.floor(start.y));
-      const whole = full.map((part, index) => part - (ground[index] ?? NaN));
-      const shareOf = (found: number[]): number =>
-        whole.reduce((sum, part, i) => sum + part * ((found[i] ?? NaN) - (ground[i] ?? NaN)), 0) /
-        whole.reduce((sum, part) => sum + part * part, 0);
-      const alongs = Array.from(
-        { length: Math.floor(last ?? NaN) - Math.ceil(first ?? NaN) },
-        (_, index) => Math.ceil(first ?? NaN) + index,
-      );
+      return found.map(({ from, to, color }) => {
+        const [start, end] = [from, to].map(({ x, y }) => ({ x: x * perPixel, y: y * perPixel }));
 
-      return alongs.map((along) =>
-        Array.from({ length: 2 * around - 1 }, (_, index) => middle - around + 1 + index)
-          .map((beside) => shareOf(isLevel ? colorAt(along, beside) : colorAt(beside, along)))
-          .reduce((sum, share) => sum + share, 0),
-      );
+        if (start === undefined || end === undefined) {
+          throw new Error('A piece without ends');
+        }
+
+        const full = Array.from(color.matchAll(/\d+/g), Number).slice(0, 3);
+        const isLevel = Math.abs(end.x - start.x) > Math.abs(end.y - start.y);
+        const [first, last] = (isLevel ? [start.x, end.x] : [start.y, end.y]).sort((a, b) => a - b);
+        const middle = Math.floor(isLevel ? start.y : start.x);
+        const around = 8;
+        const ground = isLevel
+          ? colorAt(Math.floor(start.x), middle - around)
+          : colorAt(middle - around, Math.floor(start.y));
+        const whole = full.map((part, index) => part - (ground[index] ?? NaN));
+        const shareOf = (found: number[]): number =>
+          whole.reduce((sum, part, i) => sum + part * ((found[i] ?? NaN) - (ground[i] ?? NaN)), 0) /
+          whole.reduce((sum, part) => sum + part * part, 0);
+        const alongs = Array.from(
+          { length: Math.floor(last ?? NaN) - Math.ceil(first ?? NaN) },
+          (_, index) => Math.ceil(first ?? NaN) + index,
+        );
+
+        return alongs.map((along) =>
+          Array.from({ length: 2 * around - 1 }, (_, index) => middle - around + 1 + index)
+            .map((beside) => shareOf(isLevel ? colorAt(along, beside) : colorAt(beside, along)))
+            .reduce((sum, share) => sum + share, 0),
+        );
+      });
     },
-    {
-      data: picture.toString('base64'),
-      start: { x: from.x * scale, y: from.y * scale },
-      end: { x: to.x * scale, y: to.y * scale },
-      lineColor: color,
-    },
+    { data: picture.toString('base64'), found: pieces, perPixel: scale },
   );
 }

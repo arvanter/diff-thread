@@ -187,7 +187,7 @@ The places are always worked out with the compact sizes, on the map and in a gro
 - Incoming, outgoing and both ways can be told apart by the arrowheads, around a card in focus by the side and the title of their section, by the words on the lines, "4 use it" and "it uses 1", and by the end of a line on each lit file or card that stands in a box: a dot, an arrowhead, or both. A link inside one file has no line, so there the dot or the arrowhead is all that tells. None of it takes room from a name, and no size or place changes.
 - What is further on has thinner lines and frames, without words on the line, and its dot and arrowhead are softer. Its box says how much it is: "4 further on".
 - The step that a reader of a story is at shows its number, on its file too. A circle has a double frame and long dashes, as in [0094 Following a path](../decisions/0094-following-a-path.md). Removed code has a line through its name, unchanged code a dashed frame.
-- At 20 % zoom a solid, a dashed and a dotted line can still be told apart. For that, dotted lines have larger gaps below 60 %.
+- At 20 % zoom a solid, a dashed and a dotted line can still be told apart. For that, dotted lines have a dash of their own below 60 %.
 - All words on cards have a contrast of at least 4.5 to 1 at each strength, checked in light, dark and high contrast colors.
 - Lines, frames and marks of what is lit, directly or further on, need a contrast of at least 3 to 1. The trial didn't measure that. DT-046 (#95) did, and picked the strengths by it: [what it found](design-system.md#contrast), and the few things that [stay below it on purpose](design-system.md#below-3-to-1-on-purpose).
 
