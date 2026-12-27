@@ -110,6 +110,16 @@ describe('the size of a box', () => {
     ]);
   });
 
+  it('has as many columns as files for the files on their own', () => {
+    const columnsOf = (name: string | undefined): number[] =>
+      boxSizes(groupOf(name, filesNamed('abcdef')), (path) => path, CardMode.compact).map(
+        ({ columns }) => columns,
+      );
+
+    expect(columnsOf(undefined)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(columnsOf('B')).toEqual([1, 2, 3]);
+  });
+
   it('says how many columns it is for, also when the last one stays empty', () => {
     const columnsOf = (names: string): number[] =>
       boxSizes(groupOf('B', filesNamed(names)), (path) => path, CardMode.compact).map(

@@ -38,7 +38,8 @@ of what it belongs to:
   `path-on-folders.ts` are those of the map by folder (see "The map by
   folder").
 - `src/map/boxes/` is what only the map with boxes of files needs, which the page
-  doesn't show yet: `file-names.ts` and `group-text.ts` say how a file and a box are
+  doesn't show yet. `group-layout.ts` gives the whole map (see `docs/ARCHITECTURE.md`,
+  "Inside the page"). `file-names.ts` and `group-text.ts` say how a file and a box are
   named, and `box-sizes.ts` how large a box is and where its files are in it (see
   `docs/designs/design-system.md`, "Sizes on the new map").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and

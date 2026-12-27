@@ -12,6 +12,7 @@ import {
 } from './folder-text.js';
 import {
   drawFacing,
+  fillRows,
   placeCards,
   placeRows,
   sizeAround,
@@ -72,27 +73,6 @@ function sizedFolder(folder: Folder, { isOpen, ofCard }: FolderSizes): SizedFold
   return { folder, uses, isOpen: true, cards, ...sizeAround(cards, CLOSED_WIDTH) };
 }
 
-/** As many next to each other as there is room for, whether they are open or closed. */
-function rowsOf(folders: readonly SizedFolder[]): SizedFolder[][] {
-  const rows: SizedFolder[][] = [];
-  let left = 0;
-
-  for (const folder of folders) {
-    const row = rows.at(-1);
-
-    if (row !== undefined && left + folder.width <= ROW_WIDTH) {
-      row.push(folder);
-    } else {
-      rows.push([folder]);
-      left = 0;
-    }
-
-    left += folder.width + FOLDER_GAP;
-  }
-
-  return rows;
-}
-
 function linesBetween(folders: readonly PlacedFolder[]): UseLine[] {
   const boxOf = new Map(folders.map((placed) => [placed.folder, placed]));
 
@@ -116,7 +96,8 @@ function linesBetween(folders: readonly PlacedFolder[]): UseLine[] {
 
 export function folderLayoutOf(folders: readonly Folder[], sizes: FolderSizes): FolderLayout {
   const sized = folders.map((folder) => sizedFolder(folder, sizes));
-  const { boxes, ...size } = placeRows(rowsOf(sized), FOLDER_GAP);
+  const rows = fillRows(sized, { width: ROW_WIDTH, gap: FOLDER_GAP });
+  const { boxes, ...size } = placeRows(rows, FOLDER_GAP);
 
   return { folders: boxes, lines: linesBetween(boxes), ...size };
 }

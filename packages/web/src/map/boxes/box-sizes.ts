@@ -69,12 +69,19 @@ function gridOf(files: number, columns: number): { rows: number; filled: number 
   return { rows, filled: Math.ceil(files / rows) };
 }
 
-/** With its files in one column, in two and in three, but never more columns than files. */
+function mostColumns({ namedAfter, files }: FileGroup): number {
+  return namedAfter === undefined ? files.length : Math.min(MOST_COLUMNS, files.length);
+}
+
+/**
+ * With its files in one column, in two and in three, but never more columns than files. The files
+ * on their own can have any number of columns.
+ */
 export function boxSizes(group: FileGroup, nameOf: FileNameOf, mode: CardMode): SizeInColumns[] {
   const { files } = group;
   const widest = Math.max(...files.map((file) => FILE_WIDTHS[mode](nameOf(file.path), file)));
 
-  return Array.from({ length: Math.min(MOST_COLUMNS, files.length) }, (_, index) => {
+  return Array.from({ length: mostColumns(group) }, (_, index) => {
     const columns = index + 1;
     const { rows, filled } = gridOf(files.length, columns);
 
