@@ -1,12 +1,26 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { standInForAnimations, type AskedAnimation } from '../helpers/animations.js';
+import { STROKE } from '../../src/ui/values.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import { hostOf } from '../helpers/host.js';
-import { press, showMap, tool } from '../helpers/map-page.js';
+import { linkedFiles } from '../helpers/linked-files.js';
+import {
+  inPanel,
+  movingMap,
+  press,
+  showMap,
+  status,
+  stopNamed,
+  tool,
+  viewNow,
+} from '../helpers/map-page.js';
 import { goToSection, openMap, waitForMap } from '../helpers/map-of-app.js';
+import { SHARED_PARTS } from '../helpers/parts.js';
 import { ReaderWish, readerWishes } from '../helpers/reader-wishes.js';
 
 const NAME = 'Moving light';
+const { group, layerOfLines, light, lineOfBoxes } = SHARED_PARTS;
 
 const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
 const lightButton = (): HTMLElement => screen.getByRole('button', { name: NAME });
@@ -18,8 +32,43 @@ function showGroups(): void {
   press(byGroup());
 }
 
+const boxStop = (code: string): HTMLElement => stopNamed(new RegExp(`^Group ${code}, `, 'u'));
+const fileStop = (name: string): HTMLElement => stopNamed(new RegExp(`^src/${name}\\.ts, `, 'u'));
+
+const all = (selector: string): HTMLElement[] => [
+  ...movingMap().querySelectorAll<HTMLElement>(selector),
+];
+const inLayer = (layer: string): HTMLElement[] =>
+  all(`[data-light="${layer}"], [data-light="${layer}"] *`);
+const pathsOf = (selector: string): Set<string | null> =>
+  new Set(all(selector).map((path) => path.getAttribute('d')));
+const linesIn = (strength: string): Set<string | null> =>
+  pathsOf(`${layerOfLines}[data-strength="${strength}"] > ${lineOfBoxes} > path:first-child`);
+
+type Numbers = [left: number, top: number, width: number, height: number];
+
+const placeOf = ({ style }: HTMLElement): Numbers => [
+  parseFloat(style.left),
+  parseFloat(style.top),
+  parseFloat(style.width),
+  parseFloat(style.height),
+];
+const places = (elements: readonly HTMLElement[]): string[] => [
+  ...new Set(elements.map((element) => placeOf(element).join(' '))),
+];
+const boxAround = (name: string): HTMLElement | null => fileStop(name).closest<HTMLElement>(group);
+const boxPlace = (name: string): string => placeOf(boxAround(name) ?? document.body).join(' ');
+
+/** Where the light flashes for a moment, and where the band passes. */
+const litFrames = (): string[] => places(inLayer('frames').slice(1));
+
+let asked: AskedAnimation[] = [];
+
+const running = (): AskedAnimation[] => asked.filter(({ wasStopped }) => !wasStopped);
+
 beforeEach(() => {
   readerWishes();
+  asked = standInForAnimations();
 });
 
 afterEach(cleanup);
@@ -103,5 +152,209 @@ describe('the button for the moving light', () => {
 
       expect(isOn()).toBe(false);
     }
+  });
+});
+
+describe('the light on the map', () => {
+  it('is not there before something is picked', () => {
+    showGroups();
+
+    expect(all(light)).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  it('passes over a box, along each line in full strength, and over the boxes at their ends', () => {
+    showGroups();
+    press(boxStop('p1'));
+
+    expect(all(light).map(({ dataset }) => dataset.light)).toEqual(['glow', 'lines', 'frames']);
+    expect(linesIn('full').size).toBeGreaterThan(2);
+    expect(pathsOf('[data-light="lines"] path')).toEqual(linesIn('full'));
+    expect(litFrames().sort()).toEqual(['p', 'u', 'o', 'b', 't'].map(boxPlace).sort());
+  });
+
+  it('leaves what is further on still', () => {
+    showGroups();
+    press(boxStop('p1'));
+
+    const further = linesIn('further');
+
+    expect(further.size).toBeGreaterThan(0);
+    expect([...pathsOf('[data-light="lines"] path')].filter((path) => further.has(path))).toEqual(
+      [],
+    );
+    expect(litFrames()).not.toContain(boxPlace('w'));
+    expect(litFrames()).not.toContain(boxPlace('d'));
+  });
+
+  it('passes over a picked file, and over the frame of the box around it', () => {
+    showGroups();
+    press(fileStop('p'));
+
+    const [file, around] = [fileStop('p'), boxAround('p')];
+    const [left, top, width, height] = placeOf(file);
+    const [boxLeft, boxTop] = placeOf(around ?? document.body);
+    const inBox = [boxLeft + left, boxTop + top].map((place) => place + STROKE.frame);
+    const onGlow = all('[data-light="glow"]');
+
+    expect(onGlow.map((each) => each.closest(group))).toEqual([around]);
+    expect(onGlow.map((each) => each.dataset.on)).toEqual(['card']);
+    expect(litFrames()).toContain([...inBox, width, height].join(' '));
+    expect(litFrames()).toContain(boxPlace('p'));
+  });
+
+  it('lies above the lines and below the boxes, and its frames above the boxes', () => {
+    showGroups();
+    press(boxStop('p1'));
+
+    const order = all(`${layerOfLines}, ${light}, ${group}`).map(
+      ({ dataset }) => dataset.light ?? dataset.kind ?? 'line',
+    );
+
+    expect(order.filter((each, index) => each !== order[index - 1])).toEqual([
+      'glow',
+      'line',
+      'lines',
+      'group',
+      'frames',
+    ]);
+  });
+
+  it('has one start and one length for all its parts', () => {
+    showGroups();
+    press(boxStop('p1'));
+
+    expect(new Set(asked.map(({ startTime }) => startTime)).size).toBe(1);
+    expect(asked[0]?.startTime).toBeGreaterThan(0);
+    expect(new Set(asked.map(({ options }) => options.duration)).size).toBe(1);
+  });
+
+  it('starts anew for another pick, and goes on when the same box is pressed again', () => {
+    showGroups();
+    press(boxStop('p1'));
+
+    const first = running();
+
+    press(boxStop('p1'));
+
+    expect(running()).toEqual(first);
+
+    press(boxStop('o1'));
+
+    expect(first.every(({ wasStopped }) => wasStopped)).toBe(true);
+    expect(running().length).toBeGreaterThan(0);
+  });
+
+  it('is not there for a pick without a card, which has no place and no line in full', () => {
+    showMap(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > b/b1'));
+    press(byGroup());
+    press(fileStop('a'));
+
+    expect(all(light)).toHaveLength(3);
+
+    press(inPanel(/^x\b/u));
+    press(inPanel(/^b1\b/u));
+    press(inPanel(/^Back/u));
+
+    while (!status().startsWith('x: ')) {
+      press(inPanel(/^x\b/u));
+    }
+
+    expect(all(light)).toEqual([]);
+  });
+
+  it('runs both ways on a picked link, in the color of the line', () => {
+    showGroups();
+    press(fileStop('p'));
+    press(inPanel('line 3: p1 uses b3'));
+
+    const onLines = all('[data-light="lines"] > g');
+
+    expect(all('[data-light="glow"]')).toEqual([]);
+    expect(pathsOf('[data-light="lines"] path')).toEqual(linesIn('full'));
+    expect(onLines).toHaveLength(2);
+    expect(
+      onLines.every(({ style }) => style.getPropertyValue('--light-color').includes('var(--path)')),
+    ).toBe(true);
+    expect(litFrames().sort()).toEqual([boxPlace('p'), boxPlace('b')].sort());
+  });
+
+  it('keeps its speed on the screen once the map rests at another zoom, and goes on until then', async () => {
+    showGroups();
+    press(boxStop('p1'));
+    await waitFor(() => {
+      expect(viewNow().zoom).toBeGreaterThan(0);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const before = running();
+    const { zoom } = viewNow();
+
+    press(screen.getByRole('button', { name: 'Zoom in' }));
+
+    expect(viewNow().zoom).toBeGreaterThan(zoom);
+    expect(running()).toEqual(before);
+
+    await waitFor(() => {
+      expect(before.every(({ wasStopped }) => wasStopped)).toBe(true);
+    });
+
+    const seenFor = ([first]: AskedAnimation[]): number => Number(first?.steps[1]?.offset);
+
+    expect(seenFor(running())).toBeGreaterThan(seenFor(before));
+  });
+
+  const expectNothingLeft = (): void => {
+    expect(document.querySelectorAll(light)).toHaveLength(0);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(running()).toEqual([]);
+  };
+
+  it('leaves nothing after “Clear”', () => {
+    showGroups();
+    press(boxStop('p1'));
+    press(screen.getByRole('button', { name: 'Clear' }));
+    expectNothingLeft();
+  });
+
+  it('leaves nothing after the button, which brings it back', () => {
+    showGroups();
+    press(fileStop('p'));
+    press(lightButton());
+    expectNothingLeft();
+    press(lightButton());
+
+    expect(all(light)).toHaveLength(3);
+    expect(running().length).toBeGreaterThan(0);
+  });
+
+  it('leaves nothing on another map and in another section, and is back after it', async () => {
+    await openMap(hostOf(aroundAPick()));
+    press(byGroup());
+    press(boxStop('p1'));
+    press(byGroup());
+    expectNothingLeft();
+    press(byGroup());
+
+    expect(all(light)).toHaveLength(3);
+
+    await goToSection('Overview', 'feat/order-refunds');
+    expectNothingLeft();
+  });
+
+  it.each(Object.values(ReaderWish))('is never there for a reader with %s', (wish) => {
+    readerWishes(wish);
+    showGroups();
+    press(boxStop('p1'));
+
+    expect(all(light)).toEqual([]);
+    expect(asked).toEqual([]);
+
+    readerWishes();
+
+    expect(all(light)).toHaveLength(3);
+
+    readerWishes(wish);
+    expectNothingLeft();
   });
 });

@@ -1,8 +1,16 @@
-import { useReactFlow, useReactFlowStoreApi, useViewportStore } from '@xyflow/react';
 import {
+  useOnViewportChange,
+  useReactFlow,
+  useReactFlowStoreApi,
+  useViewportStore,
+  type Viewport,
+} from '@xyflow/react';
+import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type FocusEvent,
   type KeyboardEvent,
   type RefObject,
@@ -45,6 +53,19 @@ export function useMapWindow(): Size {
     width: useViewportStore(({ width }) => width),
     height: useViewportStore(({ height }) => height),
   };
+}
+
+/** The zoom at which the map came to rest last. It doesn't change while the map moves. */
+export function useRestingZoom(): number {
+  const { getZoom } = useReactFlow();
+  const [restingZoom, setRestingZoom] = useState(getZoom);
+  const onEnd = useCallback(({ zoom }: Viewport) => {
+    setRestingZoom(zoom);
+  }, []);
+
+  useOnViewportChange({ onEnd });
+
+  return restingZoom;
 }
 
 /**
