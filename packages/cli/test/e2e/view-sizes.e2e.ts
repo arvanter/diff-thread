@@ -314,6 +314,91 @@ test('the map ends at the edge of the window with the button for lines behind bo
   expect(new Set(bottoms)).toEqual(new Set([900 - SPACE.near]));
 });
 
+test('the button “Moving light” moves no other tool and no map, whatever comes or goes', async ({
+  page,
+}) => {
+  const toolsAndMap = (): Promise<string[]> =>
+    page.locator('.map-and-panel').evaluate((map) => {
+      const buttons = Array.from(map.parentElement?.querySelectorAll('button') ?? []).filter(
+        (each) =>
+          !map.contains(each) && !['Moving light', 'Clear'].includes(each.textContent.trim()),
+      );
+
+      return [map, ...buttons].map((each) => {
+        const { x, y, width, height } = each.getBoundingClientRect();
+        const name = each === map ? 'the map' : each.textContent;
+
+        return [name, x, y, width, height].join(' ');
+      });
+    });
+
+  await showMapOf(page, served, aroundAPick());
+  await button(page, 'Boxes of files').click();
+
+  const light = button(page, 'Moving light');
+
+  for (const width of [1440, 1280, 1000, 880, 800, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await nextFrames(page);
+
+    const before = await toolsAndMap();
+    const place = await boxOf(light);
+
+    expect(before, String(width)).toHaveLength(6);
+
+    const expectBefore = async (step: string): Promise<void> => {
+      await nextFrames(page);
+      expect(await toolsAndMap(), `${String(width)}, ${step}`).toEqual(before);
+    };
+
+    await button(page, /^p1$/).click();
+    await expectBefore('a pick');
+    await light.click();
+    await expectBefore('off');
+    await light.click();
+    await expectBefore('on again');
+    expect(await boxOf(light), String(width)).toEqual(place);
+
+    for (const wish of [{ reducedMotion: 'reduce' }, { forcedColors: 'active' }] as const) {
+      await page.emulateMedia(wish);
+      await expect(light).toHaveCount(0);
+      await expectBefore(JSON.stringify(wish));
+      await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
+      await expect(light).toHaveCount(1);
+      await expectBefore('and back');
+    }
+
+    await button(page, 'Clear').click();
+    await expectBefore('let go');
+    await button(page, 'By folder').click();
+    await button(page, 'Boxes of files').click();
+    await expectBefore('another map and back');
+    expect(await boxOf(light), String(width)).toEqual(place);
+  }
+});
+
+test('the tools above the boxes of files stay in one row, with “Moving light” and a wide font', async ({
+  page,
+}) => {
+  await showMapOf(page, served, aroundAPick());
+  await button(page, 'Boxes of files').click();
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--font-words', "Verdana, 'DejaVu Sans'");
+  });
+
+  for (const width of [1440, 1280, 1000, 880]) {
+    await page.setViewportSize({ width, height: 900 });
+    await nextFrames(page);
+
+    const names = ['Boxes of files', 'By folder', 'Compact', 'Detailed', 'Code panel'];
+    const tops = await Promise.all(
+      [...names, 'Moving light'].map(async (name) => (await boxOf(button(page, name))).y),
+    );
+
+    expect(new Set(tops).size, String(width)).toBe(1);
+  }
+});
+
 test('a thin grip and a link on a line of its own are large enough to press', async ({ page }) => {
   await page.setViewportSize(HIGH);
   await showMap(page, served);

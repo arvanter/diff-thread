@@ -121,7 +121,7 @@ async function lookAround(
   await page.setViewportSize(HIGH);
 
   for (const colorScheme of COLOR_SCHEMES) {
-    await page.emulateMedia({ colorScheme });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
 
     for (const { change, section, presses } of VIEWS) {
       await page.goto('about:blank');

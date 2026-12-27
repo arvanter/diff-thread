@@ -304,6 +304,25 @@ describe('the light on the map', () => {
     expect(seenFor(running())).toBeGreaterThan(seenFor(before));
   });
 
+  it('has its right speed at once when the reviewer comes back to a map that was zoomed', async () => {
+    showGroups();
+    press(boxStop('p1'));
+    press(screen.getByRole('button', { name: 'Zoom in' }));
+    await waitFor(() => {
+      expect(asked.some(({ wasStopped }) => wasStopped)).toBe(true);
+    });
+
+    const timesOf = (all: AskedAnimation[]): unknown[] =>
+      all.map(({ steps, options }) => ({ steps, duration: options.duration }));
+    const before = timesOf(running());
+
+    press(byGroup());
+    press(byGroup());
+
+    expect(before.length).toBeGreaterThan(0);
+    expect(timesOf(running())).toEqual(before);
+  });
+
   const expectNothingLeft = (): void => {
     expect(document.querySelectorAll(light)).toHaveLength(0);
     expect(asked.length).toBeGreaterThan(0);

@@ -272,13 +272,20 @@ them. The components there only draw: the map says where each one stands, and pu
 its layer. The glow comes first on its ground, and all that stands there has a
 `position`, or the glow would lie above it.
 
-The light that passes over a pick is there too, and no map shows it yet.
+The light that passes over a pick is there too. The map with boxes of files shows it.
 `light-times.ts` works out once when each part of it moves, from the places of the
 pick and its lines and from the zoom, and reads no clock. `moving-light.tsx` draws
 it in three layers, on the glow, on the lines and on the frames, and the map hands
 all three the same start. Each shape has one animation of the browser that repeats
 with the length of a round, so nothing counts time while the light runs, and it
 stops when its layer is taken away. Its values are in `light-values.ts`.
+`light-of-pick.ts` says whether there is a light: not when the reviewer stopped it with
+the button "Moving light" (`map-toolbar.tsx`), and not for a reader who asked their
+system for less motion or for high contrast colors, which `ui/reader-wishes.ts` listens
+to. It gives the light its start. The light starts anew for another pick, and when the
+map rests at another zoom, because its speed is one of the screen. While the map moves,
+the light goes on as it was. `map/boxes/light-on-groups.ts` tells it which box or file
+is picked and which lines are lit in full, from what `pick-on-groups.ts` decided.
 
 On the map with boxes of files, words stand on the lines that are lit in full.
 `map/pick/line-words.ts` says where. It uses plain

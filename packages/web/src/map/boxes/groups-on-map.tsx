@@ -78,10 +78,11 @@ export const GroupsOnMap = ({
   const { onBlur, showFocused } = useShowFocused(state);
   const spot = shownPick?.spot;
   const lit = useMemo(() => shownPick && lightOnGroups(layout, shownPick), [layout, shownPick]);
-  const moving = useLightOfPick(lit, state);
 
   useSteadyMap(layout, placesRef, { key: MapKind.group, picked: shownPick?.places ?? [] });
   useTarget(layout, { state, change }, ({ card }) => spotOf(card));
+
+  const moving = useLightOfPick(lit, state);
 
   return (
     <BoxesOnMap

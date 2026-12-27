@@ -55,8 +55,11 @@ export function useMapWindow(): Size {
   };
 }
 
-/** The zoom at which the map came to rest last. It doesn't change while the map moves. */
-export function useRestingZoom(): number {
+/**
+ * The zoom at which the map came to rest last, or the one that it had when `shown` came, whichever
+ * is later. Call it after the hooks that place the map, or it has the zoom from before that.
+ */
+export function useRestingZoom(shown: unknown): number {
   const { getZoom } = useReactFlow();
   const [restingZoom, setRestingZoom] = useState(getZoom);
   const onEnd = useCallback(({ zoom }: Viewport) => {
@@ -64,6 +67,9 @@ export function useRestingZoom(): number {
   }, []);
 
   useOnViewportChange({ onEnd });
+  useLayoutEffect(() => {
+    setRestingZoom(getZoom());
+  }, [shown]);
 
   return restingZoom;
 }

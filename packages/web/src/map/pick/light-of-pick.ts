@@ -7,14 +7,15 @@ import type { MovingLight } from './moving-light.js';
 
 /**
  * Undefined while there is no light. It starts anew with every other `picked`, so that has to be the
- * same one for as long as neither the pick nor a place on the map changes.
+ * same one for as long as neither the pick nor a place on the map changes. Call it after the hooks
+ * that place the map, because the speed follows from the zoom.
  */
 export function useLightOfPick(
   picked: Picked | undefined,
   { isLightOff }: Pick<MapState, 'isLightOff'>,
 ): MovingLight | undefined {
   const isOn = useWantsLight() && isLightOff === undefined;
-  const zoom = useRestingZoom();
+  const zoom = useRestingZoom(picked);
 
   return useMemo(
     () =>
