@@ -36,6 +36,8 @@ interface Drawn {
   isOldUse?: boolean;
   isThrough?: boolean;
   strength?: LineStrength;
+  width?: LineWidth;
+  isMapTiny?: boolean;
 }
 
 afterEach(cleanup);
@@ -46,18 +48,20 @@ function draw({
   isOldUse = false,
   isThrough = false,
   strength = LineStrength.full,
+  width = LineWidth.link,
+  isMapTiny = false,
 }: Drawn): Element {
   const { container } = render(
     <>
       <style>{RULES}</style>
-      <svg>
+      <svg data-is-tiny={isMapTiny}>
         <LineLayer strength={strength}>
           <BoxLine
             points={[
               { x: 0, y: 0 },
               { x: 60, y: 0 },
             ]}
-            width={LineWidth.link}
+            width={width}
             isStartUsed={false}
             isEndUsed
             isOldUse={isOldUse}
@@ -118,6 +122,36 @@ describe('the look of a line beside a pick', () => {
     );
 
     expect(dashes).toEqual(ALL_LOOKS.map(() => [['var(--dash-through)', 'round']]));
+  });
+});
+
+describe('the dashes of a line, by its width', () => {
+  const dashesOf = (drawn: Omit<Drawn, 'look' | 'width'>): string[] =>
+    Object.values(LineWidth).map((width) => {
+      const [line] = pathsOf({ look: undefined, width, ...drawn });
+
+      return line === undefined ? '' : getComputedStyle(line).strokeDasharray;
+    });
+
+  it('are larger gaps between the dots of every line on a small map', () => {
+    expect(dashesOf({ isThrough: true, isMapTiny: true })).toEqual(
+      Object.values(LineWidth).map(() => 'var(--dash-through-tiny)'),
+    );
+  });
+
+  it('are those of its own width on a larger one', () => {
+    expect(dashesOf({ isThrough: true })).toEqual([
+      'var(--dash-through)',
+      'var(--dash-through)',
+      'var(--dash-through-strong)',
+      'var(--dash-through-stripe)',
+    ]);
+  });
+
+  it('stay those of the old code on a small map', () => {
+    expect(dashesOf({ isOldUse: true, isThrough: true, isMapTiny: true })).toEqual(
+      Object.values(LineWidth).map(() => 'var(--dash-old)'),
+    );
   });
 });
 
