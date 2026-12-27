@@ -8,6 +8,7 @@ import { walkthroughOfFixture } from '../helpers/fixtures.js';
 import { hostOf } from '../helpers/host.js';
 import { linkedFiles } from '../helpers/linked-files.js';
 import {
+  boxOrFile,
   inPanel,
   isOpen,
   movingMap,
@@ -408,7 +409,7 @@ describe('the boxes of files with the keyboard', () => {
     'Group now, 1 file, 2 cards, 1 with a warning',
     'src/clock.ts, 2 cards, 1 with a warning',
   ];
-  const focused = (): string => labelOf(document.activeElement ?? undefined);
+  const focused = (): string => labelOf(boxOrFile(document.activeElement ?? document.body));
 
   /** Whether the page would go on to scroll for the key. */
   const pressKey = (key: string, more: KeyboardEventInit = {}): boolean =>

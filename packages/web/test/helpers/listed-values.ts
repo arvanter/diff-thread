@@ -80,12 +80,14 @@ const SIZES_OF_THE_CONTENT = [
   ...['width', 'min-width', 'max-width', 'height', 'min-height', 'max-height'],
   ...['top', 'right', 'bottom', 'left', 'inset', 'flex', 'flex-basis', 'transform', 'clip-path'],
   ...['z-index', 'order', 'text-indent', 'tab-size', '--height', '--above-map'],
+  ...['grid-area', 'grid-column', 'grid-row', 'grid-template-columns', 'grid-template-rows'],
 ];
 
 const ONLY_WORDS = [
   ...['align-items', 'align-self', 'border-collapse', 'border-style', 'box-sizing', 'color-scheme'],
   ...['contain', 'content', 'content-visibility', 'cursor', 'display', 'flex-direction'],
-  ...['flex-wrap', 'forced-color-adjust', 'justify-content', 'list-style', 'list-style-type'],
+  ...['flex-wrap', 'forced-color-adjust', 'justify-content', 'justify-items', 'list-style'],
+  ...['list-style-type'],
   ...['overflow', 'overflow-anchor', 'overflow-wrap', 'overflow-x', 'overflow-y', 'pointer-events'],
   ...['position', 'stroke-linecap', 'table-layout', 'text-align', 'text-overflow', 'touch-action'],
   ...['user-select', 'vertical-align', 'white-space', '--dashes'],

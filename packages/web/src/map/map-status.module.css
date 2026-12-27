@@ -1,0 +1,54 @@
+.label {
+  display: flex;
+  align-items: center;
+  height: var(--press);
+  padding: 0 var(--space-inside);
+  border-radius: var(--corner-control);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: var(--text-control-line);
+  --text-code: var(--text-label);
+  white-space: pre;
+}
+
+.words,
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The name gets short first, but not below this width, or its own when that is less. */
+.name {
+  flex: 0 1000 max-content;
+  width: 5ch;
+  overflow: clip;
+}
+
+.name bdi {
+  white-space: pre;
+}
+
+.after {
+  grid-column: 3;
+}
+
+@media (max-width: 759px) {
+  .label {
+    grid-column: 1 / -1;
+    max-width: 100%;
+  }
+
+  .after {
+    grid-area: 2 / 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .label {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

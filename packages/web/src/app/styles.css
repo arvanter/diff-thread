@@ -511,6 +511,23 @@ li:last-child > .dot-cell::before {
   color: var(--ink);
 }
 
+.map-status[data-has-pick='true'] {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto minmax(40%, 1fr);
+}
+
+/* A screen reader hears all of it as one message. The button lies between its two parts. */
+.map-status[data-has-pick='true'] > [role='status'] {
+  display: grid;
+  grid-area: 1 / 1 / 2 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.map-status[data-has-pick='true'] > button {
+  grid-area: 1 / 2;
+}
+
 .map-and-panel {
   --above-map: 261px;
   --height: max(min(420px, calc(100vh - 88px)), calc(100vh - var(--above-map)));
@@ -1289,6 +1306,20 @@ mark[data-place][data-gap] {
 @media (max-width: 759px) {
   .map-status {
     min-height: 5lh;
+  }
+
+  .map-status[data-has-pick='true'] {
+    grid-template-columns: 1fr auto;
+  }
+
+  .map-status[data-has-pick='true'] > [role='status'] {
+    grid-row: 1 / 3;
+    grid-template-rows: subgrid;
+    justify-items: start;
+  }
+
+  .map-status[data-has-pick='true'] > button {
+    grid-area: 2 / 2;
   }
 }
 

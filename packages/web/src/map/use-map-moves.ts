@@ -148,6 +148,21 @@ export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView
   };
 }
 
+type SpotToKeep<Kept extends Spot> = Kept & {
+  /** Out of sight it isn't kept. */
+  isOnlyInSight?: true;
+};
+
+function spotToKeep<Kept extends Spot>(
+  asked: SpotToKeep<Kept> | undefined,
+  layout: AnyLayout | undefined,
+  isAway: (box: Box) => boolean,
+): SpotToKeep<Kept> | undefined {
+  const box = asked?.isOnlyInSight && layout && boxOfSpot(layout, asked);
+
+  return box && isAway(box) ? undefined : asked;
+}
+
 /**
  * Keeps the map steady on the screen when `layout` changes, as `placeAfter` says. The spot in the
  * ref it returns is kept once, and comes into view when it was out of sight.
@@ -156,17 +171,19 @@ export function useSteadyMap<Kept extends Spot>(
   layout: AnyLayout,
   placesRef: PageMemory['placesRef'],
   key?: MapKey,
-): RefObject<Kept | undefined> {
+): RefObject<SpotToKeep<Kept> | undefined> {
   const { getViewport, setViewport } = useReactFlow();
   const show = useShowBox();
   const measure = useMeasure();
   const isDrawnRef = useRef(false);
-  const keptRef = useRef<Kept>(undefined);
+  const keptRef = useRef<SpotToKeep<Kept>>(undefined);
 
   useLayoutEffect(() => {
     const window = measure();
     const last = placesRef.current.get(key);
-    const kept = keptRef.current;
+    const kept = spotToKeep(keptRef.current, last?.layout, (box) =>
+      isOutOfSight(box, getViewport(), window),
+    );
     const title = kept && boxOfSpot(layout, kept);
     const place =
       last === undefined

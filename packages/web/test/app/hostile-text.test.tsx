@@ -333,6 +333,26 @@ describe('hostile text on the page', () => {
     ).toBe(true);
   });
 
+  it('is shown as the characters it is above a box or a file that is picked', async () => {
+    render(<App host={hostOf(hostilePackage())} />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+
+    const { boxTitle, file } = SHARED_PARTS;
+
+    const saidOf = (button: Element): string => {
+      fireEvent.click(button);
+
+      return document.getElementById('map-status')?.textContent ?? '';
+    };
+
+    const said = [...document.body.querySelectorAll(`${boxTitle}, ${file}`)].map(saidOf).join('\n');
+
+    expect(said).toContain('<img src=x onerror=alert(1)>');
+    expect(said).not.toMatch(/[\p{Cf}\p{Zl}\p{Zp}]/u);
+    expect(document.body.querySelector('img')).toBeNull();
+  });
+
   it('is shown as the characters it is, in every section', async () => {
     const shown = new Set<Field>();
     const reviewPackage = hostilePackage();
