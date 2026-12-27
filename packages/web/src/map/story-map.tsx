@@ -6,6 +6,7 @@ import type { Review } from '../model/review.js';
 import type { OnMapProps } from './both-maps.js';
 import { GroupLegend } from './boxes/group-legend.js';
 import { GroupsOnMap } from './boxes/groups-on-map.js';
+import { useLinesBehind, type LinesBehind } from './boxes/lines-behind.js';
 import type { CardMode } from './card-text.js';
 import { keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
 import { FoldersOnMap } from './folders-on-map.js';
@@ -81,13 +82,18 @@ interface StoryMapProps {
   memory: PageMemory;
 }
 
-const OpenedPanel = ({ review, memory }: StoryMapProps): JSX.Element => {
+interface OpenedPanelProps extends StoryMapProps {
+  linesBehind: LinesBehind | undefined;
+}
+
+const OpenedPanel = ({ review, memory, linesBehind }: OpenedPanelProps): JSX.Element => {
   const { state, panel, change, changePanel, orderPlaceRef, reviewed, changeReviewed } = memory;
 
   return (
     <CodePanel
       review={review}
       mapKind={shownMap(state)}
+      list={panel.list === undefined ? undefined : linesBehind?.list}
       panel={panel}
       change={change}
       changePanel={changePanel}
@@ -102,6 +108,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const { state, change, placesRef, groupLayoutOf, panel, reviewed } = memory;
   const helpId = useId();
   const { map, shownPath } = useDrawnMap(review, state, groupLayoutOf);
+  const linesBehind = useLinesBehind(map);
   const step = openStep(panel);
   const isCodeOpened = step !== undefined && step.circle === undefined;
   const onOpen = useOpenCard(memory);
@@ -110,7 +117,14 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
 
   return (
     <>
-      {isFull ? null : <MapToolbar review={review} memory={memory} shownPath={shownPath} />}
+      {isFull ? null : (
+        <MapToolbar
+          review={review}
+          memory={memory}
+          shownPath={shownPath}
+          linesBehind={linesBehind}
+        />
+      )}
       <MapAndPanel
         kind={map.kind}
         panelWidthRef={memory.panelWidthRef}
@@ -133,7 +147,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
         }
         panel={
           panel.layout === PanelLayout.closed ? null : (
-            <OpenedPanel review={review} memory={memory} />
+            <OpenedPanel review={review} memory={memory} linesBehind={linesBehind} />
           )
         }
       />

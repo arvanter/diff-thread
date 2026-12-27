@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 import { laidOver, ratioOf, type Rgb } from '../../../../web/test/helpers/contrast.js';
+import type { MarksOfLine } from '../../../../web/test/helpers/lines-of-each-kind.js';
 import { KINDS_OF_FILE, PARTS } from './drawn-as-counted.js';
 
 export const MAIN_BUTTON = 'main h1 ~ a[href="#map"]';
@@ -85,7 +86,7 @@ export interface DrawnColors {
   frames: Drawn[];
   words: Drawn[];
   /** With their arrowheads and rings, on the map and in the legend. */
-  lines: (Colored & { isOnPath: boolean; strength: number })[];
+  lines: (Colored & { isOnPath: boolean; strength: number; betweenBoxes?: MarksOfLine })[];
   system: { CanvasText: Color; GrayText: Color; Highlight: Color };
   /** What the page fills its main button and what is on with. */
   fills: { path: Color; ink: Color };
@@ -108,11 +109,12 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
     looksOfWords: [...FILLED_BEHIND_WORDS, ...DIMMED_WORDS],
     dimmed: `${DIMMED}, ${DIMMED} + ${PARTS.circleButton}`,
     unseen: PARTS.unseenWords,
+    lineOfBoxes: `${PARTS.viewport} ${PARTS.lineOfBoxes}`,
   };
 
   return page
     .locator('body')
-    .evaluate((body, { pressable, framed, looksOfWords, dimmed, unseen }) => {
+    .evaluate((body, { pressable, framed, looksOfWords, dimmed, unseen, lineOfBoxes }) => {
       const colorOf = (text: string): Color => {
         const [red = NaN, green = NaN, blue = NaN, share = 1] = Array.from(
           text.matchAll(/[\d.]+/g),
@@ -177,12 +179,21 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
 
       const lines = Array.from(body.querySelectorAll('g[data-old-use] > path'), (path) => {
         const { stroke, fill } = getComputedStyle(path);
+        const boxLine = path.closest<SVGGElement>(lineOfBoxes);
 
         return {
           what: path.parentElement?.closest('li')?.textContent ?? 'a line on the map',
           color: colorOf(stroke === 'none' ? fill : stroke),
           isOnPath: path.parentElement?.hasAttribute('data-kind') === true,
           strength: strengthOf(path),
+          ...(boxLine === null
+            ? {}
+            : {
+                betweenBoxes: {
+                  isOld: boxLine.dataset.oldUse === 'true',
+                  isThrough: boxLine.dataset.isThrough === 'true',
+                },
+              }),
         };
       });
 

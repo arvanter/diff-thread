@@ -1,10 +1,12 @@
 import type { JSX } from 'react';
-import { PanelButton } from '../code/panel-button.js';
+import { ListButton, PanelButton } from '../code/panel-button.js';
 import { openStep } from '../code/panel-state.js';
+import { amount } from '../text/amounts.js';
 import { Tool, Tools } from '../ui/tool.js';
 import { FACT_WORDS } from '../text/words.js';
 import { CardMode } from './card-text.js';
 import type { PageMemory } from '../app/page-memory.js';
+import type { LinesBehind } from './boxes/lines-behind.js';
 import { FolderTools } from './folder-tools.js';
 import {
   closeAll,
@@ -29,6 +31,7 @@ const CARD_WORDS: Readonly<Record<CardMode, string>> = {
 
 interface MapToolbarProps extends MapStatusProps {
   memory: PageMemory;
+  linesBehind: LinesBehind | undefined;
 }
 
 const ShowOnly = (props: MapToolbarProps): JSX.Element => {
@@ -118,7 +121,7 @@ const MoreTools = ({ review, memory }: BoxToolsProps): JSX.Element => {
 };
 
 export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
-  const { review, memory } = props;
+  const { review, memory, linesBehind } = props;
   const { state, change, panel, placesRef } = memory;
   const shown = shownMap(state);
 
@@ -128,7 +131,7 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
 
   return (
     <>
-      <div className="map-toolbar">
+      <div className="map-toolbar" data-has-list-button={linesBehind !== undefined}>
         <div className="map-tools">
           <Tools title="Group">
             <Tool
@@ -157,7 +160,12 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
         </div>
         <div className="map-tools">
           <MoreTools review={review} memory={memory} />
-          <PanelButton memory={memory} />
+          {linesBehind === undefined ? null : (
+            <ListButton memory={memory}>
+              {amount(linesBehind.count, 'line behind boxes', 'lines behind boxes')}
+            </ListButton>
+          )}
+          <PanelButton memory={memory} hasListButton={linesBehind !== undefined} />
         </div>
       </div>
       <ShowOnly {...props} />

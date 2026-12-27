@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { PRESS, SPACE } from '../../../web/src/ui/values.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
 import { PARTS, TO_BE_SEEN, drawnMap } from './helpers/drawn-as-counted.js';
@@ -278,6 +279,33 @@ test('the map ends at the edge of the window with a wider font too', async ({ pa
   }
 
   expect(wrong).toEqual([]);
+});
+
+test('the map ends at the edge of the window with the button for lines behind boxes', async ({
+  page,
+}) => {
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+  await button(page, /lines behind boxes$/).click();
+
+  const bottoms: number[] = [];
+
+  for (const font of ['system-ui', "Verdana, 'DejaVu Sans'"]) {
+    await page.evaluate((words) => {
+      document.documentElement.style.setProperty('--font-words', words);
+    }, font);
+
+    for (const width of [880, 1000, 1060, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await nextFrames(page);
+
+      const { y, height } = await boxOf(mapOf(page));
+
+      bottoms.push(y + height);
+    }
+  }
+
+  expect(new Set(bottoms)).toEqual(new Set([900 - SPACE.near]));
 });
 
 test('a thin grip and a link on a line of its own are large enough to press', async ({ page }) => {
