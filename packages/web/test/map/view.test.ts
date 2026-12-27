@@ -16,9 +16,12 @@ import {
 } from '../../src/map/view.js';
 import type { MapSpot } from '../../src/map/map-state.js';
 import { reviewOf } from '../../src/model/review.js';
+import { boxAt as boxOfSize } from '../helpers/box-at.js';
 import { fullStep, modified, packageOf, story, symbolAt } from '../helpers/review-package.js';
 
+/** The map itself is 48 higher: this ends above its zoom buttons. */
 const WINDOW = { width: 1048, height: 648 };
+const HERE = { x: 0, y: 0, zoom: 1 };
 
 const at = (name: string) => modified(symbolAt('src/a.ts', name));
 
@@ -38,6 +41,10 @@ function mapWith(open: number[], cardHeight = 40, cardWidth = 200): MapLayout {
     ofCard: () => ({ width: cardWidth, height: cardHeight }),
     ofClosed: () => ({ width: 300, height: 80 }),
   });
+}
+
+function boxAt(x: number, y: number, { width = 200, height = 100 }: Partial<Size> = {}): Box {
+  return boxOfSize(x, y, [width, height]);
 }
 
 function onScreen({ x, y, width, height }: Box, place: MapPlace): number[] {
@@ -112,6 +119,22 @@ describe('a box that is brought into view', () => {
 
     expect(onScreen(wide, bringIntoView({ x: 0, y: -1800, zoom: 1 }, wide, WINDOW))[0]).toBe(24);
   });
+
+  it('gets free room only when more than a pixel of it is cut off', () => {
+    const leftAfter = (x: number): number | undefined =>
+      onScreen(boxAt(x, 300), bringIntoView(HERE, boxAt(x, 300), WINDOW))[0];
+
+    expect([-1, -2, 849, 850].map(leftAfter)).toEqual([-1, 24, 849, 824]);
+  });
+
+  it('gets free room only when it is cut off after it was made large enough to read', () => {
+    const near = boxAt(100, 50);
+    const cornersAfter = (x: number): number[] =>
+      onScreen(near, bringIntoView({ x, y: 20, zoom: 0.2 }, near, WINDOW));
+
+    expect(cornersAfter(40)).toEqual([20, 10, 140, 70]);
+    expect(cornersAfter(0)).toEqual([24, 24, 144, 84]);
+  });
 });
 
 describe('a box that the map follows', () => {
@@ -133,6 +156,151 @@ describe('a box that the map follows', () => {
     const place = { x: -300, y: 10, zoom: 0.5 };
 
     expect(moveIntoView(place, box, WINDOW)).toEqual(place);
+  });
+
+  it('comes just into sight, and gets free room when more than 48 of it are cut off', () => {
+    const cornerAfter = (x: number, y: number): number[] =>
+      onScreen(boxAt(x, y), moveIntoView(HERE, boxAt(x, y), WINDOW)).slice(0, 2);
+
+    expect(cornerAfter(-48, -48)).toEqual([0, 0]);
+    expect(cornerAfter(-49, -48)).toEqual([24, 24]);
+    expect(cornerAfter(896, 0)).toEqual([848, 0]);
+    expect(cornerAfter(897, 0)).toEqual([824, 24]);
+  });
+
+  it.each([4, 30, 40])('goes along evenly with an edge that comes nearer by %i', (step) => {
+    const windowAfter = (steps: number): Size => ({ ...WINDOW, width: 702 + (2 - steps) * step });
+    const followed = boxAt(500, 300);
+    let place: MapPlace = HERE;
+
+    const moves = Array.from({ length: 8 }, (_, steps) => {
+      const before = place;
+
+      place = moveIntoView(before, followed, windowAfter(steps));
+
+      return before.x - place.x;
+    });
+
+    expect(moves).toEqual([0, 0, 0, step - 2, step, step, step, step]);
+    expect(bringIntoView(place, followed, windowAfter(7))).toEqual(place);
+  });
+
+  it('goes up by the height of the zoom buttons, whatever the sums with a zoom lose', () => {
+    const window = { width: 749, height: 541 };
+    const zoomedIn = { x: 0, y: 294.5 - 270.5 * 1.2, zoom: 1.2 };
+    const card = { width: 216, height: 48 };
+
+    const moveAt = (y: number): string => {
+      const beside = moveIntoView(zoomedIn, boxAt(128, y, card), window);
+      const under = moveIntoView(beside, boxAt(408, y, card), window);
+
+      return [beside.x - under.x, beside.y - under.y].map(Math.round).join();
+    };
+
+    const rows = Array.from({ length: 40 }, (_, row) => 468 + row);
+
+    expect(new Set(rows.map(moveAt))).toEqual(new Set(['0,48']));
+  });
+
+  it.each([0.6, 1.2])(
+    'stays at that edge when it is brought into view, at a zoom of %d',
+    (zoom) => {
+      const near = { width: 600.6, height: 648 };
+      const place = moveIntoView(
+        { x: 600.6 - 700 * zoom + 0.2, y: 0, zoom },
+        boxAt(500, 300),
+        near,
+      );
+
+      expect(onScreen(boxAt(500, 300), place)[2]).toBe(601);
+      expect(bringIntoView(place, boxAt(500, 300), near)).toEqual(place);
+    },
+  );
+});
+
+describe('a box that is brought into view or followed', () => {
+  it.each([
+    { where: 'at the left edge', box: boxAt(0, 300) },
+    { where: 'at the right edge', box: boxAt(848, 300) },
+    { where: 'at the top', box: boxAt(500, 0) },
+    { where: 'right above the zoom buttons', box: boxAt(848, 548) },
+    { where: 'right beside the zoom buttons', box: boxAt(548, 596) },
+    { where: 'right above the name of the library', box: boxAt(0, 568) },
+    { where: 'right beside the name of the library', box: boxAt(72, 596) },
+    { where: 'almost as high as the map', box: boxAt(300, 8, { height: 680 }) },
+    { where: 'almost as wide as the map', box: boxAt(10, 300, { width: 1034 }) },
+  ])('moves nothing when it is all in sight: $where', ({ box }) => {
+    expect(bringIntoView(HERE, box, WINDOW)).toEqual(HERE);
+    expect(moveIntoView(HERE, box, WINDOW)).toEqual(HERE);
+  });
+
+  it.each([
+    { from: 'the left side of the zoom buttons', at: [549, 596], brought: 524, followed: 548 },
+    { from: 'the right side of the library’s name', at: [71, 596], brought: 524, followed: 568 },
+    { from: 'the top of the library’s name', at: [30, 570], brought: 524, followed: 568 },
+    { from: 'the lower edge', at: [300, 598], brought: 524, followed: 596 },
+  ])('goes up when it is covered or cut off at $from', ({ at, brought, followed }) => {
+    const [x = 0, y = 0] = at;
+    const box = boxAt(x, y);
+
+    expect(bringIntoView(HERE, box, WINDOW)).toEqual({ ...HERE, y: brought - y });
+    expect(moveIntoView(HERE, box, WINDOW)).toEqual({ ...HERE, y: followed - y });
+  });
+
+  it.each([
+    { how: 'brought', go: bringIntoView },
+    { how: 'followed', go: moveIntoView },
+  ])('is all in sight afterwards with nothing over it, wherever it was: $how', ({ go }) => {
+    const places = [-900, -60, -30, 0, 60, 540, 560, 870, 890, 1500];
+    const boxes = [200, 760].flatMap((width) =>
+      places.flatMap((x) => places.map((y) => boxAt(x, y, { width }))),
+    );
+
+    const isAllInSight = (box: Box): boolean => {
+      const [left = 0, top = 0, right = 0, bottom = 0] = onScreen(box, go(HERE, box, WINDOW));
+
+      return [
+        left >= 0 && right <= 1048,
+        top >= 0 && bottom <= 696,
+        right <= 748 || bottom <= 648,
+        left >= 72 || bottom <= 668,
+      ].every(Boolean);
+    };
+
+    expect(boxes).toHaveLength(200);
+    expect(boxes.filter((box) => !isAllInSight(box))).toEqual([]);
+  });
+
+  it('is moved once when it hardly fits, and not again', () => {
+    const box = boxAt(100, 300, { width: 1034 });
+    const next = moveIntoView(HERE, box, WINDOW);
+
+    expect(next).toEqual({ x: -76, y: 0, zoom: 1 });
+    expect(moveIntoView(next, box, WINDOW)).toEqual(next);
+    expect(bringIntoView(next, box, WINDOW)).toEqual(next);
+  });
+
+  it.each([
+    { map: 'low', height: 371, y: -24 },
+    { map: 'high', height: 372, y: 0 },
+  ])('keeps free room below it only on a low map: $map', (row) => {
+    const window = { width: 1048, height: row.height };
+
+    for (const go of [bringIntoView, moveIntoView]) {
+      expect(go(HERE, boxAt(300, 271), window)).toEqual({ ...HERE, y: row.y });
+      expect(go(HERE, boxAt(0, 100), window)).toEqual(HERE);
+    }
+  });
+
+  it.each([
+    { map: 'narrow', width: 709, y: -72 },
+    { map: 'wide', width: 710, y: 0 },
+  ])('keeps free room below it on a narrow map only when it gets the focus: $map', (row) => {
+    const window = { width: row.width, height: 648 };
+    const card = boxAt(100, 596);
+
+    expect(bringIntoView(HERE, card, window)).toEqual({ ...HERE, y: row.y });
+    expect(moveIntoView(HERE, card, window)).toEqual(HERE);
   });
 });
 
