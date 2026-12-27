@@ -1,20 +1,15 @@
 import type { FactKind } from '@diffthread/core/types';
 import { sumLines, type ChangedLines } from './changed-lines.js';
-import { codeKey, isRemoved, type CodeRef } from './code-refs.js';
+import { codeKey } from './code-refs.js';
 import { compareTexts, lookupBy, uniqueBy } from './collections.js';
 import type { Connection } from './connections.js';
 import { WARNING_KINDS, type FactGroup } from './facts.js';
 import { countWithFact, mapFacts, type MapFact } from './map-facts.js';
+import { placedCode, type PlacedCode } from './placed-code.js';
 import type { Piece } from './stories.js';
-import { MapNodeKind, type MapNode, type StoryTree } from './story-tree.js';
+import type { MapNode, StoryTree } from './story-tree.js';
 
-export interface FolderCard {
-  node: MapNode;
-  /** The number of the story whose card for the code this is; the first one that has one. */
-  story: number;
-  /** The ids of the cards for the code in all stories. */
-  ids: string[];
-}
+export type FolderCard = Pick<PlacedCode, 'node' | 'story' | 'ids'>;
 
 export interface FolderWarning {
   kind: FactKind;
@@ -68,19 +63,7 @@ export function nodesOf({ cards }: Pick<Folder, 'cards'>): MapNode[] {
   return cards.map(({ node }) => node);
 }
 
-interface PlacedCode extends FolderCard {
-  filePath: string;
-}
-
 type FolderContent = Pick<Folder, 'path'> & { codes: PlacedCode[] };
-
-/** Where the code is now, also when all that is left to show of the change are lines of an old file. */
-function filePathOf(code: CodeRef): string {
-  const { piece, place, symbol } = code;
-  const isMoved = !isRemoved(code) && piece?.change.oldFilePath === place.filePath;
-
-  return isMoved ? symbol.filePath : place.filePath;
-}
 
 /** A folder before the ones inside it, and all of them before the next one. */
 function comparePaths(left: string, right: string): number {
@@ -90,24 +73,6 @@ function comparePaths(left: string, right: string): number {
   return index === -1
     ? leftParts.length - rightParts.length
     : compareTexts(leftParts[index] ?? '', rightParts[index] ?? '');
-}
-
-/** Each piece of code with a card once, by file and then in the order of the stories. */
-function codesOn(trees: readonly StoryTree[]): PlacedCode[] {
-  const cards = trees.flatMap(({ story, nodes }) =>
-    nodes
-      .filter(({ kind }) => kind !== MapNodeKind.tag)
-      .map((node) => ({ node, story: story.number })),
-  );
-  const cardsOf = lookupBy(cards, ({ node }) => codeKey(node.code));
-
-  return uniqueBy(cards, ({ node }) => codeKey(node.code))
-    .map((card) => ({
-      ...card,
-      ids: cardsOf(codeKey(card.node.code)).map(({ node }) => node.id),
-      filePath: filePathOf(card.node.code),
-    }))
-    .sort((left, right) => comparePaths(left.filePath, right.filePath));
 }
 
 function foldersOf(filePath: string): string[] {
@@ -221,7 +186,11 @@ interface FolderSources {
 
 /** From the highest level to the deepest; at least one when the map has a card. */
 export function folderLevels({ trees, facts, connections }: FolderSources): FolderLevel[] {
-  return divisions(codesOn(trees)).map((contents) => {
+  const codes = placedCode(trees).sort(
+    (left, right) => comparePaths(left.filePath, right.filePath) || left.order - right.order,
+  );
+
+  return divisions(codes).map((contents) => {
     const paths = contents.map(({ path }) => path);
     const folders = contents.map((content, index) => folderOf(content, index, paths));
     const spots = new Map(folders.flatMap(spotsIn));

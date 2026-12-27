@@ -288,6 +288,30 @@ interface PlacedBoxes<T> extends Size {
   boxes: (T & Pick<Box, 'x' | 'y'>)[];
 }
 
+/** As many boxes next to each other as `width` has room for, with `gap` between them, and at least one. */
+export function fillRows<T extends Size>(
+  boxes: readonly T[],
+  { width, gap }: { width: number; gap: number },
+): T[][] {
+  const rows: T[][] = [];
+  let left = 0;
+
+  for (const box of boxes) {
+    const row = rows.at(-1);
+
+    if (row !== undefined && left + box.width <= width) {
+      row.push(box);
+    } else {
+      rows.push([box]);
+      left = 0;
+    }
+
+    left += box.width + gap;
+  }
+
+  return rows;
+}
+
 /** With `gap` between two boxes in a row, and between two rows. */
 export function placeRows<T extends Size>(
   rows: readonly (readonly T[])[],

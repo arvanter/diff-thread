@@ -750,6 +750,23 @@ describe('path: a circle', () => {
     ]);
   });
 
+  it('dims its chip with the card that it lies on', () => {
+    showMap(smallChange());
+
+    const looks = (): (string | undefined)[] =>
+      circleButtons().map(({ dataset }) => dataset.isDimmed);
+
+    expect(looks()).toEqual(['false']);
+
+    pickCard(/^fee/);
+
+    expect(looks()).toEqual(['true']);
+
+    pickCircle();
+
+    expect(looks()).toEqual(['false']);
+  });
+
   it('shows no line for a step of which only the template is known', () => {
     const { walkthrough, ...rest } = smallChange();
     const edgeUses = walkthrough.edgeUses.map(({ edge, uses }) => ({

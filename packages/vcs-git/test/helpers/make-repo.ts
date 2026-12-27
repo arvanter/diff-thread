@@ -16,6 +16,10 @@ const PINNED = [
   '-c',
   'core.autocrlf=false',
   '-c',
+  'core.fsync=none',
+  '-c',
+  'maintenance.auto=false',
+  '-c',
   'core.hooksPath=.diffthread-test-no-hooks',
 ];
 

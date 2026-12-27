@@ -143,11 +143,13 @@ addresses next to the page.
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
 by kind, the gaps by reason and the set-aside files by group. These are
-plain functions without React. They count, group and look up. Four things
+plain functions without React. They count, group and look up. Seven things
 they work out themselves: which changed lines of the set-aside files are in
 no story and no group (`set-aside-files.ts`), how the cards of a story hang
 together on the map (`story-tree.ts`), how the two sides of a file line up
-(`code-rows.ts`), and what is on a path (`paths.ts`). `app/app.tsx` loads the
+(`code-rows.ts`), what is on a path (`paths.ts`), where a link leads through
+code without a card (`links-past.ts`), which files belong together
+(`file-groups.ts`), and how far away code is from a pick (`reach.ts`). `app/app.tsx` loads the
 package and shows one of two messages when that fails: nothing answers,
 or the page can't show the answer. `app/review-page.tsx` holds the sections
 (`overview/overview.tsx`, `map/map-section.tsx`, `lists/gaps-section.tsx`,
@@ -175,13 +177,54 @@ compares heights and places on the drawn map with what was counted.
 The map can also be grouped by folder. `model/folders.ts` works out the
 levels once for a change: at each level the folders with their cards, sizes,
 warnings and links to other folders, and which card here stands for a card of
-a story. `folder-text.ts` and `folder-layout.ts` do what `box-text.ts` and
-`layout.ts` do for stories, and `path-on-folders.ts` what `path-on-map.ts`
-does; lines through code without a card come from `path-ways.ts` for both.
+a story. It starts from `model/placed-code.ts`, which has each piece of code with
+a card once, in reading order. `folder-text.ts` and `folder-layout.ts` do what
+`box-text.ts` and `layout.ts` do for stories, and `path-on-folders.ts` what
+`path-on-map.ts` does. For both maps, `model/links-past.ts` finds which code with
+a card a link leads to through code without one, and whether only the old code
+went there from that link. `path-ways.ts` picks the two cards or closed boxes for
+such a line, and draws it once, as an old one only when all links between them are.
 `drawn-map.ts` places the one of the two maps that the state asks for, and
 `story-map.tsx` draws it, by `stories-on-map.tsx` or `folders-on-map.tsx`;
 what both of these share is in `both-maps.tsx`. See
 DECISIONS.md, "The map by folder".
+
+The model also sorts the files into groups that mostly use each other, which the
+page doesn't show yet. They start from `placed-code.ts` and `links-past.ts` too.
+`model/card-links.ts` has the links between each two cards once for each direction,
+direct or through code without a card.
+`model/file-groups.ts` starts with each file alone and joins the two groups that gain
+most by it, until none gains. It names a group after its most used code, and files
+without a link to another one on the map come last. `model/group-links.ts` has the links between
+each two groups. All of them count in whole numbers, and every order ends with the
+reading order, so the order in which cards and links come in changes nothing. See
+[DS-001-map-layout](designs/DS-001-map-layout.md), "Groups".
+
+`map/boxes/` places these groups as boxes of files, also not on the page yet.
+`group-layout.ts` puts it together: from the groups and their links to the place of each
+box and file and the points of each line, once compact and once detailed, and both are
+kept. `file-names.ts` gives the short names, and `box-sizes.ts` how large a box is with
+its files in one, two or three columns, or in any number for the files on their own.
+`linked-boxes.ts` puts the boxes that have a line in columns. It fills them
+(`columns.ts`), compares what each way costs (`arrangement-cost.ts`), draws the lines of
+the best one for each number of columns, and keeps the best map. When a line finds no
+way, it tries more room between the boxes. The detailed map takes the columns of the
+compact one. `box-lines.ts` draws all lines of a map, each in a lane of its own
+(`find-way.ts`, on the grid of `lane-grid.ts`), or straight when there is no free way
+(`straight-line.ts`). `boxes-without-line.ts` puts the other boxes in rows, below or
+beside. The limits count places that were looked at and not time, and nothing is measured
+in the browser. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
+
+What a pick shows on the new maps goes from card to card, and the page doesn't use it
+yet. `model/reach.ts` goes from what is picked to its users and theirs, and by itself to
+what it uses and what that uses, through code without a card. It says for each card in
+which direction it is linked and how many steps away, and what a link between two cards
+and several pieces together show of that. `model/pick-counts.ts` counts the pieces, and
+says of each number whether there may be more. `map/boxes/lit-groups.ts` says what each
+box, file and line of the map with boxes shows. Today's two maps use `paths.ts`, and the
+map by story keeps it: a path also holds code without a card, and says nothing about
+direction or distance. See
+[DS-001-map-layout](designs/DS-001-map-layout.md), "Something is picked".
 
 What the reviewer follows (a story, a piece of code, a link, a circle or the
 links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
@@ -192,6 +235,11 @@ up; `paths.ts` says which code and links are on a path and, with
 each step of a circle. `map/path-on-map.ts` finds the cards
 and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
+
+`map/pick/` has what a pick adds to any map, such as its glow (`glow.tsx`), which
+no map shows yet. The components there only draw: the map says where each one
+stands, and puts it in its layer. The glow comes first on its ground, and all that stands
+there has a `position`, or the glow would lie above it.
 
 On the map with boxes of files, which the page doesn't show yet, words stand on
 the lines beside a pick. `map/pick/line-words.ts` says where. It uses plain
@@ -231,13 +279,15 @@ twice too, in `host/review-host.ts` and in the command's `files-to-open.ts` and
 `editor-requests.ts`; a test compares those as well.
 
 The styles stand in three kinds of files. `ui/values.css` is the list of the
-values, by name. `app/styles.css` has the rules for the whole page, and for every
-part without a style file of its own. A shared component in `ui/` can have its
-styles in a CSS Module next to it, such as `ui/section-tabs.module.css`; Vite
-builds these into the one style file of the page and gives their names another
-form, so they can't meet the names of another file. A test compares the names in
-the styles with those that the components give. How such a component is written is
-in `packages/web/README.md`.
+values, by name. `app/styles.css` has the rules for the whole page, and for
+every part without a style file of its own. A component can have its styles in
+a CSS Module next to it: a shared one in `ui/`, such as
+`ui/section-tabs.module.css`, and one that belongs to the map alone in the
+map's folder, such as `map/pick/glow.module.css`; Vite builds these into the
+one style file of the page and gives their names another form, so they can't
+meet the names of another file. A test compares the names in the styles with
+those that the components give. How such a component is written is in
+`packages/web/README.md`.
 
 Text from the reviewed change (names, paths, refs, messages) is shown
 through `SourceText`, or `visible()` in a label, and a line of code through
@@ -637,6 +687,10 @@ line), on ubuntu and windows like every other test. The
 server, the `view` command and the built page are tested in Node against
 real sockets, and `built-page.test.ts` reads the real `dist/page`, so it
 too needs a build first.
+
+CI splits all Vitest files, of every package, into shards, which
+`vitest.shards.ts` fills by how long each file takes (DECISIONS.md, "CI runs
+the tests in shards of equal length").
 
 The browser tests are Playwright files in `packages/cli/test/e2e/`. Their
 shared setup (`global-setup.ts`) packs `diffthread`, `@diffthread/core` and
