@@ -657,7 +657,8 @@ Who can't tell two colors apart, or sees the page in the colors of their system,
 
 ### What moves
 
-- Only three things move: the arrow of a row that opens (`quick`), the view of the map (`move` or `far`), and [the light on a pick](#the-light-on-a-pick). For something that is in sight already, the map stays where it is. In sight is what stands wholly in the window of the map, however near an edge, and neither under the zoom buttons nor under the name of the library.
+- Only three things move: the arrow of a row that opens (`quick`), the view of the map (`move` or `far`), and [the light on a pick](#the-light-on-a-pick). For something that is in sight already, the map stays where it is. In sight is what stands wholly in the window of the map, however near an edge, and neither under the zoom buttons nor under the name of React Flow.
+- **In two cases the map moves all the same.** The lowest 72 pixels of a small map, which are the zoom buttons and `part` above them, don't count as in sight, because such a map may go on below the window of the browser. That is a map lower than 420 pixels and, for what gets the focus, also one narrower than 710. And below 60 % the map gets larger for what gets the focus, so that it can be read.
 - Sizes, colors and places of cards change at once, and so does the map when the reader drags it, scrolls, or moves it with the arrow keys. The glow of a pick is there at once too, and stays still: only the light moves over it.
 - **The light keeps going** as long as something is picked, because Jj wants to see the direction of the links whenever they look. WCAG 2.2 asks that anything that moves by itself for more than five seconds can be stopped (2.2.2), so a button beside the switches of the map does that, and the page remembers it as long as it is open.
 - **Nothing is told by the light alone.** The arrowheads, the colors and the words say the same without it.
@@ -730,8 +731,8 @@ That means most of these sizes stand in two places: in the styles, which draw th
 | `BOX_EDGE`                              | `part`                                                                                                                          | 24    | 24     | `map/layout.ts`        |
 | `BOX_GAP`                               | `part`                                                                                                                          | 20    | **24** | `map/layout.ts`        |
 | `MARGIN`                                | `part`                                                                                                                          | 24    | 24     | `map/view.ts`          |
-| `SMALL_STEP`                            | 2 × `part`                                                                                                                      | None  | 48     | `map/view.ts`          |
-| height of `ZOOM_BUTTONS`                | `press` + `inside`                                                                                                              | None  | 48     | `map/view.ts`          |
+| `SMALL_CUT`                             | 2 × `part`                                                                                                                      | None  | 48     | `map/view.ts`          |
+| height of `ZOOM_BUTTONS_CORNER`         | `press` + `inside`                                                                                                              | None  | 48     | `map/view.ts`          |
 | `ZOOM_TOOLS_HEIGHT`                     | `press` + `inside`                                                                                                              | 48    | 48     | `map/use-map-moves.ts` |
 | `LINE_HEIGHT`                           | line of `label`                                                                                                                 | 20    | 20     | `code/file-view.tsx`   |
 | beside a line number                    | 2 × `near`                                                                                                                      | 14    | **16** | `code/code-table.tsx`  |
@@ -758,7 +759,7 @@ These stood in the styles as plain numbers before DT-047 (#96), and are the same
 | `.card-top`, text, and padding beside a dot      | 13 / 18, 28 | `NAME_FONT_SIZE`, `NAME_LINE_HEIGHT` and `ROOM_FOR_DOT`                                                                                              |
 | `.card-row`, `.chip`, text                       | 12          | `SMALL_FONT_SIZE`                                                                                                                                    |
 | The chip to press, text                          | 12 / 16     | `CIRCLE_LINE_HEIGHT` and `FONT_SIZE` in `circle-text.ts`                                                                                             |
-| The zoom buttons, bottom, and their height       | 12, 36      | `ZOOM_TOOLS_HEIGHT`                                                                                                                                  |
+| The zoom buttons, bottom, and their height       | 12, 36      | `ZOOM_TOOLS_HEIGHT`, and the height of `ZOOM_BUTTONS_CORNER`                                                                                         |
 | `.code-table`, text                              | 13 / 20     | `LINE_HEIGHT` in `file-view.tsx`                                                                                                                     |
 | `.code-tools > button[title]`, widest            | 50 % − 3    | Half of the row, without half of the gap between two buttons. The gap is `near` from now on, so the 3 becomes 4                                      |
 
@@ -912,7 +913,8 @@ These stay as they are, because they don't come from text or from a space of the
 - **Least heights** of the map and the panel (420, 300, 200, 180 and 320), and the widths and heights of the window at which the page changes (1260, 1039, 879, 759 and 479 wide, 870, 800 and 610 high).
 - **Places of small signs** on the edge of what they belong to, and the samples in a legend (26 × 16, and 32 × 14 for a line).
 - **The area to press of a line** on the map (14, and 32 when it is zoomed far out).
-- **What lies over the map at the bottom:** the zoom buttons count as 300 wide, which leaves room for wide letters, and the name of the library as 72 × 28. `map/view.ts` counts with both, and with the least height of the map, 420.
+- **What lies over the map at the bottom:** the zoom buttons count as 300 wide, which leaves room for wide letters, and the name of React Flow as 72 × 28. A browser test compares both with the page.
+- **A small map** for `map/view.ts`: lower than 420, which is the least height above, or narrower than 710, which is what a window of 760 leaves for it.
 - **Limits:** the zoom of the map (10 to 200 %, and 60 % for names that can be read), the width of the panel (25 to 75 % of the row, at first 40 %), a step with the arrow keys (80 on the map, 40 for the panel), and a word that is too long to stay in one piece (30 letters).
 
 ## What the page had before

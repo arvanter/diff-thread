@@ -3,6 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
+import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { everyFile } from '../../../web/test/helpers/every-file.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { linkedFiles } from '../../../web/test/helpers/linked-files.js';
@@ -44,7 +45,7 @@ test.beforeAll(async () => {
 
 test.afterAll(closeChanges);
 
-const { boxTitle, group, groupName, file, lineOfBoxes, viewport } = SHARED_PARTS;
+const { boxTitle, card, group, groupName, file, lineOfBoxes, viewport } = SHARED_PARTS;
 
 async function showBoxes(page: Page, reviewPackage?: ReviewPackage): Promise<void> {
   await page.goto('about:blank');
@@ -427,8 +428,10 @@ interface Room {
   bottom?: number;
 }
 
-/** Moves the map with the wheel until there is so much of it on those sides of what is there. */
+/** Moves the map with the wheel, until that many pixels of it are beside what is found. */
 async function giveRoom(page: Page, found: Locator, room: Room): Promise<void> {
+  await nextFrames(page);
+
   const [map, { x, y, width, height }] = [await boxOf(mapOf(page)), await boxOf(found)];
   const { left = x - map.x, top = y - map.y } = room;
   const goal = {
@@ -483,6 +486,31 @@ test('an arrow key to a file that is all in sight moves neither the map nor the 
   }
 });
 
+test('Tab to a card that is all in sight moves nothing by story and by folder either', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, changeInFolders());
+
+  const second = page.locator(card).nth(1);
+
+  for (const presses of [['Open all'], ['By folder', 'Open all']]) {
+    for (const press of presses) {
+      await button(page, press).click();
+    }
+
+    await tabTo(page, second);
+    await page.keyboard.press('Shift+Tab');
+    await giveRoom(page, second, { left: 76, bottom: 4 });
+
+    const before = await placeOf(page);
+
+    await page.keyboard.press('Tab');
+    await expect(second).toBeFocused();
+    expect(await placeOf(page), presses[0]).toEqual(before);
+  }
+});
+
 test('opening the code of a file that is all in sight moves neither the map nor the page', async ({
   page,
 }) => {
@@ -494,15 +522,20 @@ test('opening the code of a file that is all in sight moves neither the map nor 
     button(page, new RegExp(`^src/${name}\\.ts, `)),
   ) as [Locator, Locator, Locator, Locator];
 
-  await b.click();
-  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('b1');
-
   const link = panel.getByRole('button', { name: 'a1', exact: true }).first();
   const inReadingOrder = panel
     .getByRole('group', { name: 'Pieces in reading order' })
     .getByRole('button', { name: /^c2 / });
 
   for (const { how, to, open } of [
+    {
+      how: 'the press that opens the panel',
+      to: b,
+      open: async () => {
+        await b.click();
+        await expect(panel.getByRole('heading', { level: 2 })).toHaveText('b1');
+      },
+    },
     { how: 'a link', to: a, open: () => link.press('Enter') },
     { how: 'a press on the file', to: d, open: () => d.click() },
     {
@@ -542,6 +575,7 @@ test('a file that something covers, or the lower edge cuts off, comes out by an 
       lowest: zoomButtons.y,
     },
     { room: { left: name.x + name.width - map.x - 2, bottom: 4 }, lowest: name.y },
+    { room: { left: 4, bottom: map.y + map.height - name.y - 2 }, lowest: name.y },
     { room: { left: 200, bottom: -4 }, lowest: map.y + map.height },
   ]) {
     await button(page, 'Whole map').click();
@@ -557,34 +591,43 @@ test('a file that something covers, or the lower edge cuts off, comes out by an 
   }
 });
 
-test('going down a column in a low window moves the map and never the page', async ({ page }) => {
-  await page.setViewportSize({ width: 1320, height: 560 });
-  await showBoxes(page, usedByMany());
-
-  const map = await boxOf(mapOf(page));
+test('going down a column in a low or a narrow window moves the map and never the page', async ({
+  page,
+}) => {
   const title = page.locator(`${group}[aria-label^="Group parts0A, "] ${boxTitle}`);
   const [first, second] = [button(page, /^src\/page0\.ts, /), button(page, /^src\/parts0\.ts, /)];
 
-  await page.setViewportSize({ width: 1320, height: map.y + map.height - 30 });
-  await button(page, /^Zoom to 100%/).click();
-  await tabTo(page, title);
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
-  });
+  for (const { width, height } of [
+    { width: 1320, height: 560 },
+    { width: 720, height: 800 },
+  ]) {
+    await page.goto('about:blank');
+    await page.setViewportSize({ width, height });
+    await showBoxes(page, usedByMany());
 
-  await giveRoom(page, first, { left: 100, bottom: 40 });
+    const map = await boxOf(mapOf(page));
 
-  const before = await moveOf(page);
+    await page.setViewportSize({ width, height: map.y + map.height - 30 });
+    await button(page, /^Zoom to 100%/).click();
+    await tabTo(page, title);
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
 
-  for (const file of [first, second]) {
-    await page.keyboard.press('ArrowDown');
-    await expect(file).toBeFocused();
-    await nextFrames(page);
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    await expect(file).toBeInViewport({ ratio: 1 });
+    await giveRoom(page, first, { left: 100, bottom: 40 });
+
+    const before = await moveOf(page);
+
+    for (const file of [first, second]) {
+      await page.keyboard.press('ArrowDown');
+      await expect(file).toBeFocused();
+      await nextFrames(page);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(file).toBeInViewport({ ratio: 1 });
+    }
+
+    expect((await moveOf(page)).y).toBeLessThan(before.y);
   }
-
-  expect((await moveOf(page)).y).toBeLessThan(before.y);
 });
 
 test('the map goes along evenly with the edge of the code panel, by mouse and by key', async ({
@@ -594,7 +637,7 @@ test('the map goes along evenly with the edge of the code panel, by mouse and by
   await showBoxes(page, smallChange());
 
   const fee = button(page, /^src\/fee\.ts, /);
-  const edge = page.getByRole('separator');
+  const edge = page.getByRole('separator', { name: 'Width of the code panel' });
 
   await fee.click();
   await expect(fee).toHaveAttribute('aria-current', 'true');
@@ -610,7 +653,11 @@ test('the map goes along evenly with the edge of the code panel, by mouse and by
 
       await moveEdge(time);
       await nextFrames(page);
-      moves.push(before.x - (await moveOf(page)).x);
+
+      const after = await moveOf(page);
+
+      moves.push(before.x - after.x);
+      expect(after.y).toBe(before.y);
       expect(await outOfSight(page, fee)).toBeLessThanOrEqual(0);
     }
 

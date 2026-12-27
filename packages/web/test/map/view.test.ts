@@ -16,6 +16,7 @@ import {
 } from '../../src/map/view.js';
 import type { MapSpot } from '../../src/map/map-state.js';
 import { reviewOf } from '../../src/model/review.js';
+import { boxAt as boxOfSize } from '../helpers/box-at.js';
 import { fullStep, modified, packageOf, story, symbolAt } from '../helpers/review-package.js';
 
 /** The map itself is 48 higher: this ends above its zoom buttons. */
@@ -42,8 +43,8 @@ function mapWith(open: number[], cardHeight = 40, cardWidth = 200): MapLayout {
   });
 }
 
-function boxAt(x: number, y: number, size: Partial<Size> = {}): Box {
-  return { x, y, width: 200, height: 100, ...size };
+function boxAt(x: number, y: number, { width = 200, height = 100 }: Partial<Size> = {}): Box {
+  return boxOfSize(x, y, [width, height]);
 }
 
 function onScreen({ x, y, width, height }: Box, place: MapPlace): number[] {
@@ -184,6 +185,23 @@ describe('a box that the map follows', () => {
     expect(bringIntoView(place, followed, windowAfter(7))).toEqual(place);
   });
 
+  it('goes up by the height of the zoom buttons, whatever the sums with a zoom lose', () => {
+    const window = { width: 749, height: 541 };
+    const zoomedIn = { x: 0, y: 294.5 - 270.5 * 1.2, zoom: 1.2 };
+    const card = { width: 216, height: 48 };
+
+    const moveAt = (y: number): string => {
+      const beside = moveIntoView(zoomedIn, boxAt(128, y, card), window);
+      const under = moveIntoView(beside, boxAt(408, y, card), window);
+
+      return [beside.x - under.x, beside.y - under.y].map(Math.round).join();
+    };
+
+    const rows = Array.from({ length: 40 }, (_, row) => 468 + row);
+
+    expect(new Set(rows.map(moveAt))).toEqual(new Set(['0,48']));
+  });
+
   it.each([0.6, 1.2])(
     'stays at that edge when it is brought into view, at a zoom of %d',
     (zoom) => {
@@ -265,13 +283,24 @@ describe('a box that is brought into view or followed', () => {
   it.each([
     { map: 'low', height: 371, y: -24 },
     { map: 'high', height: 372, y: 0 },
-  ])('keeps free room below it only on a map as low as the styles let it get: $map', (row) => {
+  ])('keeps free room below it only on a low map: $map', (row) => {
     const window = { width: 1048, height: row.height };
 
     for (const go of [bringIntoView, moveIntoView]) {
       expect(go(HERE, boxAt(300, 271), window)).toEqual({ ...HERE, y: row.y });
       expect(go(HERE, boxAt(0, 100), window)).toEqual(HERE);
     }
+  });
+
+  it.each([
+    { map: 'narrow', width: 709, y: -72 },
+    { map: 'wide', width: 710, y: 0 },
+  ])('keeps free room below it on a narrow map only when it gets the focus: $map', (row) => {
+    const window = { width: row.width, height: 648 };
+    const card = boxAt(100, 596);
+
+    expect(bringIntoView(HERE, card, window)).toEqual({ ...HERE, y: row.y });
+    expect(moveIntoView(HERE, card, window)).toEqual(HERE);
   });
 });
 
