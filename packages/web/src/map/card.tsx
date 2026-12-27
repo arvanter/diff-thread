@@ -1,4 +1,6 @@
 import type { JSX } from 'react';
+import { Chip, ChipKind } from '../ui/chip.js';
+import { isDimmed } from '../ui/dimmed.js';
 import { Dot } from '../ui/dot.js';
 import { LineCounts } from '../ui/line-counts.js';
 import type { CodeRef } from '../model/code-refs.js';
@@ -40,13 +42,13 @@ const RowContent = ({ row }: { row: CardRow }): JSX.Element => {
     case RowKind.words:
       return <>{row.words}</>;
     case RowKind.fact:
-      return <span className="chip chip-plain">{row.words}</span>;
+      return <Chip kind={ChipKind.fact}>{row.words}</Chip>;
     case RowKind.warning:
       return (
-        <span className="chip">
+        <Chip kind={ChipKind.warning}>
           {row.words}
           {row.gap === undefined ? null : <Cut text={row.gap} />}
-        </span>
+        </Chip>
       );
   }
 };
@@ -107,11 +109,21 @@ interface PartProps extends CardProps {
   text: CardText;
 }
 
+function factMarkOf({
+  card: { node },
+  state,
+}: Pick<CardProps, 'card' | 'state'>): boolean | undefined {
+  const { shownFact } = state;
+
+  return factMark(state, shownFact !== undefined && hasFact(node, shownFact));
+}
+
 const CardCircles = ({
   card,
   text,
   state,
   storyNumber,
+  isOnPath,
   onOpen,
   onFocus,
 }: PartProps): JSX.Element => {
@@ -135,6 +147,7 @@ const CardCircles = ({
         height: place.height,
       }}
       picked={state.picked}
+      isDimmed={isDimmed(factMarkOf({ card, state }), isOnPath)}
       onOpen={(circle) => {
         onOpen(node.code, spot, circle);
       }}
@@ -173,7 +186,7 @@ const CardButton = ({
       aria-describedby={isOnPath === true ? ON_PATH_ID : undefined}
       aria-current={isOpened ? true : undefined}
       data-kind={kind}
-      data-has-fact={factMark(state, shownFact !== undefined && hasFact(node, shownFact))}
+      data-has-fact={factMarkOf({ card, state })}
       data-is-on-path={isOnPath}
       onClick={() => {
         if (kind === MapNodeKind.tag && code.piece !== undefined) {

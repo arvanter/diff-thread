@@ -631,6 +631,21 @@ describe('map: showing one kind of fact', () => {
     );
   });
 
+  it('dims the chip of a circle with the card that it lies on', () => {
+    showMap(PACKAGE);
+
+    const looks = (): (string | undefined)[] =>
+      circleButtons().map(({ dataset }) => dataset.isDimmed);
+
+    press(tool('Show only', 'Gap (1)'));
+
+    expect(looks()).toEqual(['true', 'true']);
+
+    press(tool('Show only', 'Circular dependency (2)'));
+
+    expect(looks()).toEqual(['false', 'false']);
+  });
+
   it('says that the mark for untested code is not given, so that it doesn’t look as if all is tested', () => {
     const lost = { repoId: settle.repoId, filePath: 'src/a.test.ts', specifier: '@app/a' };
 
