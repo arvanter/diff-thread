@@ -984,6 +984,34 @@ button[data-kind] + button:not([data-kind]) {
   position: absolute;
 }
 
+/*
+ * The list of a file, at the lower edge: it moves nothing when it comes or goes, and nothing moves it.
+ * It comes first in the page, so that the keyboard doesn’t need to go through all of the code.
+ */
+.code-panel > [role='group'] {
+  flex: none;
+  order: 1;
+  max-height: calc(100% / 3);
+}
+
+.head-and-code {
+  display: contents;
+}
+
+/* Beside the list, what is above it scrolls in place of the panel, so the list covers nothing. */
+.code-panel:has(> [role='group']) {
+  overflow: hidden;
+}
+
+.code-panel:has(> [role='group']) > .head-and-code {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-anchor: none;
+}
+
 .bar-and-body {
   display: flex;
   flex: 1;
@@ -1364,7 +1392,8 @@ mark[data-place][data-gap] {
 }
 
 @media (max-height: 610px), (max-width: 879px) and (max-height: 870px) {
-  .code-panel:not(:has(.link-bar)) {
+  .code-panel:not(:has(.link-bar), :has(> [role='group'])),
+  .code-panel:has(> [role='group']) > .head-and-code {
     display: block;
   }
 

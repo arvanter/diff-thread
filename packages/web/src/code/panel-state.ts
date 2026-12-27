@@ -6,6 +6,7 @@ import type { CodeRow } from '../model/code-rows.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
+import type { GroupFile } from '../model/file-groups.js';
 import { PickedKind, type Picked } from '../model/paths.js';
 import type { RowRun } from '../model/row-runs.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
@@ -41,6 +42,8 @@ export interface CodeGoal {
   spot?: CodeSpot;
   /** Absent when the map has no card for it. */
   card?: MapSpot;
+  /** The file it was opened with, whose pieces are listed beside it. */
+  file?: GroupFile;
 }
 
 export interface PanelStep extends CodeGoal {

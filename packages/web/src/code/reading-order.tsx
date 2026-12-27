@@ -1,11 +1,43 @@
 import type { JSX } from 'react';
 import { amountOfLines } from '../text/amounts.js';
 import { CodeName } from '../text/code-text.js';
+import { kindInWords } from '../text/code-words.js';
 import { LineCounts } from '../ui/line-counts.js';
+import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { Reviewed } from '../model/reviewed.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
 import { ReviewedSign } from '../ui/reviewed-sign.js';
-import { CHANGE_WORDS, SYMBOL_WORDS } from '../text/words.js';
+
+interface PieceRowProps {
+  code: CodeRef;
+  isReviewed: boolean;
+  isOpen?: boolean;
+  onOpen: () => void;
+}
+
+/** Opens a piece of code, from a list of them. */
+export const PieceRow = ({
+  code,
+  isReviewed,
+  isOpen = false,
+  onOpen,
+}: PieceRowProps): JSX.Element => (
+  <button type="button" className="row" aria-current={isOpen ? true : undefined} onClick={onOpen}>
+    <span className="row-title">
+      {isReviewed ? <ReviewedSign /> : null} <CodeName symbol={code.symbol} />{' '}
+      <span className="note">
+        {kindInWords(code)}
+        {isReviewed ? ', reviewed' : null}
+      </span>
+    </span>{' '}
+    {code.piece === undefined ? null : (
+      <>
+        <LineCounts lines={code.piece.lines} />{' '}
+        <span className="visually-hidden">{amountOfLines(code.piece.lines)}</span>
+      </>
+    )}
+  </button>
+);
 
 interface ReadingOrderProps {
   stories: readonly ReviewStory[];
@@ -22,24 +54,13 @@ export const ReadingOrder = ({ stories, reviewed, onOpen }: ReadingOrderProps): 
         <ol>
           {pieces.map((piece, index) => (
             <li key={index} data-now={index}>
-              <button
-                type="button"
-                className="row"
-                onClick={() => {
+              <PieceRow
+                code={codeOf(piece)}
+                isReviewed={reviewed.has(piece)}
+                onOpen={() => {
                   onOpen(piece);
                 }}
-              >
-                <span className="row-title">
-                  {reviewed.has(piece) ? <ReviewedSign /> : null}{' '}
-                  <CodeName symbol={piece.change.symbol} />{' '}
-                  <span className="note">
-                    {SYMBOL_WORDS[piece.change.kind]}, {CHANGE_WORDS[piece.change.change]}
-                    {reviewed.has(piece) ? ', reviewed' : null}
-                  </span>
-                </span>{' '}
-                <LineCounts lines={piece.lines} />{' '}
-                <span className="visually-hidden">{amountOfLines(piece.lines)}</span>
-              </button>
+              />
             </li>
           ))}
         </ol>

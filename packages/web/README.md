@@ -53,7 +53,8 @@ of what it belongs to:
   `docs/designs/design-system.md`, "Sizes on the new map").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and
   `listed-code.tsx` in the gaps and set-aside sections. Both draw a
-  `CodeView`. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and
+  `CodeView`. `pieces-of-file.tsx` lists the pieces of a picked file in the
+  panel, and knows nothing of the map. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and
   `panel-state.ts` are plain functions (see `docs/DECISIONS.md`, "The code
   panel").
 - `src/ui/` holds small components and helpers that several folders use, such

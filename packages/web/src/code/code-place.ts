@@ -171,8 +171,8 @@ function endOf(box: HTMLElement): number {
   return box.scrollHeight - box.clientHeight;
 }
 
-/** The box that scrolls: in a low window all of the panel, and otherwise the part below its title. */
-function boxAround(content: HTMLElement): HTMLElement {
+/** The box that scrolls: in a low window all but the list of a file, and otherwise the part below the title. */
+export function boxAround(content: HTMLElement): HTMLElement {
   let box = content;
 
   while (box.parentElement !== null && getComputedStyle(box).overflowY !== 'auto') {

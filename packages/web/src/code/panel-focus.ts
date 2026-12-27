@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from 'react';
 import type { PageMemory } from '../app/page-memory.js';
-import { SPOT_ID } from './code-place.js';
+import { SPOT_ID, boxAround } from './code-place.js';
 import { giveFocus, openStep } from './panel-state.js';
 
 function isWithin(element: Element, top: number, bottom: number): boolean {
@@ -21,7 +21,7 @@ function focusOn(element: HTMLElement, panel: Element): void {
 
 /** On the way back the title can be out of sight, in a window so low that all of the panel scrolls. */
 function titleOrPanel(title: HTMLElement, panel: HTMLElement): HTMLElement {
-  const { top, bottom } = panel.getBoundingClientRect();
+  const { top, bottom } = boxAround(title).getBoundingClientRect();
 
   return isWithin(title, top, bottom) ? title : panel;
 }
@@ -34,8 +34,10 @@ function titleOrPanel(title: HTMLElement, panel: HTMLElement): HTMLElement {
 function showCode(panel: HTMLElement, { isAtPlace }: { isAtPlace: boolean }): void {
   const body = panel.querySelector('.panel-body');
 
-  if (body !== null && getComputedStyle(body).overflowY === 'auto') {
-    panel.scrollTop = isAtPlace ? panel.scrollHeight : 0;
+  if (body?.parentElement && getComputedStyle(body).overflowY === 'auto') {
+    const box = boxAround(body.parentElement);
+
+    box.scrollTop = isAtPlace ? box.scrollHeight : 0;
   }
 }
 
