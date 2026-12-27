@@ -330,6 +330,98 @@ describe('a link between two cards beside a pick', () => {
   });
 });
 
+describe('how many steps away a link between two cards is', () => {
+  const stepsIn = (change: MadeUpChange, ...picked: string[]): string[] => {
+    const litOf = litLinks(reachIn(change, ...picked));
+
+    return change.links.map((link) => {
+      const ends = [link.from, link.to].map(({ node }) => nameOf(node.code)).join(' > ');
+
+      return `${ends}: ${String(litOf(link)?.steps)}`;
+    });
+  };
+
+  it('is one more than the end through which it is reached, on both sides', () => {
+    const change = changeWith(
+      'pick user far1 used far2 far3',
+      'user > pick',
+      'far1 > user',
+      'pick > used',
+      'used > far2',
+      'far2 > far3',
+    );
+
+    expect(stepsIn(change, 'pick')).toEqual([
+      'pick > used: 1',
+      'user > pick: 1',
+      'far1 > user: 2',
+      'used > far2: 2',
+      'far2 > far3: 3',
+    ]);
+  });
+
+  it('counts from the end that is used, also when the other one is nearer', () => {
+    const change = changeWith(
+      'pick user far deep',
+      'user > pick',
+      'far > user',
+      'deep > far',
+      'user > deep',
+    );
+
+    expect(stepsIn(change, 'pick')).toEqual([
+      'user > pick: 1',
+      'user > deep: 4',
+      'far > user: 2',
+      'deep > far: 3',
+    ]);
+  });
+
+  it('counts on the side on which it is reached, and not to what is direct on the other', () => {
+    const change = changeWith(
+      'pick user used below',
+      'user > pick',
+      'pick > used',
+      'used > user',
+      'user > below',
+    );
+
+    expect(stepsIn(change, 'pick')).toEqual([
+      'pick > used: 1',
+      'user > pick: 1',
+      'user > below: 3',
+      'used > user: 2',
+    ]);
+  });
+
+  it('is the smaller one of both sides', () => {
+    const change = changeWith(
+      'pick one two three',
+      'pick > one',
+      'one > two',
+      'two > three',
+      'three > pick',
+    );
+
+    expect(stepsIn(change, 'pick')).toEqual([
+      'pick > one: 1',
+      'one > two: 2',
+      'two > three: 2',
+      'three > pick: 1',
+    ]);
+  });
+
+  it('is none without a part in the pick', () => {
+    const change = changeWith('one two user besides', 'one > two', 'user > one', 'user > besides');
+
+    expect(stepsIn(change, 'one', 'two')).toEqual([
+      'one > two: undefined',
+      'user > one: 1',
+      'user > besides: undefined',
+    ]);
+  });
+});
+
 describe('two pieces of one name, removed and added again, that both have no card', () => {
   const again = codeAt('any/again');
   const { codes, connections } = changeOf({

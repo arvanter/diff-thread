@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cardLinks, type LinkedCards } from '../../src/model/card-links.js';
 import { changeOf, codeAt, linked, madeUpChange } from '../helpers/made-up-change.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
-import { added, fullStep, modified, removed, story } from '../helpers/review-package.js';
+import { added, fullStep, modified, removed, story, unchanged } from '../helpers/review-package.js';
 
 const CARDS = ['one/a', 'one/b', 'two/c'];
 
@@ -84,6 +84,63 @@ describe('a link between two cards', () => {
     expect(inEitherOrder('one/a - two/c', 'one/a > none/x', 'none/x > two/c')).toEqual(
       sameInEitherOrder('a > c'),
     );
+  });
+});
+
+describe('the link that opens for two cards', () => {
+  /** `x` for the link from `a` to `x`. */
+  const opensIn = (...links: string[]): string[] =>
+    [links, [...links].reverse()].map((inOrder) => {
+      const [link, ...others] = madeUpChange(CARDS, ...inOrder).links;
+
+      expect(others).toEqual([]);
+
+      return link?.toOpen.to.symbol.qualifiedName ?? 'none';
+    });
+
+  const always = (name: string): string[] => [name, name];
+
+  it('is the direct one, also when it is old and a way through other code is new', () => {
+    expect(opensIn('one/a > two/c', 'one/a > aaa/x', 'aaa/x > two/c')).toEqual(always('c'));
+    expect(opensIn('one/a - two/c', 'one/a > aaa/x', 'aaa/x > two/c')).toEqual(always('c'));
+  });
+
+  it('is the first one of a way that is in the new code, before one of the old', () => {
+    expect(opensIn('one/a > aaa/x', 'aaa/x - two/c', 'one/a > bbb/y', 'bbb/y > two/c')).toEqual(
+      always('y'),
+    );
+  });
+
+  it('is of two new ways the one whose next code comes first by its file, and then by its name', () => {
+    expect(opensIn('one/a > bbb/x', 'bbb/x > two/c', 'one/a > aaa/y', 'aaa/y > two/c')).toEqual(
+      always('y'),
+    );
+    expect(opensIn('one/a > aaa/y', 'aaa/y > two/c', 'one/a > aaa/x', 'aaa/x > two/c')).toEqual(
+      always('x'),
+    );
+  });
+
+  it('is in one file the one whose next code stands first, by its line and not by its name', () => {
+    const opensAt = (lineOfX: number, lineOfY: number): (string | undefined)[] => {
+      const edgeUses = linked('one/a > aaa/x', 'aaa/x > two/c', 'one/a > aaa/y', 'aaa/y > two/c');
+
+      return [edgeUses, [...edgeUses].reverse()].map((inOrder) => {
+        const { links } = changeOf({
+          stories: [story(modified(codeAt('one/a')), fullStep(modified(codeAt('two/c')), 1))],
+          edgeUses: inOrder,
+          context: {
+            symbols: [unchanged(codeAt('aaa/x'), lineOfX), unchanged(codeAt('aaa/y'), lineOfY)],
+            edges: [],
+            frontier: [],
+          },
+        });
+
+        return links[0]?.toOpen.to.symbol.qualifiedName;
+      });
+    };
+
+    expect(opensAt(20, 3)).toEqual(always('y'));
+    expect(opensAt(3, 20)).toEqual(always('x'));
   });
 });
 

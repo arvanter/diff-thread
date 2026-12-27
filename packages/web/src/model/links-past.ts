@@ -7,6 +7,8 @@ export interface LinkPast {
   from: CodeRef;
   /** Can be the code it starts from. */
   to: CodeRef;
+  /** The link that it starts with, to the code without a card. */
+  start: Connection;
   /** Whether each way there that starts with that link has one that only the old code had. */
   isOldUse: boolean;
 }
@@ -54,6 +56,7 @@ export function linksPast(links: readonly Connection[], hasCard: HasCard): LinkP
       return reachedPast(link, linksFrom, hasCard).map((to) => ({
         from: link.from,
         to,
+        start: link,
         isOldUse: !inNewCode.has(codeKey(to)),
       }));
     });

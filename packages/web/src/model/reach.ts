@@ -15,10 +15,10 @@ export interface Reached {
 
 export interface ReachedCard extends Reached {
   card: PlacedCode;
-  /** Whether it uses the pick, itself or through others, also when `way` tells only the other. */
-  isUser: boolean;
-  /** Whether the pick uses it, itself or through others, also when `way` tells only the other. */
-  isUsed: boolean;
+  /** To the pick, which it uses, itself or through others; also when `way` tells only the other way. */
+  stepsIn?: number;
+  /** From the pick, which uses it, itself or through others; also when `way` tells only the other way. */
+  stepsOut?: number;
 }
 
 /** Code without a card, which the map can't show. */
@@ -113,7 +113,15 @@ function reachedCard(card: PlacedCode, stepsIn?: number, stepsOut?: number): Rea
 
   return way === undefined
     ? []
-    : [{ card, way, steps, isUser: stepsIn !== undefined, isUsed: stepsOut !== undefined }];
+    : [
+        {
+          card,
+          way,
+          steps,
+          ...(stepsIn === undefined ? {} : { stepsIn }),
+          ...(stepsOut === undefined ? {} : { stepsOut }),
+        },
+      ];
 }
 
 export function codeReach(
@@ -180,25 +188,39 @@ export interface LitLink {
   way: LinkWay;
   /** Whether neither of its two ends is picked. */
   isFurther: boolean;
+  /** 1 for a link of the pick itself, and one more for each card between. */
+  steps: number;
 }
 
 /** None for a link without a part in it, between two picked pieces, or through a picked one without a card. */
 export type LitLinkOf = (link: LinkedCards) => LitLink | undefined;
 
 export function litLinks({ picked, reached }: Reach): LitLinkOf {
-  const keysOf = (cards: readonly ReachedCard[]): Set<Key> =>
-    new Set(cards.map(({ card }) => codeKey(card.node.code)));
   const isPicked = new Set(picked.map(codeKey));
-  const isUser = keysOf(reached.filter((one) => one.isUser));
-  const isUsed = keysOf(reached.filter((one) => one.isUsed));
+
+  const stepsFrom = (stepsOf: (card: ReachedCard) => number | undefined): Map<Key, number> =>
+    new Map([
+      ...picked.map((code): [Key, number] => [codeKey(code), 0]),
+      ...reached.flatMap((one): [Key, number][] => {
+        const steps = stepsOf(one);
+
+        return steps === undefined ? [] : [[codeKey(one.card.node.code), steps]];
+      }),
+    ]);
+
+  const stepsIn = stepsFrom((one) => one.stepsIn);
+  const stepsOut = stepsFrom((one) => one.stepsOut);
 
   return (link) => {
     const [from, to] = [codeKey(link.from.node.code), codeKey(link.to.node.code)];
-    const isFurther = !isPicked.has(from) && !isPicked.has(to);
-    const comesIn = isFurther ? isUser.has(to) : !isPicked.has(from);
-    const goesOut = isFurther ? isUsed.has(from) : !isPicked.has(to);
-    const way = joinedWay([...(comesIn ? [LinkWay.in] : []), ...(goesOut ? [LinkWay.out] : [])]);
+    const inTo = isPicked.has(from) ? undefined : stepsIn.get(to);
+    const outFrom = isPicked.has(to) ? undefined : stepsOut.get(from);
+    const way = joinedWay([
+      ...(inTo === undefined ? [] : [LinkWay.in]),
+      ...(outFrom === undefined ? [] : [LinkWay.out]),
+    ]);
+    const steps = 1 + Math.min(inTo ?? Infinity, outFrom ?? Infinity);
 
-    return way === undefined ? undefined : { way, isFurther };
+    return way === undefined ? undefined : { way, isFurther: !isDirect({ steps }), steps };
   };
 }
