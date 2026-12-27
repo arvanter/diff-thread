@@ -35,6 +35,7 @@ import {
 } from './helpers/open-change.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
 import { tabTo } from './helpers/tab-to.js';
+import { moveOf } from './helpers/move-of.js';
 
 /** Has a file that was removed, one that is new and one that was only formatted. */
 let served: OpenChange;
@@ -83,14 +84,6 @@ function placesOf(page: Page): Promise<Record<string, Box>> {
       }),
     ),
   );
-}
-
-async function moveOf(page: Page): Promise<{ x: number; y: number; zoom: number }> {
-  return page.locator(viewport).evaluate((moving) => {
-    const { e: x, f: y, a: zoom } = new DOMMatrixReadOnly(getComputedStyle(moving).transform);
-
-    return { x, y, zoom };
-  });
 }
 
 /** By how many pixels it lies outside the window of the map; negative when it is all inside. */

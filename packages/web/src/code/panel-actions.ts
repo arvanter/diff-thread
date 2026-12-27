@@ -8,12 +8,12 @@ import {
   keepInSight,
   leaveGroups,
   pick,
-  type LineSpot,
+  type MapSpot,
   type MapTarget,
 } from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { LinkedCards } from '../model/card-links.js';
-import type { GroupFile } from '../model/file-groups.js';
+import type { FileGroup, GroupFile } from '../model/file-groups.js';
 import type { GroupLink } from '../model/group-links.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
@@ -84,6 +84,13 @@ function goalInLine(trees: Trees, line: GroupLink, link: LinkedCards): CodeGoal 
   };
 }
 
+/** The one with the code of its first link. */
+function firstCardOf(trees: Trees, line: GroupLink): MapSpot | undefined {
+  const [link] = linksOfLine(pickedLine(line));
+
+  return link && goalInLine(trees, line, link).card;
+}
+
 /** The pick on the map is always the code that opened last, unless a file or a line was pressed there. */
 function goAlong(change: PageMemory['change'], step: CodeGoal | undefined): void {
   if (step !== undefined) {
@@ -148,14 +155,15 @@ function useOpenLine(
   );
 }
 
-/** For a line between boxes: opens its one link, or lists them all. */
-export type GroupLineOpener = (line: GroupLink, lineEnd?: LineSpot) => void;
+/** For a line between boxes: opens its one link, or lists them all. The keyboard says at which box. */
+export type GroupLineOpener = (line: GroupLink, from?: FileGroup) => void;
 
 /** The same function for as long as the page is open, as for a file. */
 function useOpenGroupLine({ trees }: Trees, { change, changePanel }: Memory): GroupLineOpener {
   return useCallback(
-    (line, lineEnd) => {
+    (line, from) => {
       const [link, another] = linksOfLine(pickedLine(line));
+      const lineEnd = from && { group: from, line };
 
       if (link !== undefined && another === undefined) {
         const goal = {
@@ -179,14 +187,11 @@ function useOpenLineFromList(
   { trees }: Trees,
   { change }: Memory,
   onOpenGroupLine: GroupLineOpener,
-): GroupLineOpener {
+): (line: GroupLink) => void {
   return useCallback(
     (line) => {
-      const [link] = linksOfLine(pickedLine(line));
-      const card = link && goalInLine({ trees }, line, link).card;
-
       onOpenGroupLine(line);
-      change((state) => keepInSight(state, card));
+      change((state) => keepInSight(state, firstCardOf({ trees }, line)));
     },
     [trees, change, onOpenGroupLine],
   );
@@ -197,7 +202,7 @@ export interface MapActions {
   onOpenFile: (file: GroupFile) => void;
   onOpenLine: LineOpener;
   onOpenGroupLine: GroupLineOpener;
-  onOpenLineFromList: GroupLineOpener;
+  onOpenLineFromList: (line: GroupLink) => void;
 }
 
 export function useMapActions(review: TreesAndLinks, memory: Memory): MapActions {
@@ -339,10 +344,9 @@ function stepsOnTrail(
 }
 
 /** What the map goes to when the panel closes. Without open code it is a line that the keyboard opened. */
-function wayBack({ trees }: Trees, panel: PanelState): MapTarget | undefined {
+function wayBack(trees: Trees, panel: PanelState): MapTarget | undefined {
   const lineEnd = lineEndBeside(panel);
-  const [link] = lineEnd === undefined ? [] : linksOfLine(pickedLine(lineEnd.line));
-  const card = openStep(panel)?.card ?? (link && cardOf(trees, link.toOpen.from));
+  const card = openStep(panel)?.card ?? (lineEnd && firstCardOf(trees, lineEnd.line));
 
   return card && { ...card, ...(lineEnd === undefined ? {} : { lineEnd }) };
 }

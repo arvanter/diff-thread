@@ -1,5 +1,10 @@
 import { amount, listOf, numberInWords } from '../text/amounts.js';
-import { circlePath, linkInWords, type WordsNamesAndPaths } from '../text/code-words.js';
+import {
+  circlePath,
+  linkInWords,
+  oldLinksInWords,
+  type WordsNamesAndPaths,
+} from '../text/code-words.js';
 import { isUnchanged, type CodeRef } from '../model/code-refs.js';
 import { uniqueBy } from '../model/collections.js';
 import { connectionKey, type Connection } from '../model/connections.js';
@@ -159,9 +164,7 @@ function whatIsSpecial({ picked, path, onMap: { withoutCard } }: ShownPath): str
       : [
           `${numberInWords(withoutCard)} of them ${withoutCard === 1 ? 'has' : 'have'} no card on the map`,
         ]),
-    ...(old === 0 || isInTitle
-      ? []
-      : [`${numberInWords(old)} of its links ${old === 1 ? 'is' : 'are'} only in the old code`]),
+    ...(old === 0 || isInTitle ? [] : [oldLinksInWords(old)]),
   ];
 }
 

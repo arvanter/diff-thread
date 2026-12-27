@@ -65,6 +65,19 @@ describe('the name of a line', () => {
     expect(labelOf('p', 't')).toBe('p1 and t1, 1 link: p1 uses t1 once, through unchanged code');
   });
 
+  it('keeps what only the old code had apart from what there is now', () => {
+    const { labelOf: labelIn } = linesOf(
+      linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b2 - a/a2', 'a/a1 > c/c1', 'a/a2 - c/c1'),
+    );
+
+    expect(labelIn('a', 'b')).toBe(
+      'a2 and b1, 2 links: b1 used a2 once, a2 uses b1 once, 1 of its links is only in the old code',
+    );
+    expect(labelIn('a', 'c')).toBe(
+      'a2 and c1, 2 links: a2 uses c1 2 times, 1 of its links is only in the old code',
+    );
+  });
+
   it('gives the files where both boxes have the same name', () => {
     const { labelOf: labelIn } = linesOf(renamed(aroundAPick(), 'u1', 'p1'));
 

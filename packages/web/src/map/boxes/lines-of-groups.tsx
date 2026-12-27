@@ -102,7 +102,6 @@ const LayersOfLines = memo(({ layout: { lines }, pick }: ShownLines): JSX.Elemen
 });
 
 interface Marked {
-  /** Under the mouse. */
   pointed: GroupLine | undefined;
   focused: GroupLink | undefined;
 }

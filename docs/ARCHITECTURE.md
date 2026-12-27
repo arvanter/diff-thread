@@ -236,7 +236,7 @@ and places are whole numbers, so no sum depends on the order of the links.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
-the line under the mouse.
+a line that stands out, under the mouse or with the focus.
 `nearest-spot.ts` says where an arrow key goes from the box or file with the focus. It
 measures from edge to edge and counts the room to the side twice, so what is straight
 ahead wins over what is nearer but further to the side. A box counts as its title,
@@ -244,9 +244,10 @@ because its files fill the rest. Of two as near it is the first in the order of 
 where there is none, the key moves the map.
 `line-stops.tsx` gives each box one unseen button for each of its lines, after its
 files. Together they are one stop for Tab, and the arrow keys go from one to the next in
-the order of the boxes at the other end. Each button stands where its line meets the box,
-so what moves the map for the focus, and a screen reader, look at the right place.
-`line-text.ts` says what a line links and how it stands to the pick.
+the order of the boxes at the other end. The one that was reached last keeps that stop
+for as long as the map is drawn. Each button stands where its line meets the box, for a
+screen reader. The map takes that place from the layout when it moves for the focus.
+`map/boxes/line-text.ts` says what a line links and how it stands to the pick.
 `app/page-memory.ts` keeps the two maps that were worked out, so another section or
 another way to group doesn't work them out again. A press on the title of a box picks
 the box, and a press on a file picks the file and opens its code. A press on a line
@@ -274,8 +275,9 @@ what the bar says. A story, a circle or the links between two folders show nothi
 each strength, with the light on both. It draws the line under the mouse, and the one with
 the focus, a second time above the others (`map/pick/pointed-line.tsx`), because a line
 can't be stronger than its layer, and the frames at their ends above the boxes. It keeps
-which lines those are by itself, so that no box and no other line is drawn again. The glow of a picked file lies in its box with
-its light, below the files, and the light on the frames above all boxes.
+which lines those are by itself, so that no box and no other line is drawn again. The glow
+of a picked file lies in its box with its light, below the files, and the light on the
+frames above all boxes.
 `map/pick/pick-text.ts` has the words for a pick. They never say zero, because a use that
 couldn't be followed may be behind it. Today's two maps use `paths.ts`, and the
 map by story keeps it: a path also holds code without a card, and says nothing about

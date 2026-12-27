@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import { found } from '../helpers/found.js';
 import {
@@ -10,6 +10,7 @@ import {
   panel,
   press,
   pressLine,
+  pressableLines,
   showMap,
   status,
   stopNamed,
@@ -57,8 +58,9 @@ describe('the lines of a box, for the keyboard', () => {
   it('are one stop for Tab, after its files, and the first one has it', () => {
     showBoxes();
 
-    const inOrder = all(`${boxTitle}, ${file}, ${lineStops} button`).filter(
-      ({ tabIndex }) => tabIndex === 0,
+    // jsdom finds a list of selectors in another order than that of the page.
+    const inOrder = all('*').filter(
+      (each) => each.tabIndex === 0 && each.matches(`${boxTitle}, ${file}, ${lineStops} button`),
     );
     const ofP = inOrder.filter((each) => each.closest(group) === stopIn('p1').closest(group));
 
@@ -154,11 +156,26 @@ describe('the line with the focus', () => {
     expect(all(frameOfLine)).toEqual([]);
   });
 
+  it('stands out with the next key where the browser didn’t show its focus', () => {
+    showBoxes();
+
+    const line = stopIn('t1');
+    const matches = vi.spyOn(line, 'matches').mockReturnValue(false);
+
+    tabTo(line);
+    expect(all(lineThatStandsOut)).toEqual([]);
+
+    key('ArrowDown');
+    expect(document.activeElement).toBe(line);
+    expect(all(lineThatStandsOut).map((each) => each.dataset.hasFocus)).toEqual(['true']);
+    matches.mockRestore();
+  });
+
   it('has the look of the focus when the mouse is on it too, and else both stand out', () => {
     showBoxes();
     tabTo(stopIn('p1'));
 
-    const [first, second] = all('.pressable-line');
+    const [first, second] = pressableLines();
     const looks = (): (string | undefined)[] =>
       all(lineThatStandsOut).map((line) => line.dataset.hasFocus);
 
@@ -270,12 +287,21 @@ describe('the way back to a line', () => {
     expect(focused()).toMatch(/^src\/w\.ts, /u);
   });
 
-  it('leads to a card on another map', () => {
+  it.each([
+    { what: 'its first link', open: undefined, card: 'b1' },
+    { what: 'the link that is open', open: 'p1 uses b3', card: 'p1' },
+  ])('leads on another map to the card of $what', ({ open, card }) => {
     showBoxes();
     openWithKeys('b3 and p1');
+
+    if (open !== undefined) {
+      press(inPanel(open));
+    }
+
     press(tool('Group', 'Boxes of files'));
+    press(tool('Stories', 'Open all'));
     escapePanel();
-    expect(document.activeElement?.closest(SHARED_PARTS.box)).not.toBeNull();
+    expect(focused().split(',')[0]).toBe(card);
   });
 
   it('is not taken by “Code panel”, which keeps the focus', () => {

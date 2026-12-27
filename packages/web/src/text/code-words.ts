@@ -1,5 +1,5 @@
 import { EdgeKind, type SymbolId } from '@diffthread/core/types';
-import { capitalized, listOf } from './amounts.js';
+import { capitalized, listOf, numberInWords } from './amounts.js';
 import { isUnchanged, type CodeRef } from '../model/code-refs.js';
 import type { SpotLines } from '../model/code-spots.js';
 import type { Connection } from '../model/connections.js';
@@ -125,4 +125,8 @@ export function kindInWords({ piece, ...code }: CodeRef): string {
 
 export function splitAfterDots(name: string): string[] {
   return name.split(/(?<=\.)/u);
+}
+
+export function oldLinksInWords(old: number): string {
+  return `${numberInWords(old)} of its links ${old === 1 ? 'is' : 'are'} only in the old code`;
 }

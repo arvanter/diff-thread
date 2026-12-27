@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { expect, type Locator, type Page } from '@playwright/test';
+import { SHARED_PARTS } from '../../../../web/test/helpers/parts.js';
 
 /** More than the page has in any of these tests. */
 const MOST_STOPS = 100;
@@ -20,7 +21,7 @@ export async function tabTo(page: Page, element: Locator, key = 'Tab'): Promise<
   await expect(element).toBeFocused();
 
   if ((await element.locator('xpath=parent::*[@role="toolbar"]').count()) > 0) {
-    await expect(page.locator('[data-has-focus="true"]')).toHaveCount(1);
+    await expect(page.locator(SHARED_PARTS.lineWithFocus)).toHaveCount(1);
 
     return;
   }

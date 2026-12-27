@@ -1,4 +1,5 @@
 import { useState, type JSX, type KeyboardEvent } from 'react';
+import type { FileGroup } from '../../model/file-groups.js';
 import type { GroupLink } from '../../model/group-links.js';
 import { STROKE } from '../../ui/values.js';
 import { elementIdOf, type LineSpot } from '../map-state.js';
@@ -20,8 +21,10 @@ interface LineStopsProps {
   /** Of the whole map. */
   lines: readonly GroupLine[];
   standingOf: PickOnGroups['standingOf'] | undefined;
-  onPress: (line: GroupLink, end: LineSpot) => void;
+  onPress: (line: GroupLink, from: FileGroup) => void;
   onFocus: (end: LineSpot, button: Element) => void;
+  /** With any key on it: after a press of the mouse the browser shows the focus only then. */
+  onKey: (line: GroupLink) => void;
   onBlur: () => void;
 }
 
@@ -35,6 +38,7 @@ export const LineStops = ({
   standingOf,
   onPress,
   onFocus,
+  onKey,
   onBlur,
 }: LineStopsProps): JSX.Element | null => {
   const [reached, setReached] = useState<GroupLink>();
@@ -43,6 +47,10 @@ export const LineStops = ({
 
   const goOn = (event: KeyboardEvent): void => {
     const step = STEPS.get(event.key);
+
+    if (stop !== undefined) {
+      onKey(stop.link);
+    }
 
     if (stop !== undefined && step !== undefined && isPressedAlone(event)) {
       const next = own[own.indexOf(stop) + step];
@@ -73,7 +81,7 @@ export const LineStops = ({
             aria-label={lineLabel(link, standingOf?.(link))}
             style={{ left: place.x - x - STROKE.frame, top: place.y - y - STROKE.frame }}
             onClick={() => {
-              onPress(link, end);
+              onPress(link, group);
             }}
             onFocus={({ currentTarget }) => {
               setReached(link);

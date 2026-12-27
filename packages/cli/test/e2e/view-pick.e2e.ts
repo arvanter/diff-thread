@@ -25,6 +25,7 @@ import {
   type OpenChange,
 } from './helpers/open-change.js';
 import { isFocusInSight } from './helpers/focus-in-sight.js';
+import { moveOf } from './helpers/move-of.js';
 import { tabTo } from './helpers/tab-to.js';
 
 /** What the command serves; the tests give the page the data of a made-up change. */
@@ -44,6 +45,7 @@ const {
   light,
   lineOfBoxes,
   lineThatStandsOut,
+  lineWithFocus,
   viewport,
   wordsOnLine,
 } = SHARED_PARTS;
@@ -1098,11 +1100,6 @@ test('in high contrast colors a line under the mouse and its two frames have the
 const linesOfBox = (page: Page, name: string): Locator =>
   page.getByRole('toolbar', { name: `Lines of ${name}` }).getByRole('button');
 
-const zoomNow = (page: Page): Promise<number> =>
-  page
-    .locator(viewport)
-    .evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
-
 test('the keyboard alone goes from a box to its lines, opens one and comes back to it', async ({
   page,
 }) => {
@@ -1125,7 +1122,7 @@ test('the keyboard alone goes from a box to its lines, opens one and comes back 
 
   await expect(last).toBeFocused();
 
-  const zoom = await zoomNow(page);
+  const { zoom } = await moveOf(page);
 
   await page.keyboard.press('Enter');
   await expect(panelOf(page)).toBeVisible();
@@ -1143,25 +1140,73 @@ test('the keyboard alone goes from a box to its lines, opens one and comes back 
   await page.keyboard.press('Enter');
   await expect(last).toBeFocused();
   await expect.poll(() => isFocusInSight(page)).toBe(true);
-  expect(await zoomNow(page)).toBeCloseTo(zoom, 5);
+  expect((await moveOf(page)).zoom).toBeCloseTo(zoom, 5);
+});
+
+test('the map goes to the end of a line with the focus, where that is out of sight', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const lines = linesOfBox(page, 'p1');
+
+  await tabTo(page, lines.first());
+
+  for (let press = 0; press < 6; press += 1) {
+    await page.keyboard.press('+');
+    await nextFrames(page);
+  }
+
+  const places = new Set<string>();
+
+  for (let line = 1; line < (await lines.count()); line += 1) {
+    await page.keyboard.press('ArrowDown');
+    await expect(lines.nth(line)).toBeFocused();
+    await expect.poll(() => isFocusInSight(page)).toBe(true);
+    places.add(JSON.stringify(await moveOf(page)));
+  }
+
+  expect(places.size, 'the map has moved').toBeGreaterThan(1);
 });
 
 test('the way back to a line leaves a small map as small as it is', async ({ page }) => {
+  const ways = [() => button(page, 'Close').click(), () => page.keyboard.press('Escape')];
+
+  for (const goBack of ways) {
+    await showBoxes(page);
+
+    const line = linesOfBox(page, 'p1').first();
+
+    await tabTo(page, line);
+    await page.keyboard.press('Enter');
+    await expect(panelOf(page)).toBeVisible();
+    await zoomFarOut(page);
+
+    const { zoom } = await moveOf(page);
+
+    await panelOf(page).getByRole('heading', { level: 2 }).click();
+    await goBack();
+    await expect(line).toBeFocused();
+    await nextFrames(page);
+    expect((await moveOf(page)).zoom).toBeCloseTo(zoom, 5);
+  }
+});
+
+test('a line whose focus is not shown after a press of the mouse shows it with the next key', async ({
+  page,
+}) => {
   await showBoxes(page);
 
-  const line = linesOfBox(page, 'p1').first();
+  const line = linesOfBox(page, 't1');
 
   await tabTo(page, line);
   await page.keyboard.press('Enter');
-  await expect(panelOf(page)).toBeVisible();
-  await zoomFarOut(page);
-
-  const zoom = await zoomNow(page);
-
   await button(page, 'Close').click();
   await expect(line).toBeFocused();
-  await nextFrames(page);
-  expect(await zoomNow(page)).toBeCloseTo(zoom, 5);
+  await expect(page.locator(lineWithFocus)).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await expect(line).toBeFocused();
+  await expect(page.locator(lineWithFocus)).toHaveCount(1);
 });
 
 test('the focus makes a very faint line the strongest one, with a line along both its sides', async ({
@@ -1175,7 +1220,9 @@ test('the focus makes a very faint line the strongest one, with a line along bot
   await expect(panelOf(page)).toBeVisible();
 
   const lines = linesOfBox(page, 'p1');
+  const line = page.locator(`${lineWithFocus} > ${lineOfBoxes} > path`).first();
 
+  await page.mouse.move(2, 2);
   await tabTo(page, lines.first(), 'Shift+Tab');
 
   for (let index = 0; index < (await lines.count()); index += 1) {
@@ -1187,10 +1234,17 @@ test('the focus makes a very faint line the strongest one, with a line along bot
       await colorNamed(page, 'var(--path)'),
     ];
 
-    await expect(standing(page)).toHaveCSS('stroke', ink);
-    expect(await strengthOf(standing(page))).toBe(1);
+    await expect(line).toHaveCSS('stroke', ink);
+    expect(await strengthOf(line)).toBe(1);
 
-    const { x, y } = await middleOfLine(standing(page));
+    const { x, y } = await middleOfLine(line);
+    const map = await boxOf(mapOf(page));
+
+    expect(x - 12, 'it is in sight').toBeGreaterThan(map.x);
+    expect(x + 12, 'it is in sight').toBeLessThan(map.x + map.width);
+    expect(y - 12, 'it is in sight').toBeGreaterThan(map.y);
+    expect(y + 12, 'it is in sight').toBeLessThan(map.y + map.height);
+
     const picture = await page.screenshot({
       clip: { x: x - 12, y: y - 12, width: 24, height: 24 },
     });
@@ -1208,10 +1262,11 @@ test('a press of the mouse on a line leaves no look of the focus behind', async 
 
   await page.mouse.click(x, y);
   await expect(panelOf(page)).toBeVisible();
-  await expect(page.locator(`${lineThatStandsOut}[data-has-focus="true"]`)).toHaveCount(0);
+  await expect(page.locator(lineWithFocus)).toHaveCount(0);
   await button(page, 'Close').click();
   await expect(panelOf(page)).toBeHidden();
-  await expect(page.locator(`${lineThatStandsOut}[data-has-focus="true"]`)).toHaveCount(0);
+  await expect(page.locator(lineWithFocus)).toHaveCount(0);
+  await expect(button(page, 'Code panel')).toBeFocused();
 });
 
 test('a line with the focus has the color of a selection in high contrast colors', async ({

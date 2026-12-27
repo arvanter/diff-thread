@@ -45,7 +45,8 @@ of what it belongs to:
   `lines-of-groups.tsx` draws the glow of a picked box and the lines in layers,
   one for each strength, with the light that moves over them.
   `light-on-groups.ts` says what that light passes over.
-  `nearest-spot.ts` says to which of them an arrow key goes.
+  `nearest-spot.ts` says to which of them an arrow key goes. `line-stops.tsx` has
+  the lines of a box for the keyboard, and `line-text.ts` beside it their names.
   `group-legend.tsx` explains this map alone, and `lines-behind.tsx` lists
   the lines without a free way for the code panel. `file-names.ts` and
   `group-text.ts` say how a file and a box are named, and `box-sizes.ts` how

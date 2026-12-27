@@ -142,6 +142,7 @@ const BoxOnMap = ({
             onFocusLine(button.matches(':focus-visible') ? end.line : undefined);
             showFocused(button, boxInFocus(layout, end));
           }}
+          onKey={onFocusLine}
           onBlur={() => {
             onFocusLine(undefined);
           }}

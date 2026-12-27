@@ -32,6 +32,7 @@ export const SHARED_PARTS = {
   lineOfBoxes: 'g[data-width]',
   layerOfLines: 'g[data-strength]',
   lineThatStandsOut: 'g[data-stands-out]',
+  lineWithFocus: 'g[data-stands-out][data-has-focus="true"]',
   frameOfLine: '[data-at-line-end]',
   lineStops: `:is(${GROUP} > [role="toolbar"])`,
   groupName: `:is(${GROUP} [data-picks-box] > span, ${GROUP} > div[aria-hidden="true"] > div > span:first-child)`,
