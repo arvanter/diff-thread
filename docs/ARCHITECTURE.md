@@ -179,8 +179,8 @@ are cut off at once, which is more than a step of an arrow key on that edge.
 A small map can go on below the window of the browser, which `view.ts` doesn't
 know. For what gets the focus there, the browser would scroll the page. So the
 lower edge of a small map keeps its free room, also for what is in sight: on one
-lower than 420 pixels for everything, and on one narrower than 710 for what the
-reader goes to.
+at its least height for everything, and on one narrower than 710 pixels for what
+the reader goes to.
 
 The sizes of text and the spaces that these functions count with are in
 `ui/values.ts`, and the styles have the same ones in `ui/values.css`. For one
