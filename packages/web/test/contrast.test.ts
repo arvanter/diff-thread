@@ -25,7 +25,7 @@ function onEach(tops: readonly string[], grounds: readonly string[]): string[] {
 }
 
 const UNDER_THE_MOUSE = onEach(['path at faint'], ['bg', 'lane']);
-const GLOW = onEach(['ink at glow'], ['bg', 'lane']);
+const GLOW = onEach(['path at glow-near on path at glow'], ['bg', 'lane']);
 
 const PAIRS = [
   { least: ENOUGH_FOR_WORDS, pairs: [...onEach(WORDS, GROUNDS), ...onEach(['bg'], FILLED)] },
@@ -77,8 +77,20 @@ const EXCEPTIONS = [
   onPurpose('wire on path at faint on bg', 'The band says which line it is, not the line'),
   onPurpose('wire on path at faint on lane', 'The band says which line it is, not the line'),
   onPurpose('ink on path', 'The frame of the main button is strong enough against the page'),
-  onPurpose('ink at glow on bg', 'The thickest frame says the same as the glow'),
-  onPurpose('ink at glow on lane', 'The thickest frame says the same as the glow'),
+  onPurpose(
+    'path at glow on bg',
+    'The label in the bar names what is picked, and its frame is thick too',
+  ),
+  onPurpose(
+    'path at glow on lane',
+    'The label in the bar names what is picked, and its frame is thick too',
+  ),
+  {
+    pair: 'both on path at glow-near on path at glow on lane',
+    least: ENOUGH_FOR_MARKS,
+    tones: ['dark'],
+    why: 'The blur takes a part of the glow away: at the frame it has 3.14 to 1',
+  },
   onPurpose('lane on bg', 'Two grounds, and a box also has a frame'),
 ];
 

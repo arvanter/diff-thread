@@ -1,0 +1,87 @@
+import { codeKey } from '../../model/code-refs.js';
+import { uniqueBy } from '../../model/collections.js';
+import type { FileGroup, GroupFile, GroupSpot } from '../../model/file-groups.js';
+import type { LinkEnd } from '../../model/followed-code.js';
+import type { GroupLink } from '../../model/group-links.js';
+import { LinkWay } from '../../model/link-way.js';
+import type { PlacedCode } from '../../model/placed-code.js';
+import {
+  joinedWay,
+  litLinks,
+  reachedTogether,
+  type LitLink,
+  type LitLinkOf,
+  type Reach,
+  type ReachedTogether,
+} from '../../model/reach.js';
+
+/** Without a file the whole box is picked. */
+export type PickSpot = Pick<GroupSpot, 'group'> & Partial<Pick<GroupSpot, 'file'>>;
+
+/** What a line between two boxes shows of its links that take part, the direct ones alone if there are any. */
+export interface ReachedLine extends LitLink {
+  /** For how wide it is. */
+  links: number;
+  isFirstUsed: boolean;
+  isSecondUsed: boolean;
+  /** How many pieces at the other end use the pick; none for a line further on. */
+  users?: number;
+  /** How many pieces at the other end the pick uses; none for a line further on. */
+  used?: number;
+}
+
+/** None for what has no part in it, and for the box and the file where the pick is. */
+export interface LitGroups {
+  ofBox: (group: FileGroup) => ReachedTogether | undefined;
+  ofFile: (file: GroupFile) => ReachedTogether | undefined;
+  ofLine: (line: GroupLink) => ReachedLine | undefined;
+}
+
+function reachedLine(
+  { toFirst, toSecond }: GroupLink,
+  litLinkOf: LitLinkOf,
+): ReachedLine | undefined {
+  const isToFirst = new Set(toFirst);
+  const all = [...toFirst, ...toSecond].flatMap((link) => {
+    const lit = litLinkOf(link);
+
+    return lit === undefined ? [] : [{ link, ...lit }];
+  });
+  const direct = all.filter(({ isFurther }) => !isFurther);
+  const isFurther = direct.length === 0;
+  const shown = isFurther ? all : direct;
+  const way = joinedWay(shown.map((one) => one.way));
+
+  const piecesAt = (end: LinkEnd, ofWay: LinkWay): number =>
+    uniqueBy(
+      direct.filter((one) => one.way === ofWay),
+      ({ link }) => codeKey(link[end].node.code),
+    ).length;
+
+  return way === undefined
+    ? undefined
+    : {
+        way,
+        isFurther,
+        links: shown.length,
+        isFirstUsed: shown.some(({ link }) => isToFirst.has(link)),
+        isSecondUsed: shown.some(({ link }) => !isToFirst.has(link)),
+        ...(isFurther
+          ? {}
+          : { users: piecesAt('from', LinkWay.in), used: piecesAt('to', LinkWay.out) }),
+      };
+}
+
+/** Code without a card is in no box, so its spot is `undefined`. */
+export function litGroups(reach: Reach, spot: PickSpot | undefined): LitGroups {
+  const litLinkOf = litLinks(reach);
+  const reachedOf = new Map(reach.reached.map((one) => [codeKey(one.card.node.code), one]));
+  const togetherIn = (cards: readonly PlacedCode[]): ReachedTogether | undefined =>
+    reachedTogether(cards.flatMap(({ node }) => reachedOf.get(codeKey(node.code)) ?? []));
+
+  return {
+    ofBox: (group) => (group === spot?.group ? undefined : togetherIn(group.cards)),
+    ofFile: (file) => (file === spot?.file ? undefined : togetherIn(file.cards)),
+    ofLine: (line) => reachedLine(line, litLinkOf),
+  };
+}

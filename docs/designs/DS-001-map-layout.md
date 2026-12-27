@@ -148,7 +148,7 @@ _Trial._
 
 A small card has short words only, because the full story is one press away: what couldn't be followed, the whole circle, and what "no changed test" doesn't mean are in the code panel and on the detailed card in focus. A compact card has only the ring of a warning.
 
-The places are always worked out with the compact sizes, on the map and in a group in focus, whatever the switch says. With detailed cards each box stays in its column, above and below the same boxes. Only the sizes change, and with them in how many columns the files or cards inside a box stand.
+The places are always worked out with the compact sizes, on the map and in a group in focus, whatever the switch says. With detailed cards each box with a line stays in its column, above and below the same boxes. Only the sizes change, and with them in how many columns the files or cards inside a box stand. A box without a line may change sides, below the others or beside them, where the whole map then fits larger.
 
 ## Rules
 
@@ -165,7 +165,7 @@ The places are always worked out with the compact sizes, on the map and in a gro
 - Boxes stand in columns, close to what they are linked with. A line between two boxes costs more the longer it is and the more lines it crosses. A box may have its files in one, two or three columns, whichever makes the whole cheaper. "Files on their own" can be hundreds, so that box may have more.
 - Boxes without a line stand in rows below the others, or beside them, where the whole map then fits larger. The room between two of them is half the smaller of the two rooms between boxes, and to the others it is the room between boxes.
 - When the lines that go one way, each with its weight, run more to the left than to the right, the columns are turned around, so that users stand on the left as in the focus views.
-- The same change gives the same picture every time: no random start, no clock, nothing measured in the browser. Of places or ways that cost the same, the one found first stays, and all are tried in a fixed order that starts from the order of the groups.
+- The same change gives the same picture every time: no random start, no clock, nothing measured in the browser. One exception: a character in a name that an older browser doesn't know is written out there, so a box can be wider and boxes can stand elsewhere than in a newer browser. Of places or ways that cost the same, the one found first stays, and all are tried in a fixed order that starts from the order of the groups.
 - Places are worked out by adding, subtracting, multiplying, dividing, rounding and taking the smallest or the largest. There is no logarithm, power, root or sine, which browsers may round differently. Lint holds the page's files for places and lines to this, and to the rules that core has: no clock, no random number, no sort without an order.
 
 **Lines**
@@ -367,7 +367,7 @@ Proposed after the trial and agreed by Jj on 2026-12-24, together with the wordi
 
 - Picking something on the map, letting go and "Show only" move nothing. Reading a story and going to a card from elsewhere move the map only when the file of that card is out of sight: it then slides, at the same zoom, until the file is in sight.
 - Focus opens a view of its own. Going back returns to the place, the zoom and the pick of the view before it.
-- Switching between compact and detailed keeps the arrangement, and what is picked stays where it is in the window.
+- Switching between compact and detailed keeps the boxes with a line in their columns, and what is picked stays where it is in the window.
 - The page remembers the place, the zoom and the pick of the map and of each view in focus while it is open, as it does today for the map.
 
 **Order in the views in focus**
