@@ -29,7 +29,7 @@ type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'>;
 
 function placedOn(
   { facts, trees }: Review,
-  state: Pick<MapState, 'openStories' | 'byFolder' | 'mode'>,
+  state: Pick<MapState, 'shown' | 'openStories' | 'byFolder' | 'mode'>,
 ): Placed {
   const { openStories, byFolder, mode } = state;
   const level = shownLevel(state);
@@ -58,11 +58,17 @@ interface MapAndPath {
 
 /** Has the same layout for as long as no box and no card changes its place. */
 export function useDrawnMap(review: Review, state: MapState): MapAndPath {
-  const { picked, openStories, byFolder, mode } = state;
+  const { picked, shown, openStories, byFolder, mode } = state;
   const { pathOf } = review;
   const placed = useMemo(
-    () => placedOn(review, { openStories, mode, ...(byFolder === undefined ? {} : { byFolder }) }),
-    [review, openStories, byFolder, mode],
+    () =>
+      placedOn(review, {
+        openStories,
+        mode,
+        ...(shown === undefined ? {} : { shown }),
+        ...(byFolder === undefined ? {} : { byFolder }),
+      }),
+    [review, shown, openStories, byFolder, mode],
   );
   const path = useMemo(() => (picked === undefined ? undefined : pathOf(picked)), [pathOf, picked]);
 

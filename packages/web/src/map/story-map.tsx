@@ -32,7 +32,7 @@ const DrawnMap = memo(
     return (
       <MapView
         key={level === undefined ? 'stories' : review.folderLevels.indexOf(level)}
-        level={level}
+        mapKey={level}
         layout={layout}
         placesRef={props.placesRef}
         openedSpot={level === undefined ? openedSpot : level.spotOf(openedSpot?.card)}

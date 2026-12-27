@@ -10,13 +10,14 @@ import {
 import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import type { Box } from './layout.js';
-import type { FolderLevel } from '../model/folders.js';
 import type { PageMemory } from '../app/page-memory.js';
 import { PRESS, SPACE } from '../ui/values.js';
 import {
   Arrival,
   arrive,
   elementIdOf,
+  titleSpot,
+  type MapKey,
   type MapSpot,
   type MapState,
   type Spot,
@@ -150,7 +151,7 @@ export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView
 export function useSteadyMap<Kept extends Spot>(
   layout: AnyLayout,
   placesRef: PageMemory['placesRef'],
-  level?: FolderLevel,
+  key?: MapKey,
 ): RefObject<Kept | undefined> {
   const { getViewport, setViewport } = useReactFlow();
   const show = useShowBox();
@@ -160,7 +161,7 @@ export function useSteadyMap<Kept extends Spot>(
 
   useLayoutEffect(() => {
     const window = measure();
-    const last = placesRef.current.get(level);
+    const last = placesRef.current.get(key);
     const kept = keptRef.current;
     const title = kept && boxOfSpot(layout, kept);
     const place =
@@ -176,7 +177,7 @@ export function useSteadyMap<Kept extends Spot>(
             kept,
           );
 
-    placesRef.current.set(level, { place, layout });
+    placesRef.current.set(key, { place, layout });
     void setViewport(place);
 
     if (kept && title && isOutOfSight(title, getViewport(), window)) {
@@ -233,9 +234,9 @@ export function useShowFocused({ arrival }: Pick<MapState, 'arrival'>): ShownFoc
 
 /** The card, or the title of its box while that is closed. */
 function focusOn(spot: Spot): void {
-  const title = 'folder' in spot ? { folder: spot.folder } : { story: spot.story };
   const found =
-    document.getElementById(elementIdOf(spot)) ?? document.getElementById(elementIdOf(title));
+    document.getElementById(elementIdOf(spot)) ??
+    document.getElementById(elementIdOf(titleSpot(spot)));
 
   found?.focus();
 }

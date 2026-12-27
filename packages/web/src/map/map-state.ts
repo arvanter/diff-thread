@@ -18,6 +18,11 @@ export interface MapSpot {
 
 export type Spot = MapSpot | FolderSpot;
 
+/** The title of the box that a spot is in. */
+export function titleSpot(spot: Spot): Spot {
+  return 'folder' in spot ? { folder: spot.folder } : { story: spot.story };
+}
+
 /** The id of the text that says how much of the map is lit. */
 export const STATUS_ID = 'map-status';
 
@@ -27,7 +32,6 @@ export const MAP_ID = 'map-moving';
 /** The id of what a screen reader says of a card that is on the path. */
 export const ON_PATH_ID = 'map-on-path';
 
-/** On the map by folder, or by story. */
 export function elementIdOf(spot: Spot): string {
   return `map-${spot.card ?? ('folder' in spot ? spot.folder.id : String(spot.story))}`;
 }
@@ -44,15 +48,23 @@ export const Arrival = {
 
 export type Arrival = (typeof Arrival)[keyof typeof Arrival];
 
+/** What the boxes of the map stand for. */
+export const MapKind = { story: 'story', folder: 'folder' } as const;
+
+export type MapKind = (typeof MapKind)[keyof typeof MapKind];
+
+/** What the map remembers its place by; absent by story. */
+export type MapKey = FolderLevel | undefined;
+
 export interface FolderView {
-  /** Whether the map is by folder now, and not by story. */
-  isShown: boolean;
   level: FolderLevel;
   /** Of all levels. */
   open: ReadonlySet<Folder>;
 }
 
 export interface MapState {
+  /** The map that is shown; absent while it is the one by story. */
+  shown?: Exclude<MapKind, typeof MapKind.story>;
   /** What the reviewer follows: its path stands out, and the rest is dimmed. */
   picked?: Picked;
   openStories: ReadonlySet<number>;
@@ -107,32 +119,45 @@ export function closeAll(state: MapState): MapState {
   return { ...state, openStories: numbersOf([]) };
 }
 
-/** The level that is on the map now; undefined while that is by story. */
-export function shownLevel({ byFolder }: Pick<MapState, 'byFolder'>): FolderLevel | undefined {
-  return byFolder?.isShown === true ? byFolder.level : undefined;
+export function shownMap({ shown }: Pick<MapState, 'shown'>): MapKind {
+  return shown ?? MapKind.story;
+}
+
+function showStories(state: MapState): MapState {
+  if (state.shown === undefined) {
+    return state;
+  }
+
+  const { shown: _shown, ...rest } = state;
+
+  return rest;
+}
+
+/** The level that is on the map now; undefined while that is not by folder. */
+export function shownLevel(state: Pick<MapState, 'shown' | 'byFolder'>): FolderLevel | undefined {
+  return shownMap(state) === MapKind.folder ? state.byFolder?.level : undefined;
 }
 
 export function shownFacts(review: Review, state: MapState): readonly MapFact[] {
   return shownLevel(state)?.mapFacts ?? review.mapFacts;
 }
 
-/** Between the map by story and the one by folder, which is as the reviewer left it. */
-export function toggleFolders(state: MapState, review: Review): MapState {
-  const { byFolder } = state;
+function firstFolderView(review: Review): FolderView | undefined {
   const [level] = review.folderLevels;
-
-  if (byFolder !== undefined) {
-    return { ...state, byFolder: { ...byFolder, isShown: !byFolder.isShown } };
-  }
-
   const folders = review.folderLevels.flatMap((each) => each.folders);
 
-  return level === undefined
-    ? state
-    : {
-        ...state,
-        byFolder: { isShown: true, level, open: new Set(hasBoxesOpen(review) ? folders : []) },
-      };
+  return level && { level, open: new Set(hasBoxesOpen(review) ? folders : []) };
+}
+
+/** Between the map by story and the one by folder, which is as the reviewer left it. */
+export function toggleFolders(state: MapState, review: Review): MapState {
+  if (shownMap(state) === MapKind.folder) {
+    return showStories(state);
+  }
+
+  const byFolder = state.byFolder ?? firstFolderView(review);
+
+  return byFolder === undefined ? state : { ...state, shown: MapKind.folder, byFolder };
 }
 
 function changeFolders(state: MapState, change: Partial<FolderView>): MapState {
@@ -332,9 +357,7 @@ function moveTo(state: MapState, target: MapSpot, arrival: Arrival): MapState {
 
 /** To a card on the map that is shown, or to a story, which is only on the map by story. */
 export function goTo(state: MapState, target: MapSpot): MapState {
-  const shown = target.card === undefined ? changeFolders(state, { isShown: false }) : state;
-
-  return moveTo(shown, target, Arrival.visit);
+  return moveTo(target.card === undefined ? showStories(state) : state, target, Arrival.visit);
 }
 
 /** Keeps the card of the open code in sight, and opens its box for that. */

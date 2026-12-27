@@ -4,7 +4,8 @@ import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import { titleSize } from './folder-text.js';
 import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js';
-import type { Spot } from './map-state.js';
+import type { MapSpot, Spot } from './map-state.js';
+import type { Folder, FolderSpot } from '../model/folders.js';
 
 /** A point of the map is on the screen at its own place times `zoom`, plus `x` and `y`. */
 export interface MapPlace {
@@ -102,66 +103,88 @@ export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {
   return x + width <= 0 || y + height <= 0 || x >= window.width || y >= window.height;
 }
 
-/** A box of the map, with the spot and the room of its title. */
-interface TitledBox {
-  placed: PlacedBox;
+interface PlacedSpot {
   spot: Spot;
+  box: Box;
+}
+
+/** A box of any map, with the spot and the room of its title. */
+interface MapBox extends PlacedSpot {
   title: Size;
+  isOpen: boolean;
+  /** What stands in it, from its corner; nothing while it is closed. */
+  inside: PlacedSpot[];
 }
 
-function titledBoxes(layout: AnyLayout): TitledBox[] {
+/** With its cards. */
+function mapBox(placed: PlacedBox, spot: MapSpot | FolderSpot, title: Size): MapBox {
+  const { isOpen, cards } = placed;
+
+  return {
+    box: placed,
+    spot,
+    title,
+    isOpen,
+    inside: cards.map((card) => ({ box: card, spot: { ...spot, card: card.node.id } })),
+  };
+}
+
+function boxesOn(layout: AnyLayout): MapBox[] {
   return 'stories' in layout
-    ? layout.stories.map((placed) => ({
-        placed,
-        spot: { story: placed.tree.story.number },
-        title: { width: Math.min(CLOSED_WIDTH, placed.width), height: BOX_TOP },
-      }))
-    : layout.folders.map((placed) => ({
-        placed,
-        spot: { folder: placed.folder },
-        title: titleSize(placed.folder),
-      }));
+    ? layout.stories.map((placed) =>
+        mapBox(
+          placed,
+          { story: placed.tree.story.number },
+          { width: Math.min(CLOSED_WIDTH, placed.width), height: BOX_TOP },
+        ),
+      )
+    : layout.folders.map((placed) =>
+        mapBox(placed, { folder: placed.folder }, titleSize(placed.folder)),
+      );
 }
 
-function isInSameBox(one: Spot, other: Spot): boolean {
-  return 'folder' in one
-    ? 'folder' in other && one.folder === other.folder
-    : 'story' in other && one.story === other.story;
+function ownerOf(spot: Spot): Folder | number {
+  return 'folder' in spot ? spot.folder : spot.story;
 }
 
-function boxWith(layout: AnyLayout, spot: Spot): TitledBox | undefined {
-  return titledBoxes(layout).find((box) => isInSameBox(box.spot, spot));
+/** What it is in its box; undefined for the title. */
+function partOf({ card }: Spot): string | undefined {
+  return card;
 }
 
-/** Where a card is on the map, or the title of its box without a card. */
-function placeIn({ placed, title }: TitledBox, card: Box | undefined): Box {
-  const { x, y, width, height } = card ?? { x: 0, y: 0, ...title };
-
-  return { x: placed.x + x, y: placed.y + y, width, height };
+function boxWith(layout: AnyLayout, spot: Spot): MapBox | undefined {
+  return boxesOn(layout).find((box) => ownerOf(box.spot) === ownerOf(spot));
 }
 
+function titleOf({ box, title }: MapBox): Box {
+  return { x: box.x, y: box.y, ...title };
+}
+
+function insideOf({ box, inside }: MapBox): PlacedSpot[] {
+  return inside.map(({ spot, box: { x, y, width, height } }) => ({
+    spot,
+    box: { x: box.x + x, y: box.y + y, width, height },
+  }));
+}
+
+/** Where a spot is on the map, or the title of its box when that doesn't hold it. */
 export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
-  const box = boxWith(layout, spot);
+  const found = boxWith(layout, spot);
+  const part = found && insideOf(found).find((there) => partOf(there.spot) === partOf(spot));
 
-  return (
-    box &&
-    placeIn(
-      box,
-      box.placed.cards.find(({ node }) => node.id === spot.card),
-    )
-  );
+  return part?.box ?? (found && titleOf(found));
 }
 
-/** What to show of a spot the reviewer goes to: a card, or all of a story or a folder. */
+/** What to show of a spot the reviewer goes to: what is in a box, or all of the box. */
 export function boxToShow(layout: AnyLayout, spot: Spot): Box | undefined {
-  return spot.card === undefined ? boxWith(layout, spot)?.placed : boxOfSpot(layout, spot);
+  return partOf(spot) === undefined ? boxWith(layout, spot)?.box : boxOfSpot(layout, spot);
 }
 
 /** What to show of a spot that has the focus: a card, an open box's title, or a closed box. */
 export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
-  const placed = boxWith(layout, spot)?.placed;
+  const found = boxWith(layout, spot);
 
-  return placed?.isOpen === false ? placed : boxOfSpot(layout, spot);
+  return found?.isOpen === false ? found.box : boxOfSpot(layout, spot);
 }
 
 /** What to show when the button for a story's path has the focus. */
@@ -171,22 +194,10 @@ export function boxOfPathButton(placed: PlacedStory): Box {
   return placed.isOpen ? { x: placed.x + left, y: placed.y + top, ...PATH_BUTTON_SIZE } : placed;
 }
 
-interface PlacedSpot {
-  spot: Spot;
-  box: Box;
-}
-
 function spotsOn(layout: AnyLayout): PlacedSpot[] {
-  return titledBoxes(layout).flatMap((box) => {
-    const { placed, spot } = box;
-
-    return placed.isOpen
-      ? placed.cards.map((card) => ({
-          spot: { ...spot, card: card.node.id },
-          box: placeIn(box, card),
-        }))
-      : [{ spot, box: placeIn(box, undefined) }];
-  });
+  return boxesOn(layout).flatMap((found) =>
+    found.isOpen ? insideOf(found) : [{ spot: found.spot, box: titleOf(found) }],
+  );
 }
 
 function fits(start: number, length: number, room: number): boolean {
@@ -229,7 +240,7 @@ function nearestToMiddle(
 function spotInSight(move: MapMove): Spot | undefined {
   const spots = spotsOn(move.before);
   const inView = spots.filter(({ box }) => isInView(box, move));
-  const cards = inView.filter(({ spot }) => spot.card !== undefined);
+  const cards = inView.filter(({ spot }) => partOf(spot) !== undefined);
   const firstClosed = cards.length === 0 ? inView[0] : undefined;
 
   return (firstClosed ?? nearestToMiddle(cards.length === 0 ? spots : cards, move))?.spot;
