@@ -1,5 +1,6 @@
 import type { ReviewPackage } from '@diffthread/core/types';
 import { expect, test, type Page } from '@playwright/test';
+import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
@@ -98,6 +99,10 @@ const MAPS = [
   { change: longNames, presses: ['Compact', 'Detailed'] },
   { change: longNames, presses: ['Boxes of files', /^src\/settle\.ts, /, 'Detailed', 'Close'] },
   { change: () => bigChange(15), presses: ['Boxes of files', 'Detailed'] },
+  {
+    change: aroundAPick,
+    presses: ['Boxes of files', /^p1$/, 'Detailed', /^src\/p\.ts, /, 'Clear'],
+  },
 ];
 
 /** What the presses above lead to, by story and by folder: the looks that have frames of their own. */
@@ -231,6 +236,7 @@ const MAPS_AND_CODE = [
   },
   { change: changeInFolders, presses: ['By folder', 'Open all', 'Detailed', /^send, /] },
   { change: everyKind, presses: ['Boxes of files', 'Detailed', /^src\/settle\.ts, /] },
+  { change: aroundAPick, presses: ['Boxes of files', /^p1$/, /^src\/p\.ts, /, 'Clear'] },
 ];
 
 test('no words are cut off and nothing is covered, in a wide, a normal and a narrow window', async ({

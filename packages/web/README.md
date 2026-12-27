@@ -41,6 +41,9 @@ of what it belongs to:
   `group-layout.ts` gives the whole map (see `docs/ARCHITECTURE.md`,
   "Inside the page"), and `groups-on-map.tsx` draws it: `group-box.tsx` and
   `file-button.tsx` a box and the files in it, and `box-line.tsx` a line.
+  `pick-on-groups.ts` says what a pick shows on this map, and
+  `lines-of-groups.tsx` draws the glow of a picked box and the lines in layers,
+  one for each strength.
   `nearest-spot.ts` says to which of them an arrow key goes.
   `group-legend.tsx` explains this map alone, and `lines-behind.tsx` lists
   the lines without a free way for the code panel. `file-names.ts` and

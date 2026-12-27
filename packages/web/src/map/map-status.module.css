@@ -19,11 +19,10 @@
   text-overflow: ellipsis;
 }
 
-/* The name gets short first, but not below this width, or its own when that is less. */
+/* The name has what the numbers leave, but no less than this width, or its own when that is less. */
 .name {
-  flex: 0 1000 max-content;
-  width: 5ch;
-  overflow: clip;
+  flex: 1 0 5ch;
+  max-width: max-content;
 }
 
 .name bdi {
