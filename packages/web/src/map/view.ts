@@ -1,4 +1,4 @@
-import { SPACE } from '../ui/values.js';
+import { PRESS, SPACE } from '../ui/values.js';
 import { CLOSED_WIDTH, PATH_BUTTON_SIZE, pathButtonPlace } from './box-text.js';
 import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
@@ -29,6 +29,14 @@ export const HIGHEST_ZOOM = 2;
 const READABLE_ZOOM = 0.6;
 const LOWEST_ZOOM = 0.1;
 const MARGIN = SPACE.part;
+const SMALL_CUT = 2 * MARGIN;
+/** As wide as the frame of the map. */
+const TOLERANCE = 1;
+
+const ZOOM_BUTTONS_CORNER: Size = { width: 300, height: PRESS.press + SPACE.inside };
+const REACT_FLOW_CORNER: Size = { width: 72, height: 28 };
+/** A map that is lower or narrower may go on below the window of the browser. */
+const SMALL_MAP: Size = { width: 710, height: 420 };
 
 export function isTooSmallToRead(zoom: number): boolean {
   return zoom < READABLE_ZOOM;
@@ -59,10 +67,12 @@ export function firstView(map: Size | AnyLayout, window: Size): MapPlace {
   return !('groups' in map) && isTooSmallToRead(whole.zoom) ? { ...whole, zoom: FULL_SIZE } : whole;
 }
 
-function moveIntoRoom(start: number, length: number, room: number): number {
-  const isTooLong = length > room - 2 * MARGIN;
+function isTooLong(length: number, room: number): boolean {
+  return length > room - 2 * MARGIN;
+}
 
-  if (isTooLong || start < MARGIN) {
+function moveIntoRoom(start: number, length: number, room: number): number {
+  if (isTooLong(length, room) || start < MARGIN) {
     return MARGIN - start;
   }
 
@@ -80,10 +90,47 @@ function onScreen({ x, y, width, height }: Box, place: MapPlace): Box {
   };
 }
 
-/** Moves the map no further than it has to, at the zoom it has. */
-export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
-  const { x, y, width, height } = onScreen(box, place);
+function lowestEdge({ x, width }: Box, window: Size): number {
+  const height = window.height + ZOOM_BUTTONS_CORNER.height;
 
+  if (x + width > window.width - ZOOM_BUTTONS_CORNER.width) {
+    return window.height;
+  }
+
+  return x < REACT_FLOW_CORNER.width ? height - REACT_FLOW_CORNER.height : height;
+}
+
+function fits(start: number, length: number, room: number): boolean {
+  return start >= 0 && start + length <= room;
+}
+
+/** Below zero before the start of the room, and without end for what is too long for it. */
+function outOfRoom(start: number, length: number, room: number): number {
+  if (fits(start, length, room)) {
+    return 0;
+  }
+
+  if (isTooLong(length, room)) {
+    return Infinity;
+  }
+
+  return start < 0 ? start : start + length - room;
+}
+
+type Shift = Pick<MapPlace, 'x' | 'y'>;
+
+function cutOff(box: Box, window: Size, isSmall: boolean): Shift {
+  const x = outOfRoom(box.x, box.width, window.width);
+  const lowest = isSmall ? window.height - MARGIN : lowestEdge({ ...box, x: box.x - x }, window);
+
+  return { x, y: outOfRoom(box.y, box.height, lowest) };
+}
+
+function isWithin(limit: number, { x, y }: Shift): boolean {
+  return Math.round(Math.abs(x)) <= limit && Math.round(Math.abs(y)) <= limit;
+}
+
+function moveWithRoom(place: MapPlace, { x, y, width, height }: Box, window: Size): MapPlace {
   return {
     ...place,
     x: place.x + moveIntoRoom(x, width, window.width),
@@ -91,13 +138,36 @@ export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace 
   };
 }
 
-/** Moves the map no further than it has to, and only makes it larger where it can't be read. */
+function isLow({ height }: Size): boolean {
+  return height + ZOOM_BUTTONS_CORNER.height < SMALL_MAP.height;
+}
+
+/**
+ * Moves the map no further than it has to, at the zoom it has. `window` ends above the zoom
+ * buttons.
+ */
+export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
+  const shown = onScreen(box, place);
+  const cut = cutOff(shown, window, isLow(window));
+
+  return isWithin(SMALL_CUT, cut)
+    ? { ...place, x: place.x - cut.x, y: place.y - cut.y }
+    : moveWithRoom(place, shown, window);
+}
+
+/**
+ * Moves the map no further than it has to, and only makes it larger where it can't be read.
+ * `window` ends above the zoom buttons.
+ */
 export function bringIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
   const zoom = Math.max(place.zoom, READABLE_ZOOM);
   const x = place.x + (box.x + box.width / 2) * (place.zoom - zoom);
   const y = place.y + (box.y + box.height / 2) * (place.zoom - zoom);
+  const next = { x, y, zoom };
+  const shown = onScreen(box, next);
+  const cut = cutOff(shown, window, isLow(window) || window.width < SMALL_MAP.width);
 
-  return moveIntoView({ x, y, zoom }, box, window);
+  return isWithin(TOLERANCE, cut) ? next : moveWithRoom(next, shown, window);
 }
 
 export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {
@@ -219,10 +289,6 @@ function spotsOn(layout: AnyLayout): PlacedSpot[] {
   return boxesOn(layout).flatMap(({ spot, title, isOpen, inside }) =>
     isOpen ? inside : [{ spot, box: title }],
   );
-}
-
-function fits(start: number, length: number, room: number): boolean {
-  return start >= 0 && start + length <= room;
 }
 
 function isInView(box: Box, { place, window }: MapMove): boolean {

@@ -168,6 +168,20 @@ map is moved to. React Flow only moves and zooms the result (`map-view.tsx`,
 `app/review-page.tsx`, so it lasts while another section is open. See
 DECISIONS.md, "The map of the stories".
 
+The map stays where it is for what is all in sight already. When it has to move,
+`view.ts` has two ways. What the reader goes to, with Tab, an arrow key or from
+another section, gets free room around it (`bringIntoView`). What the map only
+follows, such as the card or the file whose code is open, comes just into sight
+(`moveIntoView`). So it goes along evenly with the edge of the code panel, where
+free room would make it jump. It gets free room too when more than 48 pixels of it
+are cut off at once, which is more than a step of an arrow key on that edge.
+
+A small map can go on below the window of the browser, which `view.ts` doesn't
+know. For what gets the focus there, the browser would scroll the page. So the
+lower edge of a small map keeps its free room, also for what is in sight: on one
+at its least height for everything, and on one narrower than 710 pixels for what
+the reader goes to.
+
 The sizes of text and the spaces that these functions count with are in
 `ui/values.ts`, and the styles have the same ones in `ui/values.css`. For one
 list, a build step would have to write the styles, or the page to read its own
@@ -776,7 +790,8 @@ folder. Each file then builds fixtures as repositories, runs
   any level, that what has the focus is in sight on a small map, a press on a
   line between folders and on one between cards, forced colors, and axe.
 - `view-groups.e2e.ts` does the same for the boxes of files: that all are in
-  sight when the map opens, that a press on a file moves no box, that a drag
+  sight when the map opens, that a press on a file moves no box, that neither the
+  map nor the page moves for what is in sight already, on the older maps too, that a drag
   may start on a name, that a box keeps its column, how each file and line
   looks, that the kinds of lines can be told apart on a small map, read from a
   picture, that the list of lines behind boxes has them all, the keyboard, and axe.
