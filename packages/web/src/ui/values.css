@@ -41,6 +41,7 @@
   --dash-through: 1 6;
   --dash-through-strong: 1 9;
   --dash-through-stripe: 1 12;
+  --dash-through-tiny: 2 12;
 
   --time-quick: 120ms;
   --time-move: 240ms;

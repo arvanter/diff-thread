@@ -235,9 +235,11 @@ A few of today's lengths have no place in the list, because they are something e
 | `through`        | `1 6`        | A link that runs through unchanged code without a card. Its ends are round, so that it looks dotted | A ring halfway on the line. `1 6` goes from a round card to the card that it stands for |
 | `through-strong` | `1 9`        | The same on a line as thick as `strong`                                                             | New                                                                                     |
 | `through-stripe` | `1 12`       | The same on a line as thick as `stripe`                                                             | New                                                                                     |
+| `through-tiny`   | `2 12`       | The same on a line of any width, while the map is below 60 %                                        | New                                                                                     |
 
 - **When two of them hold,** `circle` comes before `old`, and `old` before `through`: without color, dashes are all that tells a link of the old code. The name of the line then says both. On the two changes tried here no line of the new map was both.
 - **The dots of `through` stay dots on a thick line:** their gap is three times as wide as the line, and at least 6. So it is `through` up to `lit`, `through-strong` at `strong` and `through-stripe` at `stripe`, which would look nearly solid with `through`.
+- **On a small map** the dots would run together, and a dotted line would look like a pale solid one. So below 60 %, where names can't be read any more, all dotted lines have the gaps of `through-tiny`. The dashes of `old` stay as they are, also on a line that is both.
 
 Three looks of today's map by story stay until the new map takes its place: the `2 4` of "Other links", the `1 6` from a round card to the card that it stands for, and the ring halfway on a line through code without a card. On the new map only `1 6` is left, and says what the ring says today.
 
@@ -1008,7 +1010,6 @@ The other components have no look of their own. They put these together, as `app
 
 ## Not settled yet
 
-- **The dotted line on a small map.** At 20 % it can be told from a solid one, but only just on a normal screen. DT-054 (#105) looks at it on the real map.
 - **The focus on a pick while the map is small.** The line that tells it is part of the map, so it gets thinner with it. The big change fits its room at 66 to 71 %, and there the line is weak on a normal screen. From 50 % down it can't be seen there. DT-055 (#106) tries it on the real map. One way is a line and a gap that never get thinner than one pixel of the screen, which then come closer to the words of a file.
 - **Long lines, and many at one pick.** The light was drawn with five lines at a card, 122 to 241 pixels long. On the big change half of the picks light a line of 780 pixels or more, and the longest one has 2,208. Where that map fits its room, one light takes 2.9 and 8.3 s for them. With lines that long in both waves a round takes 6 and 17 s, and on the page on which Jj chose it, it took 3.7 s. DT-055 (#106) shows Jj the light on the real map, and tries it with the pick that has the most lines: there the map still has to move and zoom as smoothly as without it. If it is too slow, the speed is the one number to change.
 - **Words on the lines by folder and with every card.** They were only tried on the map with boxes and in a group in focus. By folder there are 64 pixels between two columns, about as much as "4 use it" needs. DT-055 (#106) looks at both, and at whether a line that stands for one link needs the words there.
@@ -1026,7 +1027,7 @@ The other components have no look of their own. They put these together, as `app
 - **High contrast colors,** the components with the dark and the light set that the browser gives, and the new map with a second dark one: words have at least 6.69 to 1, frames at least 6.12, and a dimmed line at least 3.36. Other sets weren't tried.
 - **Room:** with the same reviews, a fourth one that lists changed tests, and one that is made up and has every kind of card. At 1440, 1280 and 480 pixels wide, and at the widths between where the page changes. Nothing overlaps or is cut off that isn't cut off today.
 - **The new map** with the trial of its layout, on the seven changes that the agreed design was tried on. Its pictures and colors are from the big one, the map by folder.
-- **Lines at 20 %,** on a normal and on a sharp screen: of a solid line's strength a dashed one keeps about two thirds, and it goes up and down by 40 to 64 %. A dotted one goes up and down by 19 to 26 % on a normal screen, and by 58 to 86 % on a sharp one.
+- **Lines at 20 %,** on a normal and on a sharp screen: of a solid line's strength a dashed one keeps about two thirds, and it goes up and down by 40 to 64 %. A dotted one goes up and down by 19 to 26 % on a normal screen, and by 58 to 86 % on a sharp one. So it got the gaps of `through-tiny`. On the real page, between 20 and 22 % and in light and dark, it keeps 24 to 42 % of a solid line's strength with them and goes up and down by at least 83 % of it, and a dashed one keeps 60 to 67 % and goes up and down by at least 74 %. A browser test holds the page to it, also in high contrast colors.
 - **The ratios in the tables** are worked out from the table of colors. A script read them back out of this file and worked them out again, with the sums of the map.
 
 Not tried: Safari, Firefox and Windows, a screen reader, and a person with red-green blindness.

@@ -1,13 +1,20 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { linkedFiles } from '../../../web/test/helpers/linked-files.js';
+import {
+  KINDS_OF_LINE,
+  linesOfEachKind,
+  type KindOfLine,
+} from '../../../web/test/helpers/lines-of-each-kind.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import { modified, story, symbolAt } from '../../../web/test/helpers/review-package.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
+import { longestPiece, widthsAlong } from './helpers/line-in-picture.js';
 import {
   HIGH,
   boxOf,
@@ -307,6 +314,46 @@ test('the boxes of files are accessible and offline, in light and dark', async (
   expect(requests.filter((url) => !url.startsWith(new URL(served.address).origin))).toEqual([]);
 });
 
+/** Has a removed file, an unchanged one, and one without a link. */
+function everyFile(): ReviewPackage {
+  const { walkthrough, ...rest } = everyKind();
+  const alone = symbolAt('src/alone.ts', 'alone');
+
+  return {
+    ...rest,
+    walkthrough: { ...walkthrough, stories: [...walkthrough.stories, story(modified(alone))] },
+  };
+}
+
+test('the boxes of files are accessible with a removed, an unchanged and an unlinked file, in light and dark', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await showBoxes(page, everyFile());
+
+    for (const kind of ['removed', 'unchanged']) {
+      await expect(page.locator(`${file}[data-kind="${kind}"]`).first()).toBeVisible();
+    }
+
+    await expect(page.getByRole('group', { name: /^Files on their own, / })).toBeVisible();
+
+    for (const press of ['Detailed', 'Compact']) {
+      await button(page, press).click();
+
+      const { violations } = await new AxeBuilder({ page }).analyze();
+
+      expect({
+        colorScheme,
+        press,
+        violations: violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]),
+      }).toEqual({ colorScheme, press, violations: [] });
+    }
+  }
+});
+
 const LIST_BUTTON = /^\d+ lines? behind boxes$/;
 
 async function openLinesBehind(page: Page): Promise<string[]> {
@@ -465,4 +512,114 @@ test('the list of lines behind boxes is accessible, in light and dark', async ({
 
     expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
   }
+});
+
+async function makeTiny(page: Page): Promise<void> {
+  const { x, y } = await boxOf(mapOf(page));
+
+  await page.mouse.move(x + 40, y + 40);
+  await page.keyboard.down('Control');
+
+  for (let { zoom } = await moveOf(page); zoom > 0.22; { zoom } = await moveOf(page)) {
+    await page.mouse.wheel(0, zoom > 0.4 ? 100 : 25);
+    await nextFrames(page);
+  }
+
+  await page.keyboard.up('Control');
+  expect((await moveOf(page)).zoom).toBeGreaterThan(0.18);
+}
+
+interface Strength {
+  /** Both as a share of what the solid line has. */
+  mean: number;
+  swing: number;
+}
+
+const meanOf = (widths: readonly number[]): number =>
+  widths.reduce((sum, width) => sum + width, 0) / widths.length;
+
+async function strengthsOf(
+  page: Page,
+  reader: Page,
+  scale: number,
+): Promise<Record<KindOfLine, Strength>> {
+  const drawn = page.locator(`${viewport} ${lineOfBoxes} > path:first-child`);
+
+  await expect(drawn).toHaveCount(KINDS_OF_LINE.length);
+
+  const picture = await page.screenshot();
+  const widths = await Promise.all(
+    (await drawn.all()).map(async (line) =>
+      widthsAlong(reader, picture, { ...(await longestPiece(line)), scale }),
+    ),
+  );
+  const solid = meanOf(widths[0] ?? []);
+
+  return Object.fromEntries(
+    KINDS_OF_LINE.map((kind, index) => {
+      const along = widths[index] ?? [];
+
+      return [
+        kind,
+        {
+          mean: meanOf(along) / solid,
+          swing: (Math.max(...along) - Math.min(...along)) / solid,
+        },
+      ];
+    }),
+  ) as Record<KindOfLine, Strength>;
+}
+
+/** With so many links in each line there is one line of each width. */
+const LINKS_OF_EACH_WIDTH = [1, 3, 8, 32];
+
+async function hardToTellApart(browser: Browser, scale: number): Promise<string[]> {
+  const context = await browser.newContext({ viewport: HIGH, deviceScaleFactor: scale });
+  const [page, reader] = [await context.newPage(), await context.newPage()];
+  const wrong: string[] = [];
+
+  for (const links of LINKS_OF_EACH_WIDTH) {
+    await showBoxes(page, linesOfEachKind(links));
+    await makeTiny(page);
+
+    for (const forcedColors of ['none', 'active'] as const) {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme, forcedColors });
+        await nextFrames(page);
+
+        const { solid, dashed, dotted, dottedAndOld } = await strengthsOf(page, reader, scale);
+        const isRight = {
+          solid: solid.swing <= 0.1,
+          dashed: dashed.mean >= 0.5 && dashed.mean <= 0.8 && dashed.swing >= 0.4,
+          dotted: dotted.mean <= 0.45 && dotted.swing >= 0.4,
+          dottedAndOld:
+            Math.abs(dottedAndOld.mean - dashed.mean) <= 0.05 && dottedAndOld.swing >= 0.4,
+        };
+
+        wrong.push(
+          ...KINDS_OF_LINE.filter((kind) => !isRight[kind]).map((kind) => {
+            const { mean, swing } = { solid, dashed, dotted, dottedAndOld }[kind];
+
+            return `${kind}, ${String(links)} links, ${colorScheme}, forced colors ${forcedColors}: mean ${mean.toFixed(2)}, swing ${swing.toFixed(2)}`;
+          }),
+        );
+      }
+    }
+  }
+
+  await context.close();
+
+  return wrong;
+}
+
+test('solid, dashed and dotted lines can be told apart on a small map, on a normal screen', async ({
+  browser,
+}) => {
+  expect(await hardToTellApart(browser, 1)).toEqual([]);
+});
+
+test('solid, dashed and dotted lines can be told apart on a small map, on a sharp screen', async ({
+  browser,
+}) => {
+  expect(await hardToTellApart(browser, 2)).toEqual([]);
 });

@@ -731,7 +731,8 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-groups.e2e.ts` does the same for the boxes of files: that all are in
   sight when the map opens, that a press on a file moves no box, that a drag
   may start on a name, that a box keeps its column, how each file and line
-  looks, that the list of lines behind boxes has them all, the keyboard, and axe.
+  looks, that the kinds of lines can be told apart on a small map, read from a
+  picture, that the list of lines behind boxes has them all, the keyboard, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
   with, by story, by folder and in boxes of files, also with forced colors: how
   high each line is, what has to stand beside or below what, and that nothing
