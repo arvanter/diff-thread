@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { standInForAnimations, type AskedAnimation } from '../helpers/animations.js';
 import { STROKE } from '../../src/ui/values.js';
@@ -20,7 +20,7 @@ import { SHARED_PARTS } from '../helpers/parts.js';
 import { ReaderWish, readerWishes } from '../helpers/reader-wishes.js';
 
 const NAME = 'Moving light';
-const { group, layerOfLines, light, lineOfBoxes } = SHARED_PARTS;
+const { glow, group, layerOfLines, light, lineOfBoxes } = SHARED_PARTS;
 
 const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
 const lightButton = (): HTMLElement => screen.getByRole('button', { name: NAME });
@@ -65,6 +65,31 @@ const litFrames = (): string[] => places(inLayer('frames').slice(1));
 let asked: AskedAnimation[] = [];
 
 const running = (): AskedAnimation[] => asked.filter(({ wasStopped }) => !wasStopped);
+
+const wait = async (time: number): Promise<void> => {
+  await act(async () => new Promise((resolve) => setTimeout(resolve, time)));
+};
+
+/** Longer than the library waits before it says that a move is over. */
+const rest = async (): Promise<void> => wait(300);
+
+const inMap = { clientX: 200, clientY: 100, bubbles: true, cancelable: true };
+
+const wheel = (isZoom: boolean): void => {
+  fireEvent.wheel(boxStop('p1'), { ...inMap, deltaY: -40, ctrlKey: isZoom });
+};
+
+const pinch = (type: string, scale: number): void => {
+  fireEvent(boxStop('p1'), Object.assign(new Event(type, inMap), { scale }));
+};
+
+const pressKey = (key: string): void => {
+  fireEvent.keyDown(movingMap(), { key });
+};
+
+const pressTool = (name: string): void => {
+  press(screen.getByRole('button', { name: new RegExp(`^${name}`, 'u') }));
+};
 
 beforeEach(() => {
   readerWishes();
@@ -279,7 +304,7 @@ describe('the light on the map', () => {
     expect(litFrames().sort()).toEqual([boxPlace('p'), boxPlace('b')].sort());
   });
 
-  it('keeps its speed on the screen once the map rests at another zoom, and goes on until then', async () => {
+  it('keeps its speed on the screen once the map rests at another zoom, and is out until then', async () => {
     showGroups();
     press(boxStop('p1'));
     await waitFor(() => {
@@ -293,15 +318,111 @@ describe('the light on the map', () => {
     press(screen.getByRole('button', { name: 'Zoom in' }));
 
     expect(viewNow().zoom).toBeGreaterThan(zoom);
-    expect(running()).toEqual(before);
+    expect(running()).toEqual([]);
 
     await waitFor(() => {
       expect(before.every(({ wasStopped }) => wasStopped)).toBe(true);
     });
+    await rest();
 
     const seenFor = ([first]: AskedAnimation[]): number => Number(first?.steps[1]?.offset);
 
     expect(seenFor(running())).toBeGreaterThan(seenFor(before));
+  });
+
+  it.each<[string, () => void]>([
+    [
+      'the wheel with Ctrl, as for a pinch',
+      () => {
+        wheel(true);
+      },
+    ],
+    [
+      'a pinch in Safari',
+      () => {
+        pinch('gesturestart', 1);
+        pinch('gesturechange', 1.1);
+      },
+    ],
+    ...['+', '=', '-', '0'].map((key): [string, () => void] => [
+      `the key ${key}`,
+      () => {
+        pressKey(key);
+      },
+    ]),
+    ...['Zoom in', 'Zoom out', 'Zoom to 100%', 'Whole map'].map((name): [string, () => void] => [
+      `the button ${name}`,
+      () => {
+        pressTool(name);
+      },
+    ]),
+  ])('goes out with the first step of a zoom, and starts anew after it: %s', async (_, zoom) => {
+    showGroups();
+    press(boxStop('p1'));
+    pressTool('Zoom in');
+    await rest();
+
+    const [{ zoom: before }, framed] = [viewNow(), all(glow).length];
+    const lastStart = Number(running()[0]?.startTime);
+
+    expect(all(light)).toHaveLength(3);
+
+    zoom();
+
+    expect(viewNow().zoom).not.toBe(before);
+    expect(all(light)).toEqual([]);
+    expect(running()).toEqual([]);
+    expect(framed).toBeGreaterThan(0);
+    expect(all(glow)).toHaveLength(framed);
+    expect(status()).toContain('p1: ');
+    expect(isOn()).toBe(true);
+
+    await rest();
+
+    expect(all(light)).toHaveLength(3);
+    expect(Number(running()[0]?.startTime)).toBeGreaterThan(lastStart);
+  });
+
+  it('stays out as long as the zoom goes on, also when the map was moved right before it', async () => {
+    showGroups();
+    press(boxStop('p1'));
+    await rest();
+    wheel(false);
+
+    expect(all(light)).toHaveLength(3);
+
+    for (let step = 0; step < 6; step += 1) {
+      wheel(true);
+
+      expect(all(light)).toEqual([]);
+
+      await wait(60);
+
+      expect(all(light)).toEqual([]);
+    }
+
+    await rest();
+
+    expect(all(light)).toHaveLength(3);
+  });
+
+  it('goes on when the map can’t be zoomed any further', async () => {
+    showGroups();
+    press(boxStop('p1'));
+
+    while (viewNow().zoom < 2) {
+      pressTool('Zoom in');
+    }
+
+    await rest();
+
+    const before = running();
+
+    pressTool('Zoom in');
+    await rest();
+
+    expect(before.length).toBeGreaterThan(0);
+    expect(running()).toEqual(before);
   });
 
   it.each([
@@ -337,6 +458,7 @@ describe('the light on the map', () => {
     await waitFor(() => {
       expect(asked.some(({ wasStopped }) => wasStopped)).toBe(true);
     });
+    await rest();
 
     const timesOf = (all: AskedAnimation[]): unknown[] =>
       all.map(({ steps, options }) => ({ steps, duration: options.duration }));

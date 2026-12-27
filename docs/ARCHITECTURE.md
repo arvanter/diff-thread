@@ -284,9 +284,12 @@ stops when its layer is taken away. Its values are in `light-values.ts`.
 the button "Moving light" (`map-toolbar.tsx`), and not for a reader who asked their
 system for less motion or for high contrast colors, which `reader-wishes.ts` listens
 to. It gives the light its start. The light starts anew for another pick, for another
-kind of card, when it is switched on, and when the map rests at another zoom, because
-its speed is one of the screen. While the map moves,
-the light goes on as it was. `map/boxes/light-on-groups.ts` tells it which box or file
+kind of card, and when it is switched on. While the map is moved, it goes on as it was.
+From the first step of a zoom it is out, and once the map rests a new round starts,
+because its speed is one of the screen. `useRestingZoom` in `use-map-moves.ts` tells the
+two apart by the zoom of each step. React Flow says 150 ms late that a move is over, so
+the end of an earlier move doesn't count while a zoom goes on.
+`map/boxes/light-on-groups.ts` tells the light which box or file
 is picked and which lines are lit in full, from what `pick-on-groups.ts` decided.
 
 On the map with boxes of files, words stand on the lines that are lit in full.

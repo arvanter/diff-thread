@@ -56,17 +56,24 @@ export function useMapWindow(): Size {
 }
 
 /**
- * The zoom at which the map came to rest last, or the one that it had when `shown` came, whichever
- * is later. Call it after the hooks that place the map, or it has the zoom from before that.
+ * The zoom at which the map rests, and undefined from the first step of a zoom until the map rests
+ * again. Another `shown` takes the zoom of that moment. Call it after the hooks that place the map,
+ * or it has the zoom from before that.
  */
-export function useRestingZoom(shown: unknown): number {
+export function useRestingZoom(shown: unknown): number | undefined {
   const { getZoom } = useReactFlow();
-  const [restingZoom, setRestingZoom] = useState(getZoom);
-  const onEnd = useCallback(({ zoom }: Viewport) => {
-    setRestingZoom(zoom);
+  const [restingZoom, setRestingZoom] = useState<number | undefined>(getZoom);
+  const onChange = useCallback(({ zoom }: Viewport) => {
+    setRestingZoom((resting) => (resting === zoom ? resting : undefined));
   }, []);
 
-  useOnViewportChange({ onEnd });
+  const onEnd = useCallback(({ zoom }: Viewport) => {
+    if (zoom === getZoom()) {
+      setRestingZoom(zoom);
+    }
+  }, []);
+
+  useOnViewportChange({ onChange, onEnd });
   useLayoutEffect(() => {
     setRestingZoom(getZoom());
   }, [shown]);

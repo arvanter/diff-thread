@@ -519,6 +519,49 @@ test('the light lies right on what is picked, and lets a press through', async (
   }
 });
 
+test('the light is out while the map is zoomed, and the pick, its button and the tools stay', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const { press, framed } = picksOn(page)[0] ?? {};
+
+  if (press === undefined || framed === undefined) {
+    throw new Error('There is nothing to pick.');
+  }
+
+  const around = async (): Promise<unknown[]> => [
+    await framesOf(framed),
+    await page.locator(glow).count(),
+    await statusOf(page).textContent(),
+    await boxOf(mapOf(page)),
+    await boxOf(button(page, 'Moving light')),
+    await button(page, 'Moving light').getAttribute('aria-pressed'),
+  ];
+
+  await press.click();
+  await expect(page.locator(light)).toHaveCount(3);
+
+  const before = await around();
+  const { width } = await boxOf(framed);
+
+  await page.keyboard.down('Control');
+
+  for (let step = 0; step < 6; step += 1) {
+    await page.mouse.wheel(0, -20);
+    await nextFrames(page);
+    expect(await page.locator(light).count()).toBe(0);
+    expect(await runningAnimations(page)).toBe(0);
+  }
+
+  expect(await around()).toEqual(before);
+  await page.keyboard.up('Control');
+  await expect(page.locator(light)).toHaveCount(3);
+  expect(await runningAnimations(page)).toBeGreaterThan(20);
+  expect((await boxOf(framed)).width).toBeGreaterThan(width);
+  expect(await around()).toEqual(before);
+});
+
 test('a reader who asked for less motion sees no light, also when that changes on the way', async ({
   page,
 }) => {
