@@ -184,13 +184,12 @@ a card once, in reading order. `folder-text.ts` and `folder-layout.ts` do what
 a card a link leads to through code without one, and whether only the old code
 went there from that link. `path-ways.ts` picks the two cards or closed boxes for
 such a line, and draws it once, as an old one only when all links between them are.
-`drawn-map.ts` places the one of the two maps that the state asks for, and
-`story-map.tsx` draws it, by `stories-on-map.tsx` or `folders-on-map.tsx`;
-what both of these share is in `both-maps.tsx`. See
+`drawn-map.ts` places the one of the three maps that the state asks for, and
+`story-map.tsx` draws it, by `stories-on-map.tsx`, `folders-on-map.tsx` or
+`boxes/groups-on-map.tsx`; what these share is in `both-maps.tsx`. See
 DECISIONS.md, "The map by folder".
 
-The model also sorts the files into groups that mostly use each other, which the
-page doesn't show yet. They start from `placed-code.ts` and `links-past.ts` too.
+The model also sorts the files into groups that mostly use each other. They start from `placed-code.ts` and `links-past.ts` too.
 `model/card-links.ts` has the links between each two cards once for each direction,
 direct or through code without a card.
 `model/file-groups.ts` starts with each file alone and joins the two groups that gain
@@ -200,7 +199,7 @@ each two groups. All of them count in whole numbers, and every order ends with t
 reading order, so the order in which cards and links come in changes nothing. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "Groups".
 
-`map/boxes/` places these groups as boxes of files, also not on the page yet.
+`map/boxes/` places these groups as boxes of files.
 `group-layout.ts` puts it together: from the groups and their links to the place of each
 box and file and the points of each line, once compact and once detailed, and both are
 kept. `file-names.ts` gives the short names, and `box-sizes.ts` how large a box is with
@@ -213,8 +212,11 @@ compact one. `box-lines.ts` draws all lines of a map, each in a lane of its own
 (`find-way.ts`, on the grid of `lane-grid.ts`), or straight when there is no free way
 (`straight-line.ts`). `boxes-without-line.ts` puts the other boxes in rows, below or
 beside. The limits count places that were looked at and not time, and nothing is measured
-in the browser. `group-box.tsx` draws a box where it was placed, and `file-button.tsx` each
-file in it. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
+in the browser. `groups-on-map.tsx` draws the map: the lines below (`box-line.tsx`), and
+above them each box where it was placed (`group-box.tsx`) with its files (`file-button.tsx`).
+`app/page-memory.ts` keeps the two maps that were worked out, so another section or another
+way to group doesn't work them out again. This map lights no path, so it leaves what is
+picked on the other maps alone; `group-legend.tsx` explains its marks. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What the reviewer follows (a story, a piece of code, a link, a circle or the
 links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
@@ -693,8 +695,12 @@ folder. Each file then builds fixtures as repositories, runs
   alone and back to the stories, that no two boxes, cards or rows overlap at
   any level, that what has the focus is in sight on a small map, a press on a
   line between folders and on one between cards, forced colors, and axe.
+- `view-groups.e2e.ts` does the same for the boxes of files: that all are in
+  sight when the map opens, that a press on a file moves no box, that a drag
+  may start on a name, that a box keeps its column, how each file and line
+  looks, the keyboard, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
-  with, by story and by folder, also with forced colors: how high each line is,
+  with, by story, by folder and in boxes of files, also with forced colors: how high each line is,
   what has to stand beside or below what, and that nothing covers another thing
   or leaves its box. In a wide, a normal and a narrow window it also checks the
   whole page: that no words are cut off and that nothing that can be pressed and

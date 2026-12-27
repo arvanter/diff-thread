@@ -88,6 +88,11 @@ const VIEWS = [
       /^Gap \(/,
     ],
   },
+  {
+    change: everyKind,
+    section: 'map',
+    presses: ['Boxes of files', /^src\/settle\.ts, /, 'Detailed'],
+  },
   { change: changeWithLostCode, section: 'gaps', presses: ['lost'] },
 ];
 

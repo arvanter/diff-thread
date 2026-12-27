@@ -43,6 +43,9 @@ export const FRAMED = [
   `${PARTS.box}[data-open="false"]`,
   `${PARTS.box}[data-has-fact="true"]`,
   `${PARTS.box}[data-is-on-path="true"]`,
+  PARTS.group,
+  ...['changed', 'unchanged', 'removed'].map((kind) => `${PARTS.file}[data-kind="${kind}"]`),
+  `${PARTS.file}[aria-current]`,
 ];
 
 /** What is filled behind its words or its sign. */
@@ -100,7 +103,7 @@ export function contrastOfDrawn({ color, behind }: Drawn): number {
 
 export function drawnColors(page: Page): Promise<DrawnColors> {
   const names = {
-    pressable: `a, button, summary, ${PARTS.box}`,
+    pressable: `a, button, summary, ${PARTS.box}, ${PARTS.group}`,
     framed: FRAMED,
     looksOfWords: [...FILLED_BEHIND_WORDS, ...DIMMED_WORDS],
     dimmed: `${DIMMED}, ${DIMMED} + ${PARTS.circleButton}`,

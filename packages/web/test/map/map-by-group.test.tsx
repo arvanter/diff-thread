@@ -6,7 +6,7 @@ import { changeInFolders } from '../helpers/change-in-folders.js';
 import { everyKind } from '../helpers/every-kind.js';
 import { walkthroughOfFixture } from '../helpers/fixtures.js';
 import { hostOf } from '../helpers/host.js';
-import { codeAt, linked } from '../helpers/made-up-change.js';
+import { linkedFiles } from '../helpers/linked-files.js';
 import {
   inPanel,
   isOpen,
@@ -31,7 +31,6 @@ import {
   packageOf,
   story,
   symbolAt,
-  unchanged,
 } from '../helpers/review-package.js';
 import { smallChange } from '../helpers/small-change.js';
 
@@ -83,20 +82,7 @@ const marks = (): string[] =>
     .getAllByRole('listitem')
     .map(textOf);
 
-const CARDS = ['a/a1', 'a/a2', 'b/b1', 'b/b2'];
-
-/** With the links inside them, the files `a` and `b` have a box each. */
-function twoBoxes(...between: string[]): ReviewPackage {
-  const [first = 'a/a1', ...rest] = CARDS;
-
-  return packageOf({
-    stories: [
-      story(modified(codeAt(first)), ...rest.map((name) => fullStep(modified(codeAt(name)), 1))),
-    ],
-    edgeUses: linked('a/a1 > a/a2', 'a/a2 > a/a1', 'b/b1 > b/b2', 'b/b2 > b/b1', ...between),
-    context: { symbols: [unchanged(codeAt('x/x'), 1)], edges: [], frontier: [] },
-  });
-}
+const twoBoxes = (...between: string[]): ReviewPackage => linkedFiles(['a', 'b'], ...between);
 
 /** Two files with the same name, of which one has a warning. */
 function sameNames(): ReviewPackage {
@@ -245,11 +231,19 @@ describe('the map with boxes of files', () => {
   });
 
   it.each([
-    { between: ['a/a1 > b/b1'], looks: ['link', 'false', 'false'] },
-    { between: ['a/a1 > b/b1', 'b/b2 > a/a1'], looks: ['lit', 'false', 'false'] },
-    { between: ['a/a1 - b/b1'], looks: ['link', 'true', 'false'] },
-    { between: ['a/a1 > x/x', 'x/x > b/b1'], looks: ['link', 'false', 'true'] },
-  ])('has a line for $between that looks like its links', ({ between, looks }) => {
+    { what: 'one link', between: ['a/a1 > b/b1'], looks: ['link', 'false', 'false'] },
+    {
+      what: 'a link in each direction',
+      between: ['a/a1 > b/b1', 'b/b2 > a/a1'],
+      looks: ['lit', 'false', 'false'],
+    },
+    { what: 'an old link', between: ['a/a1 - b/b1'], looks: ['link', 'true', 'false'] },
+    {
+      what: 'a link through unchanged code',
+      between: ['a/a1 > x/x', 'x/x > b/b1'],
+      looks: ['link', 'false', 'true'],
+    },
+  ])('has a line for $what that looks like it', ({ between, looks }) => {
     showGroups(twoBoxes(...between));
 
     expect(
@@ -561,15 +555,27 @@ describe('the legend of the boxes of files', () => {
   });
 
   it.each([
-    { between: [], shown: [] },
-    { between: ['a/a1 > b/b1'], shown: [ONE_WAY] },
-    { between: ['b/b1 > a/a1'], shown: [ONE_WAY] },
-    { between: ['a/a1 > b/b1', 'b/b2 > a/a1'], shown: [EACH_USES_THE_OTHER, THICK] },
-    { between: ['a/a1 > b/b1', 'a/a2 > b/b1'], shown: [ONE_WAY, THICK] },
-    { between: ['a/a1 - b/b1'], shown: [ONE_WAY, OLD] },
-    { between: ['a/a1 > x/x', 'x/x > b/b1'], shown: [ONE_WAY, THROUGH] },
-    { between: ['a/a1 > x/x', 'x/x - b/b1'], shown: [ONE_WAY, OLD] },
-  ])('explains the lines that $between give', ({ between, shown }) => {
+    { what: 'no link', between: [], shown: [] },
+    { what: 'one link', between: ['a/a1 > b/b1'], shown: [ONE_WAY] },
+    { what: 'one link the other way', between: ['b/b1 > a/a1'], shown: [ONE_WAY] },
+    {
+      what: 'a link in each direction',
+      between: ['a/a1 > b/b1', 'b/b2 > a/a1'],
+      shown: [EACH_USES_THE_OTHER, THICK],
+    },
+    { what: 'two links', between: ['a/a1 > b/b1', 'a/a2 > b/b1'], shown: [ONE_WAY, THICK] },
+    { what: 'an old link', between: ['a/a1 - b/b1'], shown: [ONE_WAY, OLD] },
+    {
+      what: 'a link through unchanged code',
+      between: ['a/a1 > x/x', 'x/x > b/b1'],
+      shown: [ONE_WAY, THROUGH],
+    },
+    {
+      what: 'an old link through unchanged code',
+      between: ['a/a1 > x/x', 'x/x - b/b1'],
+      shown: [ONE_WAY, OLD],
+    },
+  ])('explains the line of $what', ({ between, shown }) => {
     showGroups(twoBoxes(...between));
 
     const all = [ONE_WAY, EACH_USES_THE_OTHER, THICK, OLD, THROUGH];
@@ -591,14 +597,14 @@ describe('the legend of the boxes of files', () => {
     ];
     const at = legend().indexOf(first);
 
-    expect(boxNames().some((name) => name.startsWith("Files on their own, "))).toBe(true);
+    expect(boxNames().some((name) => name.startsWith('Files on their own, '))).toBe(true);
     expect(textOf(screen.getByRole('main'))).toContain(sentences[0]);
     expect(legend().slice(at)).toBe(sentences.join(''));
 
     cleanup();
     showGroups(twoBoxes('a/a1 > b/b1'));
 
-    expect(boxNames().some((name) => name.startsWith("Files on their own, "))).toBe(false);
+    expect(boxNames().some((name) => name.startsWith('Files on their own, '))).toBe(false);
     expect(legend()).not.toContain('Files on their own');
   });
 

@@ -35,9 +35,10 @@ of code, a link or a circle can be followed through the map and the code.
 Code can be marked as reviewed and opened in the reviewer's editor.
 Code that no changed test imports is marked, though not as a warning.
 The map can also be grouped by folder, to see which parts of the
-repository the change ties together.
-Still to come: a map laid out by what uses what in place of the one by story,
-with boxes of files on a big change (agreed, see
+repository the change ties together, or in boxes of files that mostly use
+each other, with a line where one box uses another.
+Still to come: the rest of the map laid out by what uses what, in place of the
+one by story (agreed, see
 [DS-001-map-layout.md](designs/DS-001-map-layout.md)); a design system for
 the page (agreed and partly built, see
 [design-system.md](designs/design-system.md)); and judging the page on real
