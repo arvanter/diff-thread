@@ -108,7 +108,9 @@ const BackTool = ({
   const step = openStep(panel);
 
   if (before === undefined) {
-    return null;
+    return step === undefined || panel.openLine === undefined ? null : (
+      <Tool onPress={actions.back}>Back to the links</Tool>
+    );
   }
 
   if (before.circle !== undefined) {

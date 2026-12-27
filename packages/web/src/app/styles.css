@@ -1117,7 +1117,7 @@ button[data-kind] + button:not([data-kind]) {
   margin-top: var(--space-apart);
 }
 
-.order-of-story + .order-of-story {
+.part-of-list + .part-of-list {
   margin-top: var(--space-part);
 }
 

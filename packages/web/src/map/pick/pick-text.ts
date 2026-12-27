@@ -1,5 +1,5 @@
 import type { Connection } from '../../model/connections.js';
-import { linkCount } from '../../model/group-links.js';
+import { linkCount, type GroupLink } from '../../model/group-links.js';
 import { PickedKind, endsOf, type PickedLinks, type PickedPieces } from '../../model/paths.js';
 import type { DirectCount, PickCount, PickCounts } from '../../model/pick-counts.js';
 import { amount, capitalized, numberInWords } from '../../text/amounts.js';
@@ -80,6 +80,12 @@ export function endsText(endsWithCard: number): string | undefined {
   return ['Neither end has a card on the map', 'Only one end has a card on the map'][endsWithCard];
 }
 
+export function lineInWords(line: GroupLink): WordsNamesAndPaths {
+  const links = amount(linkCount(line), 'link');
+
+  return [groupName(line.first), ' and ', groupName(line.second), `, ${links}`];
+}
+
 type IsOldUse = (link: Pick<Connection, 'from' | 'to'>) => boolean;
 
 /** `isOldUse` is asked only about a link that is picked by itself. */
@@ -91,11 +97,6 @@ export function linksLabel(picked: PickedLinks, isOldUse: IsOldUse): WordsNamesA
   const { line, only } = picked;
 
   return only === undefined
-    ? [
-        groupName(line.first),
-        ' and ',
-        groupName(line.second),
-        `, ${amount(linkCount(line), 'link')}`,
-      ]
+    ? lineInWords(line)
     : linkInWords({ ...endsOf(only), isOldUse: only.isOldUse });
 }

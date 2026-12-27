@@ -339,7 +339,7 @@ describe('the light on the map', () => {
     expect(seenFor(running())).toBeGreaterThan(seenFor(before));
   });
 
-  it.each<[string, () => void]>([
+  it.each([
     [
       'the wheel with Ctrl, as for a pinch',
       () => {

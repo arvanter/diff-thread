@@ -2,13 +2,14 @@ import { memo, useId, type ComponentProps, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
 import { useMapActions, type MapActions } from '../code/panel-actions.js';
 import { PanelLayout, openStep } from '../code/panel-state.js';
+import type { GroupLink } from '../model/group-links.js';
 import type { Review } from '../model/review.js';
 import type { OnMapProps } from './both-maps.js';
 import { GroupLegend } from './boxes/group-legend.js';
 import { GroupsOnMap } from './boxes/groups-on-map.js';
 import { useLinesBehind, type LinesBehind } from './boxes/lines-behind.js';
 import type { CardMode } from './card-text.js';
-import { keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
+import { boxFurtherRight, keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
 import { FoldersOnMap } from './folders-on-map.js';
 import { MapAndPanel } from './map-and-panel.js';
 import { MapLegend } from './map-legend.js';
@@ -23,8 +24,11 @@ interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'> {
   map: ShownMap;
   /** The card of what is open beside the map: its code, or a link or a circle there. */
   openedSpot: MapSpot | undefined;
+  /** Whose links are listed beside the map. */
+  openedLine: GroupLink | undefined;
   isCodeOpened: boolean;
   onOpenFile: MapActions['onOpenFile'];
+  onOpenGroupLine: MapActions['onOpenGroupLine'];
   helpId: string;
 }
 
@@ -35,8 +39,10 @@ const DrawnMap = memo(
     map,
     helpId,
     openedSpot,
+    openedLine,
     isCodeOpened,
     onOpenFile,
+    onOpenGroupLine,
     ...props
   }: DrawnMapProps): JSX.Element => {
     const { layout } = map;
@@ -48,7 +54,7 @@ const DrawnMap = memo(
         mapKey={keyOf(map)}
         layout={layout}
         placesRef={props.placesRef}
-        openedSpot={spotOnMap(review, map, openedSpot)}
+        openedSpot={spotOnMap(review, map, openedSpot) ?? boxFurtherRight(map, openedLine)}
         helpId={helpId}
         onClear={
           map.kind === MapKind.group && map.pick === undefined
@@ -66,6 +72,7 @@ const DrawnMap = memo(
             map={map}
             spotOf={review.groupedFiles.spotOf}
             onOpenFile={onOpenFile}
+            onOpenLine={onOpenGroupLine}
           />
         ) : null}
       </MapView>
@@ -123,10 +130,10 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const { state, change, placesRef, groupLayoutOf, panel, reviewed } = memory;
   const helpId = useId();
   const { map, shownPath } = useDrawnMap(review, state, groupLayoutOf);
-  const linesBehind = useLinesBehind(map);
   const step = openStep(panel);
   const isCodeOpened = step !== undefined && step.circle === undefined;
   const actions = useMapActions(review, memory);
+  const linesBehind = useLinesBehind(map, actions.onOpenGroupLine);
   const isFull = panel.layout === PanelLayout.full;
 
   return (
@@ -153,6 +160,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
               reviewed={reviewed}
               placesRef={placesRef}
               openedSpot={step?.card}
+              openedLine={panel.openLine?.line}
               isCodeOpened={isCodeOpened}
               {...actions}
               helpId={helpId}

@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 import { storyWarnings } from '../model/facts.js';
 import type { PageMemory } from '../app/page-memory.js';
 import type { FolderLevel } from '../model/folders.js';
+import type { GroupLink } from '../model/group-links.js';
 import type { CodePath, Picked } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { MapNode } from '../model/story-tree.js';
-import type { GroupLayout } from './boxes/group-layout.js';
+import type { GroupLayout, PlacedGroup } from './boxes/group-layout.js';
 import { pickOnGroups, type PickOnGroups } from './boxes/pick-on-groups.js';
 import { closedSize } from './box-text.js';
 import { cardSize, cardText, type Size } from './card-text.js';
@@ -70,6 +71,20 @@ export function spotOnMap(
     case MapKind.group:
       return groupedFiles.spotOf(spot?.card);
   }
+}
+
+/** Of the two boxes at the ends of a line, the one that the code panel would cover first. */
+export function boxFurtherRight(map: ShownMap, line: GroupLink | undefined): Spot | undefined {
+  if (map.kind !== MapKind.group || line === undefined) {
+    return undefined;
+  }
+
+  const rightOf = ({ x, width }: PlacedGroup): number => x + width;
+  const [box] = map.layout.groups
+    .filter(({ group }) => group === line.first || group === line.second)
+    .sort((left, right) => rightOf(right) - rightOf(left));
+
+  return box && { group: box.group };
 }
 
 type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'> | MapByGroup;

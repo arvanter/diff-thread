@@ -1,4 +1,5 @@
 import { useMemo, type JSX, type KeyboardEvent } from 'react';
+import type { GroupLineOpener } from '../../code/panel-actions.js';
 import { PickedKind } from '../../model/paths.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
@@ -17,6 +18,7 @@ import type { GroupLayout, PlacedFile } from './group-layout.js';
 import { lightOnGroups } from './light-on-groups.js';
 import { LinesOfGroups } from './lines-of-groups.js';
 import { Direction, nearestSpot, placesOn } from './nearest-spot.js';
+import type { PickOnGroups } from './pick-on-groups.js';
 
 const DIRECTIONS: ReadonlyMap<string, Direction> = new Map([
   ['ArrowLeft', Direction.left],
@@ -60,10 +62,19 @@ const BehindFile = ({ file, moving }: BehindFileProps): JSX.Element => {
   );
 };
 
+const WordsOnLines = ({ words }: Pick<PickOnGroups, 'words'>): JSX.Element => (
+  <>
+    {words.map((each) => (
+      <LineLabel key={`${String(each.x)} ${String(each.y)}`} {...each} />
+    ))}
+  </>
+);
+
 interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpen' | 'onOpenLine'> {
   map: MapByGroup;
   spotOf: GroupedFiles['spotOf'];
   onOpenFile: FileActions['onPress'];
+  onOpenLine: GroupLineOpener;
 }
 
 export const GroupsOnMap = ({
@@ -74,6 +85,7 @@ export const GroupsOnMap = ({
   spotOf,
   openedCard,
   onOpenFile,
+  onOpenLine,
 }: GroupsOnMapProps): JSX.Element => {
   const { onBlur, showFocused } = useShowFocused(state);
   const spot = shownPick?.spot;
@@ -92,7 +104,7 @@ export const GroupsOnMap = ({
         goToNearest(layout, event);
       }}
     >
-      <LinesOfGroups layout={layout} pick={shownPick} moving={moving} />
+      <LinesOfGroups layout={layout} pick={shownPick} moving={moving} onOpenLine={onOpenLine} />
       {layout.groups.map((placed) => {
         const { group, files } = placed;
         const id = elementIdOf({ group });
@@ -124,9 +136,7 @@ export const GroupsOnMap = ({
         );
       })}
       {moving ? <LightOnFrames {...moving} /> : null}
-      {shownPick?.words.map((words) => (
-        <LineLabel key={`${String(words.x)} ${String(words.y)}`} {...words} />
-      ))}
+      {shownPick ? <WordsOnLines words={shownPick.words} /> : null}
     </BoxesOnMap>
   );
 };

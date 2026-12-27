@@ -49,7 +49,7 @@ interface ReadingOrderProps {
 export const ReadingOrder = ({ stories, reviewed, onOpen }: ReadingOrderProps): JSX.Element => (
   <>
     {stories.map(({ number, pieces }) => (
-      <section key={number} className="order-of-story">
+      <section key={number} className="part-of-list">
         <h3>Story {number}</h3>
         <ol>
           {pieces.map((piece, index) => (

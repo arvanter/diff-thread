@@ -15,11 +15,11 @@ export interface CodePlace {
   distance: number;
 }
 
-/** In the reading order, the stories count as files and their pieces as lines. */
-const FILES = '.file-view, .order-of-story';
+/** In a list, such as the reading order, its parts count as files and their entries as lines. */
+const FILES = '.file-view, .part-of-list';
 /** Long code is in several, and the browser leaves out what is in those that are out of sight. */
 const PARTS_OF_LONG_CODE = '.part-of-code';
-const PARTS = `${PARTS_OF_LONG_CODE}, .file-view > .code-table, .order-of-story > ol`;
+const PARTS = `${PARTS_OF_LONG_CODE}, .file-view > .code-table, .part-of-list > ol`;
 const LINES = '[data-old], [data-now]';
 
 function allIn(element: Element, selector: string): HTMLElement[] {
