@@ -4,7 +4,7 @@
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Tickets:** [DT-035 (#83)](https://github.com/arvanter/diff-thread/issues/83), the trial, and [DT-053 (#104)](https://github.com/arvanter/diff-thread/issues/104), the Feature that builds it
 **Decision:** [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md), and [0104 Two views of the map, and boxes that open](../decisions/0104-two-views-of-the-map-and-boxes-that-open.md), which replaces parts of it
-**Status:** `Agreed, partly built` (the boxes of files are a choice beside the map by story and by folder, without anything lit): picked by Jj from pictures on 2026-12-24, tried on seven real changes and changed on four points the same day, then agreed with the new wording for DS-001. Its sizes, strengths and colors, and the look and words of a pick, changed with the design system on 2026-12-26. On 2026-12-27 Jj tried two more rounds on a page to press, and chose two views, boxes that open in two ways, and no map by folder. A third round of the same day shows how the map moves, and waits for Jj's look. Until all its stories are built, the rest of the page works as the older records say
+**Status:** `Agreed, partly built` (the boxes of files are a choice beside the map by story and by folder, without anything lit): picked by Jj from pictures on 2026-12-24, tried on seven real changes and changed on four points the same day, then agreed with the new wording for DS-001. Its sizes, strengths and colors, and the look and words of a pick, changed with the design system on 2026-12-26. On 2026-12-27 Jj tried three more rounds on a page to press, chose two views, "Files" and "Symbols", boxes that open in two ways, how they move, and no map by folder, and signed off the new wording for DS-001. Until all its stories are built, the rest of the page works as the older records say
 **Mockups:** <https://claude.ai/artifact/52fZoZNZ9y9HewwADMpMBG> (private to Jj; the pictures that count are in this file)
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-24
@@ -16,8 +16,8 @@
 
 The map shows which code uses which, in place of one tree for each story. It has two views, each compact or detailed, and a switch between them:
 
-- **Boxes of files** is what the page opens with. Files that mostly use each other stand in one box, with lines between the boxes. Each box has two buttons: one opens it in its place, so that its files show their cards and the lines between them, and the other opens it in a view of its own. A small change starts with every box opened, and a big one with every box closed.
-- **Every card** has one card for each piece of code, with a line for each link.
+- **Files** is what the page opens with: boxes of files. Files that mostly use each other stand in one box, with lines between the boxes. Each box has two buttons: one opens it in its place, so that its files show their cards and the lines between them, and the other opens it in a view of its own. A small change starts with every box opened, and a big one with every box closed.
+- **Symbols** has every card: one for each piece of code, with a line for each link.
 
 Picking something shows what comes in and what goes out, with what is further on softer, and without moving anything. [Nothing jumps](#nothing-jumps): what is pressed stays where it is as far as the map allows, and what has to move is seen moving. A card and a file can be marked as reviewed on the map itself. A **Focus** button opens a closer view of a card.
 
@@ -37,7 +37,7 @@ On a large change today's map is a long, thin column, and the lines of a much-us
 
 Under each picture stands where it comes from. Those of the second trial are from the page that Jj tried on 2026-12-27, in dark colors, with real changes of this repo: the big one is the change for the map by folder, and the small one, with 19 cards, marks changed code that no changed test imports ([#82](https://github.com/arvanter/diff-thread/pull/82)). In them the files inside a box stand as close as [the numbers](#the-numbers) say. On the page of the second trial they stood further apart, 132 and 96 pixels in place of 84 and 72. The third round has the right ones, and the pictures of a box in its own view are from there.
 
-### 1. Boxes of files
+### 1. "Files": boxes of files
 
 ![Nine closed boxes with the names of 43 files, lines between the boxes, and two round buttons at the corner of each box](DS-001-map-layout/boxes-big.png)
 
@@ -62,7 +62,8 @@ _Second trial, with detailed cards, and the card `Folder` picked._
 
 - **`+`** at the corner of a box opens it, and `−` closes it. More than one can be open.
 - Its files are boxes now, with their cards inside and lines between the files. That is all a card needs to be picked, followed and marked as reviewed.
-- **The other boxes make room.** Each stays in its column, above and below the same boxes, and keeps its own shape. The button that was pressed stays where it is in the window, unless the box has to slide to be in sight. Lines still run around the boxes. One sees all of it [move](#opening-and-closing-a-box).
+- **The other boxes make room.** Each stays in its column, above and below the same boxes, and keeps its own shape. Lines still run around the boxes. One sees all of it [move](#opening-and-closing-a-box).
+- **The button that was pressed never moves,** and the map doesn't slide. The box grows from that corner to the left and down, so part of it is often out of sight. The reviewer gets to the rest by dragging or scrolling the map, with "Whole map", which makes all of it smaller, or by keyboard: what gets the focus comes into sight.
 - The zoom stays as it was. The rest of the map is mostly out of sight then: with one box opened the whole big change fits at 52 % in the middle case.
 
 ### 3. A box in a view of its own
@@ -82,14 +83,14 @@ _Third round._
 
 _Third round: this box has 41 cards in 8 files and fits at 54 % with detailed cards, so it starts at 60 %._
 
-### 4. Every card
+### 4. "Symbols": every card
 
 ![A small change with every card, in columns from left to right, with FactGroup picked](DS-001-map-layout/every-card-small.png)
 
 _Second trial, the small change._
 
 - There are no boxes. Each piece of code has one card, to the right of all that uses it, with its file on the card, and each link has a line.
-- Picking, the colors, the three strengths, marking and Focus work as on the boxes of files.
+- Picking, the colors, the three strengths, marking and Focus work as in "Files".
 - No change opens with this view. It is one press away for anyone who wants to see each link.
 - When all of it fits below 60 %, it is shown at 60 % or more, around [what stays in place](#what-stays-and-what-moves). "Whole map" shows all of it.
 
@@ -104,13 +105,13 @@ _Second trial, the big change: 293 cards and 757 lines._
 _Second trial. The same card as in the pictures of the opened box, seen on closed boxes._
 
 - A pick only picks. The view, the places and the zoom stay as they are. **There is one pick for the whole map,** so it is the same in every view, and stays when the view changes.
-- **It looks the same in every view,** compact and detailed: on closed and opened boxes, in a box's own view, and with every card.
+- **It looks the same in every view,** compact and detailed: on closed and opened boxes, in a box's own view, and in "Symbols".
 - **Incoming** (what uses it) is blue, **outgoing** (what it uses) is teal, **both ways** is violet. The cards that take part are lit, and where a box is closed their files are. Between boxes and between files, each line that is lit in full says how many pieces of code at its other end use the pick, and how many the pick uses: "4 use it", "it uses 1". Words that find no free place are left out. A lit file or card in a box shows the end of a line, a dot when it uses the pick and an arrowhead when the pick uses it. [Which view has which](design-system.md#words-and-ends-of-lines) stands in the design system.
 - **What is picked** has the thickest frame and a soft glow, both blue, and a light passes over it and along its lines in the direction of the use. The light can be switched off ([the glow](design-system.md#the-glow-of-a-pick), [the light](design-system.md#the-light-on-a-pick)). On a closed box the file of a picked card has them.
 - There are three strengths. Direct links have the full color. What is **further on**, linked through other code, stays visible but softer: a thin frame and a thin line in the same colors. All other lines are very faint, and everything else is dimmed. A line or a file that is both direct and further on looks direct.
 - The bar says how much is further on, and so does each box that has nothing direct. Following never turns around on the way: from a user to its users, and from what is used to what that uses.
 - **Focus** stands in the bar when a card is picked, and opens [the card with all that it is linked with](#a-card-in-focus). A box needs no such button, because it has its own two. "Clear" lets go of the pick.
-- **With every card there are no boxes and files.** A box or a file that was picked before stays the pick there: all its cards are lit as picked, with the thick frame, but without the glow, and the bar names the box or the file. The same goes for a line between two boxes, with the links behind it, and for a story. What is picked in that view is always a card or a line.
+- **In "Symbols" there are no boxes and files.** A box or a file that was picked before stays the pick there: all its cards are lit as picked, with the thick frame, but without the glow, and the bar names the box or the file. The same goes for a line between two boxes, with the links behind it, and for a story. What is picked in that view is always a card or a line.
 
 ### A card in focus
 
@@ -140,21 +141,22 @@ _Mockup, in the older colors too._
 
 ### The switch between the two views
 
-One switch has two choices: **Boxes of files** and **Every card**. Another has **Compact** and **Detailed**, for both.
+One switch has two choices, named as Jj chose on 2026-12-27: **Files** and **Symbols**. Another has **Compact** and **Detailed**, for both.
 
-- The reviewer can switch at any time. What is picked stays picked, and stays where it is in the window. The choice stays while the page is open. Going back to the boxes on a big change opens the box of the picked card. That box closes again like one that "Next card" opened.
-- "By story" and "By folder" stay as choices until this map can do all that the map by story does. Then both go, with DT-059 (#110).
+- The reviewer can switch at any time. What is picked stays picked, and stays where it is in the window. The choice stays while the page is open. Going back to "Files" on a big change opens the box of the picked card. That box closes again like one that "Next card" opened.
+- The page has a button "Boxes of files" today. It is called "Files" from the day on which the switch is built, with DT-058 (#109).
+- "By folder" goes with DT-058 (#109) too, right before "Symbols" is built, so the switch never has four choices. "By story" stays as a choice until this map can do all that the map by story does, and goes with DT-059 (#110).
 
 How large everything is, in the fixed room of 1390 × 631, compact / detailed. Below 60 % names are too small to read:
 
 | Fits at                                  | This repo, small, 19 cards | Repo A, 10 cards | Repo A, 37 cards | Repo A, 78 cards | This repo, big, 293 cards |
 | ---------------------------------------- | -------------------------- | ---------------- | ---------------- | ---------------- | ------------------------- |
-| Boxes of files, every box opened         | 90 % / 64 %                | 93 % / 81 %      | 54 % / 48 %      | 37 % / 31 %      | 29 % / 18 %               |
-| Boxes of files, every box closed         | 100 % / 100 %              | 100 % / 100 %    | 100 % / 97 %     | 72 % / 63 %      | 71 % / 69 %               |
+| "Files", every box opened                | 90 % / 64 %                | 93 % / 81 %      | 54 % / 48 %      | 37 % / 31 %      | 29 % / 18 %               |
+| "Files", every box closed                | 100 % / 100 %              | 100 % / 100 %    | 100 % / 97 %     | 72 % / 63 %      | 71 % / 69 %               |
 | So it starts                             | Opened                     | Opened           | Closed           | Closed           | Closed                    |
 | One box opened, the middle case          | –                          | –                | 93 % / 81 %      | 57 % / 47 %      | 52 % / 43 %               |
 | The box that fits worst, in its own view | 100 % / 100 %              | 100 % / 100 %    | 100 % / 77 %     | 71 % / 58 %      | 73 % / 54 %               |
-| Every card                               | 81 % / 50 %                | 85 % / 71 %      | 44 % / 27 %      | 27 % / 16 %      | 9 % / 7 %                 |
+| "Symbols"                                | 81 % / 50 %                | 85 % / 71 %      | 44 % / 27 %      | 27 % / 16 %      | 9 % / 7 %                 |
 
 Working out every card takes about 30 milliseconds on the largest change.
 
@@ -177,7 +179,7 @@ The switch stays one choice for all cards, and zooming never changes it.
 | ------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | File on a closed box                                          | Name, number of cards | Also lines added and removed, and how many cards have a warning                                                                      |
 | Card in an opened box, or in a section around a card in focus | Name                  | Also kind and change, lines, by how many it is used, and short words: "callers not updated", "circular", "2 gaps", "no changed test" |
-| Card in focus, and cards in the view with every card          | Name, file            | All that a detailed card says today                                                                                                  |
+| Card in focus, and cards in "Symbols"                         | Name, file            | All that a detailed card says today                                                                                                  |
 
 A small card has short words only, because the full story is one press away: what couldn't be followed, the whole circle, and what "no changed test" doesn't mean are in the code panel and on the detailed card in focus. A compact card has only the ring of a warning.
 
@@ -204,7 +206,7 @@ The places are always worked out with the compact sizes, on the map and inside a
 **Lines**
 
 - A line meets a box in the middle half of an edge, as near to its center as the other lines allow. Lines at one edge stand next to each other around the center.
-- Behind an arrowhead a line runs straight for a fixed length before it may bend. Head and line always point the same way. Corners are round, with one fixed radius, and with every card no curve is tighter than a fixed smallest radius.
+- Behind an arrowhead a line runs straight for a fixed length before it may bend. Head and line always point the same way. Corners are round, with one fixed radius, and in "Symbols" no curve is tighter than a fixed smallest radius.
 - No line is left out. One that finds no free way, also with more room between the boxes, is drawn straight, behind the boxes that stand in its way. While there is such a line, a button in the lower left corner of the map says how many, as "1 line behind boxes". It opens a list in the panel beside the map, which says why and names the two boxes of each line and its number of links. Pressing one there does what pressing the line does. The same goes for the files of an opened box. No change that was tried had such a line, so Jj sees the list before its story is done.
 - Between boxes two lines never run on top of each other, with one exception: where the edge of a box that faces the other box has no place left, two lines without a free way may share their first 36 pixels. After that they part. Lines may cross. On a small change the lines that end at one card come together shortly before it and share an arrowhead.
 
@@ -215,7 +217,7 @@ The places are always worked out with the compact sizes, on the map and inside a
 - The box looks the same inside, opened in its place and in its own view, and in both sizes of cards its files stay in their columns. Between two files there is one line, as between two boxes. A link inside a file has none.
 - When a box is opened or closed, the other boxes stay in the columns they had, in the same order and in their own shapes. Boxes without a line stay among each other as they were, on the same side of the others, as long as none of them is opened. So opening a box and closing it again gives the map from before.
 
-**Every card**
+**"Symbols"**
 
 - First each card gets the column right after the last card that uses it, and a card that nothing uses gets the first column. Then a card that uses others moves to the right, until it stands one column before the first of those. So a card always stands to the right of all that uses it.
 - A link that closes a circle runs back to the left. It is the link that leads back to a card on the way, when the links are followed in reading order.
@@ -259,7 +261,7 @@ The build starts from these. They don't promise the same picture, and what a bui
 | Widths in a box ¹                                | A compact file: 8.19 for each letter of its name, and 40, or 56 with a ring. All files of a box are as wide as the widest. A box is at least as wide as its own name, at 9.45 for each letter, and 124. In the trial 7.6, 46, 64, 9.1 and 130                                                                      |
 | Most work for one line                           | A way that costs 65,536 or more is given up. After 1,048,576 places a search takes no new ones, and gives the best way it has                                                                                                                                                                                      |
 | Most work for all lines                          | For the compact and the detailed map each: once they have looked at 2,000,000 places, no new round begins and no other map is drawn. The first map, and the first one with more room, get their first round all the same                                                                                           |
-| Every card                                       | 124 between columns and 32 between cards, lanes of 16 with 4 between them. A line runs straight for 26 at its arrowhead and 14 at its start. 24 passes for the order in the columns and 40 for the heights, the last 9 of them looking at both sides                                                               |
+| "Symbols"                                        | 124 between columns and 32 between cards, lanes of 16 with 4 between them. A line runs straight for 26 at its arrowhead and 14 at its start. 24 passes for the order in the columns and 40 for the heights, the last 9 of them looking at both sides                                                               |
 | Strengths ¹                                      | Further on 0.7. All other lines 0.2 in dark and 0.25 in light colors. In the trial further on had 0.5, which is too faint for 3 to 1                                                                                                                                                                               |
 | Colors, dark and light ¹                         | Incoming `in`, outgoing `out`, both ways `both`, a circle `circle`, behind removed code `del-bg`, each with [its value](design-system.md#colors). In the trial three were others: outgoing in light colors `#00727a`, both ways in dark ones `#b072ff`, and behind removed code in dark ones `#38292a`             |
 
@@ -321,7 +323,7 @@ Four rules, for all of the map and what stands around it:
 | What the reviewer does                                             | What stays exactly where it is                                                                                                                                                        | What is seen moving, and the zoom                                                                      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Picks something, lets go, marks, "Show only"                       | Everything                                                                                                                                                                            | Nothing                                                                                                |
-| Opens a box with `+`                                               | The button that was pressed. When the box would be partly out of sight then, it slides just as far as it has to                                                                       | The box, the others and the files. The zoom stays                                                      |
+| Opens a box with `+`                                               | The button that was pressed, always. The map doesn't slide, also when part of the box is out of sight then                                                                            | The box, the others and the files. The zoom stays                                                      |
 | Closes it with `−`                                                 | The button, always                                                                                                                                                                    | The same                                                                                               |
 | Opens a box in its own view, or goes from one such view to another | The button, as near as the view allows. All of the box has to be in sight, or its edge at that corner                                                                                 | Everything. The zoom becomes that at which the box fits, and at least 60 %                             |
 | Goes back to the map                                               | The map, as it was left                                                                                                                                                               | Everything, back to the zoom of before                                                                 |
@@ -333,9 +335,17 @@ Four rules, for all of the map and what stands around it:
 
 So the two views don't each remember their own place. What the reviewer looks at stays in sight from one to the other.
 
-**Three cases in which the rules and the size of a box pull in two directions.** The third round takes these ways, and Jj can change them:
+**A box that opens is up to four times as wide.** Held at its button, it often doesn't fit in the window. Of the two ways Jj chose this one on 2026-12-27: the button never moves, and the map doesn't slide. The keyboard keeps its focus on the button. How much of the box is in sight then, worked out on the trial page for each box whose button is in the window:
 
-- **A box that opens is up to four times as wide.** With its button held in place, most of the box would often be out of the window. It slides into sight.
+| Of the opened box in sight | Window 1,440 wide                    | Window 1,000 wide |
+| -------------------------- | ------------------------------------ | ----------------- |
+| The big change, compact    | 39 to 100 %, 59 % in the middle case | 17 to 100 %, 63 % |
+| The big change, detailed   | 19 to 100 %, 41 %                    | 20 to 97 %, 47 %  |
+
+_A thought for the plan, not a promise:_ if the box could grow the other way, to the right or up, more of it would be in sight while the button keeps its place. But title and buttons stay on the same corners of the box, as Jj asked for, and that speaks against it.
+
+**Two more cases in which the rules and the size of a box pull in two directions:**
+
 - **A box in its own view has to be in sight as a whole.** So its button can only be near to where it was pressed, and on the way back the arrows aren't under the pointer either.
 - **After closing a box or a switch the whole map might fit,** but part of it is out of sight. It stays so, because the zoom and the button stay. "Whole map" shows all of it.
 
@@ -347,7 +357,7 @@ So the two views don't each remember their own place. What the reviewer looks at
 | A card or file that is pressed, "Clear", "Previous card" and "Next card"    | 0                                                                                                 |
 | What is picked, after each of the switches                                  | 0                                                                                                 |
 | The button that closes a box                                                | 0                                                                                                 |
-| The button that opens a box in its place                                    | 0 to 594. On the big change about 200 in the middle case                                          |
+| The button that opens a box in its place                                    | 0 to 594, because the trial let the box slide into sight. **A build has to reach 0**              |
 | The button that opens a box in its own view, against the one that goes back | 0 to 919. On the big change about 450 in the middle case                                          |
 | Without a pick, what is nearest to the middle, after compact or detailed    | 0 to 30, but 322 on the largest change of repo A, where the map would else end beside empty space |
 
@@ -360,7 +370,7 @@ With less motion the numbers are the same.
 - **The way back** is the same movement the other way round, to the place it came from.
 - **Compact and detailed, and the two views,** move the same way: each box, file and card goes to its new place and size. Between the two views each card leaves its file, or goes back to it.
 - **Lines fade out in the first third and in again in the last,** because they take other ways afterwards and can't be moved along. The light of a pick waits until the end.
-- **It takes 300 milliseconds,** with the page's own curve, `--ease`. Jj can compare it with 480, and "Zoom and fly" with "Zoom only", in which the others only fade.
+- **It takes 300 milliseconds,** with the page's own curve, `--ease`. Jj chose both on 2026-12-27: this time over 480, and "Zoom and fly" over "Zoom only", in which the others only fade.
 - **A press on the way is never lost.** It goes to what one sees there. A second press on the same spot turns the box around from where it is, and it ends exactly where it began. Dragging, scrolling or zooming ends the movement at once, and the map follows.
 - **For the keyboard and a screen reader** the new map is there from the first moment. The focus is where it belongs without waiting for the movement.
 
@@ -373,31 +383,31 @@ With less motion the numbers are the same.
 | A box in its own view, there and back | 99 to 100 %           | 29 to 52 ms                         |
 | A box in its place, opened and closed | 100 %                 | 30 to 83 ms                         |
 | Compact and detailed                  | 100 %                 | 111 to 130 ms                       |
-| Boxes of files and every card         | 97 to 100 %           | 86 to 107 ms                        |
+| "Files" and "Symbols"                 | 97 to 100 %           | 86 to 107 ms                        |
 
 ### What stands around the map
 
-Measured on today's page, with the small change and a window 900 pixels high. DT-056 (#107) is likely to be split, and then stands for the stories that come from it too:
+Measured on today's page, with the small change and a window 900 pixels high:
 
-| Today                                                                                                                                               | What happens instead                                                                                                                                                                                                                                         | Built with                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| Going to "Boxes of files" moves the top of the map up by 44 pixels at a width of 1,440 and by 88 at 1,000, because this map has fewer rows of tools | The tools have the height of the choice that needs the most rows at that width. Those of a choice that isn't on keep their room, but can't be seen, reached or heard. The two views have the same tools anyway                                               | DT-058 (#109), with the switch |
-| Between compact and detailed half of the boxes move by 48 pixels or more, up to 84, at once                                                         | As above: the pick or what is nearest to the middle stays, and the rest is seen moving                                                                                                                                                                       | DT-056 (#107)                  |
-| The code panel takes 569 of the 1,392 pixels of the map. Boxes stay where they are                                                                  | It stays so. When what was pressed would lie below the panel, or only part of it is in sight, the map slides to the left while the panel opens, until all of it is in sight with 24 pixels to spare. When the panel closes, nothing moves. Written down only | DT-056 (#107)                  |
-| The button "2 lines behind boxes" adds a row of tools in windows up to 1,039 pixels wide, as long as it is there                                    | It stands on the map itself, in the lower left corner, across from the zoom buttons, where it takes no room from anything                                                                                                                                    | DT-056 (#107)                  |
-| The label of a pick, "Clear" and "Mark as reviewed" come and go                                                                                     | The bar has one fixed height. A label that is too long is cut, and the buttons have their places from the start                                                                                                                                              | DT-056 (#107)                  |
+| Today                                                                                                                                               | What happens instead                                                                                                                                                                                                                                         | Built with                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Going to "Boxes of files" moves the top of the map up by 44 pixels at a width of 1,440 and by 88 at 1,000, because this map has fewer rows of tools | The tools have the height of the choice that needs the most rows at that width. Those of a choice that isn't on keep their room, but can't be seen, reached or heard. The two views have the same tools anyway                                               | DT-058 (#109), with the switch                    |
+| Between compact and detailed half of the boxes move by 48 pixels or more, up to 84, at once                                                         | As above: the pick or what is nearest to the middle stays, and the rest is seen moving                                                                                                                                                                       | DT-056 (#107), and seen moving with DT-067 (#211) |
+| The code panel takes 569 of the 1,392 pixels of the map. Boxes stay where they are                                                                  | It stays so. When what was pressed would lie below the panel, or only part of it is in sight, the map slides to the left while the panel opens, until all of it is in sight with 24 pixels to spare. When the panel closes, nothing moves. Written down only | DT-067 (#211)                                     |
+| The button "2 lines behind boxes" adds a row of tools in windows up to 1,039 pixels wide, as long as it is there                                    | It stands on the map itself, in the lower left corner, across from the zoom buttons, where it takes no room from anything                                                                                                                                    | DT-056 (#107)                                     |
+| The label of a pick, "Clear" and "Mark as reviewed" come and go                                                                                     | The bar has one fixed height. A label that is too long is cut, and the buttons have their places from the start                                                                                                                                              | DT-056 (#107)                                     |
 
 ### What is left for DT-051
 
-[DT-051 (#100)](https://github.com/arvanter/diff-thread/issues/100) moves the map smoothly to another place. It doesn't have to come first, and stays after DT-059 (#110):
+[DT-051 (#100)](https://github.com/arvanter/diff-thread/issues/100) moves the map smoothly to another place. It doesn't have to come first, and stays after DT-059 (#110). One part comes earlier, as a plan of its own: the map stays when what one goes to is in sight already.
 
-- **Built before it, with DT-056 (#107):** one function that moves the map, with the curve, the times, less motion, and stopping or turning around on the way. "Next card" already slides with it.
+- **Built before it, with DT-067 (#211):** one function that moves the map, with the curve, the times, less motion, and stopping or turning around on the way. "Next card" already slides with it.
 - **Left for it:** the far way, which zooms out, over and in again; "Whole map" and the zoom buttons; going to a card from the overview, a gap or a list; and the record that changes [0093](../decisions/0093-the-code-panel.md).
 - **No longer right in it:** its AC-8 and "Out of Scope" say that boxes and cards change without a movement. They do move now. Its AC-13, on what opens with "Focus", goes to DT-057 (#108), which uses the movement of a box.
 
 ## Speed
 
-Every card on the big change was slow to move while something was picked. The second trial found out why, and this rule is what cured it:
+"Symbols" on the big change was slow to move while something was picked. The second trial found out why, and this rule is what cured it:
 
 - **Lines that are equally faint are made faint together,** as one layer with one strength, and never each on its own. A line that is lit leaves that layer, and isn't drawn a second time below itself.
 - **Moving the map changes one thing only:** where the layer with the map stands, and how large it is, at most once for each picture. No card and no line is worked out or drawn again for it.
@@ -405,9 +415,9 @@ Every card on the big change was slow to move while something was picked. The se
 - **The light rests while the map is zoomed** and starts anew after it. With more than 400 lit lines it also rests while the map is dragged. On the big change that is one card of 293.
 - **Below 30 % cards show no text,** no check box and no ring. All of it is too small to see there. Removed code has a line across the whole card in place of the one through its name, so that it can still be told without color.
 
-**What a build must reach,** on the big change with every card, in light or dark, compact or detailed, with something picked and without: 95 of 100 pictures come within 20 milliseconds while the map is dragged and zoomed. The same goes for a box that is open in its place and for one in its own view. It is measured by hand, in a window of Chrome that is in sight, and recorded in the ticket: a browser test on a shared computer can't tell.
+**What a build must reach,** on the big change in "Symbols", in light or dark, compact or detailed, with something picked and without: 95 of 100 pictures come within 20 milliseconds while the map is dragged and zoomed. The same goes for a box that is open in its place and for one in its own view. It is measured by hand, in a window of Chrome that is in sight, and recorded in the ticket: a browser test on a shared computer can't tell.
 
-| The big change, every card                                      | Pictures within 20 ms before | With the rule, and with the light |
+| The big change, "Symbols"                                       | Pictures within 20 ms before | With the rule, and with the light |
 | --------------------------------------------------------------- | ---------------------------- | --------------------------------- |
 | Drag / zoom, a card picked                                      | 25 % / 72 %                  | 100 % / 97 %                      |
 | The same, with the whole map in sight                           | 0 % / 19 %                   | 100 % / 97 %                      |
@@ -415,7 +425,7 @@ Every card on the big change was slow to move while something was picked. The se
 | Drag, scroll or zoom, nothing picked                            | 96 to 100 %                  | 94 to 100 %                       |
 | From a press on a card to its picture, middle and longest       | 58 and 325 ms                | 18 and 40 ms                      |
 
-- The lowest were 94 %, just under the aim, both with nothing picked: zooming every card with detailed cards, and zooming in a box's own view. A build has to do a little better there than the trial.
+- The lowest were 94 %, just under the aim, both with nothing picked: zooming "Symbols" with detailed cards, and zooming in a box's own view. A build has to do a little better there than the trial.
 - **Tried, and worse:** all lines as one shape (64 to 69 %, with nothing picked), and telling the browser beforehand that the map will move (`will-change`, 79 % while zooming, tried together with that one shape).
 - It was measured in Chrome on one computer with a sharp screen. Other browsers, other computers and a plain screen weren't.
 
@@ -444,7 +454,7 @@ Five rounds of pictures on 2026-12-24, all on the big change above and on the ma
 | A box opened in its place                                                                           | Chosen                                                                                                                                          |
 | A box in a view of its own, with nothing else on the map moving                                     | Chosen too: both are a press away, on the box itself                                                                                            |
 | Boxes that were opened, without lines between their files                                           | Turned down by Jj: the lines stay                                                                                                               |
-| Every card in place of the boxes on a small change                                                  | Chosen as a view of its own, but no change opens with it. On the small change it fits at 50 % with detailed cards, and the opened boxes at 64 % |
+| "Symbols" in place of the boxes on a small change                                                   | Chosen as a view of its own, but no change opens with it. On the small change it fits at 50 % with detailed cards, and the opened boxes at 64 % |
 | A round button to mark a card                                                                       | Turned down for a square one: a ring is a warning                                                                                               |
 | The map by folder                                                                                   | Goes: "Yeah we can remove it"                                                                                                                   |
 | A box in its own view with the name in a strip above it, and a button "Back to the map" at the left | Replaced: title and button stay where they were on the box                                                                                      |
@@ -503,11 +513,11 @@ And in short:
 
 **Where it is weak**
 
-- **Links inside one file aren't drawn** on boxes of files, and only a pick shows them. Every card has a line for each: 48 % of the links of the map-by-folder change, and 76 % of the older one, where five of the seven boxes hold one file. Such a box is a list of up to 46 cards when it is opened.
+- **Links inside one file aren't drawn** in "Files", and only a pick shows them. "Symbols" has a line for each: 48 % of the links of the map-by-folder change, and 76 % of the older one, where five of the seven boxes hold one file. Such a box is a list of up to 46 cards when it is opened.
 - **The largest boxes with detailed cards** are too small to read in their own view: on the big change four of nine fit at 54 to 58 %, and on the largest one of repo A one of six at 58 %. So they start at 60 %, and the reviewer drags to see the rest ([A box in a view of its own](#3-a-box-in-a-view-of-its-own)). Compact, every box fits at 71 % or more.
-- **An opened box in its place** leaves little of the map in sight. With one box of the big change open the map fits at 46 to 56 %, and with detailed cards at 37 to 53 %. The other boxes move by about 310 pixels on average, and one by 950, and the button that was pressed by about 200 in the middle case ([Nothing jumps](#nothing-jumps)).
+- **An opened box in its place** leaves little of the map in sight. With one box of the big change open the map fits at 46 to 56 %, and with detailed cards at 37 to 53 %. The other boxes move by about 310 pixels on average, and one by 950. Of the opened box itself about 60 % is in sight in the middle case, and with detailed cards less than half, because its button doesn't move ([Nothing jumps](#what-stays-and-what-moves)).
 - **Finding out if a change is small** takes up to 80 milliseconds on the change with 78 cards, once, before the map is first shown. That comes on top of the places and lines.
-- **Every card on the largest change** only fits at 9 %, with a line for each of its 757 links, so following a link there takes dragging. That is why nothing opens with it.
+- **"Symbols" on the largest change** only fits at 9 %, with a line for each of its 757 links, so following a link there takes dragging. That is why nothing opens with it.
 - **The row of story buttons** takes about 50 pixels that the fixed room doesn't count. With it the largest map fits at about 63 % and 54 %. With the sizes of the design system the row takes 44, and the map fits at 66.1 % and 64.2 %. Of many stories only seven to nine buttons fit.
 - **Names of groups** can say little, such as `UNGUARDED` or "top-level code of" a file.
 - **A map of very many linked boxes** isn't made as good as a smaller one: from about 30 boxes on the limit for swapping and moving ends before three maps are found, and at 60 there is only one to draw. From about 150 on its lines cross as often as if nothing had been swapped. Choosing the 24 orders has no limit of its own, so 300 boxes take about 10 seconds. No real change that was tried has more than 9 boxes.
@@ -527,12 +537,12 @@ Proposed after the trial and agreed by Jj on 2026-12-24, together with the wordi
 **What the map shows**
 
 - **Warnings:** a compact file, box and card each keep a ring when there is a warning in them. A detailed file says how many of its cards have one, and a detailed card says which.
-- **Reading a story:** its files are lit with "20 of 22", its links have one color, and the file of the step the reader is at looks picked and shows the number of the step. In an opened box, around a card in focus and with every card, each card has its step number. "Previous" and "Next" go through the steps without changing the view. The bar always names the step and has the Focus button that goes to it. A step whose card is in a closed box doesn't open the box. Picking something else lights that instead, and the next step lights the story again.
+- **Reading a story:** its files are lit with "20 of 22", its links have one color, and the file of the step the reader is at looks picked and shows the number of the step. In an opened box, around a card in focus and in "Symbols", each card has its step number. "Previous" and "Next" go through the steps without changing the view. The bar always names the step and has the Focus button that goes to it. A step whose card is in a closed box doesn't open the box. Picking something else lights that instead, and the next step lights the story again.
 - **"Show only":** what has the fact gets a thick frame, a file says how many of its cards have it, and the rest is dimmed.
 - **A circular dependency** keeps its pink and lights like a pick, with the circle written out in the bar, in the code panel, and on a detailed card with room for it.
 - **Reviewed:** a check box on each changed card and on each opened file, and on a closed file a tick or "✓ 4 of 7", as [above](#reviewed).
 - **A line** is dotted when all its links run through unchanged code without a card. Those links count like the others. In a section of a card in focus, dots before the name of a file mark such a link.
-- **Too large to read:** the switch between compact and detailed stays the reviewer's choice. Every card, and a box in its own view, start at 60 % when they would fit below that, and "Whole map" shows all of it. The boxes of files start whole when the page opens.
+- **Too large to read:** the switch between compact and detailed stays the reviewer's choice. "Symbols", and a box in its own view, start at 60 % when they would fit below that, and "Whole map" shows all of it. "Files" starts whole when the page opens.
 - **Counts that may be incomplete:** the bar and the title of a section say "at least 38 use it" where loading stopped, where a use couldn't be followed, and where unchanged code without a card is linked directly. Below a section stands why: how many weren't loaded, which uses couldn't be followed, and "and 3 unchanged without a card". A section with only such a line is there too. "+ 33 or more" says it of what is further on. The numbers on the lines count the pieces of code with a link that was found, and the legend says so. Boxes and files show how many cards they have.
 - **No link found** is not the same as no link. A group beside a box in its own view says "no link found" when none leads to what is picked, and the box "Files on their own" says "no link found to others on the map". The legend names the links that the map can't show: those that the change removed, unless the code at one end was removed too; uses in unchanged code around the change; and uses that couldn't be followed.
 - **Two files with the same name** keep as much of their folder as tells them apart, on the whole map and not only in one box.
@@ -584,7 +594,7 @@ Proposed after the trial and agreed by Jj on 2026-12-24, together with the wordi
 
 **Keyboard and screen reader** (written down only)
 
-- Tab goes through the stories, the bar and the boxes in the order of their groups. Each box is followed by its two buttons and then by its files, each opened file by its check box and its cards, and each card by its check box. With every card, Tab goes through the cards in reading order. The arrow keys move the map, as today.
+- Tab goes through the stories, the bar and the boxes in the order of their groups. Each box is followed by its two buttons and then by its files, each opened file by its check box and its cards, and each card by its check box. In "Symbols", Tab goes through the cards in reading order. The arrow keys go to the nearest box, file or card in that direction, and where there is none, they move the map.
 - Enter picks. Enter on a box that is picked opens it in its place, and closes it when it is open. On a closed file that is picked it opens the box too, and on a card that is picked it does what "Focus" does. Escape goes back one step: it lets go of the pick, and with nothing picked it leaves a view of its own.
 - When a box is opened in its place, the focus stays on its button, which is "Close" then. In a view of its own it goes to the button that goes back, which stands where the arrows were, and on the way back to those arrows. When a box closes around the focus, after "Next card" or a switch, it goes to the file of the card that had it.
 - The buttons are heard as "Open Folder", "Close Folder", "Open Folder in a view of its own" and "Back to the map", and a check box as "Reviewed: FolderCard", marked, not marked, or in part.
@@ -611,22 +621,38 @@ And on the second round, later that day:
 - **Title, button and movement:** "Only feedback on trial 2 though, when we "zoom into" a group, the zoom out and title should remain in similar places on the card, and I think we need to animate it with a zoom effect and maybe fly out/in effect on the surrounding cards."
 - **No jumps:** "We need to minimise the jumps in the UI as much as possible as its disorienting to follow".
 
-What follows from these and Jj hasn't said in words: the ways taken where the rules pull in two directions ([What stays, and what moves](#what-stays-and-what-moves)), 300 milliseconds, that one spot turns a movement around, that "Focus" is only for a card now, that "Next card" opens a box and closes it again, and the wording in the table below.
+And on the third round, still on that day, asked six questions: "1. A 2. B 3. A 4. A 5. A 6. A, except use "Files" and "Symbols" on the first point."
+
+1. **How a box opens:** with zoom and fly, in 0.3 seconds.
+2. **When an opened box doesn't fit in the window:** its button never moves and the map doesn't slide, although part of the box is often out of sight then. The other answer was to slide it into sight.
+3. **DT-056 (#107) becomes four tickets:** a box opened in its place, DT-056 itself; marks on the map and "Next card", DT-066 (#210); the movement, DT-067 (#211); and a box in a view of its own, DT-068 (#212).
+4. **The map by folder goes early,** with DT-058 (#109), right before "Symbols" is built.
+5. **The switch is built once,** with DT-058 (#109).
+6. **The new wording of DS-001** is signed off, and the two views are called "Files" and "Symbols" on the page.
+
+What Jj hasn't been asked yet, and what this design proposes:
+
+- "Next card" closes a box again that it opened itself.
+- A zoom below 60 % is raised when the reviewer switches between the two views.
+- The map slides when the code panel would cover what was pressed.
+- Without a pick, what is nearest to the middle stays when the cards change their size.
+- The button for lines behind boxes stands on the map, in its lower left corner.
+- "0 of 278 reviewed" stands in the bar from the start.
 
 ## What it changes in DS-001
 
-| Agreed there                                                                                                 | With this design                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| R2 and D8: on a big change stories start closed, and the reviewer opens the ones they want                   | A big change opens as boxes of files, with a switch to every card. The stories are buttons above the map                       |
-| R6 and D4: selecting a card highlights its full path straight away                                           | Selecting a card lights its direct links in full, and the rest of the path softer. Focus opens what is further on step by step |
-| R16: the map can be grouped by folder instead of by story                                                    | Since 2026-12-27 there is no map by folder, and R16 goes                                                                       |
-| R2 and D8, as of 2026-12-24: a small change opens with every card, a big one as boxes, and Focus opens a box | Both open as boxes of files, a small change with every box opened. A box opens in its place or in a view of its own            |
-| R10: the reviewer can mark cards as reviewed                                                                 | Also on the map itself, one card or a whole file                                                                               |
-| R13: it stays quick on big changes                                                                           | Also while the map is moved, whatever is picked                                                                                |
-| Nothing on jumps                                                                                             | R17 is new: what is pressed stays in place, and what has to move is seen moving                                                |
-| R8 and R9: a card names what couldn't be followed, and writes a circle out                                   | A small card has short words, "2 gaps" and "circular", and the full story is one press away                                    |
+| Agreed there                                                                                                 | With this design                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R2 and D8: on a big change stories start closed, and the reviewer opens the ones they want                   | A big change opens as boxes of files, in the view "Files", with a switch to "Symbols", which has every card. The stories are buttons above the map |
+| R6 and D4: selecting a card highlights its full path straight away                                           | Selecting a card lights its direct links in full, and the rest of the path softer. Focus opens what is further on step by step                     |
+| R16: the map can be grouped by folder instead of by story                                                    | Since 2026-12-27 R16 is dropped, and the map by folder goes with DT-058 (#109)                                                                     |
+| R2 and D8, as of 2026-12-24: a small change opens with every card, a big one as boxes, and Focus opens a box | Both open as boxes of files, a small change with every box opened. A box opens in its place or in a view of its own                                |
+| R10: the reviewer can mark cards as reviewed                                                                 | Also on the map itself, one card or a whole file                                                                                                   |
+| R13: it stays quick on big changes                                                                           | Also while the map is moved, whatever is picked                                                                                                    |
+| Nothing on jumps                                                                                             | R17 is new: what is pressed stays in place, and what has to move is seen moving                                                                    |
+| R8 and R9: a card names what couldn't be followed, and writes a circle out                                   | A small card has short words, "2 gaps" and "circular", and the full story is one press away                                                        |
 
-These lines of DS-001 changed on 2026-12-24, after Jj had read their new wording, and R8 and R9 on 2026-12-25, together with decision record [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md). R2, R6, R10, R13, R16, D6 and D8 changed, and R17 came, with [0104 Two views of the map, and boxes that open](../decisions/0104-two-views-of-the-map-and-boxes-that-open.md) on 2026-12-27, and wait for Jj's sign-off on their new wording.
+These lines of DS-001 changed on 2026-12-24, after Jj had read their new wording, and R8 and R9 on 2026-12-25, together with decision record [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md). R2, R6, R10, R13, R16, D6 and D8 changed, and R17 came, with [0104 Two views of the map, and boxes that open](../decisions/0104-two-views-of-the-map-and-boxes-that-open.md) on 2026-12-27, and Jj signed off their new wording that day.
 
 ## Change Log
 

@@ -118,7 +118,7 @@ Every component of [the list](#components) but one, each state by itself, and so
 
 The views of [The map, laid out by what uses what](DS-001-map-layout.md), drawn again with the values of this file. Light is above, dark below.
 
-**Since 2026-12-27 two things are different** from these drawings: a box opens in its place or in a view of its own, with two buttons on its corner, and each card and each opened file has a check box. The [map's own design](DS-001-map-layout.md#the-views) has pictures of both. So "Focus" is only for a card, and stands only in the bar. What this file says of the map by folder holds until DT-059 (#110), which takes that map away.
+**Since 2026-12-27 two things are different** from these drawings: a box opens in its place or in a view of its own, with two buttons on its corner, and each card and each opened file has a check box. The [map's own design](DS-001-map-layout.md#the-views) has pictures of both. So "Focus" is only for a card, and stands only in the bar. The two views are called "Files" and "Symbols" since that day, and not "Boxes of files" and "Every card" as in the drawings of the switch. What this file says of the map by folder holds until DT-058 (#109), which takes that map away.
 
 **Nothing picked.** Gray lines, thicker for more links, a ring for a warning, and the stories to read in a row above the map:
 
@@ -247,12 +247,12 @@ Three looks of today's map by story stay until the new map takes its place: the 
 
 ### Movement
 
-| Name    | Milliseconds | What it is for                                                                                                                                                                   | Today   |
-| ------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `quick` | 120          | The arrow of a row that opens                                                                                                                                                    | 120 ms  |
-| `open`  | 300          | A box opens or closes, cards change their size, and the two views of the map change: every box, file and card goes to its new place. Proposed on 2026-12-27, with 480 to compare | At once |
-| `move`  | 240          | The map slides to something close by that is out of sight, and zooms with the zoom buttons                                                                                       | At once |
-| `far`   | 480          | The map zooms out, moves over to something further away, and zooms in again. Also "Whole map", "Focus" and the way back from it                                                  | At once |
+| Name    | Milliseconds | What it is for                                                                                                                                                            | Today   |
+| ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `quick` | 120          | The arrow of a row that opens                                                                                                                                             | 120 ms  |
+| `open`  | 300          | A box opens or closes, cards change their size, and the two views of the map change: every box, file and card goes to its new place. Chosen by Jj on 2026-12-27, over 480 | At once |
+| `move`  | 240          | The map slides to something close by that is out of sight, and zooms with the zoom buttons                                                                                | At once |
+| `far`   | 480          | The map zooms out, moves over to something further away, and zooms in again. Also "Whole map", "Focus" and the way back from it                                           | At once |
 
 That the map zooms on the way to something further away is new: record [0093](../decisions/0093-the-code-panel.md) and [the design of the map](DS-001-map-layout.md) say that it only moves. DT-051 (#100) builds it, and writes the record that changes them.
 
@@ -528,7 +528,7 @@ Those in the first two tables are shared, and so is the frame of a card and of a
 | **Main button**              | The next step a view asks for: "Open the map", and "Focus" as long as a card is picked that isn't in focus already. It stands in the bar right after the label of the pick, and nowhere else                                                                                                          | `button`, or `a` when it leads to another section                                                     | Off             | "Open the map" in the overview, which looks like every button                                                     |
 | **Button**                   | Every other action, and what is on or off by itself: "Other links", "Reviewed"                                                                                                                                                                                                                        | `button`                                                                                              | On, off         | `.button` in `tool.tsx` and what is made of it                                                                    |
 | **Small button**             | The same where a row is low: on a card, in a box, and in the head of the panel when the window is low. Its words are in `caption`, and only in the head of the panel they stay as they are on the button it was before                                                                                | `button`. Its name says more where its words are short, as "Path of story 3"                          | On, off, dimmed | `.path-button`, `.use-row`, and `.button` in `.panel-head` when the window is low                                 |
-| **Switch**                   | One of two to four choices, when exactly one holds: "Boxes of files", "Every card"                                                                                                                                                                                                                    | `radiogroup` with a title, and a `radio` for each choice: one stop for Tab, and the arrow keys choose | On              | "Compact" and "Detailed", and "One column" and "Side by side", which are two buttons each. "By folder" on the map |
+| **Switch**                   | One of two or three choices, when exactly one holds: "Files", "Symbols"                                                                                                                                                                                                                               | `radiogroup` with a title, and a `radio` for each choice: one stop for Tab, and the arrow keys choose | On              | "Compact" and "Detailed", and "One column" and "Side by side", which are two buttons each. "By folder" on the map |
 | **Section tab**              | The sections of the page                                                                                                                                                                                                                                                                              | `a` in a `nav` with the name "Sections"                                                               | Here            | `.section-links a`                                                                                                |
 | **Link in a text**           | A place that a sentence or a list leads to                                                                                                                                                                                                                                                            | `a`, or `button` when it opens something on the same page                                             | —               | `.text-link`, also in `.story h3` and `.hidden-lines`                                                             |
 | **Row that opens**           | A line of a list that holds more, and the title of a box that opens                                                                                                                                                                                                                                   | `summary`, or `button` with `aria-expanded`                                                           | Open            | `summary.row`, `.text-link[aria-expanded]`, `[data-open] h2 button`                                               |
@@ -627,7 +627,7 @@ Who can't tell two colors apart, or sees the page in the colors of their system,
 - **Main button:** the one next step a view asks for. At most one step in a view, and often none. Never for going back, for letting go of something, or for changing how things look.
 - **Button:** every other action, and what can be on or off by itself.
 - **Small button:** the same, where a row is too low for a button.
-- **Switch:** when exactly one of two to four things holds. The map has four until "By story" and "By folder" go with DT-059 (#110). When more than one can hold, each is a button that is on or off.
+- **Switch:** when exactly one of two or three things holds. The map has "By story" beside "Files" and "Symbols" until DT-059 (#110). When more than one can hold, each is a button that is on or off.
 - **Link:** in a sentence or a list, when it leads to a place.
 - **Off:** when an action can't be done now. It stays where it is, can be reached with Tab, and says why. What can never be done in this change isn't there at all.
 
@@ -651,7 +651,7 @@ Who can't tell two colors apart, or sees the page in the colors of their system,
 ### Words
 
 - **Short and plain,** in American spelling, with a capital only at the start and in names. Today's page still says "analysed" in two places, `overview.tsx` and `words.ts`.
-- **A button starts with what it does:** "Open the map", "Show only this code". A choice is named after what it shows: "Compact", "Every card".
+- **A button starts with what it does:** "Open the map", "Show only this code". A choice is named after what it shows: "Compact", "Symbols".
 - **No period** on a button, a label, a heading or a chip. A sentence has one.
 - **The same thing has the same word everywhere:** a piece of code, a story, a link, a gap, a warning, incoming and outgoing for the two directions, "uses it" and "it uses" for what a line says, further on.
 - **Numbers are digits** and say what they count: "38 cards", "2 of 5 reviewed". A percent sign follows its number at once: "69%". Lines removed have a real minus sign.
@@ -661,14 +661,14 @@ Who can't tell two colors apart, or sees the page in the colors of their system,
 
 ### What moves
 
-- **Nothing jumps.** What is pressed stays under the pointer as far as the map allows, nothing around the map moves its frame, and what has to move is seen moving. The map's design has [the four rules, and what stays for each action](DS-001-map-layout.md#nothing-jumps).
+- **Nothing jumps.** What is pressed stays under the pointer as far as the map allows, the button that opens a box in its place always, nothing around the map moves its frame, and what has to move is seen moving. The map's design has [the four rules, and what stays for each action](DS-001-map-layout.md#nothing-jumps).
 - Only four things move: the arrow of a row that opens (`quick`), the boxes, files and cards of the map when one opens, closes or changes its size (`open`), the view of the map (`move` or `far`), and [the light on a pick](#the-light-on-a-pick). For something that is in sight already, the map stays where it is.
 - Colors and frames change at once, and so does the map when the reader drags it, scrolls, or moves it with the arrow keys. The glow of a pick is there at once too, and stays still: only the light moves over it.
 - **The light keeps going** as long as something is picked, because Jj wants to see the direction of the links whenever they look. WCAG 2.2 asks that anything that moves by itself for more than five seconds can be stopped (2.2.2), so a button beside the switches of the map does that, and the page remembers it as long as it is open. It rests while the map is zoomed, and with more than 400 lit lines also while it is dragged.
 - **Nothing is told by the light alone.** The arrowheads, the colors and the words say the same without it.
 - **Moving the map stays smooth:** faint lines are made faint together as one layer, and nothing on the map is drawn again while it moves. The map's design has [the whole rule, and what a build must reach](DS-001-map-layout.md#speed).
 - For a reader who asked their system for less motion, everything happens at once, also what React Flow moves, and there is no light.
-- A movement of the map stops where it is when the reader drags, scrolls, zooms or moves the map with a key. A step to another place in the middle of one ends where the same step ends after it, so nothing depends on how fast the reader goes on. DT-056 (#107) builds this, and DT-051 (#100) uses it for a far way.
+- A movement of the map stops where it is when the reader drags, scrolls, zooms or moves the map with a key. A step to another place in the middle of one ends where the same step ends after it, so nothing depends on how fast the reader goes on. DT-067 (#211) builds this, and DT-051 (#100) uses it for a far way.
 
 ### High contrast colors
 
@@ -855,7 +855,7 @@ While a box, a file or a card is picked, each line that is lit in full says how 
 | Something picked on the map with boxes          | On each line that is lit in full, between boxes and between files                 | On each lit file of a closed box, and each lit card of an opened one | Yes                                            |
 | Something picked in a box's own view            | The same, but a group beside it says them below its name, and not on its line     | On each lit card                                                     | Yes                                            |
 | A box in its own view, with nothing else picked | Below the names of the groups beside it                                           | None                                                                 | None, because nothing in the view has the glow |
-| Something picked by folder, or with every card  | [Not settled yet](#not-settled-yet)                                               | None: the line ends at the card itself, and has its own              | Yes                                            |
+| Something picked by folder, or in "Symbols"     | [Not settled yet](#not-settled-yet)                                               | None: the line ends at the card itself, and has its own              | Yes                                            |
 | A card in focus                                 | None: the title of a section says it                                              | None                                                                 | Yes, along the lines to its sections           |
 | A line that is picked                           | None: its links are listed in the code panel                                      | None                                                                 | Along that line                                |
 | A story, or a circle                            | None: a line is lit there because it belongs to them, and not because of the pick | None                                                                 | None                                           |
@@ -874,7 +874,7 @@ While a box, a file or a card is picked, each line that is lit in full says how 
 | The fade | 7                                  | 9        | `path` at `glow`      |
 
 - **There is no gap** between the frame and the glow, and no edge where it ends.
-- **Lines run over it.** In the drawings one that ends at the pick has at least 3.49 to 1 against it. One that is further on and passes right along the pick had as little as 2.45 to 1 there, on a short piece of the line, and only by folder and with every card. What both have where the glow is strongest is under ["Contrast"](#contrast).
+- **Lines run over it.** In the drawings one that ends at the pick has at least 3.49 to 1 against it. One that is further on and passes right along the pick had as little as 2.45 to 1 there, on a short piece of the line, and only by folder and in "Symbols". What both have where the glow is strongest is under ["Contrast"](#contrast).
 - **What stands in the same box as the pick** keeps a `hair` of plain ground around itself, so its own frame stays as clear as before. A title or a line of words right above the pick has the ground of its box behind it. Files stand `near` apart, so between the pick and the next one there is glow to be seen.
 - **It ends softly before or behind the frame of the box around it,** which is `inside` away from a file. Around the map there is a margin of `part`.
 - **It grows and shrinks with the map,** as the frames do.
@@ -1023,7 +1023,7 @@ The other components have no look of their own. They put these together, as `app
 
 - **The focus on a pick while the map is small.** The line that tells it is part of the map, so it gets thinner with it. The big change fits its room at 66 to 71 %, and there the line is weak on a normal screen. From 50 % down it can't be seen there. DT-055 (#106) tries it on the real map. One way is a line and a gap that never get thinner than one pixel of the screen, which then come closer to the words of a file.
 - **Long lines, and many at one pick.** The light was drawn with five lines at a card, 122 to 241 pixels long. On the big change half of the picks light a line of 780 pixels or more, and the longest one has 2,208. Where that map fits its room, one light takes 2.9 and 8.3 s for them. With lines that long in both waves a round takes 6 and 17 s, and on the page on which Jj chose it, it took 3.7 s. DT-055 (#106) shows Jj the light on the real map, and tries it with the pick that has the most lines: there the map still has to move and zoom as smoothly as without it. If it is too slow, the speed is the one number to change.
-- **Words on the lines by folder and with every card.** The trial of 2026-12-27 drew every card without them: each line there stands for one link, and its color and its arrowhead say which way it goes. By folder there are 64 pixels between two columns, about as much as "4 use it" needs. Jj decides in DT-055m (#188), from pictures of both, and the answer for the lines by folder goes for every card too.
+- **Words on the lines by folder and in "Symbols".** The trial of 2026-12-27 drew "Symbols" without them: each line there stands for one link, and its color and its arrowhead say which way it goes. By folder there are 64 pixels between two columns, about as much as "4 use it" needs. Jj decides in DT-055m (#188), from pictures of both, and the answer for the lines by folder goes for "Symbols" too.
 
 ## How it was measured
 

@@ -3,7 +3,7 @@
 **Design:** [DS-001 (#42)](https://github.com/arvanter/diff-thread/issues/42)
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Status:** `Signed Off`
-**Signed off:** 2026-12-15, and again on 2026-12-24 with TD4 and TD12 changed. TD12 changed again on 2026-12-27, and waits for Jj's sign-off
+**Signed off:** 2026-12-15, again on 2026-12-24 with TD4 and TD12 changed, and on 2026-12-27 with TD12 changed
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-15
 **Updated:** 2026-12-27
@@ -241,7 +241,7 @@ sequenceDiagram
 | R16              | It was a second way to group the map by story, and that map goes                                                                      | Changed to: by folder instead of by what uses what. Selecting works the same there                                                                            | 2026-12-24       |
 | R2, R6, R10, R13 | Two rounds on a page to press: Jj wants to open files where they stand, mark cards on the map, and see a pick the same way everywhere | Changed: a box opens in its place or in a view of its own, a small change starts with every box opened, marks on the map, and a map that stays smooth to move | 2026-12-27       |
 | R17              | Jj, on the second round: "We need to minimise the jumps in the UI as much as possible as its disorienting to follow"                  | New: what is pressed stays in place, and what has to move is seen moving                                                                                      | 2026-12-27       |
-| R16              | Jj, asked if the map by folder can go: "Yeah we can remove it"                                                                        | Dropped. The page keeps it until the new map can do all that the map by story does                                                                            | 2026-12-27       |
+| R16              | Jj, asked if the map by folder can go: "Yeah we can remove it"                                                                        | Dropped. The page keeps it until its second view, "Symbols", is built                                                                                         | 2026-12-27       |
 | R8, R9           | On the new map a card in a group has room for its name and one short line                                                             | Changed to short words on small cards, "2 gaps" and "circular", with the full story one press away                                                            | 2026-12-25       |
 
 ## Change Log
@@ -257,4 +257,4 @@ sequenceDiagram
 | 2026-12-20 | Jj Van Stone (jjvanstone) | Implementation steps matched to EP-002's Stories table: step 0 (the empty page, first half of step 4) and step 1b (Angular templates, split from step 1) added, steps 1 and 4 reworded, step 2 depends on 1b and step 4 on 0 and 3. TD3: DT-021 was split into DT-021 and DT-023, not widened                                                                |
 | 2026-12-24 | Jj Van Stone (jjvanstone) | A new layout for the map, from the trial DT-035 (#83): TD4 with its heading, TD12, three risks, and R2, R6 and R16 under Requirement changes                                                                                                                                                                                                                 |
 | 2026-12-25 | Jj Van Stone (jjvanstone) | From the review of DT-035 (#83): R8 and R9 under Requirement changes, when folders start closed under TD12, and the name of record 0098 under TD4                                                                                                                                                                                                            |
-| 2026-12-27 | Jj Van Stone (jjvanstone) | From three rounds on a page to press: TD12, one risk, and R2, R6, R10, R13, R16 and R17 under Requirement changes                                                                                                                                                                                                                                            |
+| 2026-12-27 | Jj Van Stone (jjvanstone) | From three rounds on a page to press: TD12, one risk, and R2, R6, R10, R13, R16 and R17 under Requirement changes. Signed off again                                                                                                                                                                                                                          |
