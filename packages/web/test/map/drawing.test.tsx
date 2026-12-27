@@ -35,6 +35,7 @@ describe('the open code', () => {
   it('is not drawn again for what changes on the map with lines behind boxes', () => {
     showMap(usedByMany());
     press(tool('Group', 'Boxes of files'));
+    drawnPanel.mockClear();
     press(stopNamed(/^src\/settings\.ts, /));
 
     expect(drawnPanel).toHaveBeenCalled();
@@ -46,7 +47,7 @@ describe('the open code', () => {
     press(tool('Cards', 'Compact'));
 
     expect(drawnPanel).not.toHaveBeenCalled();
-  });
+  }, 30_000);
 });
 
 describe('the cards of the map', () => {

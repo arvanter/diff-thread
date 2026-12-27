@@ -270,8 +270,8 @@ places of a link sit, and `code-uses.ts` what a piece uses and what uses it.
 In `code/`, `shown-rows.ts` says which lines are open, `table-rows.ts` which
 rows and labels the table has in one or two columns, and `line-text.ts` how a
 line is split and what is written out. The panel's
-state (`panel-state.ts`) holds the trail of opened code; it is kept next to
-the map's. The two meet in `panel-actions.ts`, where opening code also lights
+state (`panel-state.ts`) holds the trail of opened code, or that the list of the map is
+open, and which button gets the focus when it closes; it is kept next to the map's. The two meet in `panel-actions.ts`, where opening code also lights
 its path and moves the map to its card, and in `map/map-and-panel.tsx`, which
 gives each its room. `code-place.ts` keeps what is read where it is on the screen. See
 DECISIONS.md, "The code panel".
@@ -727,7 +727,7 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-groups.e2e.ts` does the same for the boxes of files: that all are in
   sight when the map opens, that a press on a file moves no box, that a drag
   may start on a name, that a box keeps its column, how each file and line
-  looks, the keyboard, and axe.
+  looks, that the list of lines behind boxes has them all, the keyboard, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
   with, by story, by folder and in boxes of files, also with forced colors: how
   high each line is, what has to stand beside or below what, and that nothing

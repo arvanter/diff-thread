@@ -5,7 +5,6 @@ import { PanelLayout, closePanel, giveFocus, openList, openReadingOrder } from '
 
 type PanelMemory = Pick<PageMemory, 'panel' | 'changePanel'>;
 
-/** Takes the focus when the panel closes, if it is due at this button. */
 function useFocusAfterClosing(
   { panel, changePanel }: PanelMemory,
   isDueHere: boolean,
@@ -25,7 +24,6 @@ function useFocusAfterClosing(
 
 interface PanelButtonProps {
   memory: PanelMemory;
-  /** Whether the button of a list stands beside it. */
   hasListButton: boolean;
 }
 

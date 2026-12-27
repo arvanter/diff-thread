@@ -387,11 +387,14 @@ test('each line of the list runs from one of its boxes to the other, below the b
   expect(entries).toEqual(expect.arrayContaining(behind.map(inWords)));
 
   await button(page, 'Close').click();
+  await nextFrames(page);
 
   const passed = page.getByRole('group', { name: `Group ${behind[0]?.behind[0] ?? ''},` });
   const { x, y, width, height } = await boxOf(passed);
   const inside = { x: x + 4, y: y + 4, width: width - 8, height: height - 8 };
+  const around = { x: x - 8, y: y - 8, width: width + 16, height: height + 16 };
   const withLines = await page.screenshot({ clip: inside });
+  const aroundWithLines = await page.screenshot({ clip: around });
 
   await page.locator(`${viewport} svg`).evaluateAll((all) => {
     for (const drawing of all) {
@@ -399,6 +402,7 @@ test('each line of the list runs from one of its boxes to the other, below the b
     }
   });
   expect((await page.screenshot({ clip: inside })).equals(withLines)).toBe(true);
+  expect((await page.screenshot({ clip: around })).equals(aroundWithLines)).toBe(false);
 });
 
 test('the list of lines behind boxes is not cut off, also in a low and in a narrow window', async ({

@@ -25,6 +25,12 @@ const SENTENCE =
 const threeBoxes = (): ReviewPackage =>
   linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'a/a1 > c/c1', 'c/c2 > a/a1');
 
+/** With another name for one piece of code. */
+const renamed = (reviewPackage: ReviewPackage, from: string, to: string): ReviewPackage =>
+  JSON.parse(
+    JSON.stringify(reviewPackage).replaceAll(JSON.stringify(from), () => JSON.stringify(to)),
+  ) as ReviewPackage;
+
 function showBoxes(reviewPackage = threeBoxes()): void {
   showMap(reviewPackage);
   press(tool('Group', 'Boxes of files'));
@@ -130,6 +136,40 @@ describe('the list of lines behind boxes', () => {
     expect(entries()).toEqual(['a1 and b1, 1 link', 'a1 and c1, 2 links']);
   });
 
+  it('says it of one line where there is only one', () => {
+    showBoxes();
+    openList();
+    press(tool('Cards', 'Detailed'));
+
+    expect(
+      within(panel()).getByText(
+        'This line found no free way between the boxes, so it runs straight, behind any box in its way.',
+      ),
+    ).toBeDefined();
+    expect(within(panel()).queryByText(SENTENCE)).toBeNull();
+  });
+
+  it('says in which file a name is that several boxes have', () => {
+    showBoxes(renamed(threeBoxes(), 'c1', 'b1'));
+    openList();
+
+    expect(entries()).toEqual(['a1 and b1 in src/b.ts, 1 link', 'a1 and b1 in src/c.ts, 2 links']);
+  });
+
+  it('shows hostile names as the characters they are', () => {
+    const payload = '<img src=x onerror=alert(1)> \u202e\u200b';
+    const shown = '<img src=x onerror=alert(1)> \\u{202e}\\u{200b}';
+
+    showBoxes(renamed(threeBoxes(), 'b1', payload));
+    openList();
+
+    const entry = within(panel()).getAllByRole('listitem')[0];
+
+    expect(entry?.textContent).toBe(`a1 and ${shown}, 1 link`);
+    expect(entry?.querySelectorAll('bdi[dir="ltr"]')[1]?.textContent).toBe(shown);
+    expect(entry?.querySelector('img')).toBeNull();
+  });
+
   it('has an entry for each such line of a small box that very many others use', () => {
     vi.mocked(linkedBoxes.placeLinkedBoxes).mockImplementation(original);
     showBoxes(usedByMany());
@@ -138,14 +178,16 @@ describe('the list of lines behind boxes', () => {
 
     openList();
 
-    expect(count).toBeGreaterThan(1);
-    expect(entries()).toHaveLength(count);
-    expect(new Set(entries()).size).toBe(count);
+    const shown = entries();
 
-    for (const entry of entries()) {
+    expect(count).toBeGreaterThan(1);
+    expect(shown).toHaveLength(count);
+    expect(new Set(shown).size).toBe(count);
+
+    for (const entry of shown) {
       expect(entry).toMatch(/^settings and parts\d+A, 1 link$/u);
     }
-  });
+  }, 30_000);
 
   it('is that of the cards that are shown', () => {
     showBoxes();

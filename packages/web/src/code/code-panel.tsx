@@ -129,8 +129,8 @@ interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> 
   review: Review;
   /** Which map stands beside it. */
   mapKind: MapKind;
-  /** While it is open; it has the panel drawn again when it is another value. */
-  list?: PanelList | undefined;
+  /** While it is open. Another value has the panel drawn again. */
+  list: PanelList | undefined;
 }
 
 /** The code, the circle or the list that is open, or else the reading order. */

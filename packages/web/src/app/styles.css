@@ -1277,11 +1277,11 @@ mark[data-place][data-gap] {
   }
 
   /* With the button for a list, the boxes of files have the row of tools that the other maps have. */
-  .map-toolbar:has(> .map-tools > button + button) > .map-tools {
+  .map-toolbar[data-has-list-button='true'] > .map-tools {
     flex-basis: 100%;
   }
 
-  .map-toolbar:has(> .map-tools > button + button) ~ .map-and-panel {
+  .map-toolbar[data-has-list-button='true'] ~ .map-and-panel[data-map='group'] {
     --above-map: 281px;
   }
 }

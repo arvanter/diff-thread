@@ -43,8 +43,7 @@ interface PanelHeadProps {
   /** Which map stands beside it. */
   mapKind: MapKind;
   panel: PanelState;
-  /** Absent while there is code or the reading order. */
-  list?: PanelList | undefined;
+  list: PanelList | undefined;
   /** Of the open code. */
   parts: readonly OpenedPart[];
   actions: PanelActions;
@@ -146,7 +145,6 @@ const WhereAndWhat = ({ code }: { code: CodeRef }): JSX.Element => (
   </>
 );
 
-/** Below the tools: what it is that the panel shows, with its title unless that is the reading order. */
 const AboutShown = ({ titleRef, mapKind, list, ...props }: PanelHeadProps): JSX.Element => {
   const { code, circle } = openStep(props.panel) ?? {};
 

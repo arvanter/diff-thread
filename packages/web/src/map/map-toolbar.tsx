@@ -131,7 +131,7 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
 
   return (
     <>
-      <div className="map-toolbar">
+      <div className="map-toolbar" data-has-list-button={linesBehind !== undefined}>
         <div className="map-tools">
           <Tools title="Group">
             <Tool

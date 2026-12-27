@@ -370,6 +370,7 @@ describe.each(BOTH)('the map of a small box that very many others use, %s', (mod
     expect(layout.lines).toHaveLength(39);
     expect(behind.length).toBeGreaterThan(0);
     expect(behind.filter((line) => line?.hasFreeWay !== false)).toEqual([]);
+    expect(linesOnTop(lines.filter((_, i) => layout.lines[i]?.hasFreeWay))).toEqual([]);
   });
 
   it('has a free way for each line while its edges have room for them', () => {
