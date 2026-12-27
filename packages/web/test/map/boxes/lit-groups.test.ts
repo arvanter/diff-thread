@@ -1,0 +1,365 @@
+import { describe, expect, it } from 'vitest';
+import {
+  litGroups,
+  type LitGroups,
+  type ReachedLine as LitLine,
+} from '../../../src/map/boxes/lit-groups.js';
+import { cardLinks } from '../../../src/model/card-links.js';
+import {
+  fileGroups,
+  type FileGroup,
+  type GroupFile,
+  type GroupSpot,
+} from '../../../src/model/file-groups.js';
+import { groupLinks, type GroupLink } from '../../../src/model/group-links.js';
+import { LinkWay } from '../../../src/model/link-way.js';
+import type { PlacedCode } from '../../../src/model/placed-code.js';
+import { codeReach, type ReachedTogether } from '../../../src/model/reach.js';
+import { madeUpChange } from '../../helpers/made-up-change.js';
+import { mapByFolderChange } from '../../helpers/map-by-folder-change.js';
+
+const nameOf = ({ node }: PlacedCode): string => node.code.symbol.qualifiedName;
+
+interface Boxes {
+  /** Named by their files, such as `ab` for `a.ts` and `b.ts`. */
+  boxOf: (name: string) => FileGroup;
+  fileOf: (name: string) => GroupFile;
+  lineOf: (first: string, second: string) => GroupLink;
+  /** `a` for a file, `ab` for a box, `a/one` for a card. */
+  pick: (name: string) => LitGroups;
+  /** Code without a card. */
+  pickBeside: (name: string) => LitGroups;
+}
+
+function found<T>(item: T | undefined): T {
+  if (item === undefined) {
+    throw new Error('Not in this change.');
+  }
+
+  return item;
+}
+
+function boxesOf(boxes: readonly string[], cards: readonly string[], ...links: string[]): Boxes {
+  const change = madeUpChange(cards, ...links);
+  const reachOf = codeReach(change.codes, change.connections);
+  const codesIn = (file: string): PlacedCode[] =>
+    change.codes.filter(({ filePath }) => filePath === `src/${file}.ts`);
+  const files = new Map(
+    boxes.flatMap((name) =>
+      name.split('').map((file): [string, GroupFile] => [
+        file,
+        {
+          path: `src/${file}.ts`,
+          cards: codesIn(file),
+          lines: { added: 0, removed: 0 },
+          cardsWithWarning: 0,
+          isRemoved: false,
+          isUnchanged: false,
+        },
+      ]),
+    ),
+  );
+  const fileOf = (name: string): GroupFile => found(files.get(name));
+  const groups = new Map(
+    boxes.map((name): [string, FileGroup] => [
+      name,
+      { files: name.split('').map(fileOf), cards: name.split('').flatMap(codesIn) },
+    ]),
+  );
+  const boxOf = (name: string): FileGroup => found(groups.get(name));
+  const lines = groupLinks([...groups.values()], change.links);
+
+  return {
+    boxOf,
+    fileOf,
+    lineOf: (first, second) =>
+      found(lines.find((line) => line.first === boxOf(first) && line.second === boxOf(second))),
+    pick: (name) => {
+      const [file = '', card] = name.split('/');
+      const isBox = groups.has(name) && name.length > 1;
+      const group = isBox ? boxOf(name) : boxOf(found(boxes.find((box) => box.includes(file))));
+      const picked = isBox
+        ? group.cards
+        : codesIn(file).filter((code) => card === undefined || nameOf(code) === card);
+
+      return litGroups(
+        reachOf(picked.map(({ node }) => node.code)),
+        isBox ? { group } : { group, file: fileOf(file) },
+      );
+    },
+    pickBeside: (name) =>
+      litGroups(
+        reachOf(
+          change.connections
+            .flatMap(({ from, to }) => [from, to])
+            .filter(({ symbol }) => symbol.qualifiedName === name),
+        ),
+        undefined,
+      ),
+  };
+}
+
+const direct = (way: ReachedTogether['way'], furtherOn = 0): ReachedTogether => ({
+  way,
+  steps: 1,
+  furtherOn,
+});
+
+describe('a file and a box beside a pick', () => {
+  it('go both ways with a piece that comes in and one that goes out', () => {
+    const { pick, fileOf, boxOf } = boxesOf(
+      ['a', 'bc'],
+      ['a/pick', 'b/user', 'b/used', 'c/other'],
+      'b/user > a/pick',
+      'a/pick > b/used',
+    );
+    const lit = pick('a');
+
+    expect(lit.ofFile(fileOf('b'))).toEqual(direct('both'));
+    expect(lit.ofFile(fileOf('c'))).toBeUndefined();
+    expect(lit.ofBox(boxOf('bc'))).toEqual(direct('both'));
+  });
+
+  it('are lit in full with one direct piece among many that are further on', () => {
+    const { pick, boxOf } = boxesOf(
+      ['a', 'b'],
+      ['a/pick', 'b/one', 'b/two', 'b/three'],
+      'b/one > a/pick',
+      'b/two > b/one',
+      'b/three > b/two',
+    );
+
+    expect(pick('a').ofBox(boxOf('b'))).toEqual(direct('in', 2));
+  });
+
+  it('say how many are further on where none is direct, and the least number of steps', () => {
+    const { pick, boxOf, fileOf } = boxesOf(
+      ['a', 'b', 'cd'],
+      ['a/pick', 'b/one', 'c/two', 'd/three'],
+      'a/pick > b/one',
+      'b/one > c/two',
+      'c/two > d/three',
+    );
+    const lit = pick('a');
+
+    expect(lit.ofBox(boxOf('cd'))).toEqual({ way: 'out', steps: 2, furtherOn: 2 });
+    expect(lit.ofFile(fileOf('d'))).toEqual({ way: 'out', steps: 3, furtherOn: 1 });
+  });
+
+  it('show nothing where the pick is, but the other files of that box do', () => {
+    const { pick, boxOf, fileOf } = boxesOf(
+      ['ab', 'c'],
+      ['a/pick', 'a/beside', 'b/user', 'c/used'],
+      'b/user > a/pick',
+      'a/beside > a/pick',
+      'a/pick > c/used',
+    );
+    const lit = pick('a/pick');
+
+    expect(lit.ofBox(boxOf('ab'))).toBeUndefined();
+    expect(lit.ofFile(fileOf('a'))).toBeUndefined();
+    expect(lit.ofFile(fileOf('b'))).toEqual(direct('in'));
+    expect(lit.ofFile(fileOf('c'))).toEqual(direct('out'));
+  });
+
+  it('show nothing in a box that is picked as a whole', () => {
+    const { pick, boxOf, fileOf } = boxesOf(
+      ['ab', 'c'],
+      ['a/one', 'b/two', 'c/used'],
+      'a/one > b/two',
+      'b/two > c/used',
+    );
+    const lit = pick('ab');
+
+    expect(lit.ofBox(boxOf('ab'))).toBeUndefined();
+    expect(['a', 'b'].map((name) => lit.ofFile(fileOf(name)))).toEqual([undefined, undefined]);
+    expect(lit.ofFile(fileOf('c'))).toEqual(direct('out'));
+  });
+
+  it('are all shown when code without a card is picked, which is in no box', () => {
+    const { pickBeside, boxOf } = boxesOf(
+      ['a', 'b'],
+      ['a/user', 'b/used'],
+      'a/user > none/x',
+      'none/x > b/used',
+    );
+    const lit = pickBeside('x');
+
+    expect(lit.ofBox(boxOf('a'))).toEqual(direct('in'));
+    expect(lit.ofBox(boxOf('b'))).toEqual(direct('out'));
+  });
+});
+
+describe('a line beside a pick', () => {
+  it('is lit by its direct links alone, and counts and points by them', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b'],
+      ['a/pick', 'a/other', 'b/user', 'b/far'],
+      'b/user > a/pick',
+      'a/other > b/user',
+      'b/far > b/user',
+      'b/far > a/other',
+    );
+
+    expect(pick('a/pick').ofLine(lineOf('a', 'b'))).toEqual<LitLine>({
+      way: 'in',
+      isFurther: false,
+      links: 1,
+      isFirstUsed: true,
+      isSecondUsed: false,
+      users: 1,
+      used: 0,
+    });
+  });
+
+  it('points only at the box that its direct links use', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b'],
+      ['a/pick', 'a/far', 'b/used'],
+      'a/pick > b/used',
+      'b/used > a/far',
+    );
+
+    expect(pick('a/pick').ofLine(lineOf('a', 'b'))).toMatchObject({
+      way: 'out',
+      links: 1,
+      isFirstUsed: false,
+      isSecondUsed: true,
+    });
+  });
+
+  it('points only the way of its direct links, when the others go the other way', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b'],
+      ['a/pick', 'a/next', 'b/user', 'b/below'],
+      'b/user > a/pick',
+      'a/pick > a/next',
+      'a/next > b/below',
+    );
+
+    expect(pick('a/pick').ofLine(lineOf('a', 'b'))).toEqual({
+      way: LinkWay.in,
+      isFurther: false,
+      links: 1,
+      isFirstUsed: true,
+      isSecondUsed: false,
+      users: 1,
+      used: 0,
+    });
+  });
+
+  it('counts a piece with two links once, and both links for how wide it is', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b'],
+      ['a/one', 'a/two', 'b/user', 'b/used'],
+      'b/user > a/one',
+      'b/user > a/two',
+      'a/one > b/used',
+    );
+
+    expect(pick('a').ofLine(lineOf('a', 'b'))).toEqual<LitLine>({
+      way: 'both',
+      isFurther: false,
+      links: 3,
+      isFirstUsed: true,
+      isSecondUsed: true,
+      users: 1,
+      used: 1,
+    });
+  });
+
+  it('counts the pieces at the other end, also when the pick is in the second box', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b'],
+      ['a/one', 'a/two', 'b/pick'],
+      'a/one > b/pick',
+      'a/two > b/pick',
+      'b/pick > a/two',
+    );
+
+    expect(pick('b').ofLine(lineOf('a', 'b'))).toMatchObject({
+      way: 'both',
+      links: 3,
+      users: 2,
+      used: 1,
+    });
+  });
+
+  it('has no numbers further on, and shows only the links that take part', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b', 'c'],
+      ['a/pick', 'b/user', 'b/besides', 'c/far', 'c/other'],
+      'b/user > a/pick',
+      'c/far > b/user',
+      'b/besides > c/other',
+    );
+
+    expect(pick('a').ofLine(lineOf('b', 'c'))).toEqual<LitLine>({
+      way: 'in',
+      isFurther: true,
+      links: 1,
+      isFirstUsed: true,
+      isSecondUsed: false,
+    });
+  });
+
+  it('shows nothing when none of its links takes part', () => {
+    const { pick, lineOf } = boxesOf(
+      ['a', 'b', 'c'],
+      ['a/pick', 'b/user', 'b/besides', 'c/other'],
+      'b/user > a/pick',
+      'b/besides > c/other',
+    );
+
+    expect(pick('a').ofLine(lineOf('b', 'c'))).toBeUndefined();
+  });
+});
+
+describe('the lines of the change that brought the map by folder', () => {
+  const { codes, connections } = mapByFolderChange();
+  const reachOf = codeReach(codes, connections);
+  const links = cardLinks(codes, connections);
+  const groups = fileGroups(codes, links);
+  const lines = groupLinks(groups, links);
+  const titleOf = ({ namedAfter }: FileGroup): string =>
+    namedAfter === undefined ? 'on their own' : nameOf(namedAfter);
+
+  const linesWith = (
+    picked: readonly PlacedCode[],
+    spot: GroupSpot | { group: FileGroup },
+  ): (LitLine & { ends: string })[] => {
+    const { ofLine } = litGroups(reachOf(picked.map(({ node }) => node.code)), spot);
+
+    return lines.flatMap((line) => {
+      const lit = ofLine(line);
+
+      return lit === undefined
+        ? []
+        : [{ ...lit, ends: `${titleOf(line.first)} – ${titleOf(line.second)}` }];
+    });
+  };
+
+  it('are 8 lit ones for the box `Folder`, and their numbers add up to its 38 and 19', () => {
+    const group = found(groups.find((one) => titleOf(one) === 'Folder'));
+    const lit = linesWith(group.cards, { group }).filter(({ isFurther }) => !isFurther);
+
+    expect(lit).toHaveLength(8);
+    expect(lit.reduce((sum, { users = 0 }) => sum + users, 0)).toBe(38);
+    expect(lit.reduce((sum, { used = 0 }) => sum + used, 0)).toBe(19);
+  });
+
+  it('are 4 lit ones and 5 further on for the card `PageMemory`', () => {
+    const card = found(codes.find((code) => nameOf(code) === 'PageMemory'));
+    const group = found(groups.find(({ cards }) => cards.includes(card)));
+    const file = found(group.files.find(({ cards }) => cards.includes(card)));
+    const all = linesWith([card], { group, file });
+    const further = all.filter(({ isFurther }) => isFurther);
+    const wayOf = (one: string, other: string): string | undefined =>
+      further.find(({ ends }) => ends === `${one} – ${other}` || ends === `${other} – ${one}`)?.way;
+
+    expect(all.length - further.length).toBe(4);
+    expect(further).toHaveLength(5);
+    expect(wayOf('MapByFolder', 'MapState')).toBe('in');
+    expect(wayOf('PickedKind', 'MapState')).toBe('both');
+  });
+});

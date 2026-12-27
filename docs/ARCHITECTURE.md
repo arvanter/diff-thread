@@ -143,13 +143,13 @@ addresses next to the page.
 `model/` turns the package into a `Review`, what the page shows: each
 story with its pieces, places, sizes and ties to other stories, the facts
 by kind, the gaps by reason and the set-aside files by group. These are
-plain functions without React. They count, group and look up. Six things
+plain functions without React. They count, group and look up. Seven things
 they work out themselves: which changed lines of the set-aside files are in
 no story and no group (`set-aside-files.ts`), how the cards of a story hang
 together on the map (`story-tree.ts`), how the two sides of a file line up
 (`code-rows.ts`), what is on a path (`paths.ts`), where a link leads through
-code without a card (`links-past.ts`), and which files belong together
-(`file-groups.ts`). `app/app.tsx` loads the
+code without a card (`links-past.ts`), which files belong together
+(`file-groups.ts`), and how far away code is from a pick (`reach.ts`). `app/app.tsx` loads the
 package and shows one of two messages when that fails: nothing answers,
 or the page can't show the answer. `app/review-page.tsx` holds the sections
 (`overview/overview.tsx`, `map/map-section.tsx`, `lists/gaps-section.tsx`,
@@ -199,6 +199,17 @@ without a link to another one on the map come last. `model/group-links.ts` has t
 each two groups. All of them count in whole numbers, and every order ends with the
 reading order, so the order in which cards and links come in changes nothing. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "Groups".
+
+What a pick shows on the new maps goes from card to card, and the page doesn't use it
+yet. `model/reach.ts` goes from what is picked to its users and theirs, and by itself to
+what it uses and what that uses, through code without a card. It says for each card in
+which direction it is linked and how many steps away, and what a link between two cards
+and several pieces together show of that. `model/pick-counts.ts` counts the pieces, and
+says of each number whether there may be more. `map/boxes/lit-groups.ts` says what each
+box, file and line of the map with boxes shows. Today's two maps use `paths.ts`, and the
+map by story keeps it: a path also holds code without a card, and says nothing about
+direction or distance. See
+[DS-001-map-layout](designs/DS-001-map-layout.md), "Something is picked".
 
 What the reviewer follows (a story, a piece of code, a link, a circle or the
 links from one folder to another) is one value in the map's state. In `model/`, `code-links.ts` and
