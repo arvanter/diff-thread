@@ -30,9 +30,10 @@ of what it belongs to:
   functions, no React.
 - `src/overview/` is the overview section.
 - `src/lists/` is the gaps section and the set-aside section.
-- `src/map/` is the map section. `card-text.ts`, `layout.ts`, `map-state.ts`,
-  `path-on-map.ts` and `view.ts` are plain functions; the components only draw
-  what these say (see `docs/DECISIONS.md`, "The map of the stories" and
+- `src/map/` is the map section, and `pick/` there is what a pick adds to any map.
+  `card-text.ts`, `layout.ts`, `map-state.ts`, `path-on-map.ts` and `view.ts` are
+  plain functions; the components only draw what these say (see
+  `docs/DECISIONS.md`, "The map of the stories" and
   "Following a path"). `folder-text.ts`, `folder-layout.ts` and
   `path-on-folders.ts` are those of the map by folder (see "The map by
   folder").
@@ -54,9 +55,10 @@ of what it belongs to:
   style file of its own has it next to it, as `section-tabs.tsx` has
   `section-tabs.module.css` (see "How a shared component is written").
 - `src/ui/values.css` is the list of the page's values, by name: text and fonts,
-  spaces, corners, lines and dashes, times, strengths, sizes to press and of
-  signs, and the colors, for light, dark and high contrast. No other style file gives one of these names a value,
-  and `test/page-styles.test.ts` checks it. What each is for stands in
+  spaces, corners, lines and dashes, times, strengths, the sizes of the glow of
+  a pick, sizes to press and of signs, and the colors, for light, dark and high
+  contrast. No other style file gives one of these names a value, and
+  `test/page-styles.test.ts` checks it. What each is for stands in
   `docs/designs/design-system.md`.
 - `src/ui/values.ts` is the same for the TypeScript: those of the sizes that it
   counts with, by the same names. `test/values.test.ts` compares the two files.
@@ -148,7 +150,8 @@ build gives them other names, so two components can't get in each other's way.
 - **No rule stands inside another one.** The checks of the styles don't read those,
   and say so.
 - **Its test asks for its role, its name and its states.** How it looks is for the
-  browser tests.
+  browser tests. A test may put a module's rules into the page to check which state
+  wins. It compares names of values, not what is drawn.
 
 `test/style-names.test.ts` also compares the names in the style files with those
 that the components give:

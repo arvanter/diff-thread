@@ -9,7 +9,7 @@ const FOR_LINES =
   'packages/web/src/ui/values.css has these: --ink, --mute, --path, --out, --both, --circle, --risk, --add, --del, --wire, --line.';
 const FOR_GROUNDS = 'packages/web/src/ui/values.css has all of its colors.';
 const FOR_STRENGTHS =
-  'packages/web/src/ui/values.css has these: --strength-further, --strength-faint, --strength-glow, and 0 and 1 need no name.';
+  'packages/web/src/ui/values.css has these: --strength-further, --strength-faint, --strength-glow, --strength-glow-near, and 0 and 1 need no name.';
 
 let styles: StyleDeclaration[];
 

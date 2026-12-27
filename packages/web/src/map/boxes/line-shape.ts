@@ -1,7 +1,7 @@
 import { STROKE } from '../../ui/values.js';
 import type { Box } from '../layout.js';
 
-type Point = Pick<Box, 'x' | 'y'>;
+export type Point = Pick<Box, 'x' | 'y'>;
 
 export const LineWidth = {
   link: 'link',
@@ -27,6 +27,13 @@ export interface LineShape {
   dots: string;
 }
 
+const NEXT_WIDER: Readonly<Record<LineWidth, LineWidth>> = {
+  [LineWidth.link]: LineWidth.lit,
+  [LineWidth.lit]: LineWidth.strong,
+  [LineWidth.strong]: LineWidth.stripe,
+  [LineWidth.stripe]: LineWidth.stripe,
+};
+
 const CORNER = 9;
 const HEAD = { length: 10, side: 5.5 };
 const DOT = 3;
@@ -45,6 +52,10 @@ export function widthFor(links: number): LineWidth {
   }
 
   return links < 32 ? LineWidth.strong : LineWidth.stripe;
+}
+
+export function nextWider(width: LineWidth): LineWidth {
+  return NEXT_WIDER[width];
 }
 
 function inHalves(size: number, width: LineWidth): number {
@@ -96,7 +107,7 @@ function dotAt({ x, y }: Point, width: LineWidth): string {
   return pathOf('M', x - radius, y) + halfway(2 * radius) + halfway(-2 * radius);
 }
 
-function withoutRepeats(points: readonly Point[]): Point[] {
+export function withoutRepeats(points: readonly Point[]): Point[] {
   return points.filter(({ x, y }, index) => {
     const before = points[index - 1];
 

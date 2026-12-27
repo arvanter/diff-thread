@@ -1,0 +1,39 @@
+.glow {
+  position: absolute;
+  pointer-events: none;
+}
+
+.glow::before,
+.glow::after {
+  position: absolute;
+  background: var(--path);
+  content: '';
+}
+
+.glow::before {
+  inset: calc(-1 * var(--glow-far-out));
+  opacity: var(--strength-glow);
+  filter: blur(var(--glow-far-blur));
+}
+
+.glow::after {
+  inset: calc(-1 * var(--glow-near-out));
+  opacity: var(--strength-glow-near);
+  filter: blur(var(--glow-near-blur));
+}
+
+.glow[data-around='box']::before {
+  border-radius: calc(var(--corner-box) + var(--glow-far-out));
+}
+
+.glow[data-around='box']::after {
+  border-radius: calc(var(--corner-box) + var(--glow-near-out));
+}
+
+.glow[data-around='card']::before {
+  border-radius: calc(var(--corner-control) + var(--glow-far-out));
+}
+
+.glow[data-around='card']::after {
+  border-radius: calc(var(--corner-control) + var(--glow-near-out));
+}

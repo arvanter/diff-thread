@@ -20,6 +20,7 @@ export const SHARED_PARTS = {
   pathButton: `${OTHER_BUTTON}[aria-label^="Path of story "]`,
   folderLink: `${OTHER_BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
   circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
+  glow: '[data-around]',
   card: CARD,
   group: GROUP,
   file: `:is(${GROUP} > button[data-kind])`,
@@ -28,6 +29,8 @@ export const SHARED_PARTS = {
   dot: '[data-is-warned]',
   ring: '[data-is-warned="true"]',
   lineOfBoxes: 'g[data-width]',
+  layerOfLines: 'g[data-strength]',
+  wordsOnLine: '[data-is-in-row]',
   unseenWords: '.visually-hidden',
   viewport: '.react-flow__viewport',
 } as const;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LineWidth,
+  nextWider,
   shapeOf,
   widthFor,
   type DrawnLine,
@@ -222,5 +223,16 @@ describe('the shape of a line between two boxes', () => {
         [0, 0],
       ]),
     ).toThrow('A line needs at least two points.');
+  });
+});
+
+describe('the next wider width of a line', () => {
+  it.each([
+    [LineWidth.link, LineWidth.lit],
+    [LineWidth.lit, LineWidth.strong],
+    [LineWidth.strong, LineWidth.stripe],
+    [LineWidth.stripe, LineWidth.stripe],
+  ])('is, after “%s”, “%s”', (width, wider) => {
+    expect(nextWider(width)).toBe(wider);
   });
 });
