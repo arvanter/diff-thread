@@ -662,3 +662,83 @@ describe('the looks of the components', () => {
     ]);
   });
 });
+
+describe('the blue frame of what shows links', () => {
+  it('is one rule for a press, the focus and a pick', () => {
+    const outlines = styles.filter(
+      ({ file, property }) => file === 'ui/frame.module.css' && property === 'outline',
+    );
+    const selectors = outlines.map(({ selector }) => selector.split(/, (?!\.card\))/));
+
+    expect(selectors).toEqual([
+      [
+        ":is(.box, .card)[data-shows-links='true'][data-is-picked='true']",
+        ":is(.box, .card)[data-shows-links='true']:focus",
+        ".card[data-shows-links='true']:active",
+        ".box[data-shows-links='true']:has([data-picks-box]:focus)",
+        ".box[data-shows-links='true']:has([data-picks-box]:active)",
+      ],
+    ]);
+  });
+
+  it('isn’t joined by the frame that the page draws outside of all other cards', () => {
+    const selectors = styles
+      .filter(({ file, property }) => file === 'app/styles.css' && property === 'outline')
+      .flatMap(({ selector }) => selector.split(', '))
+      .filter((selector) => selector.startsWith('button[data-kind]'));
+
+    expect(selectors).toEqual(["button[data-kind]:not([data-shows-links='true']):focus"]);
+  });
+});
+
+describe('what is drawn over a thing that shows links', () => {
+  const FRAME = 'ui/frame.module.css';
+  const LINE_END = 'map/pick/line-end.module.css';
+  const LAYER = ":is(.box, .card)[data-shows-links='true']::after";
+  const PICK = ":is(.box, .card)[data-shows-links='true'][data-is-picked='true']";
+  const KEYBOARD = ":is(.box, .card)[data-shows-links='true']:focus-visible::after";
+  const given = (inFile: string, selector: string, property: string): string[] =>
+    styles
+      .filter(
+        (style) =>
+          style.file === inFile &&
+          style.property === property &&
+          style.selector.split(/, (?!\.card\))/).includes(selector),
+      )
+      .map(({ value }) => value);
+
+  it.each([
+    ['the frame of a state', FRAME, LAYER, 'border', 'var(--width) var(--dashes) var(--edge)'],
+    ['how strong that is', FRAME, LAYER, 'opacity', 'var(--strength)'],
+    ['where that is', FRAME, LAYER, 'inset', 'calc(-1 * var(--stroke-frame))'],
+    ['the blue frame, inside', FRAME, PICK, 'outline-offset', 'calc(-1 * var(--stroke-strong))'],
+    [
+      'the line of the keyboard',
+      FRAME,
+      KEYBOARD,
+      'border',
+      'var(--stroke-frame) solid var(--path)',
+    ],
+    ['an end in its color', LINE_END, '.end', 'background', 'var(--lit)'],
+    [
+      'a softer end',
+      LINE_END,
+      "[data-is-further='true'] > .end",
+      'opacity',
+      'var(--strength-further)',
+    ],
+  ])('has %s', (_, ...[inFile, selector, property, value]) => {
+    expect(given(inFile, selector, property)).toEqual([value]);
+  });
+
+  it('has a dot at the right and an arrowhead at the left, beyond a wider stripe too', () => {
+    const [dot, arrowhead] = ['dot', 'arrowhead'].map((end) => `.end[data-line-end='${end}']`);
+    const outside = (border: string): string => `calc(var(--icon-arrow) / -2 - var(${border}))`;
+
+    expect(given(LINE_END, dot ?? '', 'right')).toEqual([outside('--stroke-frame')]);
+    expect(given(LINE_END, arrowhead ?? '', 'left')).toEqual([outside('--stroke-frame')]);
+    expect(given(LINE_END, `[aria-current='true'] > ${arrowhead ?? ''}`, 'left')).toEqual([
+      outside('--stroke-stripe'),
+    ]);
+  });
+});

@@ -15,7 +15,7 @@ const COLOR_FUNCTION = /^((rgb|hsl)a?|hwb|(ok)?(lab|lch)|color(-mix)?|light-dark
 const FREE = ['transparent', 'currentcolor', 'none', 'inherit'];
 const FREE_WITHOUT_A_JOB = [...FREE, 'initial', 'unset', 'revert', 'revert-layer'];
 const FREE_IN_HIGH_CONTRAST = [...SYSTEM_COLORS, 'HighlightText'];
-const STRENGTH = /^(0|1|var\(--strength-[\w-]+\))$/;
+const STRENGTH = /^(0|1|var\(--strength(-[\w-]+)?\))$/;
 
 /** Six digits, or a name of the list. */
 const MEASURABLE = /^(#[\da-f]{6}|var\(--[\w-]+\))$/i;
@@ -41,7 +41,7 @@ const JOBS = [
     words: `for a ground. For it ${LIST_FILE} has all of its colors.`,
   },
   {
-    properties: /(^|-)(border|outline|box-shadow|stroke|text-decoration)(-|$)|^--(lit|frame)$/,
+    properties: /(^|-)(border|outline|box-shadow|stroke|text-decoration)(-|$)|^--(edge|lit|frame)$/,
     colors: LINES,
     words: `for a frame or a line. For them ${THESE} ${named(LINES)}.`,
   },
@@ -132,7 +132,7 @@ export function colorsInTheWrongJob(styles: readonly StyleDeclaration[]): string
   return styles
     .filter(({ file }) => file !== LIST)
     .flatMap((style) => {
-      if (!style.property.endsWith('opacity')) {
+      if (!/(opacity|^--strength)$/.test(style.property)) {
         return wrongColors(style);
       }
 

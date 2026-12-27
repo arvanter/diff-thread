@@ -13,3 +13,7 @@
   --text-code: var(--text-caption);
   font-weight: 600;
 }
+
+[data-is-dimmed='true'] .number {
+  color: inherit;
+}

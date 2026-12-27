@@ -31,6 +31,8 @@ export const SHARED_PARTS = {
   ring: '[data-is-warned="true"]',
   lineOfBoxes: 'g[data-width]',
   layerOfLines: 'g[data-strength]',
+  boxTitle: `:is(${GROUP} [data-picks-box])`,
+  lineEnd: '[data-line-end]',
   wordsOnLine: '[data-is-in-row]',
   unseenWords: '.visually-hidden',
   viewport: '.react-flow__viewport',
