@@ -4,6 +4,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
+import { middleOfLine } from './helpers/middle-of-line.js';
 import {
   HIGH,
   boxOf,
@@ -714,4 +716,126 @@ test('a box and a file that are picked are accessible, in light and dark', async
 
     await expect(panelOf(page)).toBeVisible();
   }
+});
+
+/** Between `src/b.ts` and `src/p.ts`, with five links. */
+const lineToPress = (page: Page): Locator => page.locator('.pressable-line').first();
+
+/** The nearest place to the right of a line, or below it, that isn't for the line any more. */
+function placeBeside(
+  page: Page,
+  from: { x: number; y: number },
+): Promise<{ x: number; y: number; distance: number }> {
+  return page.evaluate(({ x, y }) => {
+    const line = document.elementFromPoint(x, y);
+
+    for (let distance = 1; distance < 100; distance += 1) {
+      for (const place of [
+        { x: x + distance, y },
+        { x, y: y + distance },
+      ]) {
+        if (document.elementFromPoint(place.x, place.y) !== line) {
+          return { ...place, distance };
+        }
+      }
+    }
+
+    throw new Error('The line has no place beside it.');
+  }, from);
+}
+
+test('a press right on a line lists its links, and one beside it does not', async ({ page }) => {
+  for (const isFarOut of [false, true]) {
+    await showBoxes(page);
+
+    while (isFarOut && (await page.locator('[data-is-tiny="true"]').count()) === 0) {
+      await button(page, 'Zoom out').click();
+      await nextFrames(page);
+    }
+
+    const map = await boxOf(mapOf(page));
+    const { x, y } = await middleOfLine(lineToPress(page));
+    const beside = await placeBeside(page, { x, y });
+
+    expect(beside.distance).toBeGreaterThanOrEqual(3);
+    expect(beside.distance).toBeLessThanOrEqual(17);
+
+    await page.mouse.click(beside.x, beside.y);
+    await expect(panelOf(page)).toBeHidden();
+    await expect(statusOf(page)).toBeEmpty();
+
+    await page.mouse.click(x, y);
+
+    await expect(panelOf(page).getByRole('heading', { level: 2 })).toHaveText('b3 and p1, 5 links');
+    await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(statusOf(page)).toHaveText('b3 and p1, 5 links');
+    expect((await boxOf(mapOf(page))).y).toBe(map.y);
+  }
+});
+
+test('where a line runs behind a box, a press is for the box', async ({ page }) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+  await expect(page.locator(group).first()).toBeVisible();
+  await nextFrames(page);
+
+  const found = await page.locator(group).evaluateAll((boxes) => {
+    const lines = [...document.querySelectorAll('.pressable-line')] as SVGPathElement[];
+
+    return boxes.flatMap((box) => {
+      const { x, y, width, height } = box.getBoundingClientRect();
+      const middle = new DOMPoint(x + width / 2, y + height / 2);
+      const isOnLine = lines.some((line) =>
+        line.isPointInStroke(middle.matrixTransform(line.getScreenCTM()?.inverse())),
+      );
+      const pressed = document.elementFromPoint(middle.x, middle.y);
+
+      return isOnLine && pressed !== null ? [box.contains(pressed)] : [];
+    });
+  });
+
+  expect(found.length).toBeGreaterThan(0);
+  expect(found).not.toContain(false);
+});
+
+test('of the two boxes of a line, the panel does not cover the one further to the right', async ({
+  page,
+}) => {
+  await showBoxes(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await nextFrames(page);
+
+  const boxes = ['b3', 'p1'].map((name) => page.locator(`${group}[aria-label^="Group ${name}, "]`));
+  const map = await boxOf(mapOf(page));
+
+  const rightOf = async (box: Locator): Promise<number> => {
+    const { x, width } = await boxOf(box);
+
+    return x + width;
+  };
+
+  const rights = await Promise.all(boxes.map(rightOf));
+  const further = boxes[rights.indexOf(Math.max(...rights))] ?? page.locator(group);
+  const zoomed = (await boxOf(further)).width;
+
+  await page.mouse.move(map.x + map.width / 2, map.y + map.height - 8);
+  await page.mouse.wheel(Math.max(...rights) - (map.x + map.width - 30), 0);
+  await nextFrames(page);
+
+  expect(map.x + map.width - (await rightOf(further))).toBeCloseTo(30, 0);
+
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.click(x, y);
+  await expect(panelOf(page)).toBeVisible();
+
+  const beside = await boxOf(mapOf(page));
+
+  expect(beside.width).toBeLessThan(map.width - 100);
+  await expect(async () => {
+    expect(await rightOf(further)).toBeLessThanOrEqual(beside.x + beside.width);
+  }).toPass();
+  expect((await boxOf(further)).x).toBeGreaterThanOrEqual(beside.x);
+  expect((await boxOf(further)).width).toBe(zoomed);
 });
