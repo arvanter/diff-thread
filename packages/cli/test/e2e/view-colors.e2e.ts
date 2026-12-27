@@ -2,6 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
+import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { everyFile } from '../../../web/test/helpers/every-file.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
@@ -101,6 +102,11 @@ const VIEWS = [
     presses: ['Boxes of files', /^src\/settle\.ts, /, 'Detailed'],
   },
   { change: everyFile, section: 'map', presses: ['Boxes of files', 'Detailed'] },
+  {
+    change: aroundAPick,
+    section: 'map',
+    presses: ['Boxes of files', /^p1$/, /^src\/p\.ts, /, 'line 3: p1 uses b3', 'Clear'],
+  },
   { change: () => linesOfEachKind(1), section: 'map', presses: ['Boxes of files'] },
   { change: usedByMany, section: 'map', presses: ['Boxes of files', /lines behind boxes$/] },
   { change: changeWithLostCode, section: 'gaps', presses: ['lost'] },

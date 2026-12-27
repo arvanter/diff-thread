@@ -19,8 +19,15 @@ export function movingMap(): HTMLElement {
   return screen.getByRole('application');
 }
 
+/** The button in the title of a box of files stands for that box. */
+export function boxOrFile(stop: Element): Element {
+  const { boxTitle, group } = SHARED_PARTS;
+
+  return (stop.matches(boxTitle) ? stop.closest(group) : null) ?? stop;
+}
+
 function namedAs(element: Element): string {
-  return element.getAttribute('aria-label') ?? textOf(element);
+  return boxOrFile(element).getAttribute('aria-label') ?? textOf(element);
 }
 
 /** The section for the code beside the map. */
@@ -144,8 +151,9 @@ export function viewNow(): { x: number; y: number; zoom: number } {
 }
 
 /** Where a story's title, a card, or a box of files is on the screen: left, top, right, bottom. */
-export function onScreen(stop: HTMLElement): number[] {
+export function onScreen(titleOrStop: HTMLElement): number[] {
   const { x, y, zoom } = viewNow();
+  const stop = boxOrFile(titleOrStop) as HTMLElement;
   const { box, card, group } = SHARED_PARTS;
   const [storyLeft = NaN, storyTop = NaN] = stop.matches(group)
     ? [0, 0]

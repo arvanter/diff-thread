@@ -11,7 +11,7 @@ export interface PickText {
   /** What is picked, and how many pieces of code are linked with it directly. */
   label: WordsNamesAndPaths;
   /** How many are further on, and what the page does with the rest. */
-  after: string;
+  after?: string;
 }
 
 export interface PickFacts {
@@ -60,7 +60,7 @@ function linksInWords({ usedBy, uses }: PickCounts): string {
 export function piecesText(
   picked: PickedPieces,
   { counts, hasCard, nameOfFile }: PickFacts,
-): PickText {
+): Required<PickText> {
   const { furtherOn } = counts;
 
   return {

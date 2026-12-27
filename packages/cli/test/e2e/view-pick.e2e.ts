@@ -1,0 +1,406 @@
+/// <reference lib="dom" />
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
+import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import {
+  HIGH,
+  boxOf,
+  button,
+  closeChanges,
+  mapOf,
+  nextFrames,
+  openChange,
+  panelOf,
+  showMapOf,
+  statusOf,
+  type OpenChange,
+} from './helpers/open-change.js';
+import { tabTo } from './helpers/tab-to.js';
+
+/** What the command serves; the tests give the page the data of a made-up change. */
+let served: OpenChange;
+
+test.beforeAll(async () => {
+  served = await openChange('signature-change');
+});
+
+test.afterAll(closeChanges);
+
+const { file, glow, group, lineOfBoxes, viewport, wordsOnLine } = SHARED_PARTS;
+
+const OLD_LINE = `${lineOfBoxes}[data-old-use="true"] > path`;
+
+async function showBoxes(page: Page): Promise<void> {
+  await page.setViewportSize(HIGH);
+  await page.goto('about:blank');
+  await showMapOf(page, served, aroundAPick());
+  await button(page, 'Boxes of files').click();
+  await expect(page.locator(group).first()).toBeVisible();
+}
+
+const picksOn = (page: Page): { what: string; press: Locator; framed: Locator }[] => {
+  const box = page.locator(`${group}[aria-label^="Group p1, "]`);
+  const oneFile = button(page, /^src\/p\.ts, /);
+
+  return [
+    { what: 'box', press: box.getByRole('button').first(), framed: box },
+    { what: 'file', press: oneFile, framed: oneFile },
+  ];
+};
+
+/** On the map, each box, each file, and each word in them, in the 64ths of a pixel of a browser. */
+function placesOn(page: Page): Promise<number[][]> {
+  return page.locator(`${group}, ${file}`).evaluateAll((all, moving) => {
+    const start = document.querySelector(moving)?.getBoundingClientRect() ?? new DOMRect();
+
+    return all.flatMap((each) => {
+      const texts = document.createTreeWalker(each, NodeFilter.SHOW_TEXT);
+      const words = document.createRange();
+      const places = [each.getBoundingClientRect()];
+
+      while (texts.nextNode() !== null) {
+        if (texts.currentNode.parentElement?.closest('[aria-hidden="true"]') === null) {
+          words.selectNodeContents(texts.currentNode);
+          places.push(words.getBoundingClientRect());
+        }
+      }
+
+      return places.map(({ x, y, width, height }) =>
+        [x - start.x, y - start.y, width, height].map((one) => Math.round(one * 64) / 64),
+      );
+    });
+  }, viewport);
+}
+
+/** The frame of a pick, and the thin line in it that only the keyboard shows. */
+function framesOf(framed: Locator): Promise<{ frame: string[]; hasThinLine: boolean }> {
+  return framed.evaluate((element) => {
+    const { outlineColor, outlineOffset, outlineStyle, outlineWidth } = getComputedStyle(element);
+    const { borderTopWidth } = getComputedStyle(element, '::after');
+
+    return {
+      frame: [outlineColor, outlineOffset, outlineStyle, outlineWidth],
+      hasThinLine: parseFloat(borderTopWidth) > 0,
+    };
+  });
+}
+
+test('a pick moves nothing on the map, from the press to the pick and on', async ({ page }) => {
+  for (const index of [0, 1]) {
+    await showBoxes(page);
+
+    const { what, press, framed } = picksOn(page)[index] ?? {};
+
+    if (press === undefined || framed === undefined) {
+      throw new Error('There is nothing to pick.');
+    }
+
+    const [before, top] = [await placesOn(page), (await boxOf(mapOf(page))).y];
+    const { x, y, width, height } = await boxOf(press);
+
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+
+    const held = await framesOf(framed);
+
+    expect(await placesOn(page), `${String(what)}, held down`).toEqual(before);
+
+    await page.mouse.up();
+    await expect(framed).toHaveAttribute('data-is-picked', 'true');
+    await nextFrames(page);
+
+    expect(await placesOn(page), `${String(what)}, picked`).toEqual(before);
+    expect((await boxOf(mapOf(page))).y).toBe(top);
+    expect(held.frame.at(-1)).toBe('3px');
+    expect(await framesOf(framed)).toEqual({ frame: held.frame, hasThinLine: false });
+
+    await button(page, 'Clear').click();
+    await tabTo(page, press, what === 'box' ? 'Tab' : 'Shift+Tab');
+
+    expect(await framesOf(framed)).toEqual({ frame: held.frame, hasThinLine: true });
+
+    await page.keyboard.press('Enter');
+    await expect(framed).toHaveAttribute('data-is-picked', 'true');
+
+    await expect(what === 'box' ? press : panelOf(page).getByRole('heading').first()).toBeFocused();
+    expect(await framesOf(framed), `${String(what)}, with the keyboard`).toEqual({
+      frame: held.frame,
+      hasThinLine: what === 'box',
+    });
+    expect(await placesOn(page), `${String(what)}, with the keyboard`).toEqual(before);
+  }
+});
+
+test('what is picked, and what is picked next, stays where it is in the window', async ({
+  page,
+}) => {
+  for (const width of [1440, 1000]) {
+    await showBoxes(page);
+    await page.setViewportSize({ width, height: 900 });
+
+    const map = mapOf(page);
+    const frame = await boxOf(map);
+    const [first, next] = [button(page, /^src\/p\.ts, /), button(page, /^src\/u\.ts, /)];
+    const box = page.locator(`${group}[aria-label^="Group o1, "]`).getByRole('button').first();
+
+    await box.click();
+    expect(await boxOf(map), `${String(width)}, a box`).toEqual(frame);
+    await button(page, 'Clear').click();
+    expect(await boxOf(map), `${String(width)}, let go`).toEqual(frame);
+
+    await first.click();
+    await expect(panelOf(page).getByRole('heading').first()).toBeFocused();
+    await nextFrames(page);
+
+    const beside = await boxOf(map);
+    const { x, width: wide } = await boxOf(next);
+    const isCut = Math.round(x + wide - beside.x - 20);
+
+    await page.mouse.move(beside.x + beside.width / 2, beside.y + beside.height - 8);
+    await page.mouse.wheel(isCut, 0);
+    await nextFrames(page);
+
+    const cut = await boxOf(next);
+
+    expect(cut.x).toBeLessThan(beside.x);
+    expect(cut.x + cut.width).toBeGreaterThan(beside.x);
+
+    await page.mouse.click(cut.x + cut.width - 6, cut.y + cut.height / 2);
+    await expect(next).toHaveAttribute('data-is-picked', 'true');
+    await nextFrames(page);
+
+    expect(await boxOf(next), `${String(width)}, the next file`).toEqual(cut);
+    expect(await boxOf(map), `${String(width)}, the next file`).toEqual(beside);
+
+    await button(page, 'Clear').click();
+    await nextFrames(page);
+
+    expect(await boxOf(next), `${String(width)}, let go again`).toEqual(cut);
+    expect(await boxOf(map), `${String(width)}, let go again`).toEqual(beside);
+  }
+});
+
+test('the bar keeps its height with a pick, also in a narrow window', async ({ page }) => {
+  await showBoxes(page);
+
+  for (const width of [1320, 1000, 800, 600, 375]) {
+    await page.setViewportSize({ width, height: 1600 });
+    await nextFrames(page);
+
+    const before = await boxOf(mapOf(page));
+
+    await button(page, /^p1$/).click();
+    await expect(statusOf(page)).toContainText('p1: used by 3, uses at least 5');
+
+    expect((await boxOf(mapOf(page))).y, String(width)).toBe(before.y);
+
+    await button(page, 'Clear').click();
+  }
+});
+
+test('the bar shows all numbers of its longest words, at the same height', async ({ page }) => {
+  const numbers = ': used by code without a card, nothing it uses was found';
+  const after =
+    'It has no card on the map. At least 1,106 more further on, softer. The rest is faint';
+
+  const write = (part: HTMLElement | SVGElement, text: string): void => {
+    part.textContent = text;
+  };
+
+  await showBoxes(page);
+
+  for (const width of [1320, 900, 880, 760, 600, 480, 375]) {
+    await page.setViewportSize({ width, height: 1600 });
+    await nextFrames(page);
+
+    const before = await boxOf(mapOf(page));
+
+    await button(page, /^p1$/).click();
+
+    const label = statusOf(page).locator('[title]').locator('..');
+    const words = label.locator('> :last-child');
+
+    await words.evaluate(write, numbers);
+    await statusOf(page).locator('> :last-child').evaluate(write, after);
+
+    const [around, inside] = [await boxOf(label), await boxOf(words)];
+
+    expect(
+      await words.evaluate(({ clientWidth, scrollWidth }) => scrollWidth - clientWidth),
+      String(width),
+    ).toBe(0);
+    expect(inside.x + inside.width, String(width)).toBeLessThanOrEqual(around.x + around.width);
+    expect(inside.y + inside.height, String(width)).toBeLessThanOrEqual(around.y + around.height);
+    expect((await boxOf(mapOf(page))).y, String(width)).toBe(before.y);
+
+    await button(page, 'Clear').click();
+  }
+});
+
+test('the name of a pick is whole where there is room for it', async ({ page }) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, everyKind());
+  await button(page, 'Boxes of files').click();
+  await button(page, /^src\/settle\.ts, /).click();
+
+  const name = statusOf(page).locator('[title]');
+
+  await expect(name).toHaveText('settle.ts');
+  expect(await name.evaluate(({ clientWidth, scrollWidth }) => scrollWidth - clientWidth)).toBe(0);
+});
+
+test('a drag on the name of a box moves the map, and picks nothing', async ({ page }) => {
+  await showBoxes(page);
+
+  const title = button(page, /^p1$/);
+  const { x, y, width, height } = await boxOf(title);
+
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 60, y + height / 2 + 30, { steps: 5 });
+  await page.mouse.up();
+  await nextFrames(page);
+
+  expect((await boxOf(title)).x).toBeGreaterThan(x + 30);
+  await expect(page.locator('[data-is-picked="true"]')).toHaveCount(0);
+  await expect(statusOf(page)).toBeEmpty();
+});
+
+test('a line of the old code only is red until something is picked, and after it', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const colors = (): Promise<string[]> =>
+    mapOf(page)
+      .locator(OLD_LINE)
+      .evaluateAll((parts) => [
+        ...new Set(
+          parts
+            .map((part) => getComputedStyle(part))
+            .map(({ fill, stroke }) => (stroke === 'none' ? fill : stroke)),
+        ),
+      ]);
+  const red = await colors();
+
+  expect(red).toHaveLength(1);
+
+  for (const name of [/^p1$/, /^w1$/]) {
+    await button(page, name).click();
+    await expect(statusOf(page)).not.toBeEmpty();
+
+    const picked = await colors();
+
+    expect(picked).toHaveLength(1);
+    expect(picked).not.toEqual(red);
+
+    await button(page, 'Clear').click();
+    await expect(statusOf(page)).toBeEmpty();
+    expect(await colors()).toEqual(red);
+  }
+});
+
+test('the words on lines lie on no box and on no other words, and the glow below the lines', async ({
+  page,
+}) => {
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await expect(page.locator(wordsOnLine).first()).toBeVisible();
+
+  const found = await mapOf(page).evaluate(
+    (map, parts) => {
+      const placesOf = (part: string): DOMRect[] =>
+        Array.from(map.querySelectorAll(part), (each) => each.getBoundingClientRect());
+      const [words, boxes] = [placesOf(parts.wordsOnLine), placesOf(parts.group)];
+      const meet = (one: DOMRect, other: DOMRect): boolean =>
+        Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.5 &&
+        Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.5;
+      const layers = [parts.glow, 'svg.story-lines', parts.group].map((part) =>
+        map.querySelector(part),
+      );
+
+      return {
+        words: words.length,
+        onBoxes: words.filter((one) => boxes.some((box) => meet(one, box))).length,
+        onWords: words.filter((one, index) =>
+          words.slice(index + 1).some((other) => meet(one, other)),
+        ).length,
+        levels: layers.map((each) => each && getComputedStyle(each).zIndex),
+        isGlowFirst: layers.every(
+          (each, index) =>
+            index === 0 ||
+            (each !== null &&
+              ((layers[index - 1]?.compareDocumentPosition(each) ?? 0) &
+                Node.DOCUMENT_POSITION_FOLLOWING) >
+                0),
+        ),
+      };
+    },
+    { glow, group, wordsOnLine },
+  );
+
+  expect(found).toEqual({
+    words: 4,
+    onBoxes: 0,
+    onWords: 0,
+    levels: ['auto', 'auto', 'auto'],
+    isGlowFirst: true,
+  });
+});
+
+test('in high contrast colors a pick has no glow, and another frame than what is lit', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await showBoxes(page);
+
+  for (const [index, { press, framed }] of picksOn(page).entries()) {
+    await press.click();
+    await expect(framed).toHaveAttribute('data-is-picked', 'true');
+
+    const lit = page
+      .locator(index === 0 ? group : file)
+      .and(page.locator('[data-lit][data-is-further="false"]'))
+      .first();
+    const [color, , , width] = (await framesOf(framed)).frame;
+    const ofLit = await lit.evaluate((element) => {
+      const { borderTopColor, borderTopWidth } = getComputedStyle(element, '::after');
+
+      return { color: borderTopColor, width: borderTopWidth };
+    });
+    const glows = await page
+      .locator(glow)
+      .evaluateAll((all) =>
+        all.flatMap((each) =>
+          ['::before', '::after'].map((part) => getComputedStyle(each, part).opacity),
+        ),
+      );
+
+    expect(glows).toEqual(['0', '0']);
+    expect(color).not.toBe(ofLit.color);
+    expect([width, ofLit.width]).toEqual(['3px', '2px']);
+  }
+});
+
+test('a box and a file that are picked are accessible, in light and dark', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await showBoxes(page);
+
+    for (const press of [/^p1$/, /^src\/p\.ts, /, 'line 3: p1 uses b3']) {
+      await button(page, press).click();
+
+      const { violations } = await new AxeBuilder({ page }).analyze();
+
+      expect({
+        colorScheme,
+        press,
+        violations: violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]),
+      }).toEqual({ colorScheme, press, violations: [] });
+    }
+
+    await expect(panelOf(page)).toBeVisible();
+  }
+});

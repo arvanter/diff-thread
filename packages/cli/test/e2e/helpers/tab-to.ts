@@ -4,7 +4,10 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** More than the page has in any of these tests. */
 const MOST_STOPS = 100;
 
-/** Presses Tab until the element has the focus, or Shift and Tab when it is before the open one. */
+/**
+ * Presses Tab until the element has the focus, or Shift and Tab when it is before the open one. The
+ * button in the title of a box of files has its frame around the whole box.
+ */
 export async function tabTo(page: Page, element: Locator, key = 'Tab'): Promise<void> {
   const hasFocus = (): Promise<boolean> =>
     element.evaluateAll((found) => found.some((each) => each === document.activeElement));
@@ -14,6 +17,10 @@ export async function tabTo(page: Page, element: Locator, key = 'Tab'): Promise<
   }
 
   await expect(element).toBeFocused();
-  await expect(element).toHaveCSS('outline-style', 'solid');
+
+  const isTitle = (await element.getAttribute('data-picks-box')) !== null;
+  const framed = isTitle ? element.locator('xpath=ancestor::*[@data-kind="group"]') : element;
+
+  await expect(framed).toHaveCSS('outline-style', 'solid');
   await expect(element).toBeInViewport();
 }

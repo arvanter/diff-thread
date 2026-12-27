@@ -218,29 +218,35 @@ straight when there is no free way (`straight-line.ts`). `boxes-without-line.ts`
 the other boxes in rows, below or beside. The limits count what was looked at and not
 time, and nothing is measured in the browser. Weights come from halving and adding 1,
 and places are whole numbers, so no sum depends on the order of the links.
-`groups-on-map.tsx` draws the map: the lines below (`box-line.tsx`), and above them each
-box where it was placed (`group-box.tsx`) with its files (`file-button.tsx`).
+`groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
+`box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
+files (`file-button.tsx`), and on top the words on the lines.
 `nearest-spot.ts` says where an arrow key goes from the box or file with the focus. It
 measures from edge to edge and counts the room to the side twice, so what is straight
 ahead wins over what is nearer but further to the side. A box counts as its title,
 because its files fill the rest. Of two as near it is the first in the order of Tab, and
 where there is none, the key moves the map.
 `app/page-memory.ts` keeps the two maps that were worked out, so another section or
-another way to group doesn't work them out again. This map lights no path, and Escape or
-a press on its ground lets go of none. Opening code picks its path for the other maps,
-as it does there; `group-legend.tsx` explains its marks. `lines-behind.tsx` makes the
-list of the lines without a free way, which the code panel shows without knowing what is
-in it. See
+another way to group doesn't work them out again. A press on the title of a box picks
+the box, and a press on a file picks the file and opens its code; Escape or a press on
+the ground lets go. `group-legend.tsx` explains the marks of this map. `lines-behind.tsx`
+makes the list of the lines without a free way, which the code panel shows without
+knowing what is in it. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
-What a pick shows on the new maps goes from card to card, and the page doesn't use it
-yet. `model/reach.ts` goes from what is picked to its users and theirs, and by itself to
+What a pick shows on the map with boxes of files goes from card to card.
+`model/reach.ts` goes from what is picked to its users and theirs, and by itself to
 what it uses and what that uses, through code without a card. It says for each card in
 which direction it is linked and how many steps away, and what a link between two cards
 and several pieces together show of that. `model/pick-counts.ts` counts the pieces, and
 says of each number whether there may be more. `map/boxes/lit-groups.ts` says what each
 box, file and line of the map with boxes shows, and how many steps away a line is. For a
 picked line, or a link that the panel leads to, it says which box, file and line that is.
+`map/boxes/pick-on-groups.ts` puts these together, and is the one place that decides what
+this map shows of a pick: the look of each box, file and line, the words on the lines, and
+what the bar says. A story, a circle or the links between two folders show nothing here.
+`lines-of-groups.tsx` draws the glow of a picked box and then the lines, in one layer for
+each strength. The glow of a picked file lies in its box, below the files.
 `map/pick/pick-text.ts` has the words for a pick. They never say zero, because a use that
 couldn't be followed may be behind it. Today's two maps use `paths.ts`, and the
 map by story keeps it: a path also holds code without a card, and says nothing about
@@ -261,8 +267,8 @@ and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
 `map/pick/` has what a pick adds to any map, such as its glow (`glow.tsx`) or
-the end of a line on what is lit (`line-end.tsx`), which no map shows yet. The
-components there only draw: the map says where each one stands, and puts it in
+the end of a line on what is lit (`line-end.tsx`). The map with boxes of files shows
+them. The components there only draw: the map says where each one stands, and puts it in
 its layer. The glow comes first on its ground, and all that stands there has a
 `position`, or the glow would lie above it.
 
@@ -274,8 +280,8 @@ all three the same start. Each shape has one animation of the browser that repea
 with the length of a round, so nothing counts time while the light runs, and it
 stops when its layer is taken away. Its values are in `light-values.ts`.
 
-On the map with boxes of files, words are to stand on the lines beside a pick,
-which the page doesn't show yet. `map/pick/line-words.ts` says where. It uses plain
+On the map with boxes of files, words stand on the lines that are lit in full.
+`map/pick/line-words.ts` says where. It uses plain
 arithmetic, without a root or an angle, and stops after a number of tries and
 never after a time, so every computer finds the same places.
 
@@ -298,8 +304,8 @@ In `code/`, `shown-rows.ts` says which lines are open, `table-rows.ts` which
 rows and labels the table has in one or two columns, and `line-text.ts` how a
 line is split and what is written out. The panel's
 state (`panel-state.ts`) holds the trail of opened code, or that the list of the map is
-open, and which button gets the focus when it closes; it is kept next to the map's. The two meet in `panel-actions.ts`, where opening code also lights
-its path and moves the map to its card, and in `map/map-and-panel.tsx`, which
+open, and which button gets the focus when it closes; it is kept next to the map's. The two meet in `panel-actions.ts`, where opening code also picks
+it, or the file that was pressed, and moves the map to its card, and in `map/map-and-panel.tsx`, which
 gives each its room. `code-place.ts` keeps what is read where it is on the screen. See
 DECISIONS.md, "The code panel".
 
@@ -759,6 +765,11 @@ folder. Each file then builds fixtures as repositories, runs
   may start on a name, that a box keeps its column, how each file and line
   looks, that the kinds of lines can be told apart on a small map, read from a
   picture, that the list of lines behind boxes has them all, the keyboard, and axe.
+- `view-pick.e2e.ts` picks a box and a file there: that nothing on the map moves and
+  the blue frame stays the same from the press to the pick, that only the keyboard
+  shows a thin line in it, that the bar keeps its height, that a drag picks nothing,
+  that a line of the old code is red again afterwards, that the words on the lines lie
+  on nothing, forced colors, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
   with, by story, by folder and in boxes of files, also with forced colors: how
   high each line is, what has to stand beside or below what, and that nothing

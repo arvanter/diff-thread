@@ -44,7 +44,7 @@ test.beforeAll(async () => {
 
 test.afterAll(closeChanges);
 
-const { group, groupName, file, lineOfBoxes, viewport } = SHARED_PARTS;
+const { boxTitle, group, groupName, file, lineOfBoxes, viewport } = SHARED_PARTS;
 
 async function showBoxes(page: Page, reviewPackage?: ReviewPackage): Promise<void> {
   await page.goto('about:blank');
@@ -155,7 +155,7 @@ test('a drag on the name of a box or on a file moves the map, and opens no code'
   await box.getByText('a1', { exact: true }).click();
   await expect(panelOf(page)).toHaveCount(0);
 
-  for (const start of [box.getByText('a1', { exact: true }), box.getByRole('button')]) {
+  for (const start of [box.getByText('a1', { exact: true }), button(page, /^src\/a\.ts, /)]) {
     const before = await moveOf(page);
     const { x, y, height } = await boxOf(start);
 
@@ -262,7 +262,7 @@ test('the boxes of files are used with the keyboard alone', async ({ page }) => 
   await showBoxes(page, everyLine());
   await tabTo(page, button(page, /^src\/a\.ts, /));
   await page.keyboard.press('Tab');
-  await expect(page.locator(`${group}[aria-label^="Group b1, "]`)).toBeFocused();
+  await expect(page.locator(`${group}[aria-label^="Group b1, "] ${boxTitle}`)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, /^src\/b\.ts, /)).toBeFocused();
   await page.keyboard.press('Enter');
@@ -279,7 +279,7 @@ test('the arrow keys go over the boxes and files, in a wide and in a low window'
   const scrolled = (): Promise<number> => page.evaluate(() => window.scrollY);
   const canScroll = (): Promise<boolean> =>
     page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
-  const box = page.locator(`${group}[aria-label^="Group refund, "]`);
+  const box = page.locator(`${group}[aria-label^="Group refund, "] ${boxTitle}`);
   const [pay, log, fee] = [/^src\/pay\.ts, /, /^src\/log\.ts, /, /^src\/fee\.ts, /].map((name) =>
     button(page, name),
   ) as [Locator, Locator, Locator];
@@ -329,16 +329,16 @@ test('an arrow key on a box or a file never scrolls the page', async ({ page }) 
 
   await page.setViewportSize({ width: 1320, height: 560 });
   await showBoxes(page, smallChange());
-  await tabTo(page, page.locator(`${group}[aria-label^="Group refund, "]`));
+  await tabTo(page, page.locator(`${group}[aria-label^="Group refund, "] ${boxTitle}`));
 
   const top = await scrolled();
 
   for (const [key, name] of [
     ['ArrowDown', /^src\/pay\.ts, /],
-    ['ArrowUp', /^Group refund, /],
-    ['ArrowUp', /^Group refund, /],
+    ['ArrowUp', /^refund$/],
+    ['ArrowUp', /^refund$/],
     ['ArrowDown', /^src\/pay\.ts, /],
-    ['ArrowDown', /^Group now, /],
+    ['ArrowDown', /^now$/],
     ['ArrowDown', /^src\/clock\.ts, /],
     ['ArrowDown', /^src\/clock\.ts, /],
   ] as const) {
@@ -366,7 +366,7 @@ test('the map follows an arrow key to a box or a file out of sight, on each side
   const [pay, log, now] = [
     button(page, /^src\/pay\.ts, /),
     button(page, /^src\/log\.ts, /),
-    page.locator(box),
+    page.locator(`${box} ${boxTitle}`),
   ];
 
   await page.mouse.move(map.x + map.width - 200, map.y + map.height / 2);

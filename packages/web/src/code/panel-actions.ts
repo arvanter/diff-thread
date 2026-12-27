@@ -3,6 +3,7 @@ import type { CardActions } from '../map/card.js';
 import type { PageMemory } from '../app/page-memory.js';
 import { cardOf, comeBack, follow, leaveGroups, pick } from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
+import type { GroupFile } from '../model/file-groups.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
@@ -51,19 +52,19 @@ function goalOfLink(
   };
 }
 
-/** The path on the map is always that of the code that opened last. */
+/** The pick on the map is always the code that opened last, unless a file was pressed there. */
 function goAlong(change: PageMemory['change'], step: CodeGoal | undefined): void {
   if (step !== undefined) {
     change((state) => {
-      const picked = pick(state, pickedIn(step));
+      const next = pick(state, pickedIn(step));
 
-      return step.card === undefined ? picked : follow(picked, step.card);
+      return step.card === undefined ? next : follow(next, step.card);
     });
   }
 }
 
 /** The same function for as long as the page is open, so that the map isn't drawn again for it. */
-export function useOpenCard({ change, changePanel }: Memory): CardActions['onOpen'] {
+function useOpenCard({ change, changePanel }: Memory): CardActions['onOpen'] {
   return useCallback(
     (code, card, circle) => {
       const goal = { code, card, ...(circle === undefined ? {} : { circle }) };
@@ -75,11 +76,29 @@ export function useOpenCard({ change, changePanel }: Memory): CardActions['onOpe
   );
 }
 
+/** The same function for as long as the page is open. The map doesn’t move to what is pressed on it. */
+function useOpenFile({ change, changePanel }: Memory): MapActions['onOpenFile'] {
+  return useCallback(
+    (file) => {
+      const [first] = file.cards;
+
+      if (first !== undefined) {
+        const { code, id } = first.node;
+        const goal = { code, card: { story: first.story, card: id } };
+
+        changePanel((panel) => openCode(panel, goal));
+        change((state) => pick(state, { kind: PickedKind.file, file }));
+      }
+    },
+    [change, changePanel],
+  );
+}
+
 /** What opens the use behind a line of the map, which leads the other way from a shared template. */
 export type LineOpener = (line: MapLink, storyNumber: number) => void;
 
 /** The same function for as long as the page is open, as for a card. */
-export function useOpenLine(
+function useOpenLine(
   { trees, details }: TreesAndLinks,
   { change, changePanel }: Memory,
 ): LineOpener {
@@ -96,6 +115,20 @@ export function useOpenLine(
     },
     [trees, details, change, changePanel],
   );
+}
+
+export interface MapActions {
+  onOpen: CardActions['onOpen'];
+  onOpenFile: (file: GroupFile) => void;
+  onOpenLine: LineOpener;
+}
+
+export function useMapActions(review: TreesAndLinks, memory: Memory): MapActions {
+  return {
+    onOpen: useOpenCard(memory),
+    onOpenFile: useOpenFile(memory),
+    onOpenLine: useOpenLine(review, memory),
+  };
 }
 
 /** For links in other sections: the code opens beside the map, at that place in it. */

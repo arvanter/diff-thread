@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 import { storyWarnings } from '../model/facts.js';
 import type { PageMemory } from '../app/page-memory.js';
 import type { FolderLevel } from '../model/folders.js';
-import type { CodePath } from '../model/paths.js';
+import type { CodePath, Picked } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { MapNode } from '../model/story-tree.js';
 import type { GroupLayout } from './boxes/group-layout.js';
+import { pickOnGroups, type PickOnGroups } from './boxes/pick-on-groups.js';
 import { closedSize } from './box-text.js';
 import { cardSize, cardText, type Size } from './card-text.js';
 import { folderLayoutOf, type FolderLayout } from './folder-layout.js';
@@ -29,6 +30,7 @@ export interface MapByStory {
   level?: never;
   layout: MapLayout;
   path: PathOnMap | undefined;
+  pick?: never;
 }
 
 export interface MapByFolder {
@@ -36,6 +38,7 @@ export interface MapByFolder {
   level: FolderLevel;
   layout: FolderLayout;
   path: PathOnFolders | undefined;
+  pick?: never;
 }
 
 export interface MapByGroup {
@@ -43,6 +46,8 @@ export interface MapByGroup {
   level?: never;
   layout: GroupLayout;
   path?: never;
+  /** Absent while nothing is picked that this map can show. */
+  pick?: PickOnGroups;
 }
 
 export type ShownMap = MapByStory | MapByFolder | MapByGroup;
@@ -106,14 +111,23 @@ function placedOn(
   };
 }
 
-function withPath(placed: Placed, path: CodePath | undefined): ShownMap {
+interface PickAndPath {
+  picked: Picked | undefined;
+  path: CodePath | undefined;
+}
+
+function withPick(review: Review, placed: Placed, { picked, path }: PickAndPath): ShownMap {
   switch (placed.kind) {
     case MapKind.story:
       return { ...placed, path: path && pathOnMap(placed.layout, path) };
     case MapKind.folder:
       return { ...placed, path: path && pathOnFolders(placed.layout, path) };
-    case MapKind.group:
-      return placed;
+
+    case MapKind.group: {
+      const pick = picked && pickOnGroups(review, placed.layout, picked);
+
+      return { ...placed, ...(pick === undefined ? {} : { pick }) };
+    }
   }
 }
 
@@ -144,15 +158,19 @@ export function useDrawnMap(
       ),
     [review, shown, openStories, byFolder, mode, groupLayoutOf],
   );
-  const path = useMemo(() => (picked === undefined ? undefined : pathOf(picked)), [pathOf, picked]);
+  const isByGroup = placed.kind === MapKind.group;
+  const path = useMemo(
+    () => (picked === undefined || isByGroup ? undefined : pathOf(picked)),
+    [pathOf, picked, isByGroup],
+  );
 
   return useMemo(() => {
-    const map = withPath(placed, path);
+    const map = withPick(review, placed, { picked, path });
     const shownPath =
       picked === undefined || path === undefined || map.path === undefined
         ? undefined
         : { picked, path, onMap: map.path };
 
     return { map, shownPath };
-  }, [placed, path, picked]);
+  }, [review, placed, path, picked]);
 }

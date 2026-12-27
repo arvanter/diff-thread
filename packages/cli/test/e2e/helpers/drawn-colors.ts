@@ -24,6 +24,22 @@ export const FILLED_OTHERWISE = [SIGN_IN_ON, OPEN_PLACE, PARTS.tick];
 /** What a path or “Show only” leaves out. */
 export const DIMMED = ':is([data-has-fact="false"], [data-is-on-path="false"])';
 
+/** What has nothing to do with a pick on the map with boxes of files. */
+const DIMMED_BY_PICK = `:is(${PARTS.group}, ${PARTS.file})[data-is-dimmed="true"]`;
+
+/** A line that a path or a pick lights, or that is picked itself. */
+const LIT_LINE = ':is([data-kind], [data-lit], [data-is-picked="true"])';
+
+/** What a pick shows on a box and on a file, each with a frame of its own. */
+const LOOKS_OF_A_PICK = [PARTS.group, PARTS.file].flatMap((part) => [
+  `${part}[data-lit="in"][data-is-further="false"]`,
+  `${part}[data-lit="out"][data-is-further="false"]`,
+  `${part}[data-lit="both"][data-is-further="false"]`,
+  `${part}[data-is-further="true"]`,
+  `${part}[data-is-picked="true"]`,
+  `${part}[data-is-end="true"]`,
+]);
+
 /** What has a frame of its own in the styles. */
 export const FRAMED = [
   MAIN_BUTTON,
@@ -47,6 +63,8 @@ export const FRAMED = [
   PARTS.group,
   ...KINDS_OF_FILE,
   `${PARTS.file}[aria-current]`,
+  ...LOOKS_OF_A_PICK,
+  `${PARTS.group}[data-is-around="true"]`,
 ];
 
 /** What is filled behind its words or its sign. */
@@ -107,14 +125,15 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
     pressable: `a, button, summary, ${PARTS.box}, ${PARTS.group}`,
     framed: FRAMED,
     looksOfWords: [...FILLED_BEHIND_WORDS, ...DIMMED_WORDS],
-    dimmed: `${DIMMED}, ${DIMMED} + ${PARTS.circleButton}`,
+    dimmed: `${DIMMED}, ${DIMMED_BY_PICK}, ${DIMMED} + ${PARTS.circleButton}`,
+    litLine: LIT_LINE,
     unseen: PARTS.unseenWords,
     lineOfBoxes: `${PARTS.viewport} ${PARTS.lineOfBoxes}`,
   };
 
   return page
     .locator('body')
-    .evaluate((body, { pressable, framed, looksOfWords, dimmed, unseen, lineOfBoxes }) => {
+    .evaluate((body, { pressable, framed, looksOfWords, dimmed, litLine, unseen, lineOfBoxes }) => {
       const colorOf = (text: string): Color => {
         const [red = NaN, green = NaN, blue = NaN, share = 1] = Array.from(
           text.matchAll(/[\d.]+/g),
@@ -157,19 +176,33 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
 
       const isDimmed = (element: Element): boolean => element.closest(dimmed) !== null;
 
+      /** On the map with boxes of files an outline or a layer above it covers the border. */
+      const frameOf = (element: Element): Color => {
+        const own = getComputedStyle(element);
+        const layer = getComputedStyle(element, '::after');
+
+        if (own.outlineStyle !== 'none' && parseFloat(own.outlineWidth) > 0) {
+          return colorOf(own.outlineColor);
+        }
+
+        if (layer.content !== 'none' && parseFloat(layer.borderTopWidth) > 0) {
+          const [red, green, blue, share] = colorOf(layer.borderTopColor);
+
+          return [red, green, blue, share * Number(layer.opacity)];
+        }
+
+        return colorOf(parseFloat(own.borderTopWidth) > 0 ? own.borderTopColor : 'rgb(0 0 0 / 0)');
+      };
+
       const frames = Array.from(body.querySelectorAll<HTMLElement>(pressable))
         .filter((element) => element.checkVisibility())
-        .map((element) => {
-          const { borderTopWidth, borderTopColor } = getComputedStyle(element);
-
-          return {
-            what: element.ariaLabel ?? element.innerText,
-            color: colorOf(parseFloat(borderTopWidth) > 0 ? borderTopColor : 'rgb(0 0 0 / 0)'),
-            behind: groundsFrom(element.parentElement),
-            isDimmed: isDimmed(element),
-            looks: framed.filter((look) => element.matches(look)),
-          };
-        })
+        .map((element) => ({
+          what: element.ariaLabel ?? element.innerText,
+          color: frameOf(element),
+          behind: groundsFrom(element.parentElement),
+          isDimmed: isDimmed(element),
+          looks: framed.filter((look) => element.matches(look)),
+        }))
         .filter(({ color: [, , , share], looks }) => share > 0 || looks.length > 0);
 
       const strengthOf = (element: Element | null): number =>
@@ -184,7 +217,7 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
         return {
           what: path.parentElement?.closest('li')?.textContent ?? 'a line on the map',
           color: colorOf(stroke === 'none' ? fill : stroke),
-          isOnPath: path.parentElement?.hasAttribute('data-kind') === true,
+          isOnPath: path.parentElement?.matches(litLine) === true,
           strength: strengthOf(path),
           ...(boxLine === null
             ? {}
