@@ -152,13 +152,68 @@ const EXCEPTIONS = [
     value: '0',
     why: 'Code in a sentence takes the line of the words around it.',
   },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.glow',
+    property: 'mask',
+    value: 'var(--light-mask)',
+    why: 'The soft band of the light, which moves over the glow.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.glow::before',
+    property: 'filter',
+    value: 'blur(var(--light-blur))',
+    why: 'How soft the light is on the glow. The glow has other blurs.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: ".glow[data-on='box']::before",
+    property: 'border-radius',
+    value: 'calc(var(--corner-box) + var(--light-out))',
+    why: 'A shape 3 larger than the pick, which nothing else has.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: ".glow[data-on='card']::before",
+    property: 'border-radius',
+    value: 'calc(var(--corner-control) + var(--light-out))',
+    why: 'A shape 3 larger than the pick, which nothing else has.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.line',
+    property: 'stroke-width',
+    value: 'var(--light-width)',
+    why: 'As wide as the line that it runs along, which hands in the name of its width.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.dash',
+    property: 'stroke-dasharray',
+    value: 'var(--light-dash)',
+    why: 'One light on a line, with a gap longer than that line.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.frame',
+    property: 'mask',
+    value: 'var(--light-mask)',
+    why: 'The part of a frame on which the light is.',
+  },
 ];
 
 type Exception = (typeof EXCEPTIONS)[number];
 
-function isAt({ selector, property, value }: StyleDeclaration, exception: Exception): boolean {
+function isAt(
+  { file, selector, property, value }: StyleDeclaration,
+  exception: Exception,
+): boolean {
   return (
-    selector === exception.selector && property === exception.property && value === exception.value
+    (exception.file === undefined || file === exception.file) &&
+    selector === exception.selector &&
+    property === exception.property &&
+    value === exception.value
   );
 }
 
