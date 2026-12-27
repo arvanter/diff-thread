@@ -242,6 +242,11 @@ measures from edge to edge and counts the room to the side twice, so what is str
 ahead wins over what is nearer but further to the side. A box counts as its title,
 because its files fill the rest. Of two as near it is the first in the order of Tab, and
 where there is none, the key moves the map.
+`line-stops.tsx` gives each box one unseen button for each of its lines, after its
+files. Together they are one stop for Tab, and the arrow keys go from one to the next in
+the order of the boxes at the other end. Each button stands where its line meets the box,
+so what moves the map for the focus, and a screen reader, look at the right place.
+`line-text.ts` says what a line links and how it stands to the pick.
 `app/page-memory.ts` keeps the two maps that were worked out, so another section or
 another way to group doesn't work them out again. A press on the title of a box picks
 the box, and a press on a file picks the file and opens its code. A press on a line
@@ -266,10 +271,10 @@ picked line, or a link that the panel leads to, it says which box, file and line
 this map shows of a pick: the look of each box, file and line, the words on the lines, and
 what the bar says. A story, a circle or the links between two folders show nothing here.
 `lines-of-groups.tsx` draws the glow of a picked box and then the lines, in one layer for
-each strength, with the light on both. It draws the line under the mouse a second time above
-the others (`map/pick/pointed-line.tsx`), because a line can't be stronger than its layer,
-and its two frames above the boxes. It keeps which line that is by itself, so that no box
-and no other line is drawn again. The glow of a picked file lies in its box with
+each strength, with the light on both. It draws the line under the mouse, and the one with
+the focus, a second time above the others (`map/pick/pointed-line.tsx`), because a line
+can't be stronger than its layer, and the frames at their ends above the boxes. It keeps
+which lines those are by itself, so that no box and no other line is drawn again. The glow of a picked file lies in its box with
 its light, below the files, and the light on the frames above all boxes.
 `map/pick/pick-text.ts` has the words for a pick. They never say zero, because a use that
 couldn't be followed may be behind it. Today's two maps use `paths.ts`, and the
@@ -344,6 +349,8 @@ pieces `pieces-of-file.tsx` lists, or that the list of the map is open, and
 which button gets the focus when it closes; it is kept next to the map's.
 Below the trail can lie a line between two boxes, whose links
 `links-of-line.tsx` lists, so that the way back from their code leads there.
+A line that the keyboard opened keeps the box where that was, and gets the focus
+there when the panel closes.
 The two meet in `panel-actions.ts`, where opening code also picks it, or the
 file or the line that was pressed, and moves the map to its card, and in
 `map/map-and-panel.tsx`, which gives each its room. `code-place.ts` keeps
@@ -812,8 +819,9 @@ folder. Each file then builds fixtures as repositories, runs
   shows a thin line in it, that the bar keeps its height, that a drag picks nothing,
   that a line of the old code is red again afterwards, that a press on a line is for that
   line and never goes through a box, that the panel covers neither box of it, that the
-  words on the lines lie
-  on nothing, forced colors, and axe.
+  faintest line stands out under the mouse and with the focus, that the keyboard alone
+  opens a line and comes back to it, that the words on the lines lie on nothing, forced
+  colors, and axe.
 - `view-pieces.e2e.ts` opens the list of the pieces of a file in wide, narrow and low
   windows: that a press in it moves neither the list nor the map, that nothing above the
   code moves when the list comes or goes, how high it is, that it covers nothing, the keyboard, forced colors, and axe.

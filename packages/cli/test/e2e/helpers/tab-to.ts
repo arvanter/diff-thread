@@ -6,7 +6,8 @@ const MOST_STOPS = 100;
 
 /**
  * Presses Tab until the element has the focus, or Shift and Tab when it is before the open one. The
- * button in the title of a box of files has its frame around the whole box.
+ * button in the title of a box of files has its frame around the whole box, and the unseen one of a
+ * line has it along that line.
  */
 export async function tabTo(page: Page, element: Locator, key = 'Tab'): Promise<void> {
   const hasFocus = (): Promise<boolean> =>
@@ -17,6 +18,12 @@ export async function tabTo(page: Page, element: Locator, key = 'Tab'): Promise<
   }
 
   await expect(element).toBeFocused();
+
+  if ((await element.locator('xpath=parent::*[@role="toolbar"]').count()) > 0) {
+    await expect(page.locator('[data-stands-out="focus"]')).toHaveCount(1);
+
+    return;
+  }
 
   const isTitle = (await element.getAttribute('data-picks-box')) !== null;
   const framed = isTitle ? element.locator('xpath=ancestor::*[@data-kind="group"]') : element;

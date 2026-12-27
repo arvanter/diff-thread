@@ -317,7 +317,8 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
       <p id={helpId} className="note">
         Pick a file to read its code. Drag or scroll to move the map. Pinch, or hold Ctrl or ⌘ while
         you scroll, to zoom. On the keyboard, the arrow keys move the map. From a box or a file they
-        go to the nearest one in that direction, if there is one. Press + and − to zoom, and 0 to
+        go to the nearest one in that direction, if there is one. Tab goes to the files of a box,
+        and then to its lines. The arrow keys go from line to line. Press + and − to zoom, and 0 to
         see it at full size. Pick a box by its name, or a file, to see what uses it and what it
         uses. Escape, or a press beside the boxes, lets go. Point at a line to see which two boxes
         it links, and press it to read the links behind it. From the code, Escape closes that first.

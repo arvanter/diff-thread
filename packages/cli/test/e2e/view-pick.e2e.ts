@@ -24,6 +24,7 @@ import {
   statusOf,
   type OpenChange,
 } from './helpers/open-change.js';
+import { isFocusInSight } from './helpers/focus-in-sight.js';
 import { tabTo } from './helpers/tab-to.js';
 
 /** What the command serves; the tests give the page the data of a made-up change. */
@@ -1090,6 +1091,184 @@ test('in high contrast colors a line under the mouse and its two frames have the
       kind,
       colors: [await colorNamed(page, 'Highlight')],
     });
+  }
+});
+
+/** For the keyboard, one for each line of the box with this name. */
+const linesOfBox = (page: Page, name: string): Locator =>
+  page.getByRole('toolbar', { name: `Lines of ${name}` }).getByRole('button');
+
+const zoomNow = (page: Page): Promise<number> =>
+  page
+    .locator(viewport)
+    .evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
+
+test('the keyboard alone goes from a box to its lines, opens one and comes back to it', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const lines = linesOfBox(page, 'p1');
+  const last = lines.last();
+
+  await tabTo(page, button(page, /^p1$/));
+  await page.keyboard.press('Tab');
+  await expect(button(page, /^src\/p\.ts, /)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(lines.first()).toBeFocused();
+
+  for (let line = 1; line < (await lines.count()); line += 1) {
+    await page.keyboard.press('ArrowDown');
+    await expect(lines.nth(line)).toBeFocused();
+    await expect.poll(() => isFocusInSight(page)).toBe(true);
+  }
+
+  await expect(last).toBeFocused();
+
+  const zoom = await zoomNow(page);
+
+  await page.keyboard.press('Enter');
+  await expect(panelOf(page)).toBeVisible();
+  await expect(last).not.toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panelOf(page)).toBeHidden();
+  await expect(last).toBeFocused();
+  await expect.poll(() => isFocusInSight(page)).toBe(true);
+
+  await page.keyboard.press('Enter');
+  await tabTo(page, button(page, 'Full screen'), 'Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(mapOf(page)).toBeHidden();
+  await tabTo(page, button(page, 'Close'), 'Tab');
+  await page.keyboard.press('Enter');
+  await expect(last).toBeFocused();
+  await expect.poll(() => isFocusInSight(page)).toBe(true);
+  expect(await zoomNow(page)).toBeCloseTo(zoom, 5);
+});
+
+test('the way back to a line leaves a small map as small as it is', async ({ page }) => {
+  await showBoxes(page);
+
+  const line = linesOfBox(page, 'p1').first();
+
+  await tabTo(page, line);
+  await page.keyboard.press('Enter');
+  await expect(panelOf(page)).toBeVisible();
+  await zoomFarOut(page);
+
+  const zoom = await zoomNow(page);
+
+  await button(page, 'Close').click();
+  await expect(line).toBeFocused();
+  await nextFrames(page);
+  expect(await zoomNow(page)).toBeCloseTo(zoom, 5);
+});
+
+test('the focus makes a very faint line the strongest one, with a line along both its sides', async ({
+  page,
+  context,
+}) => {
+  const reader = await context.newPage();
+
+  await showBoxes(page);
+  await button(page, /^src\/n\.ts, /).click();
+  await expect(panelOf(page)).toBeVisible();
+
+  const lines = linesOfBox(page, 'p1');
+
+  await tabTo(page, lines.first(), 'Shift+Tab');
+
+  for (let index = 0; index < (await lines.count()); index += 1) {
+    await expect(lines.nth(index)).toBeFocused();
+    await nextFrames(page);
+
+    const { ink, path, strength } = await standing(page).evaluate((element) => {
+      const probe = document.body.appendChild(document.createElement('span'));
+
+      probe.style.color = 'var(--path)';
+
+      const { color: blue } = getComputedStyle(probe);
+
+      probe.remove();
+
+      return {
+        ink: getComputedStyle(element).stroke,
+        path: blue,
+        strength: getComputedStyle(element.closest('g[data-stands-out]') ?? element).opacity,
+      };
+    });
+    const { x, y } = await middleOfLine(standing(page));
+    const picture = await page.screenshot({
+      clip: { x: x - 12, y: y - 12, width: 24, height: 24 },
+    });
+
+    expect(strength).toBe('1');
+    expect(ink).toBe(await page.evaluate(() => getComputedStyle(document.body).color));
+    expect(await nearestTo(ink, picture, reader), 'small dots are not full ink').toBeLessThan(60);
+    expect(await nearestTo(path, picture, reader)).toBeLessThan(30);
+    await page.keyboard.press('ArrowDown');
+  }
+});
+
+test('a press of the mouse on a line leaves no look of the focus behind', async ({ page }) => {
+  await showBoxes(page);
+
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.click(x, y);
+  await expect(panelOf(page)).toBeVisible();
+  await expect(page.locator(`${lineThatStandsOut}[data-stands-out="focus"]`)).toHaveCount(0);
+  await button(page, 'Close').click();
+  await expect(panelOf(page)).toBeHidden();
+  await expect(page.locator(`${lineThatStandsOut}[data-stands-out="focus"]`)).toHaveCount(0);
+});
+
+test('a line with the focus has the color of a selection in high contrast colors', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await showBoxes(page);
+  await tabTo(page, linesOfBox(page, 'p1').first());
+
+  const { selection, strokes } = await page.locator(lineThatStandsOut).evaluate((element) => {
+    const probe = document.body.appendChild(document.createElement('span'));
+
+    probe.style.color = 'Highlight';
+
+    const { color } = getComputedStyle(probe);
+
+    probe.remove();
+
+    return {
+      selection: color,
+      strokes: Array.from(
+        element.querySelectorAll(':scope > path:first-child, :scope > g > path:first-child'),
+        (path) => getComputedStyle(path).stroke,
+      ),
+    };
+  });
+
+  expect(strokes).toEqual([selection, selection]);
+});
+
+test('the lines of a box are accessible with the focus on one, and picked', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await showBoxes(page);
+    await tabTo(page, linesOfBox(page, 'p1').first());
+
+    for (const step of ['focus', 'picked'] as const) {
+      const { violations } = await new AxeBuilder({ page }).analyze();
+
+      expect({ colorScheme, step, violations: violations.map(({ id }) => id) }).toEqual({
+        colorScheme,
+        step,
+        violations: [],
+      });
+
+      await page.keyboard.press('Enter');
+      await expect(panelOf(page)).toBeVisible();
+    }
   }
 });
 

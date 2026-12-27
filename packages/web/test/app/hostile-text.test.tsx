@@ -338,6 +338,22 @@ describe('hostile text on the page', () => {
     ).toBe(true);
   });
 
+  it('is shown as the characters it is in the names of the lines between boxes', async () => {
+    render(<App host={hostOf(hostilePackage())} />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+
+    const { lineStops } = SHARED_PARTS;
+    const labels = [...document.body.querySelectorAll(`${lineStops}, ${lineStops} > button`)].map(
+      (element) => element.getAttribute('aria-label') ?? '',
+    );
+
+    expect(labels.some((label) => label.startsWith('Lines of '))).toBe(true);
+    expect(labels.some((label) => label.includes(' and '))).toBe(true);
+    expect(labels).toContain(`Lines of owner of a line: ${SHOWN}`);
+    expect(labels.filter((label) => HIDDEN.test(label))).toEqual([]);
+  });
+
   it('is shown as the characters it is in the list of the pieces of a file', async () => {
     render(<App host={hostOf(hostilePackage())} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));

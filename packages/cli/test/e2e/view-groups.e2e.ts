@@ -263,6 +263,7 @@ test('the boxes of files are used with the keyboard alone', async ({ page }) => 
   await showBoxes(page, everyLine());
   await tabTo(page, button(page, /^src\/a\.ts, /));
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect(page.locator(`${group}[aria-label^="Group b1, "] ${boxTitle}`)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, /^src\/b\.ts, /)).toBeFocused();
