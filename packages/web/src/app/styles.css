@@ -355,6 +355,10 @@ details[open] > summary::before,
   --text-code: var(--text-caption);
 }
 
+.legend:empty {
+  display: none;
+}
+
 .legend li {
   display: flex;
   align-items: center;

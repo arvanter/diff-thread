@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import { SourceText } from '../../text/source-text.js';
 import { GroupFrame, PLAIN, type FrameLook } from '../../ui/frame.js';
+import { isSecondPress, keepFocusOnSecondPress } from '../../ui/second-press.js';
 import { CardMode } from '../card-text.js';
 import { FileButton, type FileActions } from './file-button.js';
 import type { PlacedGroup } from './group-layout.js';
@@ -58,8 +59,11 @@ const Title = ({ id, group, look, actions }: TitleProps): JSX.Element =>
       className={styles.title}
       aria-label={titleLabel(group, look)}
       data-picks-box
-      onClick={() => {
-        actions.onPress(group);
+      onMouseDown={keepFocusOnSecondPress}
+      onClick={(event) => {
+        if (!isSecondPress(event)) {
+          actions.onPress(group);
+        }
       }}
       onFocus={({ currentTarget }) => {
         actions.onFocus(group, currentTarget);
@@ -100,8 +104,6 @@ interface GroupBoxProps extends FileActions {
   lookOfFile?: (file: GroupFile) => FrameLook;
   /** Without it the title is no button. With it that has the id, because it gets the focus. */
   title?: TitleActions;
-  /** Without a button in the title, the keyboard stops at the box itself. */
-  onFocusBox?: (box: Element) => void;
   /** Such as the glow of a picked file. It is cut off at the edge of the box. */
   behind?: ReactNode;
 }
@@ -115,7 +117,6 @@ export const GroupBox = ({
   look = PLAIN,
   lookOfFile = () => PLAIN,
   title,
-  onFocusBox,
   behind,
   onPress,
   onFocus,
@@ -125,7 +126,6 @@ export const GroupBox = ({
     name={groupLabel(group)}
     place={{ left: x, top: y, width, height }}
     look={look}
-    {...(title === undefined && onFocusBox !== undefined ? { onFocus: onFocusBox } : {})}
   >
     {behind === undefined ? null : (
       <div aria-hidden="true" className={styles.behind}>

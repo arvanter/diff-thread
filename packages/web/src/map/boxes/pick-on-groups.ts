@@ -4,6 +4,7 @@ import {
   PickedKind,
   hasLinks,
   hasPieces,
+  linkedCode,
   pickedCode,
   type Picked,
   type PickedLinks,
@@ -21,7 +22,7 @@ import {
   type OtherLine,
   type PlacedWords,
 } from '../pick/line-words.js';
-import { linksLabel, piecesText, type PickText } from '../pick/pick-text.js';
+import { endsText, linksLabel, piecesText, type PickText } from '../pick/pick-text.js';
 import { LineState, LineStrength, type LineLook } from './box-line.js';
 import type { FileNameOf } from './file-names.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
@@ -41,11 +42,17 @@ interface LooksOfGroup {
 }
 
 export interface PickOnGroups extends PickText {
+  /** Whether a line, or one link, is picked, and not code. */
+  isLink: boolean;
   /** Absent for a link, and for code without a card. */
   spot?: FileSpot;
+  /** Where it is on the map: the spot, or the ends of its links. */
+  places: readonly FileSpot[];
   looksOf: (group: FileGroup) => LooksOfGroup;
   lookOfLine: (line: GroupLine) => LineOnMap;
   words: readonly PlacedWords[];
+  /** Whether a line that is lit in full is without its words. */
+  isWithoutSomeWords: boolean;
 }
 
 export interface PickSources extends Pick<Review, 'trees' | 'groupedFiles' | 'reachOf'> {
@@ -114,7 +121,7 @@ function namesIn({ groups }: GroupLayout): FileNameOf {
 }
 
 /** The words count what the line shows of its links: “ins” use the pick, and it uses the “outs”. */
-function wordsFor({ groups, lines }: GroupLayout, lit: LitGroups): PlacedWords[] {
+function wordsFor({ groups, lines }: GroupLayout, lit: LitGroups): (PlacedWords | undefined)[] {
   const numberOf = new Map(groups.map(({ group }, index) => [group, index]));
   const inFull: LitLine[] = [];
   const others: OtherLine[] = [];
@@ -130,7 +137,7 @@ function wordsFor({ groups, lines }: GroupLayout, lit: LitGroups): PlacedWords[]
     }
   }
 
-  return wordsOnLines({ lit: inFull, others, boxes: groups }).flatMap((each) => each ?? []);
+  return wordsOnLines({ lit: inFull, others, boxes: groups });
 }
 
 function piecesOnGroups(
@@ -141,14 +148,18 @@ function piecesOnGroups(
   const reach = sources.reachOf(pickedCode(picked));
   const spot = spotOf(sources, picked);
   const lit = litGroups(reach, spot);
+  const words = wordsFor(layout, lit);
+  const placed = words.flatMap((each) => each ?? []);
 
   return {
+    isLink: false,
     ...piecesText(picked, {
       counts: pickCounts(reach, sources.details.notesOn),
       hasCard: spot !== undefined,
       nameOfFile: namesIn(layout),
     }),
     ...(spot === undefined ? {} : { spot }),
+    places: spot === undefined ? [] : [spot],
     looksOf: (group) => {
       if (group !== spot?.group) {
         return { look: lookOf(lit.ofBox(group)), lookOfFile: (file) => lookOf(lit.ofFile(file)) };
@@ -163,24 +174,34 @@ function piecesOnGroups(
           };
     },
     lookOfLine: (line) => litLine(line, lit),
-    words: wordsFor(layout, lit),
+    words: placed,
+    isWithoutSomeWords: placed.length < words.length,
   };
 }
 
-function linksOnGroups({ details }: PickSources, picked: PickedLinks): PickOnGroups {
+function linksOnGroups(
+  { trees, groupedFiles, details }: PickSources,
+  picked: PickedLinks,
+): PickOnGroups {
+  const ends = linkedCode(picked).flatMap((code) => cardOf(trees, code) ?? []);
+  const after = picked.kind === PickedKind.link ? endsText(ends.length) : undefined;
   const { isEnd, isPicked } = pickedEnds(picked);
   const lookAt = (place: FileGroup | GroupFile): GroupLook & FrameLook => ({
     state: isEnd(place) ? FrameState.end : FrameState.dimmed,
   });
 
   return {
+    isLink: true,
+    places: ends.flatMap(({ card }) => groupedFiles.spotOf(card) ?? []),
     label: linksLabel(picked, ({ from, to }) => details.connection(from, to)?.isOldUse === true),
+    ...(after === undefined ? {} : { after }),
     looksOf: (group) => ({ look: lookAt(group), lookOfFile: lookAt }),
     lookOfLine: (line) =>
       isPicked(line.link)
         ? { ...plainLine(line), look: { state: LineState.picked } }
         : dimmedLine(line),
     words: [],
+    isWithoutSomeWords: false,
   };
 }
 

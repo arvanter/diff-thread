@@ -3,6 +3,7 @@ import type { PickedKind } from '../model/paths.js';
 import { isDirect, type Reached } from '../model/reach.js';
 import { MapNodeKind } from '../model/story-tree.js';
 import { isDimmed } from './dimmed.js';
+import { isSecondPress, keepFocusOnSecondPress } from './second-press.js';
 import styles from './frame.module.css';
 
 /** Each of the two is absent while the map doesn’t ask for it. */
@@ -31,6 +32,13 @@ export type FrameLook =
   | (Reached & { state: typeof FrameState.lit })
   | { state: Exclude<FrameState, typeof FrameState.lit> };
 
+/** Linked with the pick only through other code. */
+export function isFurtherOn<Look extends FrameLook>(
+  look: Look,
+): look is Extract<Look, { state: typeof FrameState.lit }> {
+  return look.state === FrameState.lit && !isDirect(look);
+}
+
 export const PLAIN = { state: FrameState.plain } as const satisfies FrameLook;
 
 interface FrameProps {
@@ -56,7 +64,7 @@ function attributesOf(look: FrameLook | undefined): LookAttributes {
         'data-is-around': look.state === FrameState.around,
         'data-is-end': look.state === FrameState.end,
         'data-lit': look.state === FrameState.lit ? look.way : undefined,
-        'data-is-further': look.state === FrameState.lit && !isDirect(look),
+        'data-is-further': isFurtherOn(look),
       };
 }
 
@@ -108,7 +116,12 @@ export const CardFrame = ({
     data-is-on-path={isOnPath}
     data-is-dimmed={isLeftOut({ hasFact, isOnPath }, look)}
     {...attributesOf(look)}
-    onClick={onPress}
+    onMouseDown={keepFocusOnSecondPress}
+    onClick={(event) => {
+      if (!isSecondPress(event)) {
+        onPress();
+      }
+    }}
     onFocus={({ currentTarget }) => {
       onFocus(currentTarget);
     }}
@@ -159,8 +172,6 @@ interface GroupFrameProps extends FrameProps {
   /** Not when the button that picks the box has it. */
   id: string | undefined;
   name: string;
-  /** With it the keyboard stops at the box. */
-  onFocus?: (box: Element) => void;
 }
 
 /** The box of a group of files, which is always open. */
@@ -170,7 +181,6 @@ export const GroupFrame = ({
   name,
   place: { left, top, width, height },
   look = PLAIN,
-  onFocus,
 }: GroupFrameProps): JSX.Element => (
   <div
     role="group"
@@ -178,12 +188,6 @@ export const GroupFrame = ({
     className={styles.box}
     style={{ left, top, width, height }}
     aria-label={name}
-    tabIndex={onFocus === undefined ? undefined : 0}
-    onFocus={({ target, currentTarget }) => {
-      if (target === currentTarget) {
-        onFocus?.(currentTarget);
-      }
-    }}
     data-kind={BoxKind.group}
     data-is-dimmed={isLeftOut(NO_MARKS, look)}
     {...attributesOf(look)}
@@ -195,6 +199,8 @@ export const GroupFrame = ({
 interface CardSampleProps extends Partial<Marks> {
   kind?: MapNodeKind;
   isOpen?: boolean;
+  /** Whether a link that is picked ends in it. */
+  isEnd?: boolean;
   /** What the path starts from. One that is on a path needs it for its color. */
   picked?: PickedKind;
 }
@@ -205,6 +211,7 @@ export const CardSample = ({
   hasFact,
   isOnPath,
   isOpen,
+  isEnd,
   picked,
 }: CardSampleProps): JSX.Element => (
   <span
@@ -214,6 +221,7 @@ export const CardSample = ({
     data-has-fact={hasFact}
     data-is-on-path={isOnPath}
     data-is-open={isOpen}
+    data-is-end={isEnd}
     data-picked={picked}
   />
 );

@@ -49,7 +49,7 @@ const PathStatus = ({ shownPath }: { shownPath: ShownPath }): JSX.Element => {
 type Name = Exclude<WordsNamesAndPaths[number], string>;
 
 function wholeName(name: Name): string {
-  return 'path' in name ? visible(name.path) : nameInWords(name);
+  return 'path' in name ? visible(name.whole ?? name.path) : nameInWords(name);
 }
 
 /** Where there is little room only the names are cut off, and never the numbers. */
@@ -80,7 +80,8 @@ const PickStatus = ({ label, after }: PickText): JSX.Element => (
 const STORIES_HINT =
   'Pick a card, or “Path” in a story, to see what it leads to and what leads to it.';
 
-const GROUPS_HINT = 'Pick a file to read its code. A line shows which box uses which.';
+const GROUPS_HINT =
+  'Pick a box or a file to see what uses it, and what it uses. Pick a file to read its code. A line shows which box uses which.';
 
 function foldersHint({ folders }: FolderLevel): string {
   const hasUses = folders.some(({ uses }) => uses.length > 0);
