@@ -195,6 +195,8 @@ export const GroupFrame = ({
 interface CardSampleProps extends Partial<Marks> {
   kind?: MapNodeKind;
   isOpen?: boolean;
+  /** Whether a link that is picked ends in it. */
+  isEnd?: boolean;
   /** What the path starts from. One that is on a path needs it for its color. */
   picked?: PickedKind;
 }
@@ -205,6 +207,7 @@ export const CardSample = ({
   hasFact,
   isOnPath,
   isOpen,
+  isEnd,
   picked,
 }: CardSampleProps): JSX.Element => (
   <span
@@ -214,6 +217,7 @@ export const CardSample = ({
     data-has-fact={hasFact}
     data-is-on-path={isOnPath}
     data-is-open={isOpen}
+    data-is-end={isEnd}
     data-picked={picked}
   />
 );

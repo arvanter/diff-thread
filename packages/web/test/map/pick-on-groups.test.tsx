@@ -120,6 +120,9 @@ const pressGround = (): void => {
 const linesIn = (strength: string): HTMLElement[] =>
   all(`${layerOfLines}[data-strength="${strength}"] > ${lineOfBoxes}`);
 
+const legend = (): HTMLElement => screen.getByRole('region', { name: 'What the marks mean' });
+const marks = (): string[] => within(legend()).getAllByRole('listitem').map(textOf);
+
 beforeEach(() => {
   vi.mocked(wordsOnLines).mockClear();
 });
@@ -605,6 +608,55 @@ describe('a pick in the change that brought the map by folder', () => {
     expect(shown.label.map(plain).join('')).toBe(label);
     expect(shown.after).toBe(
       `At least ${String(lit[1])} more further on, softer. The rest is faint`,
+    );
+  });
+});
+
+describe('the legend beside a pick', () => {
+  const OF_A_PICK = [
+    'Uses it',
+    'It uses',
+    'Both ways',
+    'Further on, in the same colors',
+    'The rest: no link with it was found',
+  ];
+  const LINE = 'The line that is picked';
+  const ENDS = 'The boxes and files with the code of its links';
+
+  it('explains the colors and strengths only while something is picked', () => {
+    showGroups(aroundAPick());
+
+    const before = marks();
+
+    expect(before.filter((mark) => [...OF_A_PICK, LINE, ENDS].includes(mark))).toEqual([]);
+
+    press(boxNamed('p1'));
+
+    expect(marks()).toEqual([...OF_A_PICK, ...before]);
+    expect(textOf(legend())).toContain(
+      'The numbers on the lines count the pieces of code with a link that was found. “It” is what is picked.',
+    );
+    expect(textOf(legend())).toContain(
+      'On a file, a dot says that it uses the pick, and an arrowhead that the pick uses it.',
+    );
+  });
+
+  it('explains a line and its ends for a link', () => {
+    showGroups(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
+    press(fileNamed('a'));
+    press(inPanel('line 3: a1 uses b1'));
+
+    expect(marks().slice(0, 2)).toEqual([LINE, ENDS]);
+    expect(marks()).not.toContain('Uses it');
+  });
+
+  it('says how to pick and how to let go', () => {
+    showGroups(aroundAPick());
+
+    const help = document.getElementById(movingMap().getAttribute('aria-describedby') ?? '');
+
+    expect(textOf(help ?? document.body)).toContain(
+      'Pick a box by its name, or a file, to see what uses it and what it uses. Escape, or a press beside the boxes, lets go.',
     );
   });
 });
