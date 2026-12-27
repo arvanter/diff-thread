@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cutEnd, cutStart, nameLines } from '../../src/map/fit-text.js';
+import {
+  cutEnd,
+  cutMiddle,
+  cutStart,
+  nameLines,
+  widthOf,
+  widthOfWords,
+} from '../../src/map/fit-text.js';
 
 const ROOM = 20;
 
@@ -82,5 +89,33 @@ describe('a text of one line', () => {
   it('counts a wide character as two, and never splits one', () => {
     expect(cutEnd('名前名前名前', 8)).toBe('名前名…');
     expect(cutStart('😀😀😀😀', 6)).toBe('…😀😀');
+  });
+});
+
+describe('a text that loses its middle', () => {
+  it('keeps its start and its end, and one letter more of the end where the room is even', () => {
+    expect(cutMiddle('administrationDashboard.ts', 11)).toBe('admin…rd.ts');
+    expect(cutMiddle('administrationDashboard.ts', 12)).toBe('admin…ard.ts');
+  });
+
+  it('stays whole when it fits', () => {
+    expect(cutMiddle('src/refund.ts:12', 16)).toBe('src/refund.ts:12');
+  });
+
+  it('counts a wide character as two, and never splits one', () => {
+    expect(cutMiddle('😀😀😀😀😀', 8)).toBe('😀…😀😀');
+  });
+});
+
+describe('the width of a text', () => {
+  it('goes by the widest letter of a font for code, and for words by a smaller one', () => {
+    expect(widthOf('999 cards', 12)).toBeCloseTo(68.04);
+    expect(widthOfWords('999 cards', 12)).toBeCloseTo(58.86);
+  });
+
+  it('counts a wide character as two letters, and the signs that the page puts in as one', () => {
+    expect(widthOf('名前', 10)).toBeCloseTo(25.2);
+    expect(widthOf('+191 −0', 12)).toBeCloseTo(52.92);
+    expect(widthOf('a…b', 10)).toBeCloseTo(18.9);
   });
 });

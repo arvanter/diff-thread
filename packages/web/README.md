@@ -37,6 +37,10 @@ of what it belongs to:
   "Following a path"). `folder-text.ts`, `folder-layout.ts` and
   `path-on-folders.ts` are those of the map by folder (see "The map by
   folder").
+- `src/map/boxes/` is what only the map with boxes of files needs, which the page
+  doesn't show yet: `file-names.ts` and `group-text.ts` say how a file and a box are
+  named, and `box-sizes.ts` how large a box is and where its files are in it (see
+  `docs/designs/design-system.md`, "Sizes on the new map").
 - `src/code/` shows code: `code-panel.tsx` beside the map, and
   `listed-code.tsx` in the gaps and set-aside sections. Both draw a
   `CodeView`. `shown-rows.ts`, `table-rows.ts`, `line-text.ts` and
