@@ -20,10 +20,11 @@ export const SHARED_PARTS = {
   folderLink: `${OTHER_BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
   circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
   card: CARD,
-  chip: `:is(${CARD} > span > ${COUNTED} > :only-child:not(:has(> bdi)))`,
-  tick: `:is(${CARD} > span > [aria-hidden="true"])`,
+  chip: `:is(${CARD} [data-chip])`,
+  tick: `:is(${CARD} [data-is-on-corner="true"])`,
   dot: '[data-is-warned]',
   ring: '[data-is-warned="true"]',
+  lineOfBoxes: 'g[data-width]',
   unseenWords: '.visually-hidden',
   viewport: '.react-flow__viewport',
 } as const;

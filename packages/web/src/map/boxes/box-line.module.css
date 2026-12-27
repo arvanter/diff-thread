@@ -1,0 +1,46 @@
+.line {
+  fill: none;
+  stroke: var(--wire);
+}
+
+.end {
+  fill: var(--wire);
+}
+
+[data-width='link'] > .line {
+  stroke-width: var(--stroke-link);
+}
+
+[data-width='lit'] > .line {
+  stroke-width: var(--stroke-lit);
+}
+
+[data-width='strong'] > .line {
+  stroke-width: var(--stroke-strong);
+}
+
+[data-width='stripe'] > .line {
+  stroke-width: var(--stroke-stripe);
+}
+
+[data-old-use='false'][data-is-through='true'] > .line {
+  stroke-dasharray: var(--dash-through);
+  stroke-linecap: round;
+}
+
+[data-old-use='false'][data-is-through='true'][data-width='strong'] > .line {
+  stroke-dasharray: var(--dash-through-strong);
+}
+
+[data-old-use='false'][data-is-through='true'][data-width='stripe'] > .line {
+  stroke-dasharray: var(--dash-through-stripe);
+}
+
+[data-old-use='true'] > .line {
+  stroke: var(--del);
+  stroke-dasharray: var(--dash-old);
+}
+
+[data-old-use='true'] > .end {
+  fill: var(--del);
+}
