@@ -1,4 +1,4 @@
-import type { JSX, KeyboardEvent } from 'react';
+import { useMemo, type JSX, type KeyboardEvent } from 'react';
 import { PickedKind } from '../../model/paths.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
@@ -6,12 +6,15 @@ import type { MapByGroup } from '../drawn-map.js';
 import { MapKind, elementIdOf, pick } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
 import { Glow } from '../pick/glow.js';
+import { useLightOfPick } from '../pick/light-of-pick.js';
 import { LineLabel } from '../pick/line-label.js';
+import { LightOnFrames, LightOnGlow, type MovingLight } from '../pick/moving-light.js';
 import { isPressedAlone, useShowFocused, useSteadyMap, useTarget } from '../use-map-moves.js';
 import { boxInFocus } from '../view.js';
 import type { FileActions } from './file-button.js';
 import { GroupBox } from './group-box.js';
-import type { GroupLayout } from './group-layout.js';
+import type { GroupLayout, PlacedFile } from './group-layout.js';
+import { lightOnGroups } from './light-on-groups.js';
 import { LinesOfGroups } from './lines-of-groups.js';
 import { Direction, nearestSpot, placesOn } from './nearest-spot.js';
 
@@ -41,6 +44,22 @@ function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
   }
 }
 
+interface BehindFileProps {
+  file: PlacedFile;
+  moving: MovingLight | undefined;
+}
+
+const BehindFile = ({ file, moving }: BehindFileProps): JSX.Element => {
+  const frame = useMemo(() => ({ place: file, kind: FrameKind.card }), [file]);
+
+  return (
+    <>
+      <Glow frame={frame} />
+      {moving ? <LightOnGlow {...moving} frame={frame} /> : null}
+    </>
+  );
+};
+
 interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpen' | 'onOpenLine'> {
   map: MapByGroup;
   spotOf: GroupedFiles['spotOf'];
@@ -58,9 +77,12 @@ export const GroupsOnMap = ({
 }: GroupsOnMapProps): JSX.Element => {
   const { onBlur, showFocused } = useShowFocused(state);
   const spot = shownPick?.spot;
+  const lit = useMemo(() => shownPick && lightOnGroups(layout, shownPick), [layout, shownPick]);
 
   useSteadyMap(layout, placesRef, { key: MapKind.group, picked: shownPick?.places ?? [] });
   useTarget(layout, { state, change }, ({ card }) => spotOf(card));
+
+  const moving = useLightOfPick(lit, state);
 
   return (
     <BoxesOnMap
@@ -70,7 +92,7 @@ export const GroupsOnMap = ({
         goToNearest(layout, event);
       }}
     >
-      <LinesOfGroups layout={layout} pick={shownPick} />
+      <LinesOfGroups layout={layout} pick={shownPick} moving={moving} />
       {layout.groups.map((placed) => {
         const { group, files } = placed;
         const id = elementIdOf({ group });
@@ -97,10 +119,11 @@ export const GroupsOnMap = ({
               showFocused(button, boxInFocus(layout, { group, file }));
             }}
             {...shownPick?.looksOf(group)}
-            behind={pickedFile && <Glow frame={{ place: pickedFile, kind: FrameKind.card }} />}
+            behind={pickedFile && <BehindFile file={pickedFile} moving={moving} />}
           />
         );
       })}
+      {moving ? <LightOnFrames {...moving} /> : null}
       {shownPick?.words.map((words) => (
         <LineLabel key={`${String(words.x)} ${String(words.y)}`} {...words} />
       ))}

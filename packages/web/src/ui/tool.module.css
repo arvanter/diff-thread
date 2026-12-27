@@ -53,6 +53,10 @@
   color: var(--mute);
 }
 
+.button[data-is-room='true'] {
+  visibility: hidden;
+}
+
 .button:hover {
   border-color: var(--ink);
 }

@@ -2,7 +2,8 @@ import type { JSX } from 'react';
 import { ListButton, PanelButton } from '../code/panel-button.js';
 import { openStep } from '../code/panel-state.js';
 import { amount } from '../text/amounts.js';
-import { Tool, Tools } from '../ui/tool.js';
+import { useWantsLight } from './pick/reader-wishes.js';
+import { RoomForTool, Tool, Tools } from '../ui/tool.js';
 import { FACT_WORDS } from '../text/words.js';
 import { CardMode } from './card-text.js';
 import type { PageMemory } from '../app/page-memory.js';
@@ -19,6 +20,7 @@ import {
   toggleFact,
   toggleFolders,
   toggleGroups,
+  toggleLight,
   toggleOthers,
   type MapState,
 } from './map-state.js';
@@ -28,6 +30,8 @@ const CARD_WORDS: Readonly<Record<CardMode, string>> = {
   [CardMode.compact]: 'Compact',
   [CardMode.detailed]: 'Detailed',
 };
+
+const MOVING_LIGHT = 'Moving light';
 
 interface MapToolbarProps extends MapStatusProps {
   memory: PageMemory;
@@ -120,6 +124,20 @@ const MoreTools = ({ review, memory }: BoxToolsProps): JSX.Element => {
   );
 };
 
+const LightTool = ({ memory: { state, change } }: Pick<MapToolbarProps, 'memory'>): JSX.Element =>
+  useWantsLight() ? (
+    <Tool
+      isOn={state.isLightOff === undefined}
+      onPress={() => {
+        change(toggleLight);
+      }}
+    >
+      {MOVING_LIGHT}
+    </Tool>
+  ) : (
+    <RoomForTool>{MOVING_LIGHT}</RoomForTool>
+  );
+
 export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
   const { review, memory, linesBehind } = props;
   const { state, change, panel, placesRef } = memory;
@@ -131,7 +149,7 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
 
   return (
     <>
-      <div className="map-toolbar" data-has-list-button={linesBehind !== undefined}>
+      <div className="map-toolbar">
         <div className="map-tools">
           <Tools title="Group">
             <Tool
@@ -166,6 +184,7 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
             </ListButton>
           )}
           <PanelButton memory={memory} hasListButton={linesBehind !== undefined} />
+          {shown === MapKind.group ? <LightTool memory={memory} /> : null}
         </div>
       </div>
       <ShowOnly {...props} />

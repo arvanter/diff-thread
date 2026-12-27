@@ -6,9 +6,18 @@ export interface AskedAnimation {
   wasStopped: boolean;
 }
 
-/** jsdom has no animations. Writes down each that is asked for, and gives back the list. */
+/** jsdom has no animations, and no clock for them. Writes down each that is asked for, and gives back the list. */
 export function standInForAnimations(): AskedAnimation[] {
   const asked: AskedAnimation[] = [];
+
+  Object.defineProperty(document, 'timeline', {
+    configurable: true,
+    value: {
+      get currentTime() {
+        return performance.now();
+      },
+    },
+  });
 
   Object.defineProperty(Element.prototype, 'animate', {
     configurable: true,

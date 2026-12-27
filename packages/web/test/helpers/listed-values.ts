@@ -203,6 +203,13 @@ const EXCEPTIONS = [
     value: 'var(--light-mask)',
     why: 'The part of a frame on which the light is.',
   },
+  {
+    file: 'ui/tool.module.css',
+    selector: ".button[data-is-room='true']",
+    property: 'visibility',
+    value: 'hidden',
+    why: 'Keeps the room of a button that isn’t there, so that nothing moves for it.',
+  },
 ];
 
 type Exception = (typeof EXCEPTIONS)[number];

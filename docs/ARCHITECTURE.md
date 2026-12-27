@@ -246,7 +246,8 @@ picked line, or a link that the panel leads to, it says which box, file and line
 this map shows of a pick: the look of each box, file and line, the words on the lines, and
 what the bar says. A story, a circle or the links between two folders show nothing here.
 `lines-of-groups.tsx` draws the glow of a picked box and then the lines, in one layer for
-each strength. The glow of a picked file lies in its box, below the files.
+each strength, with the light on both. The glow of a picked file lies in its box with
+its light, below the files, and the light on the frames above all boxes.
 `map/pick/pick-text.ts` has the words for a pick. They never say zero, because a use that
 couldn't be followed may be behind it. Today's two maps use `paths.ts`, and the
 map by story keeps it: a path also holds code without a card, and says nothing about
@@ -272,13 +273,24 @@ them. The components there only draw: the map says where each one stands, and pu
 its layer. The glow comes first on its ground, and all that stands there has a
 `position`, or the glow would lie above it.
 
-The light that passes over a pick is there too, and no map shows it yet.
+The light that passes over a pick is there too. The map with boxes of files shows it.
 `light-times.ts` works out once when each part of it moves, from the places of the
 pick and its lines and from the zoom, and reads no clock. `moving-light.tsx` draws
 it in three layers, on the glow, on the lines and on the frames, and the map hands
 all three the same start. Each shape has one animation of the browser that repeats
 with the length of a round, so nothing counts time while the light runs, and it
 stops when its layer is taken away. Its values are in `light-values.ts`.
+`light-of-pick.ts` says whether there is a light: not when the reviewer stopped it with
+the button "Moving light" (`map-toolbar.tsx`), and not for a reader who asked their
+system for less motion or for high contrast colors, which `reader-wishes.ts` listens
+to. It gives the light its start. The light starts anew for another pick, for another
+kind of card, and when it is switched on. While the map is moved, it goes on as it was.
+From the first step of a zoom it is out, and once the map rests a new round starts,
+because its speed is one of the screen. `useRestingZoom` in `use-map-moves.ts` tells the
+two apart by the zoom of each step. React Flow says 150 ms late that a move is over, so
+the end of an earlier move doesn't count while a zoom goes on.
+`map/boxes/light-on-groups.ts` tells the light which box or file
+is picked and which lines are lit in full, from what `pick-on-groups.ts` decided.
 
 On the map with boxes of files, words stand on the lines that are lit in full.
 `map/pick/line-words.ts` says where. It uses plain

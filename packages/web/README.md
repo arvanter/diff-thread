@@ -43,7 +43,8 @@ of what it belongs to:
   `file-button.tsx` a box and the files in it, and `box-line.tsx` a line.
   `pick-on-groups.ts` says what a pick shows on this map, and
   `lines-of-groups.tsx` draws the glow of a picked box and the lines in layers,
-  one for each strength.
+  one for each strength, with the light that moves over them.
+  `light-on-groups.ts` says what that light passes over.
   `nearest-spot.ts` says to which of them an arrow key goes.
   `group-legend.tsx` explains this map alone, and `lines-behind.tsx` lists
   the lines without a free way for the code panel. `file-names.ts` and

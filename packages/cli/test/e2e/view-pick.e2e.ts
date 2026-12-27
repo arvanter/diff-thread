@@ -28,7 +28,7 @@ test.beforeAll(async () => {
 
 test.afterAll(closeChanges);
 
-const { file, glow, group, lineOfBoxes, viewport, wordsOnLine } = SHARED_PARTS;
+const { file, glow, group, light, lineOfBoxes, viewport, wordsOnLine } = SHARED_PARTS;
 
 const OLD_LINE = `${lineOfBoxes}[data-old-use="true"] > path`;
 
@@ -461,6 +461,204 @@ test('the words on lines lie on no box and on no other words, and the glow below
     levels: ['auto', 'auto', 'auto'],
     isGlowFirst: true,
   });
+});
+
+function runningAnimations(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.getAnimations().filter(({ playState }) => playState === 'running').length,
+  );
+}
+
+test('the light moves over a pick until the button stops it, and moves nothing else', async ({
+  page,
+}) => {
+  for (const index of [0, 1]) {
+    await showBoxes(page);
+
+    const { what, press } = picksOn(page)[index] ?? {};
+    const before = await placesOn(page);
+
+    expect(await runningAnimations(page)).toBe(0);
+
+    await press?.click();
+    await expect(page.locator(light)).toHaveCount(3);
+    expect(await runningAnimations(page), what).toBeGreaterThan(20);
+
+    for (const wait of [0, 700, 700]) {
+      await page.waitForTimeout(wait);
+      expect(await placesOn(page), `${String(what)}, with the light`).toEqual(before);
+    }
+
+    await button(page, 'Moving light').click();
+    await expect(page.locator(light)).toHaveCount(0);
+    expect(await runningAnimations(page), what).toBe(0);
+    expect(await placesOn(page), `${String(what)}, without it`).toEqual(before);
+  }
+});
+
+test('the light lies right on what is picked, and lets a press through', async ({ page }) => {
+  for (const index of [0, 1]) {
+    await showBoxes(page);
+
+    const { press, framed } = picksOn(page)[index] ?? {};
+
+    if (press === undefined || framed === undefined) {
+      throw new Error('There is nothing to pick.');
+    }
+
+    await press.click();
+    await expect(page.locator(light)).toHaveCount(3);
+    await nextFrames(page);
+
+    expect(await boxOf(page.locator('[data-light="frames"] > div').first())).toEqual(
+      await boxOf(framed),
+    );
+
+    await button(page, /^src\/u\.ts, /).click();
+    await expect(statusOf(page)).toContainText('u.ts: ');
+  }
+});
+
+test('the light is out while the map is zoomed, and the pick, its button and the tools stay', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const { press, framed } = picksOn(page)[0] ?? {};
+
+  if (press === undefined || framed === undefined) {
+    throw new Error('There is nothing to pick.');
+  }
+
+  const around = async (): Promise<unknown[]> => [
+    await framesOf(framed),
+    await page.locator(glow).count(),
+    await statusOf(page).textContent(),
+    await boxOf(mapOf(page)),
+    await boxOf(button(page, 'Moving light')),
+    await button(page, 'Moving light').getAttribute('aria-pressed'),
+  ];
+
+  await press.click();
+  await expect(page.locator(light)).toHaveCount(3);
+
+  const before = await around();
+  const { width } = await boxOf(framed);
+
+  const seen = await framed.evaluate(async (element, lights) => {
+    const { x, y } = element.getBoundingClientRect();
+    const counts: number[] = [];
+
+    for (let step = 0; step < 20; step += 1) {
+      element.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          clientX: x + 5,
+          clientY: y + 5,
+          deltaY: -4,
+          ctrlKey: true,
+        }),
+      );
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      counts.push(document.querySelectorAll(lights).length, document.getAnimations().length);
+    }
+
+    return counts;
+  }, light);
+
+  expect(new Set(seen)).toEqual(new Set([0]));
+  expect(await around()).toEqual(before);
+  await expect(page.locator(light)).toHaveCount(3);
+  expect(await runningAnimations(page)).toBeGreaterThan(20);
+  expect((await boxOf(framed)).width).toBeGreaterThan(width);
+  expect(await around()).toEqual(before);
+});
+
+test('the light is out from the first move of two fingers until they are lifted', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await expect(page.locator(light)).toHaveCount(3);
+
+  const { x, y, width } = await boxOf(mapOf(page));
+  const [middle, down] = [x + width / 2, y + 60];
+  const fingers = await context.newCDPSession(page);
+
+  const touch = async (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    apart?: number,
+  ): Promise<void> => {
+    const touchPoints =
+      apart === undefined
+        ? []
+        : [-apart, apart].map((aside, id) => ({ x: middle + aside, y: down, id }));
+
+    await fingers.send('Input.dispatchTouchEvent', { type, touchPoints });
+  };
+
+  await touch('touchStart', 40);
+  await touch('touchMove', 50);
+  await touch('touchMove', 60);
+  await expect(page.locator(light)).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await expect(page.locator(light)).toHaveCount(0);
+  await touch('touchEnd');
+  await expect(page.locator(light)).toHaveCount(3);
+  await context.close();
+});
+
+test('the light goes on while the map is dragged and scrolled', async ({ page }) => {
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await expect(page.locator(light)).toHaveCount(3);
+
+  const framed = page.locator(`${group}[aria-label^="Group p1, "]`);
+  const starts = (): Promise<unknown[]> =>
+    page.evaluate(() => document.getAnimations().map(({ startTime }) => startTime));
+  const { x: before } = await boxOf(framed);
+  const map = await boxOf(mapOf(page));
+  const [x, y] = [map.x + 8, map.y + map.height / 2];
+
+  await nextFrames(page);
+
+  const atFirst = await starts();
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y, { steps: 4 });
+  await page.mouse.up();
+  await page.mouse.wheel(-30, 0);
+  await page.mouse.wheel(-30, 0);
+  await page.waitForTimeout(400);
+
+  expect((await boxOf(framed)).x).toBeGreaterThan(before + 60);
+  expect(atFirst.length).toBeGreaterThan(20);
+  expect(await starts()).toEqual(atFirst);
+});
+
+test('a reader who asked for less motion sees no light, also when that changes on the way', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await expect(page.locator(glow)).toHaveCount(1);
+  await expect(page.locator(light)).toHaveCount(0);
+  await expect(button(page, 'Moving light')).toHaveCount(0);
+  expect(await runningAnimations(page)).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator(light)).toHaveCount(3);
+  await expect(button(page, 'Moving light')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator(light)).toHaveCount(0);
+  expect(await runningAnimations(page)).toBe(0);
 });
 
 test('in high contrast colors a pick has no glow, and another frame than what is lit', async ({

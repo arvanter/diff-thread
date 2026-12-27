@@ -27,7 +27,7 @@ interface BoxLineProps extends DrawnLine {
   look?: LineLook;
 }
 
-function drawnWidth(width: LineWidth, look: LineLook | undefined): LineWidth {
+export function drawnWidth(width: LineWidth, look: LineLook | undefined): LineWidth {
   switch (look?.state) {
     case LineState.lit:
     case LineState.picked:
