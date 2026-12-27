@@ -1,9 +1,8 @@
 import { ReactFlow, ReactFlowProvider, ViewportPortal, useViewportStore } from '@xyflow/react';
 import type { JSX, KeyboardEvent, ReactNode } from 'react';
 import type { AnyLayout } from './both-maps.js';
-import type { FolderLevel } from '../model/folders.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { MAP_ID, clearPicked, type Spot } from './map-state.js';
+import { MAP_ID, clearPicked, type MapKey, type Spot } from './map-state.js';
 import { isSecondPress } from '../ui/second-press.js';
 import { useKeptInSight, useMapKeys, useMapWindow, useSafariPinch } from './use-map-moves.js';
 import { HIGHEST_ZOOM, isTooSmallToRead, lowestZoom, type MapPlace } from './view.js';
@@ -11,8 +10,7 @@ import { ZoomTools } from './zoom-tools.js';
 import '@xyflow/react/dist/base.css';
 
 interface MapViewProps extends Pick<PageMemory, 'placesRef' | 'change'> {
-  /** Absent while the map is by story. */
-  level: FolderLevel | undefined;
+  mapKey: MapKey;
   layout: AnyLayout;
   /** The card of what is open beside the map, which stays in sight. */
   openedSpot: Spot | undefined;
@@ -22,10 +20,10 @@ interface MapViewProps extends Pick<PageMemory, 'placesRef' | 'change'> {
 }
 
 function rememberPlace(
-  { placesRef, level }: Pick<MapViewProps, 'placesRef' | 'level'>,
+  { placesRef, mapKey }: Pick<MapViewProps, 'placesRef' | 'mapKey'>,
   place: MapPlace,
 ): void {
-  const last = placesRef.current.get(level);
+  const last = placesRef.current.get(mapKey);
 
   if (last !== undefined) {
     last.place = place;
@@ -33,7 +31,7 @@ function rememberPlace(
 }
 
 const MapWindow = ({
-  level,
+  mapKey,
   layout,
   placesRef,
   openedSpot,
@@ -87,7 +85,7 @@ const MapWindow = ({
           }
         }}
         onViewportChange={(place) => {
-          rememberPlace({ placesRef, level }, place);
+          rememberPlace({ placesRef, mapKey }, place);
         }}
       >
         <ViewportPortal>{children}</ViewportPortal>

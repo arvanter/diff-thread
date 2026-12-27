@@ -4,7 +4,10 @@ import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import { titleSize } from './folder-text.js';
 import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js';
-import type { Spot } from './map-state.js';
+import type { MapSpot, Spot } from './map-state.js';
+import type { FileGroup, GroupFile } from '../model/file-groups.js';
+import type { Folder, FolderSpot } from '../model/folders.js';
+import type { PlacedGroup } from './boxes/group-layout.js';
 
 /** A point of the map is on the screen at its own place times `zoom`, plus `x` and `y`. */
 export interface MapPlace {
@@ -49,10 +52,11 @@ export function wholeMap(map: Size, window: Size): MapPlace {
   return { x: MARGIN, y: MARGIN, zoom: zoomToFit(map, window) };
 }
 
-export function firstView(map: Size, window: Size): MapPlace {
+/** The map with boxes of files begins as a whole, however small that is. */
+export function firstView(map: Size | AnyLayout, window: Size): MapPlace {
   const whole = wholeMap(map, window);
 
-  return isTooSmallToRead(whole.zoom) ? { ...whole, zoom: FULL_SIZE } : whole;
+  return !('groups' in map) && isTooSmallToRead(whole.zoom) ? { ...whole, zoom: FULL_SIZE } : whole;
 }
 
 function moveIntoRoom(start: number, length: number, room: number): number {
@@ -102,66 +106,106 @@ export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {
   return x + width <= 0 || y + height <= 0 || x >= window.width || y >= window.height;
 }
 
-/** A box of the map, with the spot and the room of its title. */
-interface TitledBox {
-  placed: PlacedBox;
+interface PlacedSpot {
   spot: Spot;
-  title: Size;
+  box: Box;
 }
 
-function titledBoxes(layout: AnyLayout): TitledBox[] {
+/** A box of any map, with the spot of its title. */
+interface MapBox extends PlacedSpot {
+  title: Box;
+  isOpen: boolean;
+  /** What stands in it; nothing while it is closed. */
+  inside: PlacedSpot[];
+}
+
+function movedInto(corner: Box, { x, y, width, height }: Box): Box {
+  return { x: corner.x + x, y: corner.y + y, width, height };
+}
+
+function boxOfCards(placed: PlacedBox, spot: MapSpot | FolderSpot, title: Size): MapBox {
+  const { isOpen, cards } = placed;
+
+  return {
+    box: placed,
+    spot,
+    title: movedInto(placed, { x: 0, y: 0, ...title }),
+    isOpen,
+    inside: cards.map((card) => ({
+      spot: { ...spot, card: card.node.id },
+      box: movedInto(placed, card),
+    })),
+  };
+}
+
+function boxOfFiles(placed: PlacedGroup): MapBox {
+  const { group, files, width, height } = placed;
+
+  return {
+    box: placed,
+    spot: { group },
+    title: movedInto(placed, { x: 0, y: 0, width, height: files[0]?.y ?? height }),
+    isOpen: true,
+    inside: files.map((file) => ({
+      spot: { group, file: file.file },
+      box: movedInto(placed, file),
+    })),
+  };
+}
+
+function boxesOn(layout: AnyLayout): MapBox[] {
+  if ('groups' in layout) {
+    return layout.groups.map(boxOfFiles);
+  }
+
   return 'stories' in layout
-    ? layout.stories.map((placed) => ({
-        placed,
-        spot: { story: placed.tree.story.number },
-        title: { width: Math.min(CLOSED_WIDTH, placed.width), height: BOX_TOP },
-      }))
-    : layout.folders.map((placed) => ({
-        placed,
-        spot: { folder: placed.folder },
-        title: titleSize(placed.folder),
-      }));
+    ? layout.stories.map((placed) =>
+        boxOfCards(
+          placed,
+          { story: placed.tree.story.number },
+          { width: Math.min(CLOSED_WIDTH, placed.width), height: BOX_TOP },
+        ),
+      )
+    : layout.folders.map((placed) =>
+        boxOfCards(placed, { folder: placed.folder }, titleSize(placed.folder)),
+      );
 }
 
-function isInSameBox(one: Spot, other: Spot): boolean {
-  return 'folder' in one
-    ? 'folder' in other && one.folder === other.folder
-    : 'story' in other && one.story === other.story;
+function ownerOf(spot: Spot): FileGroup | Folder | number {
+  if ('group' in spot) {
+    return spot.group;
+  }
+
+  return 'folder' in spot ? spot.folder : spot.story;
 }
 
-function boxWith(layout: AnyLayout, spot: Spot): TitledBox | undefined {
-  return titledBoxes(layout).find((box) => isInSameBox(box.spot, spot));
+/** What it is in its box; undefined for the title. */
+function partOf(spot: Spot): GroupFile | string | undefined {
+  return 'group' in spot ? spot.file : spot.card;
 }
 
-/** Where a card is on the map, or the title of its box without a card. */
-function placeIn({ placed, title }: TitledBox, card: Box | undefined): Box {
-  const { x, y, width, height } = card ?? { x: 0, y: 0, ...title };
-
-  return { x: placed.x + x, y: placed.y + y, width, height };
+function boxWith(layout: AnyLayout, spot: Spot): MapBox | undefined {
+  return boxesOn(layout).find((box) => ownerOf(box.spot) === ownerOf(spot));
 }
 
+/** Where a spot is on the map, or the title of its box when that doesn't hold it. */
 export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
-  const box = boxWith(layout, spot);
+  const found = boxWith(layout, spot);
+  const part = found?.inside.find((there) => partOf(there.spot) === partOf(spot));
 
-  return (
-    box &&
-    placeIn(
-      box,
-      box.placed.cards.find(({ node }) => node.id === spot.card),
-    )
-  );
+  return part?.box ?? found?.title;
 }
 
-/** What to show of a spot the reviewer goes to: a card, or all of a story or a folder. */
+/** What to show of a spot the reviewer goes to: what is in a box, or all of the box. */
 export function boxToShow(layout: AnyLayout, spot: Spot): Box | undefined {
-  return spot.card === undefined ? boxWith(layout, spot)?.placed : boxOfSpot(layout, spot);
+  return partOf(spot) === undefined ? boxWith(layout, spot)?.box : boxOfSpot(layout, spot);
 }
 
-/** What to show of a spot that has the focus: a card, an open box's title, or a closed box. */
+/** What to show of a spot that has the focus: what is in a box, an open box's title, or a closed box. */
 export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
-  const placed = boxWith(layout, spot)?.placed;
+  const found = boxWith(layout, spot);
 
-  return placed?.isOpen === false ? placed : boxOfSpot(layout, spot);
+  return found?.isOpen === false ? found.box : boxOfSpot(layout, spot);
 }
 
 /** What to show when the button for a story's path has the focus. */
@@ -171,22 +215,10 @@ export function boxOfPathButton(placed: PlacedStory): Box {
   return placed.isOpen ? { x: placed.x + left, y: placed.y + top, ...PATH_BUTTON_SIZE } : placed;
 }
 
-interface PlacedSpot {
-  spot: Spot;
-  box: Box;
-}
-
 function spotsOn(layout: AnyLayout): PlacedSpot[] {
-  return titledBoxes(layout).flatMap((box) => {
-    const { placed, spot } = box;
-
-    return placed.isOpen
-      ? placed.cards.map((card) => ({
-          spot: { ...spot, card: card.node.id },
-          box: placeIn(box, card),
-        }))
-      : [{ spot, box: placeIn(box, undefined) }];
-  });
+  return boxesOn(layout).flatMap(({ spot, title, isOpen, inside }) =>
+    isOpen ? inside : [{ spot, box: title }],
+  );
 }
 
 function fits(start: number, length: number, room: number): boolean {
@@ -229,10 +261,10 @@ function nearestToMiddle(
 function spotInSight(move: MapMove): Spot | undefined {
   const spots = spotsOn(move.before);
   const inView = spots.filter(({ box }) => isInView(box, move));
-  const cards = inView.filter(({ spot }) => spot.card !== undefined);
-  const firstClosed = cards.length === 0 ? inView[0] : undefined;
+  const parts = inView.filter(({ spot }) => partOf(spot) !== undefined);
+  const firstClosed = parts.length === 0 ? inView[0] : undefined;
 
-  return (firstClosed ?? nearestToMiddle(cards.length === 0 ? spots : cards, move))?.spot;
+  return (firstClosed ?? nearestToMiddle(parts.length === 0 ? spots : parts, move))?.spot;
 }
 
 /**

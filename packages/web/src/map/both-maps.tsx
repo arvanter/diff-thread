@@ -2,13 +2,14 @@ import type { FocusEventHandler, JSX, ReactNode } from 'react';
 import type { LineOpener } from '../code/panel-actions.js';
 import type { Picked } from '../model/paths.js';
 import type { PageMemory } from '../app/page-memory.js';
+import type { GroupLayout } from './boxes/group-layout.js';
 import type { CardActions } from './card.js';
 import type { FolderLayout } from './folder-layout.js';
 import type { MapLayout } from './layout.js';
 import { ON_PATH_ID, type MapSpot } from './map-state.js';
 
-/** Of the map by story, or of the one by folder. */
-export type AnyLayout = MapLayout | FolderLayout;
+/** Of the map by story, of the one by folder, or of the one with boxes of files. */
+export type AnyLayout = MapLayout | FolderLayout | GroupLayout;
 
 /** What a map needs, by story or by folder. */
 export interface OnMapProps

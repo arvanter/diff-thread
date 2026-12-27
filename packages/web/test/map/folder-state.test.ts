@@ -124,6 +124,13 @@ describe('the map by folder', () => {
     });
   });
 
+  it('leaves nothing behind by story but the folders as they were', () => {
+    expect(toggleFolders(BY_FOLDER, REVIEW)).toEqual({
+      ...BY_STORY,
+      byFolder: BY_FOLDER.byFolder,
+    });
+  });
+
   it('leaves the open stories, the kind of cards and the other links as they are by story', () => {
     const { openStories, mode, areOthersShown } = toggleOthers(BY_FOLDER);
 

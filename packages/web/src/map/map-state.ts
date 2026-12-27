@@ -1,5 +1,6 @@
 import type { FactKind } from '@diffthread/core/types';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
+import type { GroupSpot } from '../model/file-groups.js';
 import type { Folder, FolderLevel, FolderSpot, FolderUse } from '../model/folders.js';
 import { LINK_ENDS } from '../model/followed-code.js';
 import type { MapFact } from '../model/map-facts.js';
@@ -16,7 +17,19 @@ export interface MapSpot {
   card?: string;
 }
 
-export type Spot = MapSpot | FolderSpot;
+/** The title of a box of files, or a file in it. */
+export type FileSpot = Pick<GroupSpot, 'group'> & Partial<GroupSpot>;
+
+export type Spot = MapSpot | FolderSpot | FileSpot;
+
+/** The title of the box that a spot is in. */
+export function titleSpot(spot: Spot): Spot {
+  if ('group' in spot) {
+    return { group: spot.group };
+  }
+
+  return 'folder' in spot ? { folder: spot.folder } : { story: spot.story };
+}
 
 /** The id of the text that says how much of the map is lit. */
 export const STATUS_ID = 'map-status';
@@ -27,8 +40,18 @@ export const MAP_ID = 'map-moving';
 /** The id of what a screen reader says of a card that is on the path. */
 export const ON_PATH_ID = 'map-on-path';
 
-/** On the map by folder, or by story. */
+/** A box of files has the number of its first card, which is in no other box. */
+function fileElementId({ group, file }: FileSpot): string {
+  const box = `map-group-${String(group.cards[0]?.order)}`;
+
+  return file === undefined ? box : `${box}-${String(group.files.indexOf(file))}`;
+}
+
 export function elementIdOf(spot: Spot): string {
+  if ('group' in spot) {
+    return fileElementId(spot);
+  }
+
   return `map-${spot.card ?? ('folder' in spot ? spot.folder.id : String(spot.story))}`;
 }
 
@@ -44,15 +67,27 @@ export const Arrival = {
 
 export type Arrival = (typeof Arrival)[keyof typeof Arrival];
 
+export const MapKind = {
+  story: 'story',
+  folder: 'folder',
+  /** With boxes of files that mostly use each other. */
+  group: 'group',
+} as const;
+
+export type MapKind = (typeof MapKind)[keyof typeof MapKind];
+
+/** What the map remembers its place by; absent by story. */
+export type MapKey = FolderLevel | typeof MapKind.group | undefined;
+
 export interface FolderView {
-  /** Whether the map is by folder now, and not by story. */
-  isShown: boolean;
   level: FolderLevel;
   /** Of all levels. */
   open: ReadonlySet<Folder>;
 }
 
 export interface MapState {
+  /** The map that is shown; absent while it is the one by story. */
+  shown?: Exclude<MapKind, typeof MapKind.story>;
   /** What the reviewer follows: its path stands out, and the rest is dimmed. */
   picked?: Picked;
   openStories: ReadonlySet<number>;
@@ -107,32 +142,51 @@ export function closeAll(state: MapState): MapState {
   return { ...state, openStories: numbersOf([]) };
 }
 
-/** The level that is on the map now; undefined while that is by story. */
-export function shownLevel({ byFolder }: Pick<MapState, 'byFolder'>): FolderLevel | undefined {
-  return byFolder?.isShown === true ? byFolder.level : undefined;
+export function shownMap({ shown }: Pick<MapState, 'shown'>): MapKind {
+  return shown ?? MapKind.story;
+}
+
+function showStories({ shown: _shown, ...state }: MapState): MapState {
+  return state;
+}
+
+/** The level that is on the map now; undefined while that is not by folder. */
+export function shownLevel(state: Pick<MapState, 'shown' | 'byFolder'>): FolderLevel | undefined {
+  return shownMap(state) === MapKind.folder ? state.byFolder?.level : undefined;
 }
 
 export function shownFacts(review: Review, state: MapState): readonly MapFact[] {
   return shownLevel(state)?.mapFacts ?? review.mapFacts;
 }
 
-/** Between the map by story and the one by folder, which is as the reviewer left it. */
-export function toggleFolders(state: MapState, review: Review): MapState {
-  const { byFolder } = state;
+function firstFolderView(review: Review): FolderView | undefined {
   const [level] = review.folderLevels;
-
-  if (byFolder !== undefined) {
-    return { ...state, byFolder: { ...byFolder, isShown: !byFolder.isShown } };
-  }
-
   const folders = review.folderLevels.flatMap((each) => each.folders);
 
-  return level === undefined
-    ? state
-    : {
-        ...state,
-        byFolder: { isShown: true, level, open: new Set(hasBoxesOpen(review) ? folders : []) },
-      };
+  return level && { level, open: new Set(hasBoxesOpen(review) ? folders : []) };
+}
+
+/** Between the map by story and the one by folder, which is as the reviewer left it. */
+export function toggleFolders(state: MapState, review: Review): MapState {
+  if (shownMap(state) === MapKind.folder) {
+    return showStories(state);
+  }
+
+  const byFolder = state.byFolder ?? firstFolderView(review);
+
+  return byFolder === undefined ? state : { ...state, shown: MapKind.folder, byFolder };
+}
+
+/** Between the map by story and the one with boxes of files. */
+export function toggleGroups(state: MapState): MapState {
+  return shownMap(state) === MapKind.group
+    ? showStories(state)
+    : { ...state, shown: MapKind.group };
+}
+
+/** By story in place of the boxes of files, for what these can't show; no other map is left. */
+export function leaveGroups(state: MapState): MapState {
+  return shownMap(state) === MapKind.group ? showStories(state) : state;
 }
 
 function changeFolders(state: MapState, change: Partial<FolderView>): MapState {
@@ -159,7 +213,7 @@ export const LevelStep = { up: -1, down: 1 } as const;
 
 export type LevelStep = (typeof LevelStep)[keyof typeof LevelStep];
 
-/** The level above or below the shown one; undefined at the last one, and by story. */
+/** The level above or below the shown one; undefined at the last one, and when the map is not by folder. */
 export function levelNextTo(
   review: Review,
   state: MapState,
@@ -251,7 +305,7 @@ export function toggleUse(state: MapState, use: FolderUse): MapState {
 
 /** The last thing that is asked for counts, so that nothing is followed any more. */
 export function showFact(state: MapState, kind: FactKind): MapState {
-  return { ...clearPicked(state), shownFact: kind };
+  return { ...clearPicked(leaveGroups(state)), shownFact: kind };
 }
 
 /**
@@ -306,10 +360,14 @@ export function cardOf(
 }
 
 /**
- * With the box of the spot open on the map that is shown, and nothing changed on the other. The
+ * With the box of the spot open on the map that is shown, and nothing changed on the others. The
  * same state when it is open already: a new one would place all of the map again.
  */
 function withOpenBox(state: MapState, { story, card }: MapSpot): MapState {
+  if (shownMap(state) === MapKind.group) {
+    return state;
+  }
+
   const level = shownLevel(state);
 
   if (level === undefined) {
@@ -332,9 +390,7 @@ function moveTo(state: MapState, target: MapSpot, arrival: Arrival): MapState {
 
 /** To a card on the map that is shown, or to a story, which is only on the map by story. */
 export function goTo(state: MapState, target: MapSpot): MapState {
-  const shown = target.card === undefined ? changeFolders(state, { isShown: false }) : state;
-
-  return moveTo(shown, target, Arrival.visit);
+  return moveTo(target.card === undefined ? showStories(state) : state, target, Arrival.visit);
 }
 
 /** Keeps the card of the open code in sight, and opens its box for that. */
