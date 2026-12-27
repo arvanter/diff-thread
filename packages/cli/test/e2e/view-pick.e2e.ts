@@ -545,21 +545,100 @@ test('the light is out while the map is zoomed, and the pick, its button and the
   const before = await around();
   const { width } = await boxOf(framed);
 
-  await page.keyboard.down('Control');
+  const seen = await framed.evaluate(async (element, lights) => {
+    const { x, y } = element.getBoundingClientRect();
+    const counts: number[] = [];
 
-  for (let step = 0; step < 6; step += 1) {
-    await page.mouse.wheel(0, -20);
-    await nextFrames(page);
-    expect(await page.locator(light).count()).toBe(0);
-    expect(await runningAnimations(page)).toBe(0);
-  }
+    for (let step = 0; step < 20; step += 1) {
+      element.dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          clientX: x + 5,
+          clientY: y + 5,
+          deltaY: -4,
+          ctrlKey: true,
+        }),
+      );
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      counts.push(document.querySelectorAll(lights).length, document.getAnimations().length);
+    }
 
+    return counts;
+  }, light);
+
+  expect(new Set(seen)).toEqual(new Set([0]));
   expect(await around()).toEqual(before);
-  await page.keyboard.up('Control');
   await expect(page.locator(light)).toHaveCount(3);
   expect(await runningAnimations(page)).toBeGreaterThan(20);
   expect((await boxOf(framed)).width).toBeGreaterThan(width);
   expect(await around()).toEqual(before);
+});
+
+test('the light is out from the first move of two fingers until they are lifted', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await expect(page.locator(light)).toHaveCount(3);
+
+  const { x, y, width } = await boxOf(mapOf(page));
+  const [middle, down] = [x + width / 2, y + 60];
+  const fingers = await context.newCDPSession(page);
+
+  const touch = async (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    apart?: number,
+  ): Promise<void> => {
+    const touchPoints =
+      apart === undefined
+        ? []
+        : [-apart, apart].map((aside, id) => ({ x: middle + aside, y: down, id }));
+
+    await fingers.send('Input.dispatchTouchEvent', { type, touchPoints });
+  };
+
+  await touch('touchStart', 40);
+  await touch('touchMove', 50);
+  await touch('touchMove', 60);
+  await expect(page.locator(light)).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await expect(page.locator(light)).toHaveCount(0);
+  await touch('touchEnd');
+  await expect(page.locator(light)).toHaveCount(3);
+  await context.close();
+});
+
+test('the light goes on while the map is dragged and scrolled', async ({ page }) => {
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await expect(page.locator(light)).toHaveCount(3);
+
+  const framed = page.locator(`${group}[aria-label^="Group p1, "]`);
+  const starts = (): Promise<unknown[]> =>
+    page.evaluate(() => document.getAnimations().map(({ startTime }) => startTime));
+  const { x: before } = await boxOf(framed);
+  const map = await boxOf(mapOf(page));
+  const [x, y] = [map.x + 8, map.y + map.height / 2];
+
+  await nextFrames(page);
+
+  const atFirst = await starts();
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y, { steps: 4 });
+  await page.mouse.up();
+  await page.mouse.wheel(-30, 0);
+  await page.mouse.wheel(-30, 0);
+  await page.waitForTimeout(400);
+
+  expect((await boxOf(framed)).x).toBeGreaterThan(before + 60);
+  expect(atFirst.length).toBeGreaterThan(20);
+  expect(await starts()).toEqual(atFirst);
 });
 
 test('a reader who asked for less motion sees no light, also when that changes on the way', async ({

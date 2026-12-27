@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standInForAnimations, type AskedAnimation } from '../helpers/animations.js';
+import { HIGHEST_ZOOM } from '../../src/map/view.js';
 import { STROKE } from '../../src/ui/values.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import { hostOf } from '../helpers/host.js';
@@ -66,12 +67,17 @@ let asked: AskedAnimation[] = [];
 
 const running = (): AskedAnimation[] => asked.filter(({ wasStopped }) => !wasStopped);
 
-const wait = async (time: number): Promise<void> => {
-  await act(async () => new Promise((resolve) => setTimeout(resolve, time)));
+const UNTIL_A_MOVE_IS_OVER = 300;
+
+const rest = async (): Promise<void> => {
+  await act(async () => new Promise((resolve) => setTimeout(resolve, UNTIL_A_MOVE_IS_OVER)));
 };
 
-/** Longer than the library waits before it says that a move is over. */
-const rest = async (): Promise<void> => wait(300);
+const passTime = (time: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(time);
+  });
+};
 
 const inMap = { clientX: 200, clientY: 100, bubbles: true, cancelable: true };
 
@@ -96,7 +102,10 @@ beforeEach(() => {
   asked = standInForAnimations();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 describe('the button for the moving light', () => {
   it('is there on the map with boxes of files, and on at first', () => {
@@ -383,10 +392,10 @@ describe('the light on the map', () => {
     expect(Number(running()[0]?.startTime)).toBeGreaterThan(lastStart);
   });
 
-  it('stays out as long as the zoom goes on, also when the map was moved right before it', async () => {
+  it('stays out as long as the zoom goes on, also when the map was moved right before it', () => {
     showGroups();
     press(boxStop('p1'));
-    await rest();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     wheel(false);
 
     expect(all(light)).toHaveLength(3);
@@ -396,12 +405,12 @@ describe('the light on the map', () => {
 
       expect(all(light)).toEqual([]);
 
-      await wait(60);
+      passTime(60);
 
       expect(all(light)).toEqual([]);
     }
 
-    await rest();
+    passTime(UNTIL_A_MOVE_IS_OVER);
 
     expect(all(light)).toHaveLength(3);
   });
@@ -410,7 +419,7 @@ describe('the light on the map', () => {
     showGroups();
     press(boxStop('p1'));
 
-    while (viewNow().zoom < 2) {
+    while (viewNow().zoom < HIGHEST_ZOOM) {
       pressTool('Zoom in');
     }
 
