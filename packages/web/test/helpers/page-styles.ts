@@ -106,7 +106,7 @@ export function filesNamed(ending: string, folder = SOURCE): string[] {
     .sort((a, b) => (a < b ? -1 : 1));
 }
 
-function textOfFile(file: string): string {
+export function textOfFile(file: string): string {
   return readFileSync(path.join(SOURCE, file), 'utf8');
 }
 

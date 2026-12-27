@@ -1,6 +1,16 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  appendFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -32,7 +42,8 @@ export interface FixtureRepoOptions {
   links?: Readonly<Record<string, string>>;
 }
 
-const EMPTY_GLOBAL_CONFIG = 'gitconfig';
+const GLOBAL_CONFIG = 'gitconfig';
+const FASTER_WRITES = ['[core]', 'fsync = none', '[maintenance]', 'auto = false', ''].join('\n');
 const FIXED_COMMIT_DATE = '1767225600 +0000';
 
 function isolatedGitEnvironment(repoRoot: string): NodeJS.ProcessEnv {
@@ -43,7 +54,7 @@ function isolatedGitEnvironment(repoRoot: string): NodeJS.ProcessEnv {
   return {
     ...env,
     GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: join(dirname(repoRoot), EMPTY_GLOBAL_CONFIG),
+    GIT_CONFIG_GLOBAL: join(dirname(repoRoot), GLOBAL_CONFIG),
     GIT_AUTHOR_DATE: FIXED_COMMIT_DATE,
     GIT_COMMITTER_DATE: FIXED_COMMIT_DATE,
   };
@@ -74,11 +85,23 @@ async function convertToCrlf(dir: string): Promise<void> {
   }
 }
 
-async function commitSnapshot(
-  repoRoot: string,
-  sourceDir: string,
-  { message, crlf }: { message: string; crlf: boolean },
-): Promise<string> {
+async function initRepo(repoRoot: string, crlf: boolean): Promise<void> {
+  await git(repoRoot, ['init', '--initial-branch=main', '--object-format=sha1']);
+
+  const settings = [
+    '[user]',
+    'email = fixtures@diffthread.dev',
+    'name = DiffThread Fixtures',
+    '[core]',
+    `autocrlf = ${String(crlf)}`,
+    'fileMode = false',
+    '',
+  ];
+
+  await appendFile(join(repoRoot, '.git', 'config'), settings.join('\n'));
+}
+
+async function removeSnapshot(repoRoot: string): Promise<void> {
   const entries = await readdir(repoRoot);
 
   await Promise.all(
@@ -87,6 +110,13 @@ async function commitSnapshot(
       .map((entry) => rm(join(repoRoot, entry), { recursive: true, force: true })),
   );
   await git(repoRoot, ['read-tree', '--empty']);
+}
+
+async function commitSnapshot(
+  repoRoot: string,
+  sourceDir: string,
+  { message, crlf }: { message: string; crlf: boolean },
+): Promise<void> {
   await cp(sourceDir, repoRoot, { recursive: true });
 
   if (crlf) {
@@ -95,8 +125,6 @@ async function commitSnapshot(
 
   await git(repoRoot, ['add', '-A']);
   await git(repoRoot, ['commit', '-m', message, '--allow-empty']);
-
-  return git(repoRoot, ['rev-parse', 'HEAD']);
 }
 
 async function installPackages(
@@ -140,24 +168,18 @@ export async function buildFixtureRepo(
   };
 
   try {
-    await writeFile(join(tempDir, EMPTY_GLOBAL_CONFIG), '');
+    await writeFile(join(tempDir, GLOBAL_CONFIG), FASTER_WRITES);
     await mkdir(repoRoot);
-    await git(repoRoot, ['init', '--initial-branch=main', '--object-format=sha1']);
-    await git(repoRoot, ['config', 'user.email', 'fixtures@diffthread.dev']);
-    await git(repoRoot, ['config', 'user.name', 'DiffThread Fixtures']);
+
     const crlf = options.autocrlf ?? false;
 
-    await git(repoRoot, ['config', 'core.autocrlf', String(crlf)]);
-    await git(repoRoot, ['config', 'core.fileMode', 'false']);
+    await initRepo(repoRoot, crlf);
+    await commitSnapshot(repoRoot, join(fixtureDir, 'base'), { message: 'base', crlf });
+    await removeSnapshot(repoRoot);
+    await commitSnapshot(repoRoot, join(fixtureDir, 'head'), { message: 'head', crlf });
 
-    const baseRef = await commitSnapshot(repoRoot, join(fixtureDir, 'base'), {
-      message: 'base',
-      crlf,
-    });
-    const headRef = await commitSnapshot(repoRoot, join(fixtureDir, 'head'), {
-      message: 'head',
-      crlf,
-    });
+    const commits = await git(repoRoot, ['rev-parse', 'HEAD~1', 'HEAD']);
+    const [baseRef = '', headRef = ''] = commits.split('\n');
 
     await installPackages(fixtureDir, repoRoot, options);
 

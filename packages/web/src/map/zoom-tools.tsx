@@ -1,6 +1,6 @@
 import { useReactFlow, useViewportStore } from '@xyflow/react';
 import type { JSX } from 'react';
-import { Tool } from '../ui/tool.js';
+import { Tool, Tools } from '../ui/tool.js';
 import type { Size } from './card-text.js';
 import { useMapWindow } from './use-map-moves.js';
 import { FULL_SIZE, wholeMap } from './view.js';
@@ -11,7 +11,7 @@ export const ZoomTools = ({ layout }: { layout: Size }): JSX.Element => {
   const zoom = useViewportStore(({ transform }) => `${String(Math.round(transform[2] * 100))}%`);
 
   return (
-    <div role="group" aria-label="Zoom" className="tools map-zoom">
+    <Tools title="Zoom" isTitleUnseen>
       <Tool name="Zoom out" onPress={() => void zoomOut()}>
         −
       </Tool>
@@ -22,6 +22,6 @@ export const ZoomTools = ({ layout }: { layout: Size }): JSX.Element => {
         +
       </Tool>
       <Tool onPress={() => void setViewport(wholeMap(layout, window))}>Whole map</Tool>
-    </div>
+    </Tools>
   );
 };
