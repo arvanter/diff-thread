@@ -42,6 +42,7 @@ export function stops(): HTMLElement[] {
 
   const stop = `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"], ${group}[tabindex="0"], ${boxTitle}, ${file}`;
 
+  // jsdom finds a list of selectors in another order than that of the page.
   return [...movingMap().querySelectorAll<HTMLElement>('*')].filter((each) => each.matches(stop));
 }
 

@@ -125,7 +125,7 @@ export const GroupBox = ({
     name={groupLabel(group)}
     place={{ left: x, top: y, width, height }}
     look={look}
-    onFocus={onFocusBox}
+    {...(title === undefined && onFocusBox !== undefined ? { onFocus: onFocusBox } : {})}
   >
     {behind === undefined ? null : (
       <div aria-hidden="true" className={styles.behind}>

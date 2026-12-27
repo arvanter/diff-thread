@@ -30,6 +30,8 @@ export const SHARED_PARTS = {
   ring: '[data-is-warned="true"]',
   lineOfBoxes: 'g[data-width]',
   layerOfLines: 'g[data-strength]',
+  /** Of a box that is a stop itself. */
+  groupName: `:is(${GROUP} > div[aria-hidden="true"] > div > span:first-child)`,
   boxTitle: `:is(${GROUP} [data-picks-box])`,
   lineEnd: '[data-line-end]',
   wordsOnLine: '[data-is-in-row]',

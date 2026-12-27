@@ -34,7 +34,7 @@ test.beforeAll(async () => {
 
 test.afterAll(closeChanges);
 
-const { group, file, lineOfBoxes, viewport } = SHARED_PARTS;
+const { group, groupName, file, lineOfBoxes, viewport } = SHARED_PARTS;
 
 async function showBoxes(page: Page, reviewPackage?: ReviewPackage): Promise<void> {
   await page.goto('about:blank');
@@ -310,6 +310,84 @@ test('the arrow keys go over the boxes and files, in a wide and in a low window'
     await tabTo(page, panelOf(page).getByRole('button', { name: 'Close' }));
     await page.keyboard.press('Enter');
     await expect(fee).toBeFocused();
+  }
+});
+
+test('an arrow key on a box or a file never scrolls the page', async ({ page }) => {
+  const scrolled = (): Promise<number> => page.evaluate(() => window.scrollY);
+  const focused = page.locator(':focus');
+
+  await page.setViewportSize({ width: 1320, height: 560 });
+  await showBoxes(page, smallChange());
+  await tabTo(page, page.locator(`${group}[aria-label^="Group refund, "]`));
+
+  const top = await scrolled();
+
+  for (const [key, name] of [
+    ['ArrowDown', /^src\/pay\.ts, /],
+    ['ArrowUp', /^Group refund, /],
+    ['ArrowUp', /^Group refund, /],
+    ['ArrowDown', /^src\/pay\.ts, /],
+    ['ArrowDown', /^Group now, /],
+    ['ArrowDown', /^src\/clock\.ts, /],
+    ['ArrowDown', /^src\/clock\.ts, /],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(focused).toHaveAttribute('aria-label', name);
+    await nextFrames(page);
+    expect(await scrolled(), key).toBe(top);
+  }
+
+  await page.locator(':focus').evaluate((element) => {
+    element.blur();
+  });
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(scrolled).toBeGreaterThan(top);
+});
+
+test('the map follows an arrow key to a box or a file out of sight, on each side', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showBoxes(page, smallChange());
+
+  const map = await boxOf(mapOf(page));
+  const box = `${group}[aria-label^="Group now, "]`;
+  const [pay, log, now] = [
+    button(page, /^src\/pay\.ts, /),
+    button(page, /^src\/log\.ts, /),
+    page.locator(box),
+  ];
+
+  await page.mouse.move(map.x + map.width - 200, map.y + map.height / 2);
+
+  for (const {
+    from,
+    wheel: [right, down],
+    key,
+    to,
+  } of [
+    { from: log, wheel: [0, -120], key: 'ArrowDown', to: now },
+    { from: now, wheel: [0, 120], key: 'ArrowUp', to: pay },
+    { from: pay, wheel: [-120, 0], key: 'ArrowRight', to: log },
+    { from: log, wheel: [120, 0], key: 'ArrowLeft', to: pay },
+  ] as const) {
+    const shown = to === now ? page.locator(`${box} ${groupName}`) : to;
+
+    await button(page, 'Whole map').click();
+    await tabTo(page, from, from === now ? 'Tab' : 'Shift+Tab');
+
+    for (let times = 0; times < 40 && (await outOfSight(page, shown)) <= 0; times += 1) {
+      await page.mouse.move(map.x + map.width - 200, map.y + map.height / 2);
+      await page.mouse.wheel(right, down);
+      await nextFrames(page);
+    }
+
+    expect(await outOfSight(page, shown), key).toBeGreaterThan(0);
+    await page.keyboard.press(key);
+    await expect(to).toBeFocused();
+    await expect.poll(() => outOfSight(page, shown), key).toBeLessThanOrEqual(0);
+    expect(await isFocusInSight(page), key).toBe(true);
   }
 });
 

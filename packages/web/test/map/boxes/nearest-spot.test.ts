@@ -8,9 +8,10 @@ import { Direction, nearestSpot } from '../../../src/map/boxes/nearest-spot.js';
 import { CardMode } from '../../../src/map/card-text.js';
 import { elementIdOf, type FileSpot } from '../../../src/map/map-state.js';
 import { cardLinks } from '../../../src/model/card-links.js';
-import { fileGroups, type FileGroup, type GroupFile } from '../../../src/model/file-groups.js';
+import { fileGroups } from '../../../src/model/file-groups.js';
 import { groupLinks } from '../../../src/model/group-links.js';
-import { madeUpChange } from '../../helpers/made-up-change.js';
+import { bigChange } from '../../helpers/big-change.js';
+import { changeOf, madeUpChange, type MadeUpChange } from '../../helpers/made-up-change.js';
 import { mapByFolderChange } from '../../helpers/map-by-folder-change.js';
 
 const { left, right, up, down } = Direction;
@@ -84,6 +85,48 @@ function nextTo({ layout, spots }: NamedLayout, from: string, direction: Directi
   return next === undefined ? 'none' : name;
 }
 
+interface Ways {
+  all: FileSpot[];
+  /** From each box and file, by its id, to where the arrow keys lead. */
+  next: ReadonlyMap<string, string[]>;
+  reachedFrom: (start: string) => number;
+}
+
+function waysOn(
+  { codes, connections }: Pick<MadeUpChange, 'codes' | 'connections'>,
+  mode: CardMode,
+): Ways {
+  const links = cardLinks(codes, connections);
+  const groups = fileGroups(codes, links);
+  const layout = groupLayouts({ groups, links: groupLinks(groups, links) })(mode);
+  const all = groups.flatMap((group): FileSpot[] => [
+    { group },
+    ...group.files.map((file) => ({ group, file })),
+  ]);
+  const next = new Map(
+    all.map((spot) => [
+      elementIdOf(spot),
+      Object.values(Direction).flatMap((direction) => {
+        const found = nearestSpot(layout, spot, direction);
+
+        return found === undefined ? [] : [elementIdOf(found)];
+      }),
+    ]),
+  );
+
+  const reachedFrom = (start: string): number => {
+    const reached = new Set([start]);
+
+    for (const spot of reached) {
+      next.get(spot)?.forEach((other) => reached.add(other));
+    }
+
+    return reached.size;
+  };
+
+  return { all, next, reachedFrom };
+}
+
 /** One column, three columns, and two columns below the first. */
 const BOXES = drawn({ a: [0, 0, 1, 3], b: [200, 0, 3, 5], c: [0, 220, 2, 3] });
 
@@ -115,9 +158,19 @@ describe('the nearest box or file in a direction', () => {
   });
 
   it('is the first in the order of Tab when two are as near', () => {
-    const boxes = drawn({ a: [0, 200, 1, 1], above: [200, 100, 1, 1], below: [200, 300, 1, 1] });
+    const boxes = drawn({ a: [0, 200, 1, 1], above: [200, 100, 1, 1], below: [200, 277, 1, 1] });
 
     expect(nextTo(boxes, 'a', right)).toBe('above1');
+  });
+
+  it('is that one too when their places are no whole numbers', () => {
+    const boxes = drawn({
+      a: [422 / 3, 0, 1, 1],
+      right: [842 / 3, 200, 1, 1],
+      left: [2 / 3, 200, 1, 1],
+    });
+
+    expect(nextTo(boxes, 'a1', down)).toBe('right');
   });
 
   it('counts only what begins at the edge that the arrow points to, or beyond it', () => {
@@ -130,37 +183,20 @@ describe('the nearest box or file in a direction', () => {
   it.each([CardMode.compact, CardMode.detailed])(
     'leads from every box and file of a big change to every other one: %s',
     (mode) => {
-      const { codes, connections } = mapByFolderChange();
-      const links = cardLinks(codes, connections);
-      const groups = fileGroups(codes, links);
-      const layout = groupLayouts({ groups, links: groupLinks(groups, links) })(mode);
-      const all = groups.flatMap((group): { group: FileGroup; file?: GroupFile }[] => [
-        { group },
-        ...group.files.map((file) => ({ group, file })),
-      ]);
-      const next = new Map(
-        all.map((spot) => [
-          elementIdOf(spot),
-          Object.values(Direction).flatMap((direction) => {
-            const found = nearestSpot(layout, spot, direction);
-
-            return found === undefined ? [] : [elementIdOf(found)];
-          }),
-        ]),
-      );
-
-      const reachedFrom = (start: string): number => {
-        const reached = new Set([start]);
-
-        for (const spot of reached) {
-          next.get(spot)?.forEach((other) => reached.add(other));
-        }
-
-        return reached.size;
-      };
+      const { all, next, reachedFrom } = waysOn(mapByFolderChange(), mode);
 
       expect(all.length).toBeGreaterThan(40);
       expect([...next.keys()].filter((start) => reachedFrom(start) < all.length)).toEqual([]);
     },
   );
+
+  it.each([
+    ['many links', changeOf(bigChange(15).walkthrough)],
+    ['no link', madeUpChange(Array.from({ length: 40 }, (_, i) => `f${String(i)}/f`))],
+  ])('leads to every other one on a change with %s too', (_, change) => {
+    const { all, next, reachedFrom } = waysOn(change, CardMode.compact);
+
+    expect(all.length).toBeGreaterThan(40);
+    expect([...next.keys()].filter((start) => reachedFrom(start) < all.length)).toEqual([]);
+  });
 });

@@ -4,7 +4,7 @@ import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
 import type { MapByGroup } from '../drawn-map.js';
 import { MapKind, elementIdOf, type FileSpot } from '../map-state.js';
-import { useShowFocused, useSteadyMap, useTarget } from '../use-map-moves.js';
+import { isPressedAlone, useShowFocused, useSteadyMap, useTarget } from '../use-map-moves.js';
 import { boxInFocus } from '../view.js';
 import { BoxLine } from './box-line.js';
 import type { FileActions } from './file-button.js';
@@ -46,10 +46,10 @@ const DIRECTIONS: ReadonlyMap<string, Direction> = new Map([
 
 /** Gives the focus to the nearest box or file. Where there is none, the key goes on to the map. */
 function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
-  const { key, target, ctrlKey, metaKey, altKey } = event;
+  const { key, target } = event;
   const direction = DIRECTIONS.get(key);
 
-  if (direction === undefined || ctrlKey || metaKey || altKey || !(target instanceof Element)) {
+  if (direction === undefined || !isPressedAlone(event) || !(target instanceof Element)) {
     return;
   }
 

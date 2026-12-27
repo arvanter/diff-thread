@@ -62,6 +62,10 @@ function useMeasure(): () => Size {
   };
 }
 
+export function isPressedAlone({ ctrlKey, metaKey, altKey }: KeyboardEvent): boolean {
+  return !ctrlKey && !metaKey && !altKey;
+}
+
 export function useMapKeys(): (event: KeyboardEvent) => void {
   const { getViewport, setViewport, zoomIn, zoomOut, zoomTo } = useReactFlow();
 
@@ -85,7 +89,7 @@ export function useMapKeys(): (event: KeyboardEvent) => void {
   return (event) => {
     const act = actions.get(event.key);
 
-    if (act !== undefined && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (act !== undefined && isPressedAlone(event)) {
       event.preventDefault();
       void act();
     }

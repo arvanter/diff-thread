@@ -160,7 +160,7 @@ interface GroupFrameProps extends FrameProps {
   id: string | undefined;
   name: string;
   /** With it the keyboard stops at the box. */
-  onFocus?: ((box: Element) => void) | undefined;
+  onFocus?: (box: Element) => void;
 }
 
 /** The box of a group of files, which is always open. */
