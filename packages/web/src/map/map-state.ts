@@ -95,6 +95,8 @@ export interface MapState {
   /** The only kind of fact whose cards are not dimmed. */
   shownFact?: FactKind;
   areOthersShown: boolean;
+  /** Whether the reviewer stopped the light that moves over a pick; absent while they didn't. */
+  isLightOff?: true;
   /** Absent until the map was by folder once. */
   byFolder?: FolderView;
   /** Where the map still has to go. */
@@ -350,6 +352,10 @@ export function toggleFact(state: MapState, kind: FactKind): MapState {
 
 export function toggleOthers(state: MapState): MapState {
   return { ...state, areOthersShown: !state.areOthersShown };
+}
+
+export function toggleLight({ isLightOff, ...state }: MapState): MapState {
+  return isLightOff === undefined ? { ...state, isLightOff: true } : state;
 }
 
 export function spotOf(trees: readonly StoryTree[], piece: Piece): MapSpot {

@@ -89,6 +89,13 @@ export const Tool = ({
   </button>
 );
 
+/** As large as the button that it stands for, so that nothing moves when that comes or goes. */
+export const RoomForTool = ({ children }: Pick<ToolProps, 'children'>): JSX.Element => (
+  <span aria-hidden="true" className={styles.button} data-is-room>
+    {children}
+  </span>
+);
+
 interface MainLinkProps {
   children: ReactNode;
   href: string;
