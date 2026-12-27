@@ -1,0 +1,48 @@
+.glow {
+  position: absolute;
+  mask: var(--light-mask);
+  pointer-events: none;
+}
+
+.glow::before {
+  position: absolute;
+  inset: calc(var(--light-room) - var(--light-out));
+  background: var(--light-color);
+  filter: blur(var(--light-blur));
+  content: '';
+}
+
+.glow[data-on='box']::before {
+  border-radius: calc(var(--corner-box) + var(--light-out));
+}
+
+.glow[data-on='card']::before {
+  border-radius: calc(var(--corner-control) + var(--light-out));
+}
+
+.line {
+  fill: none;
+  stroke: var(--light-color);
+  stroke-width: var(--light-width);
+  pointer-events: none;
+}
+
+.dash {
+  stroke-dasharray: var(--light-dash);
+}
+
+.frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: var(--stroke-strong) solid var(--light-color);
+  mask: var(--light-mask);
+  pointer-events: none;
+}
+
+.frame[data-on='box'] {
+  border-radius: var(--corner-box);
+}
+
+.frame[data-on='card'] {
+  border-radius: var(--corner-control);
+}

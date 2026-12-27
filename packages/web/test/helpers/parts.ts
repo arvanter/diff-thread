@@ -21,6 +21,7 @@ export const SHARED_PARTS = {
   folderLink: `${OTHER_BUTTON}:is([aria-label^="Uses "], [aria-label^="Used "])`,
   circleButton: `${OTHER_BUTTON}:is([aria-label^="Circular dependency: "], [aria-label*=" circular dependencies: "])`,
   glow: '[data-around]',
+  light: '[data-light]',
   card: CARD,
   group: GROUP,
   file: `:is(${GROUP} > button[data-kind])`,

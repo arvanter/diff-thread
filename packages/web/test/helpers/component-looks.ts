@@ -38,6 +38,56 @@ const EXCEPTIONS = [
     code: 'number',
     why: 'As wide as the longest line number and the room beside it.',
   },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-mask': BAND_MASK",
+    why: 'The soft band that moves over the pick.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-color': COLORS.bandOnGlow",
+    why: 'A color of the light alone. The design system gives it no name, because nothing else may use it.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-room': inPixels(BAND.room)",
+    why: 'The room for the blur around the light on the glow.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-out': inPixels(BAND.out)",
+    why: 'How much larger than the pick the light on the glow is.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-blur': inPixels(BAND.blur)",
+    why: 'How soft the light is on the glow.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-color': colorOnLine(line.color)",
+    why: 'Made of the color of the line that the light runs along.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-width': `var(--stroke-${line.width})`",
+    why: 'The width of the line that the light runs along.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-dash': `${String(dash)} ${String(length + DASHES[0])}`",
+    why: 'Counted from the length of the line.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-mask': mask",
+    why: 'The band, or the light around the place where a line ends.',
+  },
+  {
+    file: 'map/pick/moving-light.tsx',
+    code: "'--light-color': lightColor",
+    why: 'The color of the band or of the light at the end of a line. Its type allows these two alone.',
+  },
 ];
 
 type Exception = (typeof EXCEPTIONS)[number];
