@@ -5,3 +5,7 @@ export function sourceOf(file: string, text: string): ts.SourceFile {
 
   return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
 }
+
+export function lineOf(node: ts.Node): number {
+  return node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1;
+}

@@ -19,8 +19,9 @@ of what it belongs to:
 
 - `src/app/` is the frame of the page. `app.tsx` loads and handles failures,
   `review-page.tsx` holds the sections, and `section.ts` says which one is
-  open. What the reviewer chose or marked is in `page-memory.ts`. The icon and
-  the styles of the whole page are here too.
+  open. What the reviewer chose or marked is in `page-memory.ts`. The icon is
+  here too, and `styles.css`: the styles of the whole page, and of every part
+  that has no style file of its own yet.
 - `src/host/` is the page's way to its data and to the editor.
   `review-host.ts` is the interface the page gets its data through, and
   `local-host.ts` the one implementation: `diffthread view`'s server.
@@ -41,7 +42,9 @@ of what it belongs to:
   `panel-state.ts` are plain functions (see `docs/DECISIONS.md`, "The code
   panel").
 - `src/ui/` holds small components and helpers that several folders use, such
-  as `dot.tsx`.
+  as `dot.tsx`, and the shared components of the design system. A component with a
+  style file of its own has it next to it, as `section-tabs.tsx` has
+  `section-tabs.module.css` (see "How a shared component is written").
 - `src/ui/values.css` is the list of the page's values, by name: text and fonts,
   spaces, corners, lines and dashes, times, strengths, sizes to press and of
   signs, and the colors, for light, dark and high contrast. No other style file gives one of these names a value,
@@ -53,7 +56,9 @@ of what it belongs to:
   of fact, gap and set-aside file, and `source-text.tsx` and `visible.ts` show
   text from the reviewed change safely.
 
-A new file goes in the first of these that fits:
+A component that `docs/designs/design-system.md` calls shared goes in `ui/`, also
+when only one folder uses it so far. Any other new file goes in the first of these
+that fits:
 
 1. `app/` for the frame of the page: loading, failures, the header, which
    section is open, and the icon and styles of the whole page, but not the
@@ -97,6 +102,60 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
 `dist/`), `pnpm --filter @diffthread/web test` and
 `pnpm --filter @diffthread/web typecheck`.
 
+## How a shared component is written
+
+Its styles are a CSS Module: a file whose names belong to one component. The
+build gives them other names, so two components can't get in each other's way.
+`src/ui/section-tabs.tsx` is an example.
+
+- **The component and its module have the same name and stand side by side** in
+  `src/ui/`. A family shares one file, such as a button and the group it stands
+  in. No other file imports the module, and the component imports it last, after
+  all other files. The styles of what holds a component then come after its own.
+- **An element that needs a look has one style name.** Its kinds and states are
+  attributes: those for a screen reader, such as `aria-current`, and otherwise
+  `data-` ones. A test finds the state by them too.
+- **Each rule of a module names a style of it.** One for `summary` alone would
+  count for the whole page.
+- **A style name is written out:** `styles.tab`, and not `styles[kind]` or a name
+  that is put together.
+- **No style name comes from outside,** so no component is given a `className`.
+  What holds it says where it stands, with a rule that names an element, a role or
+  an attribute, or with a `style` that only sets a place and a size.
+- **A module never uses the name of another module.** It can look at an attribute
+  of what is around it, such as `data-is-on-path="false"` on a card.
+- **A state that wins stands after the one it wins over,** in the module. Which one
+  wins is in the design system, under "More than one at once".
+- **`app/styles.css` comes before all modules in the built page,** because
+  `main.tsx` imports it before the components. Where a rule there and one of a
+  module are equally strong, the module wins. A stronger rule there still wins, as
+  `.story-box h2 button` would over the plain name of a module.
+- **The outline of what can be pressed belongs to the focus,** which is one rule
+  for the whole page. A module that needs one there for a state sets it with
+  `:not(:focus-visible)`. What can't be pressed, such as a chip, may have an
+  outline (see "High contrast colors" in the design system).
+- **No rule stands inside another one.** The checks of the styles don't read those,
+  and say so.
+- **Its test asks for its role, its name and its states.** How it looks is for the
+  browser tests.
+
+`test/style-names.test.ts` also compares the names in the style files with those
+that the components give:
+
+- Each name in a module is taken by the component next to it, and each name that
+  it takes is there. The page's own tests run without styles and don't notice a
+  mistyped one.
+- The same goes for `app/styles.css` and all components. So a rule that is left
+  behind after a move fails, unless another part still gives all its names.
+- Each `data-` and `aria-` attribute that a style asks for stands somewhere in the
+  page's code, and so does its value. It doesn't see one that is on another part.
+- The page's own code looks for no part by a name of a module, such as with
+  `querySelector`: the built page has another name for it.
+- What it lets pass stands in `STYLE_EXCEPTIONS` of `test/helpers/style-names.ts`,
+  each with its reason. An exception that nothing needs any more fails.
+- It doesn't see a style name in an object that is spread into a component, or one
+  that is set with `setAttribute`.
+
 ## Rules for page code
 
 - **Reviewed code is only ever text.** Lint bans every way of rendering
@@ -131,8 +190,9 @@ For this package alone: `pnpm --filter @diffthread/web build` (output in
   - `test/page-styles.test.ts` names each value in the styles that is on no list,
     and says which list to look in. Widths, heights and places that the content
     needs, such as the width of a card, stay plain numbers.
-  - A component has no look of its own: only a width, a height or a place in its
-    `style`, no `stroke` or `fill`, and no size in a text. The same test checks it.
+  - A component's code sets no look: only a width, a height or a place in its
+    `style`, no `stroke` or `fill`, and no size in a text. The look is in its style
+    file. The same test checks it.
   - The few values that have to differ stand in `test/helpers/listed-values.ts`,
     and those of components in `test/helpers/component-looks.ts`, each with its
     reason.

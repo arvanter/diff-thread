@@ -508,6 +508,8 @@ The blue frame takes the place of the thing's own one, and all else stays:
 
 Those in the first two tables are shared, and so is the frame of a card and of a box with its states: DT-048 (#97) builds each once, in `packages/web/src/ui/`. What stands in a card or a box, and the rest of the map, stays with the map. So does the glow of a pick, which lies below the lines. All that can be pressed also have the states normal, under the mouse, focus and held down, so the tables only name the others.
 
+**With its styles in a file next to it:** the section tab, in `section-tabs.tsx`. The styles of the others are in `packages/web/src/app/styles.css`. How such a component is written is in [`packages/web/README.md`](../../packages/web/README.md#how-a-shared-component-is-written).
+
 ### Things to press
 
 | Component                    | When to use it                                                                                                                                                                                                                                                                                                                                                         | Role and name                                                                                         | Other states    | Takes the place of                                                                                                |

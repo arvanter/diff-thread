@@ -1,8 +1,8 @@
 import path from 'node:path';
 import ts from 'typescript';
-import { codeIn, type StyleDeclaration } from './page-styles.js';
-import { sourceOf } from './source-of.js';
-import { STYLE_NAMES, type StyleNames } from './style-names.js';
+import { codeIn, isOfModule, type StyleDeclaration } from './page-styles.js';
+import { lineOf, sourceOf } from './source-of.js';
+import { LIST_OF_NAMES, STYLE_NAMES, type StyleNames } from './style-names.js';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
 const TESTS = ['packages/web/test', 'packages/cli/test'];
@@ -19,7 +19,8 @@ const CLASS_ATTRIBUTE = /\[\s*@?class\b/;
 
 const ASKS_FOR_STYLES = ['getElementsByClassName', 'toHaveClass', 'toContainClass'];
 const ASKS_FOR_AN_ATTRIBUTE = ['getAttribute', 'hasAttribute', 'toHaveAttribute'];
-const ALL_STYLES = ['className', 'classList'];
+
+export const ALL_STYLES = ['className', 'classList'];
 
 type Found = { style: string } | { asks: string };
 
@@ -29,7 +30,7 @@ function namesIn(text: string, pattern: RegExp): string[] {
   return [...text.matchAll(pattern)].map(([, name = '']) => name);
 }
 
-function isPartOfText(node: ts.Node): node is ts.LiteralLikeNode {
+export function isPartOfText(node: ts.Node): node is ts.LiteralLikeNode {
   return (
     ts.isStringLiteralLike(node) ||
     ts.isTemplateHead(node) ||
@@ -38,9 +39,13 @@ function isPartOfText(node: ts.Node): node is ts.LiteralLikeNode {
   );
 }
 
+export function stylesLookedFor(text: string): string[] {
+  return namesIn(text, STYLE_IN_SELECTOR);
+}
+
 function foundInText(text: string): Found[] {
   return [
-    ...namesIn(text, STYLE_IN_SELECTOR).map((style) => ({ style })),
+    ...stylesLookedFor(text).map((style) => ({ style })),
     ...(CLASS_ATTRIBUTE.test(text) ? [{ asks: 'a selector for a class' }] : []),
   ];
 }
@@ -76,20 +81,18 @@ function foundAt(node: ts.Node): Found[] {
 
 function findersIn(file: string, text: string): Finder[] {
   const finders: Finder[] = [];
-  const source = sourceOf(file, text);
 
   const visit = (node: ts.Node): void => {
     for (const found of foundAt(node)) {
       const place = ts.isPropertyAccessExpression(node) ? node.name : node;
-      const { line } = source.getLineAndCharacterOfPosition(place.getStart());
 
-      finders.push({ ...found, file, line: line + 1 });
+      finders.push({ ...found, file, line: lineOf(place) });
     }
 
     ts.forEachChild(node, visit);
   };
 
-  visit(source);
+  visit(sourceOf(file, text));
 
   return finders;
 }
@@ -112,7 +115,7 @@ export function namesOfStyles(styles: readonly StyleDeclaration[]): Set<string> 
 
 /** Without those in a CSS Module, which get another name in the built page. */
 export function keptByTheBuild(styles: readonly StyleDeclaration[]): Set<string> {
-  return namesOfStyles(styles.filter(({ file }) => !file.endsWith('.module.css')));
+  return namesOfStyles(styles.filter((style) => !isOfModule(style)));
 }
 
 function isNamed(name: string, pattern: string): boolean {
@@ -173,5 +176,5 @@ export function withoutUse(
           !all.some((each) => each.file === one.file && 'asks' in each && each.asks === one.asks),
       )
       .map(({ file, asks }) => `${asks} in ${file}`),
-  ].map((entry) => `No test needs ${entry} any more. Take it out of ${HELPERS}/style-names.ts.`);
+  ].map((entry) => `No test needs ${entry} any more. Take it out of ${LIST_OF_NAMES}.`);
 }
