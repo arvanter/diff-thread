@@ -178,13 +178,11 @@ describe('the list of lines behind boxes', () => {
 
     openList();
 
-    const shown = entries();
-
     expect(count).toBeGreaterThan(1);
-    expect(shown).toHaveLength(count);
-    expect(new Set(shown).size).toBe(count);
+    expect(entries()).toHaveLength(count);
+    expect(new Set(entries()).size).toBe(count);
 
-    for (const entry of shown) {
+    for (const entry of entries()) {
       expect(entry).toMatch(/^settings and parts\d+A, 1 link$/u);
     }
   }, 30_000);
