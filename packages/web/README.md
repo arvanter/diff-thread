@@ -139,7 +139,8 @@ build gives them other names, so two components can't get in each other's way.
 - **No rule stands inside another one.** The checks of the styles don't read those,
   and say so.
 - **Its test asks for its role, its name and its states.** How it looks is for the
-  browser tests.
+  browser tests. A test may put a module's rules into the page to check which state
+  wins. It compares names of values, not what is drawn.
 
 `test/style-names.test.ts` also compares the names in the style files with those
 that the components give:
