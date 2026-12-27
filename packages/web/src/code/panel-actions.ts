@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { CardActions } from '../map/card.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { cardOf, comeBack, follow, pick } from '../map/map-state.js';
+import { cardOf, comeBack, follow, leaveGroups, pick } from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
@@ -117,6 +117,7 @@ export type CircleOpener = (code: CodeRef, circle: readonly CodeRef[]) => void;
 
 export function circleOpener(trees: Trees, memory: Memory): CircleOpener {
   return (code, circle) => {
+    memory.change(leaveGroups);
     openBeside(memory, { ...goalOf(trees, code), circle });
   };
 }
