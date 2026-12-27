@@ -3,6 +3,7 @@ import type { Size } from '../../../src/map/card-text.js';
 import type { BoxLink } from '../../../src/map/boxes/arrangement-cost.js';
 import { placeLinkedBoxes, type LinkedBoxes } from '../../../src/map/boxes/linked-boxes.js';
 import {
+  crossingPairs,
   linesBehindBoxes,
   linesOnTop,
   overlappingBoxes,
@@ -12,6 +13,10 @@ import {
 const ofSize = (width: number, height: number): Size[] => [{ width, height }];
 
 const low = ofSize(216, 96);
+
+/** For each height a box that can also be about twice as wide and half as tall. */
+const inTwoShapes = (...heights: number[]): Size[][] =>
+  heights.map((height) => [...ofSize(216, height), ...ofSize(408, height / 2)]);
 
 /** The numbers say how many links lead to the second box, and how many to the first. */
 const link = (
@@ -72,7 +77,7 @@ function usedByAll(
 const inThirdOfFive = { inColumn: 2, columnCount: 5 };
 
 describe('the columns of the linked boxes', () => {
-  const three = [low, low, low];
+  const three = [ofSize(216, 384), ofSize(216, 384), ofSize(216, 384)];
 
   it('have the users on the left, whatever the order of the boxes', () => {
     expect(placeLinkedBoxes(three, [link(0, 1), link(1, 2)]).columns).toEqual([[0], [1], [2]]);
@@ -100,16 +105,17 @@ describe('the columns of the linked boxes', () => {
 
   it('stay as they are when as much runs to the left as to the right', () => {
     const tall = ofSize(216, 480);
+    const wideAndNarrow = [ofSize(600, 432), ofSize(48, 480), ofSize(600, 384)];
     const bothWays = [1, 1] as const;
 
     expect(placeLinkedBoxes([tall, tall], [link(0, 1, bothWays)]).columns).toEqual([[0], [1]]);
     expect(
-      placeLinkedBoxes([tall, tall, tall], [link(2, 0, [4, 4]), link(0, 1), link(1, 2)]).columns,
+      placeLinkedBoxes(wideAndNarrow, [link(2, 0, [4, 4]), link(0, 1), link(1, 2)]).columns,
     ).toEqual([[0], [1], [2]]);
   });
 
   it('are asked for their users as they stand, and not as other columns did', () => {
-    const sizes = [240, 528, 336, 144].map((height) => ofSize(216, height));
+    const sizes = [ofSize(96, 192), ofSize(216, 528), ofSize(408, 96), ofSize(600, 144)];
 
     expect(
       placeLinkedBoxes(sizes, [link(0, 2), link(1, 3, [0, 2]), link(2, 3, [2, 0])]).columns,
@@ -170,6 +176,7 @@ describe('the shape of a linked box', () => {
     const { columns, boxes } = placeLinkedBoxes(
       [tall, small, tall],
       [link(0, 2, [3, 3]), link(1, 2, [3, 0])],
+      { columns: [[0], [1, 2]] },
     );
 
     expect(columns).toEqual([[0], [1, 2]]);
@@ -177,14 +184,14 @@ describe('the shape of a linked box', () => {
   });
 
   it('depends on all links between two boxes, both ways', () => {
-    const [low3, high3, middle3] = [
-      [144, 144, 144],
-      [624, 336, 240],
-      [336, 240, 144],
+    const [first, second, third] = [
+      [576, 384, 192],
+      [624, 384, 288],
+      [624, 624, 288],
     ].map((heights) => heights.map((height, i) => ({ width: 216 + 192 * i, height })));
-    const links = [link(0, 2, [1, 3]), link(1, 2, [1, 3])];
+    const links = [link(0, 1, [4, 5]), link(0, 2, [4, 1]), link(1, 2, [2, 4])];
 
-    expect(placeLinkedBoxes([low3 ?? [], high3 ?? [], middle3 ?? []], links).columns).toEqual([
+    expect(placeLinkedBoxes([first ?? [], second ?? [], third ?? []], links).columns).toEqual([
       [0],
       [1],
       [2],
@@ -284,43 +291,114 @@ describe('more room between the boxes', () => {
   });
 });
 
+describe('the choice among the places that were found', () => {
+  it('is that of the cheapest drawing, also when it is the third', () => {
+    const links = [link(0, 1), link(0, 2), link(1, 2, back)];
+    const { columns } = placeLinkedBoxes(inTwoShapes(480, 576, 576), links);
+
+    expect(columns).toEqual([[2], [0], [1]]);
+  });
+
+  it('counts the crossings of a drawing', () => {
+    const sizes = [288, 480, 288, 288, 480].map((height) => ofSize(216, height));
+    const links = [link(0, 1), link(0, 2, back), link(1, 3), link(2, 4, back), link(3, 4)];
+
+    expect(placeLinkedBoxes(sizes, links).columns).toEqual([[4], [0, 2], [1], [3]]);
+  });
+
+  it('is among the same boxes with other shapes too', () => {
+    const links = [link(0, 2), link(0, 3), link(1, 3, back)];
+    const { columns } = placeLinkedBoxes(inTwoShapes(576, 192, 192, 288), links);
+
+    expect(columns).toEqual([
+      [0, 2],
+      [3, 1],
+    ]);
+  });
+
+  it('is never one column for three boxes', () => {
+    const sizes = inTwoShapes(96, 384, 96);
+
+    expect(placeLinkedBoxes(sizes, [link(0, 1), link(0, 2, back)]).columns).toEqual([[2, 0], [1]]);
+  });
+
+  it('is the cheapest start when nothing may be tried', () => {
+    const three = inTwoShapes(384, 384, 96);
+    const all = [link(0, 1), link(0, 2, back), link(1, 2, back)];
+    const five = inTwoShapes(288, 384, 288, 576, 480);
+    const some = [link(0, 1), link(0, 4, back), link(1, 2), link(3, 4)];
+
+    expect(placeLinkedBoxes(three, all, { mostTried: 0 }).columns).toEqual([[2], [1], [0]]);
+    expect(placeLinkedBoxes(five, some, { mostTried: 0 }).columns).toEqual([[3], [4, 0], [1, 2]]);
+  });
+});
+
 describe('the map of the linked boxes', () => {
   it('is rather one with fewer lines without a way', () => {
     const boxes = Array.from({ length: 18 }, (_, box) => box);
-    const sizes = boxes.map((box) => (box === 15 ? ofSize(72, 96) : ofSize(48, 48)));
-    const links = boxes.filter((box) => box !== 15).map((box) => link(15, box));
-    const map = placeLinkedBoxes(sizes, links);
+    const sizes = boxes.map((box) => (box === 10 ? ofSize(48, 96) : ofSize(96, 96)));
+    const links = boxes.filter((box) => box !== 10).map((box) => link(10, box));
+    const map = placeLinkedBoxes(sizes, links, { mostTried: 60_000, mostLooked: 400_000 });
 
     expect(map.columns).toHaveLength(6);
     expect(withoutWay(map)).toBe(1);
   });
 
-  it('is the cheapest one without its lines when the limit allows one drawing', () => {
-    const sizes = [192, 384, 192, 96, 192, 288].map((height) => ofSize(216, height));
-    const links = [link(0, 4), link(1, 2), link(1, 3), link(2, 4), link(3, 4), link(4, 5)];
+  it('is rather one with more crossings than one with lines without a way', () => {
+    const hubs = [0, 1, 2, 3];
+    const others = Array.from({ length: 19 }, (_, i) => hubs.length + i);
+    const sizes = [
+      ...hubs.map(() => ofSize(120, 120)),
+      ...others.map(() => [...ofSize(96, 72), ...ofSize(144, 48)]),
+    ];
+    const links = others.flatMap((box) =>
+      hubs.filter((hub) => (2 * box + hub) % 6 !== 0).map((hub) => link(hub, box, back)),
+    );
+
+    expect(withoutWay(placeLinkedBoxes(sizes, links))).toBe(0);
+  });
+
+  it('has the whole limit for swaps and moves, whatever its starts took', () => {
+    const boxes = Array.from({ length: 16 }, (_, box) => box);
+    const sizes = boxes.map((box) => inTwoShapes(96 + 96 * (box % 5)).flat());
+    const links = boxes
+      .flatMap((box) => [3, 5, 7].map((step) => link(box, box + step)))
+      .filter(({ second }) => second < boxes.length);
+    const crossingsWith = (mostTried: number): number =>
+      crossingPairs(linesOf(placeLinkedBoxes(sizes, links, { mostTried }), links)).length;
+
+    expect(crossingsWith(100_000)).toBeLessThan(crossingsWith(0));
+  });
+
+  it('is the one with the best guess when the limit allows one drawing', () => {
+    const sizes = [384, 96, 480, 384, 576].map((height) => ofSize(216, height));
+    const links = [link(0, 1), link(0, 2), link(0, 4), link(1, 3), link(2, 3), link(2, 4)];
 
     expect(placeLinkedBoxes(sizes, links, { mostLooked: 1 }).columns).toEqual([
+      [1, 3],
       [0],
-      [1, 2],
-      [3, 4],
-      [5],
+      [2],
+      [4],
     ]);
-    expect(placeLinkedBoxes(sizes, links).columns).toEqual([
-      [0, 1],
-      [2, 3],
-      [4, 5],
-    ]);
+    expect(placeLinkedBoxes(sizes, links).columns).toEqual([[4], [0], [2], [1, 3]]);
   });
 
   it('has one limit for all drawings together', () => {
-    const sizes = [624, 624, 240, 240, 432, 240].map((height) => ofSize(216, height));
+    const sizes = [624, 576, 528, 240, 192, 432].map((height) => ofSize(216, height));
     const links = [
-      link(0, 2, back),
-      link(0, 4, [3, 0]),
-      link(0, 5),
-      link(1, 2, [3, 2]),
-      link(1, 5),
-      link(3, 5, [3, 0]),
+      link(0, 1, [3, 0]),
+      link(0, 2, [2, 0]),
+      link(0, 3),
+      link(0, 4),
+      link(1, 2, [2, 0]),
+      link(1, 3),
+      link(1, 5, [0, 2]),
+      link(2, 3, [1, 1]),
+      link(2, 4, [0, 3]),
+      link(2, 5, back),
+      link(3, 4, [1, 3]),
+      link(3, 5, [1, 1]),
+      link(4, 5, [3, 1]),
     ];
 
     expect(placeLinkedBoxes(sizes, links, { mostLooked: 100_000 }).columns).toEqual([
@@ -329,6 +407,25 @@ describe('the map of the linked boxes', () => {
       [2],
       [3, 4],
       [5],
+    ]);
+  });
+
+  it('leaves a later drawing only what the ones before it left of the limit', () => {
+    const sizes = inTwoShapes(480, 96, 96, 96, 480, 480);
+    const links = [
+      ...[1, 3, 4, 5].map((box) => link(0, box, back)),
+      link(0, 2),
+      link(1, 2, back),
+      link(1, 5),
+      ...[2, 3].map((box) => link(box, 4, back)),
+      link(3, 5),
+      link(4, 5),
+    ];
+
+    expect(placeLinkedBoxes(sizes, links, { mostLooked: 60_000 }).columns).toEqual([
+      [2, 4],
+      [1, 5, 3],
+      [0],
     ]);
   });
 
