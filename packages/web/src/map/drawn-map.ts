@@ -1,37 +1,87 @@
 import { useMemo } from 'react';
 import { storyWarnings } from '../model/facts.js';
+import type { PageMemory } from '../app/page-memory.js';
 import type { FolderLevel } from '../model/folders.js';
+import type { CodePath } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { MapNode } from '../model/story-tree.js';
+import type { GroupLayout } from './boxes/group-layout.js';
 import { closedSize } from './box-text.js';
 import { cardSize, cardText, type Size } from './card-text.js';
 import { folderLayoutOf, type FolderLayout } from './folder-layout.js';
 import { layoutOf, type MapLayout } from './layout.js';
-import { shownLevel, type MapState } from './map-state.js';
+import {
+  MapKind,
+  shownLevel,
+  shownMap,
+  type MapKey,
+  type MapSpot,
+  type MapState,
+  type Spot,
+} from './map-state.js';
 import { pathOnFolders, type PathOnFolders } from './path-on-folders.js';
 import { pathOnMap, type PathOnMap } from './path-on-map.js';
 import type { ShownPath } from './shown-path.js';
 
 /** The paths are absent while nothing is followed. */
 export interface MapByStory {
+  kind: typeof MapKind.story;
   level?: never;
   layout: MapLayout;
   path: PathOnMap | undefined;
 }
 
 export interface MapByFolder {
+  kind: typeof MapKind.folder;
   level: FolderLevel;
   layout: FolderLayout;
   path: PathOnFolders | undefined;
 }
 
-type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'>;
+export interface MapByGroup {
+  kind: typeof MapKind.group;
+  level?: never;
+  layout: GroupLayout;
+  path?: never;
+}
+
+export type ShownMap = MapByStory | MapByFolder | MapByGroup;
+
+export function keyOf(map: ShownMap): MapKey {
+  return map.kind === MapKind.group ? map.kind : map.level;
+}
+
+/** Where a card of a story is on the map that is shown. */
+export function spotOnMap(
+  { groupedFiles }: Review,
+  map: ShownMap,
+  spot: MapSpot | undefined,
+): Spot | undefined {
+  switch (map.kind) {
+    case MapKind.story:
+      return spot;
+    case MapKind.folder:
+      return map.level.spotOf(spot?.card);
+    case MapKind.group:
+      return groupedFiles.spotOf(spot?.card);
+  }
+}
+
+type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'> | MapByGroup;
+
+type GroupLayoutOf = PageMemory['groupLayoutOf'];
 
 function placedOn(
   { facts, trees }: Review,
-  state: Pick<MapState, 'openStories' | 'byFolder' | 'mode'>,
+  state: Pick<MapState, 'shown' | 'openStories' | 'byFolder' | 'mode'>,
+  groupLayoutOf: GroupLayoutOf,
 ): Placed {
   const { openStories, byFolder, mode } = state;
+
+  if (shownMap(state) === MapKind.group) {
+    return { kind: MapKind.group, layout: groupLayoutOf(mode) };
+  }
+
   const level = shownLevel(state);
   const ofCard = (node: MapNode): Size => cardSize(cardText(node, mode), mode);
 
@@ -39,10 +89,15 @@ function placedOn(
     const isOpen = (folder: FolderLevel['folders'][number]): boolean =>
       byFolder?.open.has(folder) === true;
 
-    return { level, layout: folderLayoutOf(level.folders, { isOpen, ofCard }) };
+    return {
+      kind: MapKind.folder,
+      level,
+      layout: folderLayoutOf(level.folders, { isOpen, ofCard }),
+    };
   }
 
   return {
+    kind: MapKind.story,
     layout: layoutOf(trees, {
       isOpen: (storyNumber) => openStories.has(storyNumber),
       ofCard,
@@ -51,26 +106,48 @@ function placedOn(
   };
 }
 
+function withPath(placed: Placed, path: CodePath | undefined): ShownMap {
+  switch (placed.kind) {
+    case MapKind.story:
+      return { ...placed, path: path && pathOnMap(placed.layout, path) };
+    case MapKind.folder:
+      return { ...placed, path: path && pathOnFolders(placed.layout, path) };
+    case MapKind.group:
+      return placed;
+  }
+}
+
 interface MapAndPath {
-  map: MapByStory | MapByFolder;
+  map: ShownMap;
   shownPath: ShownPath | undefined;
 }
 
 /** Has the same layout for as long as no box and no card changes its place. */
-export function useDrawnMap(review: Review, state: MapState): MapAndPath {
-  const { picked, openStories, byFolder, mode } = state;
+export function useDrawnMap(
+  review: Review,
+  state: MapState,
+  groupLayoutOf: GroupLayoutOf,
+): MapAndPath {
+  const { picked, shown, openStories, byFolder, mode } = state;
   const { pathOf } = review;
   const placed = useMemo(
-    () => placedOn(review, { openStories, mode, ...(byFolder === undefined ? {} : { byFolder }) }),
-    [review, openStories, byFolder, mode],
+    () =>
+      placedOn(
+        review,
+        {
+          openStories,
+          mode,
+          ...(shown === undefined ? {} : { shown }),
+          ...(byFolder === undefined ? {} : { byFolder }),
+        },
+        groupLayoutOf,
+      ),
+    [review, shown, openStories, byFolder, mode, groupLayoutOf],
   );
   const path = useMemo(() => (picked === undefined ? undefined : pathOf(picked)), [pathOf, picked]);
 
   return useMemo(() => {
-    const map =
-      placed.level === undefined
-        ? { ...placed, path: path && pathOnMap(placed.layout, path) }
-        : { ...placed, path: path && pathOnFolders(placed.layout, path) };
+    const map = withPath(placed, path);
     const shownPath =
       picked === undefined || path === undefined || map.path === undefined
         ? undefined
