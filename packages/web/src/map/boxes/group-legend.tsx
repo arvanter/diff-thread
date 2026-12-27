@@ -166,8 +166,9 @@ export const GroupLegend = ({
     <section aria-labelledby={titleId} className="map-legend">
       <p id={helpId} className="note">
         Pick a file to read its code. Drag or scroll to move the map. Pinch, or hold Ctrl or ⌘ while
-        you scroll, to zoom. On the keyboard, the arrow keys move it, + and − zoom, and 0 shows it
-        at full size.
+        you scroll, to zoom. On the keyboard, the arrow keys move the map. From a box or a file they
+        go to the nearest one in that direction, if there is one. Press + and − to zoom, and 0 to
+        see it at full size.
       </p>
       <p id={titleId}>
         <b>What the marks mean</b>

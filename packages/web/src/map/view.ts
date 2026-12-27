@@ -4,7 +4,7 @@ import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import { titleSize } from './folder-text.js';
 import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js';
-import type { MapSpot, Spot } from './map-state.js';
+import type { FileSpot, MapSpot, Spot } from './map-state.js';
 import type { FileGroup, GroupFile } from '../model/file-groups.js';
 import type { Folder, FolderSpot } from '../model/folders.js';
 import type { PlacedGroup } from './boxes/group-layout.js';
@@ -106,17 +106,17 @@ export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {
   return x + width <= 0 || y + height <= 0 || x >= window.width || y >= window.height;
 }
 
-interface PlacedSpot {
-  spot: Spot;
+export interface PlacedSpot<Kind extends Spot = Spot> {
+  spot: Kind;
   box: Box;
 }
 
 /** A box of any map, with the spot of its title. */
-interface MapBox extends PlacedSpot {
+interface MapBox<Kind extends Spot = Spot> extends PlacedSpot<Kind> {
   title: Box;
   isOpen: boolean;
   /** What stands in it; nothing while it is closed. */
-  inside: PlacedSpot[];
+  inside: PlacedSpot<Kind>[];
 }
 
 function movedInto(corner: Box, { x, y, width, height }: Box): Box {
@@ -138,7 +138,7 @@ function boxOfCards(placed: PlacedBox, spot: MapSpot | FolderSpot, title: Size):
   };
 }
 
-function boxOfFiles(placed: PlacedGroup): MapBox {
+export function boxOfFiles(placed: PlacedGroup): MapBox<FileSpot> {
   const { group, files, width, height } = placed;
 
   return {

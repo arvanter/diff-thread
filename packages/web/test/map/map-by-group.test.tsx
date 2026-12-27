@@ -18,6 +18,7 @@ import {
   status,
   stopNamed,
   stopNames,
+  tabTo,
   tool,
   viewNow,
 } from '../helpers/map-page.js';
@@ -398,6 +399,110 @@ describe('a file on the map', () => {
   });
 });
 
+describe('the boxes of files with the keyboard', () => {
+  const [BOX, PAY, LOG, FEE, NOW, CLOCK] = [
+    'Group refund, 3 files, 4 cards, 1 with a warning',
+    'src/pay.ts, 2 cards, 1 with a warning',
+    'src/log.ts, 1 card',
+    'src/fee.ts, 1 card, removed',
+    'Group now, 1 file, 2 cards, 1 with a warning',
+    'src/clock.ts, 2 cards, 1 with a warning',
+  ];
+  const focused = (): string => labelOf(document.activeElement ?? undefined);
+
+  /** Whether the page would go on to scroll for the key. */
+  const pressKey = (key: string, more: KeyboardEventInit = {}): boolean =>
+    fireEvent.keyDown(document.activeElement ?? document.body, { key, ...more });
+
+  it('are stops for Tab in their order, each with its files after it', () => {
+    showGroups(smallChange());
+
+    expect(stopNames()).toEqual([BOX, PAY, LOG, FEE, NOW, CLOCK]);
+  });
+
+  it('goes with the arrow keys to the nearest box or file, and the map stays', () => {
+    showGroups(smallChange());
+
+    const before = viewNow();
+
+    tabTo(stopNamed(BOX));
+
+    const steps = [
+      ['ArrowDown', PAY],
+      ['ArrowRight', LOG],
+      ['ArrowRight', FEE],
+      ['ArrowLeft', LOG],
+      ['ArrowDown', NOW],
+      ['ArrowDown', CLOCK],
+      ['ArrowUp', NOW],
+    ] as const;
+
+    expect(
+      steps.map(([key]) => {
+        const isLeftToThePage = pressKey(key);
+
+        return [key, focused(), isLeftToThePage];
+      }),
+    ).toEqual(steps.map(([key, name]) => [key, name, false]));
+    expect(viewNow()).toEqual(before);
+  });
+
+  it('moves the map with an arrow key where nothing is in that direction', () => {
+    showGroups(smallChange());
+    tabTo(stopNamed(FEE));
+
+    const before = viewNow();
+
+    pressKey('ArrowRight');
+
+    expect(focused()).toBe(FEE);
+    expect(viewNow().x).toBeLessThan(before.x);
+    expect(viewNow().y).toBe(before.y);
+  });
+
+  it('moves the map, and no focus, while the map itself has it', () => {
+    showGroups(smallChange());
+    tabTo(movingMap());
+
+    const before = viewNow();
+
+    pressKey('ArrowDown');
+
+    expect(document.activeElement).toBe(movingMap());
+    expect(viewNow().y).toBeLessThan(before.y);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'])(
+    'leaves an arrow key with %s to the browser',
+    (held) => {
+      showGroups(smallChange());
+      tabTo(stopNamed(PAY));
+
+      const before = viewNow();
+
+      expect(pressKey('ArrowRight', { [held]: true })).toBe(true);
+      expect(focused()).toBe(PAY);
+      expect(viewNow()).toEqual(before);
+    },
+  );
+
+  it('brings the title of a box into sight', () => {
+    showGroups(smallChange());
+
+    for (let times = 0; times < 20; times += 1) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowDown' });
+    }
+
+    const box = stopNamed(BOX);
+
+    expect(onScreen(box)[1]).toBeLessThan(0);
+
+    tabTo(box);
+
+    expect(onScreen(box)[1]).toBeGreaterThanOrEqual(0);
+  });
+});
+
 describe('the bar above the boxes of files', () => {
   it('has only what this map can do', () => {
     showGroups(everyKind());
@@ -561,7 +666,7 @@ describe('the legend of the boxes of files', () => {
     showGroups(smallChange());
 
     expect(legend()).toMatch(
-      /^Pick a file to read its code\. Drag or scroll to move the map\. Pinch, or hold Ctrl or ⌘ while you scroll, to zoom\. On the keyboard, the arrow keys move it, \+ and − zoom, and 0 shows it at full size\./u,
+      /^Pick a file to read its code\. Drag or scroll to move the map\. Pinch, or hold Ctrl or ⌘ while you scroll, to zoom\. On the keyboard, the arrow keys move the map\. From a box or a file they go to the nearest one in that direction, if there is one\. Press \+ and − to zoom, and 0 to see it at full size\./u,
     );
 
     const id = movingMap().getAttribute('aria-describedby') ?? '';

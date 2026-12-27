@@ -220,6 +220,11 @@ time, and nothing is measured in the browser. Weights come from halving and addi
 and places are whole numbers, so no sum depends on the order of the links.
 `groups-on-map.tsx` draws the map: the lines below (`box-line.tsx`), and above them each
 box where it was placed (`group-box.tsx`) with its files (`file-button.tsx`).
+`nearest-spot.ts` says where an arrow key goes from the box or file with the focus. It
+measures from edge to edge and counts the room to the side twice, so what is straight
+ahead wins over what is nearer but further to the side. A box counts as its title,
+because its files fill the rest. Of two as near it is the first in the order of Tab, and
+where there is none, the key moves the map.
 `app/page-memory.ts` keeps the two maps that were worked out, so another section or
 another way to group doesn't work them out again. This map lights no path, and Escape or
 a press on its ground lets go of none. Opening code picks its path for the other maps,
