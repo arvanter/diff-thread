@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endsText, linksLabel, piecesText } from '../../../src/map/pick/pick-text.js';
+import { linksLabel, piecesText } from '../../../src/map/pick/pick-text.js';
 import type { CodeRef } from '../../../src/model/code-refs.js';
 import type { FileGroup } from '../../../src/model/file-groups.js';
 import type { GroupLink } from '../../../src/model/group-links.js';
@@ -214,15 +214,5 @@ describe('the label of a picked line and of a link', () => {
   it('names the two pieces of a single link, of the new code and of the old', () => {
     expect(labelOf(linkOf('a1', 'b1'))).toBe('`a1` uses `b1`');
     expect(labelOf(linkOf('a1', 'b1'), true)).toBe('`a1` used `b1`');
-  });
-});
-
-describe('the ends of a link', () => {
-  it('are named only when one has no card on the map', () => {
-    expect([0, 1, 2].map(endsText)).toEqual([
-      'Neither end has a card on the map',
-      'Only one end has a card on the map',
-      undefined,
-    ]);
   });
 });

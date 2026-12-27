@@ -70,7 +70,7 @@ export const FoldersOnMap = ({
   onOpenLine,
   ...props
 }: FoldersOnMapProps): JSX.Element => {
-  const keptRef = useSteadyMap<FolderSpot>(layout, placesRef, { key: level });
+  const keptRef = useSteadyMap<FolderSpot>(layout, placesRef, level);
   const { onBlur, showFocused } = useShowFocused(state);
 
   useTarget(layout, { state, change }, ({ card }) => level.spotOf(card));

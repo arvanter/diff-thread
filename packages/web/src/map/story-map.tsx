@@ -83,7 +83,6 @@ const Legend = ({ review, map, mode, ...props }: LegendProps): JSX.Element =>
   map.kind === MapKind.group ? (
     <GroupLegend
       layout={map.layout}
-      pick={map.pick}
       mode={mode}
       hasOpenFile={props.hasOpenedCard}
       helpId={props.helpId}

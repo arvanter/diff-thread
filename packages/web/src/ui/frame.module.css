@@ -60,10 +60,6 @@
   background: none;
 }
 
-.sample[data-is-end='true'] {
-  border: var(--stroke-lit) solid var(--path);
-}
-
 .card[aria-current='true'],
 .sample[data-is-open='true'] {
   --ground: var(--path-bg);

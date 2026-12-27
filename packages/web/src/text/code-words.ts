@@ -30,13 +30,7 @@ export function nameInWords(symbol: SymbolId): string {
 /** Words with names in them, which the page has to set off from its own words. */
 export type WordsAndNames = readonly (string | SymbolId)[];
 
-interface PathInWords {
-  path: string;
-  /** When `path` is shortened. */
-  whole?: string;
-}
-
-export type WordsNamesAndPaths = readonly (WordsAndNames[number] | PathInWords)[];
+export type WordsNamesAndPaths = readonly (WordsAndNames[number] | { path: string })[];
 
 /** `pay uses send`. */
 export function linkInWords({
