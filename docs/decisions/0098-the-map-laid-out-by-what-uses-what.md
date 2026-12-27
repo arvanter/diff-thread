@@ -7,7 +7,7 @@
 - Supersedes part of [0094 Following a path](0094-following-a-path.md): a pick lights what is linked directly in full and what is further on softer, a story lights its own code only, a file or a box of files can be picked, every line lists the links it stands for, and a circle is written out above the map and on detailed cards with room for it
 - Supersedes part of [0095 Reviewed marks and opening the editor](0095-reviewed-marks-and-opening-the-editor.md): on the map a file counts its reviewed cards, in place of the marks on tags and the count in a story's box
 - Supersedes part of [0097 The map by folder](0097-the-map-by-folder.md): it is a choice beside the map by what uses what and not beside the map by story, a pick there lights what is further on softer, a line that stands for more than one link lists them, and going to a story stays by folder
-- Partly superseded by [0102 Three maps are drawn to choose from, and lines may share their start](0102-three-maps-are-drawn-to-choose-from-and-lines-may-share-their-start.md): the lines of the best three are drawn and not of the best five, and two lines without a free way may share their first 36 pixels where the edge of a box is full
+- Partly superseded by [0103 Three maps are drawn to choose from, and lines may share their start](0103-three-maps-are-drawn-to-choose-from-and-lines-may-share-their-start.md): the lines of the best three are drawn and not of the best five, and two lines without a free way may share their first 36 pixels where the edge of a box is full
 
 ## Context and Problem Statement
 
