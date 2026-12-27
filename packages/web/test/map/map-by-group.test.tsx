@@ -159,8 +159,8 @@ describe('the map with boxes of files', () => {
 
   it('is there as a whole too when code at the bottom of it was open before', () => {
     const change = linkedFiles(
-      ['a', 'b', 'c', 'd', 'e', 'f'],
-      ...['b', 'c', 'd', 'e', 'f'].map((file) => `a/a1 > ${file}/${file}1`),
+      ['a', 'b', 'c', 'd', 'e'],
+      ...['b', 'c', 'd', 'e'].map((file) => `a/a1 > ${file}/${file}1`),
     );
 
     showGroups(change);

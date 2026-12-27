@@ -204,21 +204,25 @@ from the groups and their links to the place of each box and file and the points
 line, once compact and once detailed, and both are kept. `file-names.ts` gives the short
 names, and `box-sizes.ts` how large a box is with its files in one, two or three
 columns, or in any number for the files on their own. `linked-boxes.ts` puts the boxes
-that have a line in columns. It fills them (`columns.ts`), compares what each way costs
-(`arrangement-cost.ts`), draws the lines of the best one for each number of columns, and
+that have a line in columns. It fills them (`columns.ts`) in twenty orders
+(`starting-orders.ts`), compares what each way costs (`arrangement-cost.ts`), and makes
+the cheapest ones better by swapping and moving boxes (`better-places.ts`). It guesses
+how many lines will cross (`straight-guess.ts`), draws the lines of the best three, and
 keeps the best map. When a line finds no way, it tries more room between the boxes. The
 detailed map takes the columns of the compact one. `box-lines.ts` draws all lines of a
 map, each in a lane of its own (`find-way.ts`, on the grid of `lane-grid.ts`), or
 straight when there is no free way (`straight-line.ts`). `boxes-without-line.ts` puts
-the other boxes in rows, below or beside. The limits count places that were looked at
-and not time, and nothing is measured in the browser. `groups-on-map.tsx` draws the map:
-the lines below (`box-line.tsx`), and above them each box where it was placed
-(`group-box.tsx`) with its files (`file-button.tsx`). `app/page-memory.ts` keeps the two
-maps that were worked out, so another section or another way to group doesn't work them
-out again. This map lights no path, and Escape or a press on its ground lets go of none.
-Opening code picks its path for the other maps, as it does there; `group-legend.tsx`
-explains its marks. `lines-behind.tsx` makes the list of the lines without a free way,
-which the code panel shows without knowing what is in it. See
+the other boxes in rows, below or beside. The limits count what was looked at and not
+time, and nothing is measured in the browser. Weights come from halving and adding 1,
+and places are whole numbers, so no sum depends on the order of the links.
+`groups-on-map.tsx` draws the map: the lines below (`box-line.tsx`), and above them each
+box where it was placed (`group-box.tsx`) with its files (`file-button.tsx`).
+`app/page-memory.ts` keeps the two maps that were worked out, so another section or
+another way to group doesn't work them out again. This map lights no path, and Escape or
+a press on its ground lets go of none. Opening code picks its path for the other maps,
+as it does there; `group-legend.tsx` explains its marks. `lines-behind.tsx` makes the
+list of the lines without a free way, which the code panel shows without knowing what is
+in it. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the new maps goes from card to card, and the page doesn't use it

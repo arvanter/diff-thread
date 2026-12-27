@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { linkWeight, zoomInRoom } from '../../../src/map/boxes/arrangement-cost.js';
+import { boxSizes } from '../../../src/map/boxes/box-sizes.js';
 import { fileNames } from '../../../src/map/boxes/file-names.js';
 import {
   groupLayouts,
@@ -7,12 +11,15 @@ import {
   type PlacedGroup,
 } from '../../../src/map/boxes/group-layout.js';
 import type { Point } from '../../../src/map/boxes/lane-grid.js';
+import { LineWidth, shapeOf } from '../../../src/map/boxes/line-shape.js';
+import { placeLinkedBoxes } from '../../../src/map/boxes/linked-boxes.js';
 import { CardMode } from '../../../src/map/card-text.js';
 import { cardLinks } from '../../../src/model/card-links.js';
 import { fileGroups } from '../../../src/model/file-groups.js';
 import { groupLinks } from '../../../src/model/group-links.js';
 import { reviewOf } from '../../../src/model/review.js';
 import {
+  crossingPairs,
   linesBehindBoxes,
   linesOnTop,
   overlappingBoxes,
@@ -30,12 +37,18 @@ function grouped({ codes, links }: CardsAndLinks): GroupedBoxes {
   return { groups, links: groupLinks(groups, links) };
 }
 
-/** That change, or the same one with its cards and links turned around. */
-function bigChange(isTurned = false): GroupedBoxes {
+type InOrder = <Thing>(all: readonly Thing[]) => Thing[];
+
+const turnedAround: InOrder = (all) => [...all].reverse();
+
+/** Every seventh first, then the ones after these, and so on. */
+const mixed: InOrder = (all) =>
+  [0, 1, 2, 3, 4, 5, 6].flatMap((start) => all.filter((_, i) => i % 7 === start));
+
+/** That change, with its cards and links in this order. */
+function bigChange(inOrder: InOrder = (all) => [...all]): GroupedBoxes {
   const { codes, connections } = mapByFolderChange();
-  const [cards, uses] = isTurned
-    ? [[...codes].reverse(), [...connections].reverse()]
-    : [codes, connections];
+  const [cards, uses] = [inOrder(codes), inOrder(connections)];
 
   return grouped({ codes: cards, links: cardLinks(cards, uses) });
 }
@@ -159,6 +172,100 @@ describe.each(BOTH)('the map of the big change, %s', (mode) => {
   });
 });
 
+describe.each([
+  { mode: CardMode.compact, mostCrossing: 13, leastZoom: 0.69 },
+  { mode: CardMode.detailed, mostCrossing: 14, leastZoom: 0.59 },
+])('the places of the big change, $mode', ({ mode, mostCrossing, leastZoom }) => {
+  type Places = [x: number, y: number][];
+
+  const layout = bigLayouts(mode);
+  const lines = linesOf(layout);
+  const recorded = (
+    JSON.parse(
+      readFileSync(
+        path.join(import.meta.dirname, '../../helpers/map-by-folder-places.json'),
+        'utf8',
+      ),
+    ) as Record<CardMode, { boxes: number[][]; lines: [number, number, ...Places][] }>
+  )[mode];
+
+  it('are the ones that were kept', () => {
+    expect(layout.groups.map(({ x, y, width, height }) => [x, y, width, height])).toEqual(
+      recorded.boxes.map((box) => box.slice(0, 4)),
+    );
+    expect(lines.map(({ ends, points }) => [...ends, ...points.map(({ x, y }) => [x, y])])).toEqual(
+      recorded.lines,
+    );
+  });
+
+  it('let the map fit large, with few of its 29 lines that cross', () => {
+    expect(lines).toHaveLength(29);
+    expect(crossingPairs(lines).length).toBeLessThanOrEqual(mostCrossing);
+    expect(zoomInRoom(layout)).toBeGreaterThanOrEqual(leastZoom);
+  });
+
+  it('have the users on the left, by the weight of the lines that go one way', () => {
+    const middleOf = (box: number): number => {
+      const { x = 0, width = 0 } = layout.groups[box] ?? {};
+
+      return x + width / 2;
+    };
+
+    const toTheRight = big.links.map(({ toSecond, toFirst }, i) => {
+      const [first = 0, second = 0] = lines[i]?.ends ?? [];
+      const isBothWays = toSecond.length > 0 && toFirst.length > 0;
+      const way = toSecond.length > 0 ? 1 : -1;
+      const side = Math.sign(middleOf(second) - middleOf(first)) * way;
+
+      return isBothWays ? 0 : side * linkWeight(toSecond.length + toFirst.length);
+    });
+
+    expect(toTheRight.reduce((sum, weight) => sum + weight, 0)).toBeGreaterThan(0);
+  });
+
+  it('leave every corner of a line its full radius', () => {
+    const corners = lines.flatMap(({ points }) => {
+      const { line } = shapeOf({
+        points,
+        width: LineWidth.link,
+        isStartUsed: true,
+        isEndUsed: true,
+      });
+
+      return [...line.matchAll(/L([\d. -]+)Q([\d. -]+)/g)].map(([, start = '', curve = '']) => {
+        const [x = 0, y = 0] = start.split(' ').map(Number);
+        const [cornerX = 0, cornerY = 0, endX = 0, endY = 0] = curve.split(' ').map(Number);
+        const into = Math.abs(x - cornerX) + Math.abs(y - cornerY);
+        const outOf = Math.abs(endX - cornerX) + Math.abs(endY - cornerY);
+
+        return [into, outOf];
+      });
+    });
+
+    expect(corners).toHaveLength(lines.reduce((sum, { points }) => sum + points.length - 2, 0));
+    expect(corners.every(([into, outOf]) => into === 9 && outOf === 9)).toBe(true);
+  });
+});
+
+describe('the search for the places of the big change', () => {
+  it('is the same with half of both limits', () => {
+    const nameOf = fileNames(
+      big.groups.flatMap(({ files }) => files.map(({ path: file }) => file)),
+    );
+    const sizes = big.groups.map((group) => boxSizes(group, nameOf, CardMode.compact));
+    const links = big.links.map(({ first, second, toSecond, toFirst }) => ({
+      first: big.groups.indexOf(first),
+      second: big.groups.indexOf(second),
+      toSecond: toSecond.length,
+      toFirst: toFirst.length,
+    }));
+
+    expect(placeLinkedBoxes(sizes, links, { mostTried: 750_000, mostLooked: 1_000_000 })).toEqual(
+      placeLinkedBoxes(sizes, links),
+    );
+  });
+});
+
 describe('a line of the map', () => {
   /** On which edge of the box a place is, but not at a corner. */
   function edgeAt({ x, y, width, height }: PlacedGroup, at: Point): string | undefined {
@@ -196,11 +303,12 @@ describe('a map, compact and detailed', () => {
   const [compact, detailed] = BOTH.map(bigLayouts);
   const detailedFirst = groupLayouts(big);
   const [detailedAtFirst, compactAfter] = [CardMode.detailed, CardMode.compact].map(detailedFirst);
-  const turned = BOTH.map(groupLayouts(bigChange(true)));
+  const turned = BOTH.map(groupLayouts(bigChange(turnedAround)));
+  const inAMix = BOTH.map(groupLayouts(bigChange(mixed)));
 
   it('has the same boxes in each column', () => {
     expect(columnsOf(detailed)).toEqual(columnsOf(compact));
-    expect(columnsOf(compact)).toHaveLength(3);
+    expect(columnsOf(compact)).toHaveLength(4);
     expect(detailed?.groups.map(({ height }) => height)).not.toEqual(
       compact?.groups.map(({ height }) => height),
     );
@@ -234,6 +342,10 @@ describe('a map, compact and detailed', () => {
 
   it('is the same with the cards and the links in another order', () => {
     expect(turned.map(placesIn)).toEqual([compact, detailed].map(placesIn));
+  });
+
+  it('is the same with the cards and the links mixed', () => {
+    expect(inAMix.map(placesIn)).toEqual([compact, detailed].map(placesIn));
   });
 
   it('is the same with the links between the groups in another order', () => {
@@ -350,6 +462,10 @@ describe.each(BOTH)('the map of 60 groups, %s', (mode) => {
     expect(overlappingBoxes(layout.groups)).toEqual([]);
   });
 
+  it('is the same each time that it is worked out', () => {
+    expect(placesIn(groupLayouts(groupsOf(files, ...links))(mode))).toEqual(placesIn(layout));
+  });
+
   it('has a line for each two that are linked, behind no box', () => {
     expect(layout.lines).toHaveLength(39);
     expect(linesBehindBoxes(linesOf(layout), layout.groups)).toEqual([]);
@@ -358,8 +474,8 @@ describe.each(BOTH)('the map of 60 groups, %s', (mode) => {
 });
 
 describe.each(BOTH)('the map of a small box that very many others use, %s', (mode) => {
-  const layoutFor = (pairs: number): GroupLayout =>
-    groupLayouts(reviewOf(usedByMany(pairs)).groupedFiles)(mode);
+  const layoutFor = (boxes: number): GroupLayout =>
+    groupLayouts(reviewOf(usedByMany(boxes)).groupedFiles)(mode);
 
   it('has all their lines, of which some run behind boxes and all others are free', () => {
     const layout = layoutFor(40);
