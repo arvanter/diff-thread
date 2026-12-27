@@ -2,7 +2,7 @@ import type { Box } from '../layout.js';
 
 export type Point = Pick<Box, 'x' | 'y'>;
 
-/** Every place and size on the map is a multiple of it, and a square of the grid is as wide. */
+/** Every place and size of a box is a multiple of it, and a square of the grid is as wide. */
 export const STEP = 12;
 
 /** At a box a line runs straight for as many steps. It comes no nearer to any other. */
@@ -36,6 +36,17 @@ export interface LaneGrid {
 
 export function numberAt(list: Int32Array | Uint8Array, index: number): number {
   return list[index] ?? NONE;
+}
+
+/** From a list with one thing for each box. */
+export function ofBox<Thing>(things: ArrayLike<Thing>, box: number): Thing {
+  const thing = things[box];
+
+  if (thing === undefined) {
+    throw new Error(`There is no box ${String(box)}`);
+  }
+
+  return thing;
 }
 
 export function isAcross(lane: number): boolean {
@@ -154,4 +165,30 @@ export function putLine({ lines }: LaneGrid, lanes: readonly number[], line: num
 
 export function takeLineOut(grid: LaneGrid, lanes: readonly number[]): void {
   putLine(grid, lanes, NONE);
+}
+
+/** Whether another line crosses it. */
+export function isCrossed(grid: LaneGrid, lanes: readonly number[]): boolean {
+  return lanes.some((lane) => {
+    const crossing = lineCrossing(grid, lane);
+
+    return crossing !== NONE && crossing !== lineIn(grid, lane);
+  });
+}
+
+/** In how many squares two lines cross. */
+export function crossingsIn(grid: LaneGrid): number {
+  let count = 0;
+
+  for (let lane = 0; lane < grid.isBlocked.length * 4; lane += 4) {
+    count += lineIn(grid, lane) !== NONE && isCrossed(grid, [lane]) ? 1 : 0;
+  }
+
+  return count;
+}
+
+export function cornersOf(grid: LaneGrid, lanes: readonly number[]): Point[] {
+  return lanes
+    .filter((lane, i) => (lane & 3) !== ((lanes[i - 1] ?? lane) & 3))
+    .map((lane) => pointAt(grid, lane));
 }

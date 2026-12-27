@@ -27,6 +27,7 @@ import {
   lineIn,
   NONE,
   NOWHERE,
+  ofBox,
   numberAt,
   putLine,
   rowOf,
@@ -90,16 +91,6 @@ export function waySearchFor(boxes: readonly Box[]): WaySearch {
     goal: NOWHERE,
     at: NONE,
   };
-}
-
-function ofBox<Thing>(things: readonly Thing[], box: number): Thing {
-  const thing = things[box];
-
-  if (thing === undefined) {
-    throw new Error(`There is no box ${String(box)}`);
-  }
-
-  return thing;
 }
 
 const endAt = ({ lane }: EdgePlace): number => turned(lane, 2);
