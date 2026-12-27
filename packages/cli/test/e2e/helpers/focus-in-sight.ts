@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 
-/** Whether nothing hides the stop of the map that has the focus, or the name in the title of a box. */
+/** Whether nothing hides the stop of the map that has the focus. */
 export function isFocusInSight(page: Page): Promise<boolean> {
   return page.locator(':focus').evaluate((focused) => {
     const shown = focused.querySelector('h2 .name-line') ?? focused;

@@ -15,7 +15,7 @@ export const PARTS = {
   wordsAboveName: `:is(${SHARED_PARTS.card} > span > span, h2) ${COUNTED}:not(:last-child, :has(bdi))`,
   row: `${SHARED_PARTS.card} > span > ${COUNTED}`,
   circleLine: `${SHARED_PARTS.circleButton} > ${COUNTED}`,
-  strip: `${SHARED_PARTS.group} > div`,
+  strip: `${SHARED_PARTS.group} > div:has(${SHARED_PARTS.boxTitle})`,
 } as const;
 
 type Part = keyof typeof PARTS;

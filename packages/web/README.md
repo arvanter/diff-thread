@@ -41,6 +41,10 @@ of what it belongs to:
   `group-layout.ts` gives the whole map (see `docs/ARCHITECTURE.md`,
   "Inside the page"), and `groups-on-map.tsx` draws it: `group-box.tsx` and
   `file-button.tsx` a box and the files in it, and `box-line.tsx` a line.
+  `pick-on-groups.ts` says what a pick shows on this map, and
+  `lines-of-groups.tsx` draws the glow of a picked box and the lines in layers,
+  one for each strength.
+  `nearest-spot.ts` says to which of them an arrow key goes.
   `group-legend.tsx` explains this map alone, and `lines-behind.tsx` lists
   the lines without a free way for the code panel. `file-names.ts` and
   `group-text.ts` say how a file and a box are named, and `box-sizes.ts` how
@@ -146,7 +150,10 @@ build gives them other names, so two components can't get in each other's way.
   `[data-open] h2 button` would over the plain name of a module.
 - **The outline of what can be pressed belongs to the focus,** which is one rule
   for the whole page. A module that needs one there for a state sets it with
-  `:not(:focus-visible)`. What can't be pressed, such as a chip, may have an
+  `:not(:focus-visible)`. What shows links with a pick (`data-shows-links`) is the
+  exception: `ui/frame.module.css` draws one outline inside its edge for a press,
+  the focus and a pick. The title of a box has none, because its box shows it.
+  What can't be pressed, such as a chip, may have an
   outline (see "High contrast colors" in the design system).
 - **No rule stands inside another one.** The checks of the styles don't read those,
   and say so.
@@ -208,6 +215,10 @@ that the components give:
   - A component's code sets no look: only a width, a height or a place in its
     `style`, no `stroke` or `fill`, and no size in a text. The look is in its style
     file. The same test checks it.
+  - The light on a pick is the one part with colors, lengths and strengths of its
+    own, because nothing else may use them. They stand in
+    `src/map/pick/light-values.ts`, and `moving-light.tsx` hands them to its styles
+    by names that begin with `--light-`.
   - The few values that have to differ stand in `test/helpers/listed-values.ts`,
     and those of components in `test/helpers/component-looks.ts`, each with its
     reason.

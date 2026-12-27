@@ -67,8 +67,15 @@ the numbers.
   the map allows, nothing around the map moves its frame, and what has to move
   is seen moving, in about a third of a second. Title and button of a box stay
   at the same corners in its own view. The zoom changes only for a box in its
-  own view and, when it is below 60 %, for a switch of the view. With less
-  motion set in the system everything is at its new place at once.
+  own view and, when it is below 60 %, for a switch of the view: then it goes
+  to 60 %, or to that at which the whole map fits. With less motion set in the
+  system everything is at its new place at once.
+- **The one exception to "nothing jumps":** when the code panel would cover
+  what was pressed, the map slides until that is in sight.
+- **When the cards change between compact and detailed,** what is picked stays
+  in place, and without a pick what is nearest to the middle of the window.
+- **The button for lines behind boxes** stands on the map, in its lower left
+  corner, so that it adds no row of tools.
 - **"Next card"** opens the box of the card it goes to, when that is closed,
   and closes it again when it goes on. A box that the reviewer opened stays
   open.
@@ -77,7 +84,7 @@ the numbers.
 - **A pick** looks the same in both views and in a box's own view.
 - **Marks:** a square check box on each card of changed code, and on each
   opened file for all its changed cards. Unchanged code has none and isn't
-  counted.
+  counted. The bar has the count from the start, as "0 of 278 reviewed".
 - **Speed:** lines that are equally faint get their strength together, as one
   layer, and nothing is drawn again while the map moves. On the largest
   change, 95 of 100 pictures have to come within 20 milliseconds.

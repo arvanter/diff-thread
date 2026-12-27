@@ -1,7 +1,9 @@
 import type { JSX, ReactNode } from 'react';
 import type { PickedKind } from '../model/paths.js';
+import { isDirect, type Reached } from '../model/reach.js';
 import { MapNodeKind } from '../model/story-tree.js';
 import { isDimmed } from './dimmed.js';
+import { isSecondPress, keepFocusOnSecondPress } from './second-press.js';
 import styles from './frame.module.css';
 
 /** Each of the two is absent while the map doesn’t ask for it. */
@@ -11,8 +13,38 @@ export interface Marks {
   isOnPath: boolean | undefined;
 }
 
+export const FrameState = {
+  /** Nothing is picked, or all of the box around it. */
+  plain: 'plain',
+  picked: 'picked',
+  /** What is picked stands in it. */
+  around: 'around',
+  /** Linked with the pick, softer when only through other code. */
+  lit: 'lit',
+  /** A link of the picked line ends in it. */
+  end: 'end',
+  dimmed: 'dimmed',
+} as const;
+
+export type FrameState = (typeof FrameState)[keyof typeof FrameState];
+
+export type FrameLook =
+  | (Reached & { state: typeof FrameState.lit })
+  | { state: Exclude<FrameState, typeof FrameState.lit> };
+
+/** Linked with the pick only through other code. */
+export function isFurtherOn<Look extends FrameLook>(
+  look: Look,
+): look is Extract<Look, { state: typeof FrameState.lit }> {
+  return look.state === FrameState.lit && !isDirect(look);
+}
+
+export const PLAIN = { state: FrameState.plain } as const satisfies FrameLook;
+
 interface FrameProps {
   children: ReactNode;
+  /** Absent on a map that doesn’t show what is linked with a pick. A group is plain then. */
+  look?: FrameLook;
   /** Where the map counted it to be, in the nearest part around it that is positioned. */
   place: { left: number; top: number; width: number; height: number };
 }
@@ -20,6 +52,30 @@ interface FrameProps {
 export const CardKind = { ...MapNodeKind, removed: 'removed' } as const;
 
 export type CardKind = (typeof CardKind)[keyof typeof CardKind];
+
+type LookAttributes = Partial<Record<`data-${string}`, boolean | string | undefined>>;
+
+function attributesOf(look: FrameLook | undefined): LookAttributes {
+  return look === undefined
+    ? {}
+    : {
+        'data-shows-links': true,
+        'data-is-picked': look.state === FrameState.picked,
+        'data-is-around': look.state === FrameState.around,
+        'data-is-end': look.state === FrameState.end,
+        'data-lit': look.state === FrameState.lit ? look.way : undefined,
+        'data-is-further': isFurtherOn(look),
+      };
+}
+
+const NO_MARKS: Marks = { hasFact: undefined, isOnPath: undefined };
+
+/** While something is picked, the pick alone says what is dimmed. */
+function isLeftOut({ hasFact, isOnPath }: Marks, look: FrameLook = PLAIN): boolean {
+  return look.state === FrameState.plain
+    ? isDimmed(hasFact, isOnPath)
+    : look.state === FrameState.dimmed;
+}
 
 interface CardFrameProps extends FrameProps, Marks {
   id: string;
@@ -43,6 +99,7 @@ export const CardFrame = ({
   isOnPath,
   isOpen,
   describedBy,
+  look,
   onPress,
   onFocus,
 }: CardFrameProps): JSX.Element => (
@@ -57,8 +114,14 @@ export const CardFrame = ({
     data-kind={kind}
     data-has-fact={hasFact}
     data-is-on-path={isOnPath}
-    data-is-dimmed={isDimmed(hasFact, isOnPath)}
-    onClick={onPress}
+    data-is-dimmed={isLeftOut({ hasFact, isOnPath }, look)}
+    {...attributesOf(look)}
+    onMouseDown={keepFocusOnSecondPress}
+    onClick={(event) => {
+      if (!isSecondPress(event)) {
+        onPress();
+      }
+    }}
     onFocus={({ currentTarget }) => {
       onFocus(currentTarget);
     }}
@@ -89,6 +152,7 @@ export const BoxFrame = ({
   hasFact,
   isOnPath,
   isOpen,
+  look,
 }: BoxFrameProps): JSX.Element => (
   <div
     className={styles.box}
@@ -97,14 +161,16 @@ export const BoxFrame = ({
     data-open={isOpen}
     data-has-fact={isOpen ? undefined : hasFact}
     data-is-on-path={isOpen ? undefined : isOnPath}
-    data-is-dimmed={!isOpen && isDimmed(hasFact, isOnPath)}
+    data-is-dimmed={isLeftOut(isOpen ? NO_MARKS : { hasFact, isOnPath }, look)}
+    {...attributesOf(look)}
   >
     {children}
   </div>
 );
 
 interface GroupFrameProps extends FrameProps {
-  id: string;
+  /** Not when the button that picks the box has it. */
+  id: string | undefined;
   name: string;
 }
 
@@ -114,6 +180,7 @@ export const GroupFrame = ({
   id,
   name,
   place: { left, top, width, height },
+  look = PLAIN,
 }: GroupFrameProps): JSX.Element => (
   <div
     role="group"
@@ -122,6 +189,8 @@ export const GroupFrame = ({
     style={{ left, top, width, height }}
     aria-label={name}
     data-kind={BoxKind.group}
+    data-is-dimmed={isLeftOut(NO_MARKS, look)}
+    {...attributesOf(look)}
   >
     {children}
   </div>
@@ -130,6 +199,8 @@ export const GroupFrame = ({
 interface CardSampleProps extends Partial<Marks> {
   kind?: MapNodeKind;
   isOpen?: boolean;
+  /** Whether a link that is picked ends in it. */
+  isEnd?: boolean;
   /** What the path starts from. One that is on a path needs it for its color. */
   picked?: PickedKind;
 }
@@ -140,6 +211,7 @@ export const CardSample = ({
   hasFact,
   isOnPath,
   isOpen,
+  isEnd,
   picked,
 }: CardSampleProps): JSX.Element => (
   <span
@@ -149,6 +221,7 @@ export const CardSample = ({
     data-has-fact={hasFact}
     data-is-on-path={isOnPath}
     data-is-open={isOpen}
+    data-is-end={isEnd}
     data-picked={picked}
   />
 );

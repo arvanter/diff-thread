@@ -19,8 +19,15 @@ export function movingMap(): HTMLElement {
   return screen.getByRole('application');
 }
 
+/** The button in the title of a box of files stands for that box. */
+export function boxOrFile(stop: Element): Element {
+  const { boxTitle, group } = SHARED_PARTS;
+
+  return (stop.matches(boxTitle) ? stop.closest(group) : null) ?? stop;
+}
+
 function namedAs(element: Element): string {
-  return element.getAttribute('aria-label') ?? textOf(element);
+  return boxOrFile(element).getAttribute('aria-label') ?? textOf(element);
 }
 
 /** The section for the code beside the map. */
@@ -38,13 +45,12 @@ export function inPanel(name: string | RegExp): HTMLElement {
 
 /** What the keyboard stops at on the map, in the order of the page, apart from the buttons for a path or a circle. */
 export function stops(): HTMLElement[] {
-  const { box, circleButton, file } = SHARED_PARTS;
+  const { box, boxTitle, circleButton, file, group } = SHARED_PARTS;
 
-  return [
-    ...movingMap().querySelectorAll<HTMLElement>(
-      `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"], ${file}`,
-    ),
-  ];
+  const stop = `${box} button:not(${SHARED_PARTS.pathButton}, ${circleButton}), ${box} [tabindex="0"], ${group}[tabindex="0"], ${boxTitle}, ${file}`;
+
+  // jsdom finds a list of selectors in another order than that of the page.
+  return [...movingMap().querySelectorAll<HTMLElement>('*')].filter((each) => each.matches(stop));
 }
 
 export function pathButton(story: number): HTMLElement {
@@ -145,8 +151,9 @@ export function viewNow(): { x: number; y: number; zoom: number } {
 }
 
 /** Where a story's title, a card, or a box of files is on the screen: left, top, right, bottom. */
-export function onScreen(stop: HTMLElement): number[] {
+export function onScreen(titleOrStop: HTMLElement): number[] {
   const { x, y, zoom } = viewNow();
+  const stop = boxOrFile(titleOrStop) as HTMLElement;
   const { box, card, group } = SHARED_PARTS;
   const [storyLeft = NaN, storyTop = NaN] = stop.matches(group)
     ? [0, 0]

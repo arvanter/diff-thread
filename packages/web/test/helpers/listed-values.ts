@@ -32,7 +32,7 @@ const SPACES = {
   inSums: /^(stroke-[\w-]+|icon-arrow|text-[\w-]+-line)$/,
 };
 const CORNERS = { where: listOf('corners (--corner-…)'), names: /^corner-/ };
-const LINES = { where: listOf('line widths (--stroke-…)'), names: /^stroke-/ };
+const LINES = { where: listOf('line widths (--stroke-…)'), names: /^(stroke-|width$)/ };
 const DISTANCES = {
   where: listOf('spaces (--space-…) or the line widths (--stroke-…)'),
   names: /^(space|stroke)-/,
@@ -45,7 +45,7 @@ const BLURS = {
 const TIMES = { where: listOf('times (--time-…) and the curve (--ease)'), names: /^(time-|ease$)/ };
 const NO_COLOR = [
   ...['text', 'font', 'space', 'corner', 'stroke', 'dash', 'time', 'strength', 'press', 'icon'],
-  ...['ease', 'glow', 'height', 'above-map', 'panel-width', 'side'],
+  ...['ease', 'glow', 'height', 'above-map', 'panel-width', 'side', 'width'],
 ];
 const COLORS = {
   where: listOf('colors'),
@@ -80,15 +80,17 @@ const SIZES_OF_THE_CONTENT = [
   ...['width', 'min-width', 'max-width', 'height', 'min-height', 'max-height'],
   ...['top', 'right', 'bottom', 'left', 'inset', 'flex', 'flex-basis', 'transform', 'clip-path'],
   ...['z-index', 'order', 'text-indent', 'tab-size', '--height', '--above-map'],
+  ...['grid-area', 'grid-column', 'grid-row', 'grid-template-columns', 'grid-template-rows'],
 ];
 
 const ONLY_WORDS = [
   ...['align-items', 'align-self', 'border-collapse', 'border-style', 'box-sizing', 'color-scheme'],
   ...['contain', 'content', 'content-visibility', 'cursor', 'display', 'flex-direction'],
-  ...['flex-wrap', 'forced-color-adjust', 'justify-content', 'list-style', 'list-style-type'],
+  ...['flex-wrap', 'forced-color-adjust', 'justify-content', 'justify-items', 'list-style'],
+  ...['list-style-type'],
   ...['overflow', 'overflow-anchor', 'overflow-wrap', 'overflow-x', 'overflow-y', 'pointer-events'],
   ...['position', 'stroke-linecap', 'table-layout', 'text-align', 'text-overflow', 'touch-action'],
-  ...['user-select', 'vertical-align', 'white-space'],
+  ...['user-select', 'vertical-align', 'white-space', '--dashes'],
 ];
 
 const EXCEPTIONS = [
@@ -152,13 +154,68 @@ const EXCEPTIONS = [
     value: '0',
     why: 'Code in a sentence takes the line of the words around it.',
   },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.glow',
+    property: 'mask',
+    value: 'var(--light-mask)',
+    why: 'The soft band of the light, which moves over the glow.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.glow::before',
+    property: 'filter',
+    value: 'blur(var(--light-blur))',
+    why: 'How soft the light is on the glow. The glow has other blurs.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: ".glow[data-on='box']::before",
+    property: 'border-radius',
+    value: 'calc(var(--corner-box) + var(--light-out))',
+    why: 'A shape 3 larger than the pick, which nothing else has.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: ".glow[data-on='card']::before",
+    property: 'border-radius',
+    value: 'calc(var(--corner-control) + var(--light-out))',
+    why: 'A shape 3 larger than the pick, which nothing else has.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.line',
+    property: 'stroke-width',
+    value: 'var(--light-width)',
+    why: 'As wide as the line that it runs along, which hands in the name of its width.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.dash',
+    property: 'stroke-dasharray',
+    value: 'var(--light-dash)',
+    why: 'One light on a line, with a gap longer than that line.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: '.frame',
+    property: 'mask',
+    value: 'var(--light-mask)',
+    why: 'The part of a frame on which the light is.',
+  },
 ];
 
 type Exception = (typeof EXCEPTIONS)[number];
 
-function isAt({ selector, property, value }: StyleDeclaration, exception: Exception): boolean {
+function isAt(
+  { file, selector, property, value }: StyleDeclaration,
+  exception: Exception,
+): boolean {
   return (
-    selector === exception.selector && property === exception.property && value === exception.value
+    (exception.file === undefined || file === exception.file) &&
+    selector === exception.selector &&
+    property === exception.property &&
+    value === exception.value
   );
 }
 
@@ -357,7 +414,7 @@ const KINDS: {
   },
   {
     properties:
-      /^((border(-(top|right|bottom|left))?|outline)-width|stroke-width|text-decoration-thickness)$/,
+      /^((border(-(top|right|bottom|left))?|outline)-width|stroke-width|--width|text-decoration-thickness)$/,
     wrongIn: ({ value }) => notOnList(partsOf(value), LINES),
   },
   {
@@ -380,10 +437,10 @@ const KINDS: {
   { properties: /^stroke-dasharray$/, wrongIn: ({ value }) => notOnList([value], DASHES) },
   { properties: /^transition$/, wrongIn: ({ value }) => wrongInMovement(value) },
   {
-    properties: /^(color|fill|stroke|--lit|--ground|(--xy-)?[a-z-]+-color)$/,
+    properties: /^(color|fill|stroke|--edge|--lit|--ground|(--xy-)?[a-z-]+-color)$/,
     wrongIn: ({ value }) => wrongColors(value),
   },
-  { properties: /^([a-z]+-)?opacity$/, wrongIn: () => [] },
+  { properties: /^(([a-z]+-)?opacity|--strength)$/, wrongIn: () => [] },
   {
     properties: new RegExp(`^(${[...SIZES_OF_THE_CONTENT, ...ONLY_WORDS].join('|')})$`),
     wrongIn: () => [],

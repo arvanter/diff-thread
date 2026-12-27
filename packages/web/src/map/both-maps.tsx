@@ -1,4 +1,4 @@
-import type { FocusEventHandler, JSX, ReactNode } from 'react';
+import type { FocusEventHandler, JSX, KeyboardEventHandler, ReactNode } from 'react';
 import type { LineOpener } from '../code/panel-actions.js';
 import type { Picked } from '../model/paths.js';
 import type { PageMemory } from '../app/page-memory.js';
@@ -24,12 +24,18 @@ export interface OnMapProps
 interface BoxesOnMapProps {
   picked: Picked | undefined;
   onBlur: FocusEventHandler;
+  onKeyDown?: KeyboardEventHandler;
   children: ReactNode;
 }
 
 /** Around everything that is drawn on the map. */
-export const BoxesOnMap = ({ picked, onBlur, children }: BoxesOnMapProps): JSX.Element => (
-  <div className="stories" data-picked={picked?.kind} onBlur={onBlur}>
+export const BoxesOnMap = ({
+  picked,
+  onBlur,
+  onKeyDown,
+  children,
+}: BoxesOnMapProps): JSX.Element => (
+  <div className="stories" data-picked={picked?.kind} onBlur={onBlur} onKeyDown={onKeyDown}>
     <span id={ON_PATH_ID} hidden>
       On the path
     </span>

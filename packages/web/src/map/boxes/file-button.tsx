@@ -2,11 +2,12 @@ import type { JSX } from 'react';
 import type { GroupFile } from '../../model/file-groups.js';
 import { numberInWords } from '../../text/amounts.js';
 import { visible } from '../../text/visible.js';
-import { CardFrame, CardKind } from '../../ui/frame.js';
+import { CardFrame, CardKind, FrameState, PLAIN, type FrameLook } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { STROKE } from '../../ui/values.js';
 import { CardMode } from '../card-text.js';
 import { Cut } from '../cut.js';
+import { LineEnd } from '../pick/line-end.js';
 import type { PlacedFile } from './group-layout.js';
 import { cardCount, fileLabel } from './group-text.js';
 import { WarningCount } from './warning-count.js';
@@ -48,6 +49,7 @@ interface FileButtonProps extends FileActions {
   mode: CardMode;
   /** Whether the panel shows code of it. */
   isOpen: boolean;
+  look?: FrameLook;
 }
 
 /** Stands in the frame of its group, inside the line of that. */
@@ -56,18 +58,20 @@ export const FileButton = ({
   file: { file, name, x, y, width, height },
   mode,
   isOpen,
+  look = PLAIN,
   onPress,
   onFocus,
 }: FileButtonProps): JSX.Element => (
   <CardFrame
     id={id}
-    name={fileLabel(file, mode)}
+    name={fileLabel(file, mode, look)}
     kind={kindOf(file)}
     place={{ left: x - STROKE.frame, top: y - STROKE.frame, width, height }}
     hasFact={undefined}
     isOnPath={undefined}
     isOpen={isOpen}
     describedBy={undefined}
+    look={look}
     onPress={() => {
       onPress(file);
     }}
@@ -84,5 +88,6 @@ export const FileButton = ({
       </span>
       {mode === CardMode.detailed ? <DetailedNumbers file={file} /> : null}
     </span>
+    {look.state === FrameState.lit ? <LineEnd way={look.way} /> : null}
   </CardFrame>
 );

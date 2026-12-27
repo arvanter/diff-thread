@@ -1,0 +1,35 @@
+.end {
+  position: absolute;
+  z-index: 1;
+  width: var(--icon-arrow);
+  background: var(--lit);
+  pointer-events: none;
+}
+
+.end[data-line-end='dot'] {
+  top: calc(50% - var(--icon-arrow) / 2);
+  right: calc(var(--icon-arrow) / -2 - var(--stroke-frame));
+  height: var(--icon-arrow);
+  border-radius: var(--corner-round);
+}
+
+.end[data-line-end='arrowhead'] {
+  top: calc(50% - var(--icon-arrow) / 2 - var(--space-hair) / 2);
+  left: calc(var(--icon-arrow) / -2 - var(--stroke-frame));
+  height: calc(var(--icon-arrow) + var(--space-hair));
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+[data-is-further='true'] > .end {
+  opacity: var(--strength-further);
+}
+
+@media (forced-colors: active) {
+  .end {
+    forced-color-adjust: none;
+  }
+
+  [aria-current='true'] > .end[data-line-end='arrowhead'] {
+    left: calc(var(--icon-arrow) / -2 - var(--stroke-stripe));
+  }
+}

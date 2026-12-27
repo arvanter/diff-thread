@@ -14,7 +14,7 @@ const DISTANCE_FOR_ONE = 90;
 /** So far apart both ways, a line can still run without a bend. */
 const MOST_ASIDE = 40;
 
-/** Two costs or zooms that are closer than this are the same. */
+/** Two costs, zooms or distances that are closer than this are the same. */
 export const ROUNDING = 1e-9;
 
 /** The links between two boxes, by the numbers of the boxes. */

@@ -1,6 +1,6 @@
 import { memo, useId, type ComponentProps, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
-import { useOpenCard, useOpenLine } from '../code/panel-actions.js';
+import { useMapActions, type MapActions } from '../code/panel-actions.js';
 import { PanelLayout, openStep } from '../code/panel-state.js';
 import type { Review } from '../model/review.js';
 import type { OnMapProps } from './both-maps.js';
@@ -24,12 +24,21 @@ interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'> {
   /** The card of what is open beside the map: its code, or a link or a circle there. */
   openedSpot: MapSpot | undefined;
   isCodeOpened: boolean;
+  onOpenFile: MapActions['onOpenFile'];
   helpId: string;
 }
 
 /** Drawn again only for what is on the map, and not for every change in the panel. */
 const DrawnMap = memo(
-  ({ review, map, helpId, openedSpot, isCodeOpened, ...props }: DrawnMapProps): JSX.Element => {
+  ({
+    review,
+    map,
+    helpId,
+    openedSpot,
+    isCodeOpened,
+    onOpenFile,
+    ...props
+  }: DrawnMapProps): JSX.Element => {
     const { layout } = map;
     const onMap = { ...props, openedCard: isCodeOpened ? openedSpot : undefined };
 
@@ -42,7 +51,7 @@ const DrawnMap = memo(
         openedSpot={spotOnMap(review, map, openedSpot)}
         helpId={helpId}
         onClear={
-          map.kind === MapKind.group
+          map.kind === MapKind.group && map.pick === undefined
             ? undefined
             : () => {
                 props.change(clearPicked);
@@ -52,7 +61,12 @@ const DrawnMap = memo(
         {map.kind === MapKind.story ? <StoriesOnMap {...onMap} review={review} map={map} /> : null}
         {map.kind === MapKind.folder ? <FoldersOnMap {...onMap} map={map} /> : null}
         {map.kind === MapKind.group ? (
-          <GroupsOnMap {...onMap} map={map} spotOf={review.groupedFiles.spotOf} />
+          <GroupsOnMap
+            {...onMap}
+            map={map}
+            spotOf={review.groupedFiles.spotOf}
+            onOpenFile={onOpenFile}
+          />
         ) : null}
       </MapView>
     );
@@ -69,6 +83,7 @@ const Legend = ({ review, map, mode, ...props }: LegendProps): JSX.Element =>
   map.kind === MapKind.group ? (
     <GroupLegend
       layout={map.layout}
+      pick={map.pick}
       mode={mode}
       hasOpenFile={props.hasOpenedCard}
       helpId={props.helpId}
@@ -111,8 +126,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const linesBehind = useLinesBehind(map);
   const step = openStep(panel);
   const isCodeOpened = step !== undefined && step.circle === undefined;
-  const onOpen = useOpenCard(memory);
-  const onOpenLine = useOpenLine(review, memory);
+  const actions = useMapActions(review, memory);
   const isFull = panel.layout === PanelLayout.full;
 
   return (
@@ -122,6 +136,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
           review={review}
           memory={memory}
           shownPath={shownPath}
+          pick={map.pick}
           linesBehind={linesBehind}
         />
       )}
@@ -139,8 +154,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
               placesRef={placesRef}
               openedSpot={step?.card}
               isCodeOpened={isCodeOpened}
-              onOpen={onOpen}
-              onOpenLine={onOpenLine}
+              {...actions}
               helpId={helpId}
             />
           )

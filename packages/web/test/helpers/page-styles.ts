@@ -15,13 +15,8 @@ export const HIGH_CONTRAST = '(forced-colors: active)';
 export const SYSTEM_COLORS = ['Canvas', 'CanvasText', 'GrayText', 'Highlight'] as const;
 const PLACES_IN_THE_LIST = [':root', `${DARK_COLORS} :root`, `${HIGH_CONTRAST} :root`];
 const LOCAL_NAMES = [
-  '--above-map',
-  '--frame',
-  '--ground',
-  '--height',
-  '--lit',
-  '--side',
-  '--text-code',
+  ...['--above-map', '--frame', '--ground', '--height', '--lit', '--side', '--text-code'],
+  ...['--dashes', '--edge', '--strength', '--width'],
 ];
 const REACT_FLOW = '--xy-';
 const STRENGTH = 'strength-';
