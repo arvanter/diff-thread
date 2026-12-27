@@ -1,24 +1,19 @@
 import type { Size } from '../card-text.js';
 import type { Box } from '../layout.js';
+import { ROUNDING, middleAcross, type BoxLink } from './arrangement-cost.js';
 import {
-  ROUNDING,
-  arrangementCost,
-  linkWeight,
-  middleAcross,
-  type BoxLink,
-} from './arrangement-cost.js';
+  betterPlaces,
+  placeArrangement,
+  searchFor,
+  withBestShapes,
+  type Arrangement,
+  type PlaceSearch,
+} from './better-places.js';
 import { boxLinesBetween, type BoxLine, type BoxLines, type BoxPair } from './box-lines.js';
-import {
-  boxesOf,
-  fillColumns,
-  placeInColumns,
-  roomForBoxes,
-  sizeOnGrid,
-  type Columns,
-  type Gaps,
-  type PlacedColumns,
-} from './columns.js';
+import { boxesOf, fillColumns, type Columns, type Gaps } from './columns.js';
 import { ofBox } from './lane-grid.js';
+import { startingOrders } from './starting-orders.js';
+import { straightGuess } from './straight-guess.js';
 
 const MOST_COLUMNS = 6;
 
@@ -28,6 +23,13 @@ export const GAPS: Gaps = { across: 132, down: 96 };
 const MORE_ROOM: Gaps = { across: 72, down: 48 };
 
 const MOST_WIDENINGS = 4;
+
+const MADE_BETTER = 24;
+
+const MOST_DRAWN = 3;
+
+/** For all swaps and moves that are tried for one map, in boxes and lines. */
+const MOST_TRIED = 1_500_000;
 
 /** For all lines that are drawn for one map, in places. */
 const MOST_LOOKED = 2_000_000;
@@ -49,93 +51,37 @@ export interface LinkedBoxes {
   lines: BoxLine[];
 }
 
-interface Frame {
-  sizes: readonly (readonly Size[])[];
-  links: readonly BoxLink[];
-  weights: readonly number[];
-  gaps: Gaps;
-  placed: PlacedColumns;
-}
-
-interface Arrangement {
-  columns: Columns;
-  shapes: number[];
-  cost: number;
-}
-
 interface DrawnArrangement extends Arrangement {
   boxes: Box[];
   drawn: BoxLines;
 }
 
-function widened(frame: Frame, times: number): Frame {
-  return {
-    ...frame,
-    gaps: {
-      across: GAPS.across + times * MORE_ROOM.across,
-      down: GAPS.down + times * MORE_ROOM.down,
-    },
-  };
+interface Ranked<Thing> {
+  thing: Thing;
+  cost: number;
 }
 
-function place({ sizes, gaps, placed }: Frame, columns: Columns, shapes: readonly number[]): void {
-  shapes.forEach((shape, box) => {
-    const { width, height } = ofBox(ofBox(sizes, box), shape);
+/** Of equal ones the first. */
+function cheapest<Thing>(ranked: readonly Ranked<Thing>[], most: number): Thing[] {
+  return ranked
+    .map((each, index) => ({ ...each, index }))
+    .sort((one, other) => one.cost - other.cost || one.index - other.index)
+    .slice(0, most)
+    .map(({ thing }) => thing);
+}
 
-    placed.widths[box] = width;
-    placed.heights[box] = height;
+function widened({ sizes, links }: PlaceSearch, times: number): PlaceSearch {
+  return searchFor(sizes, links, {
+    across: GAPS.across + times * MORE_ROOM.across,
+    down: GAPS.down + times * MORE_ROOM.down,
   });
-
-  placeInColumns(placed, columns, gaps);
 }
 
-function costOf(frame: Frame, columns: Columns, shapes: readonly number[]): number {
-  place(frame, columns, shapes);
+function withUsersLeft(search: PlaceSearch, arrangement: Arrangement): Arrangement {
+  const { links, weights, placed } = search;
+  const { columns } = arrangement;
 
-  return arrangementCost(frame.placed, frame.links, frame.weights);
-}
-
-function reshape(frame: Frame, arrangement: Arrangement, box: number): boolean {
-  const { columns, shapes, cost } = arrangement;
-
-  frame.sizes[box]?.forEach((_, shape) => {
-    const before = ofBox(shapes, box);
-
-    shapes[box] = shape;
-
-    const now = costOf(frame, columns, shapes);
-
-    if (now < arrangement.cost - ROUNDING) {
-      arrangement.cost = now;
-    } else {
-      shapes[box] = before;
-    }
-  });
-
-  return arrangement.cost < cost;
-}
-
-function withBestShapes(frame: Frame, columns: Columns): Arrangement {
-  const shapes = frame.sizes.map(() => 0);
-  const arrangement = { columns, shapes, cost: costOf(frame, columns, shapes) };
-  let isBetter = true;
-
-  while (isBetter) {
-    isBetter = false;
-
-    for (const box of shapes.keys()) {
-      isBetter = reshape(frame, arrangement, box) || isBetter;
-    }
-  }
-
-  return arrangement;
-}
-
-function withUsersLeft(frame: Frame, arrangement: Arrangement): Arrangement {
-  const { links, weights, placed } = frame;
-  const { columns, shapes } = arrangement;
-
-  place(frame, columns, shapes);
+  placeArrangement(search, arrangement);
 
   const toTheRight = links.reduce((sum, { first, second, toSecond, toFirst }, i) => {
     const isBothWays = toSecond > 0 && toFirst > 0;
@@ -148,11 +94,11 @@ function withUsersLeft(frame: Frame, arrangement: Arrangement): Arrangement {
   return toTheRight < 0 ? { ...arrangement, columns: [...columns].reverse() } : arrangement;
 }
 
-function draw(frame: Frame, arrangement: Arrangement, mostLooked: number): DrawnArrangement {
-  place(frame, arrangement.columns, arrangement.shapes);
+function draw(search: PlaceSearch, arrangement: Arrangement, mostLooked: number): DrawnArrangement {
+  placeArrangement(search, arrangement);
 
-  const boxes = boxesOf(frame.placed);
-  const pairs = frame.links.map(({ first, second }): BoxPair => [first, second]);
+  const boxes = boxesOf(search.placed);
+  const pairs = search.links.map(({ first, second }): BoxPair => [first, second]);
   const drawn = boxLinesBetween(boxes, pairs, mostLooked);
   const { crossings, withoutWay, length } = drawn;
   const cost =
@@ -165,7 +111,7 @@ function draw(frame: Frame, arrangement: Arrangement, mostLooked: number): Drawn
 }
 
 function cheapestDrawn(
-  frame: Frame,
+  search: PlaceSearch,
   arrangements: readonly Arrangement[],
   mostLooked: number,
 ): { best?: DrawnArrangement; looked: number } {
@@ -174,7 +120,7 @@ function cheapestDrawn(
 
   for (const arrangement of arrangements) {
     if (best === undefined || looked < mostLooked) {
-      const now = draw(frame, arrangement, mostLooked - looked);
+      const now = draw(search, arrangement, mostLooked - looked);
 
       looked += now.drawn.looked;
       best = best === undefined || now.cost < best.cost - ROUNDING ? now : best;
@@ -184,13 +130,17 @@ function cheapestDrawn(
   return best === undefined ? { looked } : { best, looked };
 }
 
-function withMoreRoom(frame: Frame, first: DrawnArrangement, leftToLook: number): DrawnArrangement {
+function withMoreRoom(
+  search: PlaceSearch,
+  first: DrawnArrangement,
+  leftToLook: number,
+): DrawnArrangement {
   let best = first;
   let left = leftToLook;
 
   for (let times = 1; times <= MOST_WIDENINGS && best.drawn.withoutWay > 0; times += 1) {
     if (times === 1 || left > 0) {
-      const wider = widened(frame, times);
+      const wider = widened(search, times);
       const now = draw(wider, withBestShapes(wider, first.columns), left);
 
       left -= now.drawn.looked;
@@ -201,17 +151,52 @@ function withMoreRoom(frame: Frame, first: DrawnArrangement, leftToLook: number)
   return best;
 }
 
-function arrangementsOf(frame: Frame): Arrangement[] {
-  const boxes = [...frame.sizes.keys()];
-  const heightOf = (box: number): number => (frame.sizes[box]?.[0]?.height ?? 0) + GAPS.down;
-  const least = boxes.length < 3 ? 1 : 2;
-  const most = Math.min(MOST_COLUMNS, boxes.length);
+function startsOf(search: PlaceSearch): Columns[] {
+  const { sizes, links, gaps } = search;
+  const heightOf = (box: number): number => (sizes[box]?.[0]?.height ?? 0) + gaps.down;
+  const least = sizes.length < 3 ? 1 : 2;
+  const most = Math.min(MOST_COLUMNS, sizes.length);
+  const orders = startingOrders(sizes.length, links);
+  const starts = Array.from({ length: most - least + 1 }, (_, i) => least + i).flatMap((count) =>
+    orders.map((order) => fillColumns(order, count, heightOf)),
+  );
 
-  return Array.from({ length: most - least + 1 }, (_, i) => least + i)
-    .map((count) => withBestShapes(frame, fillColumns(boxes, count, heightOf)))
-    .map((arrangement, index) => ({ arrangement: withUsersLeft(frame, arrangement), index }))
-    .sort((p, q) => p.arrangement.cost - q.arrangement.cost || p.index - q.index)
-    .map(({ arrangement }) => arrangement);
+  return cheapest(
+    starts.map((columns) => ({ thing: columns, cost: withBestShapes(search, columns).cost })),
+    MADE_BETTER,
+  );
+}
+
+function arrangementsOf(search: PlaceSearch, mostTried: number): Arrangement[] {
+  const starts = startsOf(search);
+  const most = search.looked + mostTried;
+  const seen = new Set<string>();
+  const found: Arrangement[] = [];
+
+  for (const start of starts) {
+    if (found.length === 0 || search.looked < most) {
+      const better = betterPlaces(search, start, most);
+      const key = JSON.stringify([better.columns, better.shapes]);
+
+      if (!seen.has(key)) {
+        seen.add(key);
+        found.push(better);
+      }
+    }
+  }
+
+  const ranked = found.map((better) => {
+    const arrangement = withUsersLeft(search, better);
+
+    placeArrangement(search, arrangement);
+
+    return {
+      thing: arrangement,
+      cost: arrangement.cost + straightGuess(boxesOf(search.placed), search.links),
+    };
+  });
+
+  return cheapest(ranked, MOST_DRAWN);
 }
 
 function withEachBox(columns: Columns, count: number): Columns {
@@ -228,35 +213,40 @@ function withEachBox(columns: Columns, count: number): Columns {
   return columns;
 }
 
+/** When to stop, in things looked at. */
+export interface Limits {
+  /** Boxes and lines, for all swaps and moves that are tried. */
+  mostTried?: number;
+  /** Places, for all lines that are drawn. */
+  mostLooked?: number;
+}
+
 /**
  * Boxes in columns, close to what they are linked with, users on the left. Each
  * box has its sizes with one, two and three columns of files. With `columns`
- * given, the boxes stay in these, and only their shapes are chosen. All lines
- * together may look at `mostLooked` places before the search ends.
+ * given, the boxes stay in these, and only their shapes are chosen.
  */
 export function placeLinkedBoxes(
   sizes: readonly (readonly Size[])[],
   links: readonly BoxLink[],
-  { columns, mostLooked = MOST_LOOKED }: { columns?: Columns; mostLooked?: number } = {},
+  {
+    columns,
+    mostTried = MOST_TRIED,
+    mostLooked = MOST_LOOKED,
+  }: Limits & { columns?: Columns } = {},
 ): LinkedBoxes {
-  const frame: Frame = {
-    sizes: sizes.map((shapes) => shapes.map(sizeOnGrid)),
-    links,
-    weights: links.map(({ toSecond, toFirst }) => linkWeight(toSecond + toFirst)),
-    gaps: GAPS,
-    placed: roomForBoxes(sizes.length),
-  };
+  const search = searchFor(sizes, links, GAPS);
   const arrangements =
     columns === undefined
-      ? arrangementsOf(frame)
-      : [withBestShapes(frame, withEachBox(columns, sizes.length))];
-  const { best, looked } = cheapestDrawn(frame, arrangements, mostLooked);
+      ? arrangementsOf(search, mostTried)
+      : [withBestShapes(search, withEachBox(columns, sizes.length))];
+  const { best, looked } = cheapestDrawn(search, arrangements, mostLooked);
 
   if (best === undefined) {
     return { columns: [], boxes: [], lines: [] };
   }
 
-  const { columns: chosen, shapes, boxes, drawn } = withMoreRoom(frame, best, mostLooked - looked);
+  const { columns: chosen, shapes, boxes, drawn } = withMoreRoom(search, best, mostLooked - looked);
 
   return {
     columns: chosen,

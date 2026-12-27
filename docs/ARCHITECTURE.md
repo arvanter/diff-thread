@@ -204,26 +204,31 @@ from the groups and their links to the place of each box and file and the points
 line, once compact and once detailed, and both are kept. `file-names.ts` gives the short
 names, and `box-sizes.ts` how large a box is with its files in one, two or three
 columns, or in any number for the files on their own. `linked-boxes.ts` puts the boxes
-that have a line in columns. It fills them (`columns.ts`), compares what each way costs
-(`arrangement-cost.ts`), draws the lines of the best one for each number of columns, and
+that have a line in columns. It fills them (`columns.ts`) in twenty orders
+(`starting-orders.ts`), compares what each way costs (`arrangement-cost.ts`), and makes
+the cheapest ones better by swapping and moving boxes (`better-places.ts`). It guesses
+how many lines will cross (`straight-guess.ts`), draws the lines of the best three, and
 keeps the best map. When a line finds no way, it tries more room between the boxes. The
 detailed map takes the columns of the compact one. `box-lines.ts` draws all lines of a
 map, each in a lane of its own (`find-way.ts`, on the grid of `lane-grid.ts`), or
 straight when there is no free way (`straight-line.ts`). `boxes-without-line.ts` puts
-the other boxes in rows, below or beside. The limits count places that were looked at
-and not time, and nothing is measured in the browser. `groups-on-map.tsx` draws the map:
-the lines below (`box-line.tsx`), and above them each box where it was placed
-(`group-box.tsx`) with its files (`file-button.tsx`). `nearest-spot.ts` says where an
-arrow key goes from the box or file with the focus. It measures from edge to edge and
-counts the room to the side twice, so what is straight ahead wins over what is nearer
-but further to the side. A box counts as its title, because its files fill the rest. Of
-two as near it is the first in the order of Tab, and where there is none, the key moves
-the map. `app/page-memory.ts` keeps the two
-maps that were worked out, so another section or another way to group doesn't work them
-out again. This map lights no path, and Escape or a press on its ground lets go of none.
-Opening code picks its path for the other maps, as it does there; `group-legend.tsx`
-explains its marks. See [DS-001-map-layout](designs/DS-001-map-layout.md), "The
-numbers".
+the other boxes in rows, below or beside. The limits count what was looked at and not
+time, and nothing is measured in the browser. Weights come from halving and adding 1,
+and places are whole numbers, so no sum depends on the order of the links.
+`groups-on-map.tsx` draws the map: the lines below (`box-line.tsx`), and above them each
+box where it was placed (`group-box.tsx`) with its files (`file-button.tsx`).
+`nearest-spot.ts` says where an arrow key goes from the box or file with the focus. It
+measures from edge to edge and counts the room to the side twice, so what is straight
+ahead wins over what is nearer but further to the side. A box counts as its title,
+because its files fill the rest. Of two as near it is the first in the order of Tab, and
+where there is none, the key moves the map.
+`app/page-memory.ts` keeps the two maps that were worked out, so another section or
+another way to group doesn't work them out again. This map lights no path, and Escape or
+a press on its ground lets go of none. Opening code picks its path for the other maps,
+as it does there; `group-legend.tsx` explains its marks. `lines-behind.tsx` makes the
+list of the lines without a free way, which the code panel shows without knowing what is
+in it. See
+[DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the new maps goes from card to card, and the page doesn't use it
 yet. `model/reach.ts` goes from what is picked to its users and theirs, and by itself to
@@ -252,6 +257,14 @@ components there only draw: the map says where each one stands, and puts it in
 its layer. The glow comes first on its ground, and all that stands there has a
 `position`, or the glow would lie above it.
 
+The light that passes over a pick is there too, and no map shows it yet.
+`light-times.ts` works out once when each part of it moves, from the places of the
+pick and its lines and from the zoom, and reads no clock. `moving-light.tsx` draws
+it in three layers, on the glow, on the lines and on the frames, and the map hands
+all three the same start. Each shape has one animation of the browser that repeats
+with the length of a round, so nothing counts time while the light runs, and it
+stops when its layer is taken away. Its values are in `light-values.ts`.
+
 On the map with boxes of files, words are to stand on the lines beside a pick,
 which the page doesn't show yet. `map/pick/line-words.ts` says where. It uses plain
 arithmetic, without a root or an angle, and stops after a number of tries and
@@ -275,8 +288,8 @@ places of a link sit, and `code-uses.ts` what a piece uses and what uses it.
 In `code/`, `shown-rows.ts` says which lines are open, `table-rows.ts` which
 rows and labels the table has in one or two columns, and `line-text.ts` how a
 line is split and what is written out. The panel's
-state (`panel-state.ts`) holds the trail of opened code; it is kept next to
-the map's. The two meet in `panel-actions.ts`, where opening code also lights
+state (`panel-state.ts`) holds the trail of opened code, or that the list of the map is
+open, and which button gets the focus when it closes; it is kept next to the map's. The two meet in `panel-actions.ts`, where opening code also lights
 its path and moves the map to its card, and in `map/map-and-panel.tsx`, which
 gives each its room. `code-place.ts` keeps what is read where it is on the screen. See
 DECISIONS.md, "The code panel".
@@ -701,7 +714,10 @@ too needs a build first.
 
 CI splits all Vitest files, of every package, into shards, which
 `vitest.shards.ts` fills by how long each file takes (DECISIONS.md, "CI runs
-the tests in shards of equal length").
+the tests in shards of equal length"). On a pull request into `main` they hold only
+the tests of the packages that the change can affect, by the rules in
+`vitest.affected.ts` (DECISIONS.md, "A pull request runs the tests it can
+affect").
 
 The browser tests are Playwright files in `packages/cli/test/e2e/`. Their
 shared setup (`global-setup.ts`) packs `diffthread`, `@diffthread/core` and
@@ -732,7 +748,8 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-groups.e2e.ts` does the same for the boxes of files: that all are in
   sight when the map opens, that a press on a file moves no box, that a drag
   may start on a name, that a box keeps its column, how each file and line
-  looks, the keyboard, and axe.
+  looks, that the kinds of lines can be told apart on a small map, read from a
+  picture, that the list of lines behind boxes has them all, the keyboard, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
   with, by story, by folder and in boxes of files, also with forced colors: how
   high each line is, what has to stand beside or below what, and that nothing

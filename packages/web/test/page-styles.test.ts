@@ -550,6 +550,75 @@ describe('the values of the styles', () => {
   });
 });
 
+describe('the light on a pick, whose values are on no list', () => {
+  const STYLES = 'map/pick/moving-light.module.css';
+  const COMPONENT = 'map/pick/moving-light.tsx';
+
+  const RULES = [
+    '.glow { mask: var(--light-mask) }',
+    '.glow::before { filter: blur(var(--light-blur)) }',
+    ".glow[data-on='box']::before { border-radius: calc(var(--corner-box) + var(--light-out)) }",
+    ".glow[data-on='card']::before { border-radius: calc(var(--corner-control) + var(--light-out)) }",
+    '.line { stroke-width: var(--light-width) }',
+    '.dash { stroke-dasharray: var(--light-dash) }',
+    '.frame { mask: var(--light-mask) }',
+  ];
+
+  const HANDED = [
+    "'--light-mask': BAND_MASK",
+    "'--light-color': COLORS.bandOnGlow",
+    "'--light-room': inPixels(BAND.room)",
+    "'--light-out': inPixels(BAND.out)",
+    "'--light-blur': inPixels(BAND.blur)",
+    "'--light-color': colorOnLine(line.color)",
+    "'--light-width': `var(--stroke-${line.width})`",
+    "'--light-dash': `${String(dash)} ${String(length + DASHES[0])}`",
+    "'--light-mask': mask",
+    "'--light-color': lightColor",
+  ];
+
+  const givenBy = (handed: string): string => `const A = <p style={{ ${handed} }} />;`;
+
+  it.each(RULES)('has its own style in its own file alone: %s', async (rule) => {
+    const inItsFile = await declarationsIn(STYLES, rule);
+    const elsewhere = await declarationsIn('map/pick/glow.module.css', rule);
+
+    expect(valuesOnNoList(inItsFile)).toEqual([]);
+    expect(valuesOnNoList(elsewhere)).toEqual([
+      expect.stringContaining(`packages/web/src/map/pick/glow.module.css:1 ${rule}`),
+    ]);
+  });
+
+  it('has no other mask, blur, corner, width or dash in its own file', async () => {
+    const others = [
+      '.glow { mask: none }',
+      '.line { mask: var(--light-mask) }',
+      '.glow::before { filter: blur(var(--light-out)) }',
+      ".glow[data-on='box']::before { border-radius: calc(var(--corner-box) + var(--light-room)) }",
+      '.line { stroke-width: var(--light-out) }',
+      '.dash { stroke-dasharray: 90 470 }',
+    ];
+    const read = await Promise.all(others.map((rule) => declarationsIn(STYLES, rule)));
+
+    expect(read.map((each) => valuesOnNoList(each).length)).toEqual(others.map(() => 1));
+  });
+
+  it.each(HANDED)('hands a name to its styles in its own file alone: %s', (handed) => {
+    expect(looksOfComponents({ [COMPONENT]: givenBy(handed) })).toEqual([]);
+    expect(looksOfComponents({ 'map/pick/glow.tsx': givenBy(handed) })).toEqual([
+      expect.stringContaining(
+        `packages/web/src/map/pick/glow.tsx:1 ${handed} gives a component a look of its own.`,
+      ),
+    ]);
+  });
+
+  it('can’t hand another value to its styles', () => {
+    expect(looksOfComponents({ [COMPONENT]: givenBy("'--light-color': COLORS.band") })).toEqual([
+      expect.stringContaining("'--light-color': COLORS.band gives a component a look of its own."),
+    ]);
+  });
+});
+
 describe('the looks of the components', () => {
   const IN_A_STYLE =
     'A look belongs in a style, with a name of packages/web/src/ui/values.css; a size that the code counts with is in packages/web/src/ui/values.ts. docs/designs/design-system.md says what each value is for.';

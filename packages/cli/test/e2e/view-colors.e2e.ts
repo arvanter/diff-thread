@@ -3,10 +3,17 @@ import { isDeepStrictEqual } from 'node:util';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
 import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
+import { everyFile } from '../../../web/test/helpers/every-file.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import {
+  KINDS_OF_LINE,
+  kindOfLine,
+  linesOfEachKind,
+} from '../../../web/test/helpers/lines-of-each-kind.js';
 import { markedFile } from '../../../web/test/helpers/marked-file.js';
 import { modified, symbolAt } from '../../../web/test/helpers/review-package.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';
+import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { PARTS } from './helpers/drawn-as-counted.js';
 import {
   DIMMED,
@@ -93,6 +100,9 @@ const VIEWS = [
     section: 'map',
     presses: ['Boxes of files', /^src\/settle\.ts, /, 'Detailed'],
   },
+  { change: everyFile, section: 'map', presses: ['Boxes of files', 'Detailed'] },
+  { change: () => linesOfEachKind(1), section: 'map', presses: ['Boxes of files'] },
+  { change: usedByMany, section: 'map', presses: ['Boxes of files', /lines behind boxes$/] },
   { change: changeWithLostCode, section: 'gaps', presses: ['lost'] },
 ];
 
@@ -115,7 +125,7 @@ async function lookAround(
       await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
 
       if (section === 'map') {
-        await expect(page.locator(PARTS.card).first()).toBeVisible();
+        await expect(page.locator(`${PARTS.card}, ${PARTS.box}`).first()).toBeVisible();
       }
 
       await nextFrames(page);
@@ -306,15 +316,17 @@ test('a line has the color of words in high contrast colors, and on a path that 
 }) => {
   const wrong: string[] = [];
   const seen = new Set<string>();
+  const seenBetweenBoxes = new Set<string | undefined>();
 
   await page.emulateMedia({ forcedColors: 'active' });
   await lookAround(page, ({ lines, system }, where) => {
-    for (const { what, color, isOnPath, strength } of lines) {
+    for (const { what, color, isOnPath, strength, betweenBoxes } of lines) {
       const name = isOnPath ? 'Highlight' : 'CanvasText';
       const isRight = isDeepStrictEqual(color, system[name]) && strength > 0;
 
       wrong.push(...(isRight ? [] : [`${where}: ${what}`]));
       seen.add(name);
+      seenBetweenBoxes.add(betweenBoxes && kindOfLine(betweenBoxes));
     }
   });
 
@@ -322,6 +334,7 @@ test('a line has the color of words in high contrast colors, and on a path that 
     wrong: [],
     seen: ['CanvasText', 'Highlight'],
   });
+  expect(KINDS_OF_LINE.filter((kind) => !seenBetweenBoxes.has(kind))).toEqual([]);
 });
 
 test('the dot of a dimmed card is as gray as its words in high contrast colors', async ({
