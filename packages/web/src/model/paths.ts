@@ -86,7 +86,7 @@ export function pickedCode(picked: PickedPieces): CodeRef[] {
   }
 }
 
-function endsOf({ from, to }: LinkedCards): LinkEnds {
+export function endsOf({ from, to }: LinkedCards): LinkEnds {
   return { from: from.node.code, to: to.node.code };
 }
 

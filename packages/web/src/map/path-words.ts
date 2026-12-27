@@ -9,6 +9,7 @@ import { linkCount } from '../model/group-links.js';
 import { fileName } from '../model/names.js';
 import {
   PickedKind,
+  endsOf,
   hasLinks,
   hasPieces,
   pickedCode,
@@ -52,18 +53,15 @@ function groupTitle(group: FileGroup): WordsNamesAndPaths {
     : ['Path of the box ', groupName(group)];
 }
 
-function lineTitle(picked: PickedLine): WordsNamesAndPaths {
-  const { line, only } = picked;
-  const ends = pickedLink(picked);
-
-  return only === undefined || ends === undefined
+function lineTitle({ line, only }: PickedLine): WordsNamesAndPaths {
+  return only === undefined
     ? [
         `${amount(linkCount(line), 'link')} between `,
         groupName(line.first),
         ' and ',
         groupName(line.second),
       ]
-    : linkTitle({ ...ends, isOldUse: only.isOldUse });
+    : linkTitle({ ...endsOf(only), isOldUse: only.isOldUse });
 }
 
 function titleOf(picked: Picked, path: CodePath): WordsNamesAndPaths {
