@@ -173,7 +173,7 @@ describe('what a screen reader says of a card in an opened box', () => {
 });
 
 describe('a card in an opened box beside a pick', () => {
-  it.each<{ what: string; look: FrameLook; words: string; ends: string[] }>([
+  const LOOKS: { what: string; look: FrameLook; words: string; ends: string[] }[] = [
     { what: 'nothing is picked', look: PLAIN, words: '', ends: [] },
     { what: 'picked', look: { state: FrameState.picked }, words: ', picked', ends: [] },
     {
@@ -207,21 +207,26 @@ describe('a card in an opened box beside a pick', () => {
       ends: [],
     },
     { what: 'dimmed', look: { state: FrameState.dimmed }, words: '', ends: [] },
-  ])('says its state in words, and has the ends of its links: $what', ({ look, words, ends }) => {
-    for (const mode of [compact, detailed]) {
-      cleanup();
+  ];
 
-      const card = renderCard(madeUpCard({ change: 'unchanged' }), { look, mode });
-      const drawn = [...card.querySelectorAll<HTMLElement>(SHARED_PARTS.lineEnd)];
+  it.each(LOOKS)(
+    'says its state in words, and has the ends of its links: $what',
+    ({ look, words, ends }) => {
+      for (const mode of [compact, detailed]) {
+        cleanup();
 
-      expect(card.getAttribute('aria-label')).toBe(
-        `Folder, ${PATH_OF_CARDS}, unchanged code${words}`,
-      );
-      expect(drawn.map(({ dataset }) => dataset.lineEnd)).toEqual(ends);
-      expect(card.dataset.isDimmed).toBe(String(look.state === FrameState.dimmed));
-      expect(card.textContent).toBe(mode === compact ? 'Folder' : 'Folderunchanged code');
-    }
-  });
+        const card = renderCard(madeUpCard({ change: 'unchanged' }), { look, mode });
+        const drawn = [...card.querySelectorAll<HTMLElement>(SHARED_PARTS.lineEnd)];
+
+        expect(card.getAttribute('aria-label')).toBe(
+          `Folder, ${PATH_OF_CARDS}, unchanged code${words}`,
+        );
+        expect(drawn.map(({ dataset }) => dataset.lineEnd)).toEqual(ends);
+        expect(card.dataset.isDimmed).toBe(String(look.state === FrameState.dimmed));
+        expect(card.textContent).toBe(mode === compact ? 'Folder' : 'Folderunchanged code');
+      }
+    },
+  );
 });
 
 describe('the look of the words on a card in an opened box', () => {
