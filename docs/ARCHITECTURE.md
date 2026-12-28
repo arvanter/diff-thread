@@ -233,6 +233,9 @@ straight when there is no free way (`straight-line.ts`). `boxes-without-line.ts`
 the other boxes in rows, below or beside. The limits count what was looked at and not
 time, and nothing is measured in the browser. Weights come from halving and adding 1,
 and places are whole numbers, so no sum depends on the order of the links.
+For a box with its files opened, `card-in-box.ts` says what each card shows and how wide
+that is, and `file-shapes.ts` how large a file is with its cards in one column or in
+more. The page doesn't show an opened box yet.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines.

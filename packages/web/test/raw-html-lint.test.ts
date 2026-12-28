@@ -1,11 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { pageLint } from './helpers/page-lint.js';
-
-let ruleHits: (code: string) => number;
-
-beforeAll(async () => {
-  ruleHits = await pageLint('no-restricted-syntax');
-}, 120_000);
+import { PAGE_FILES, pageLint } from './helpers/page-lint.js';
 
 const BANNED = [
   'const a = <div dangerouslySetInnerHTML={{ __html: code }} />;',
@@ -50,7 +44,13 @@ const SHOWN_AS_TEXT = [
   "document.execCommand('insertText', false, code);",
 ];
 
-describe('raw HTML lint in packages/web', () => {
+describe.each(PAGE_FILES)('raw HTML lint, in %s', (file) => {
+  let ruleHits: (code: string) => number;
+
+  beforeAll(async () => {
+    ruleHits = await pageLint(file, 'no-restricted-syntax');
+  }, 120_000);
+
   it('reports every way of rendering raw HTML', () => {
     expect(BANNED.filter((code) => ruleHits(code) === 0)).toEqual([]);
   });

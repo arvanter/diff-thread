@@ -38,6 +38,15 @@ function compareWays(left: LinkedCards, right: LinkedCards): number {
   );
 }
 
+/** How many other cards use a card, as a pick of it says. */
+export type UsersOf = (card: PlacedCode) => number;
+
+export function userCounts(links: readonly LinkedCards[]): UsersOf {
+  const linksTo = lookupBy(links, ({ to }) => to.order);
+
+  return ({ order }) => linksTo(order).length;
+}
+
 /** Each two of them once in each direction, in reading order: by the one that uses, then the other. */
 export function cardLinks(
   codes: readonly PlacedCode[],
