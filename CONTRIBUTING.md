@@ -305,7 +305,20 @@ A maintainer makes a release in two steps:
 1. Run `pnpm changeset version` on a branch, which turns the changesets into
    new versions and changelogs, and merge that as a PR.
 2. Start the Release workflow on `main`. It publishes every version that is
-   not on npm yet. The first version of a new package is published by hand.
+   not on npm yet.
+
+npm trusts that workflow per package, on the page of the package, so the first
+version of a new one is published by hand. From an up-to-date `main` with no
+changes, signed in to npm:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm -r publish --access public
+```
+
+Use `pnpm`: `npm publish` leaves `workspace:*` in the package, which then
+can't be installed. Start the Release workflow after it, which adds the tags.
 
 ## Branching
 
