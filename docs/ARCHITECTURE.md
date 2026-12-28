@@ -262,7 +262,16 @@ each box that was opened, and the last map for each kind of cards, so the same q
 brings the same object. The map never depends on what was open before.
 Which boxes are open is part of the map's state, so it lasts with other cards, with the
 panel open and in another section. As long as nobody opened or closed one, the state
-says nothing about it. The page has no button for it yet.
+says nothing about it, and `open-layouts.ts` asks `starts-open.ts` once whether the change
+is small: whether its whole map, compact and with every box open, fits at 60 % in the
+fixed room that the places are chosen for. The window is never asked. For a big change that
+is known early, from the smallest areas of its files or from the first boxes that are too
+large together. A small change starts with every box open, and its columns come from that
+map. The round button on a box (`box-button.tsx`) opens and closes it, and so does Enter on
+a box that is picked. On a closed file that is picked, Enter opens its box
+(`keys-on-groups.ts`). The button stays where it is on the screen, so a box grows to the
+left and down. The map slides only for the keyboard, when what has the focus would be out of
+sight.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
@@ -281,9 +290,10 @@ ahead wins over what is nearer but further to the side. A box or an opened file 
 its title, because what is in it fills the rest. Of two as near it is the first in the
 order of Tab, and where there is none, the key moves the map.
 `line-stops.tsx` gives each box one unseen button for each of its lines, after its
-files. Together they are one stop for Tab, and the arrow keys go from one to the next in
-the order of the boxes at the other end. The one that was reached last keeps that stop
-for as long as the map is drawn. Each button stands where its line meets the box, for a
+files, and each opened file one for each of its lines, after its cards. Those of one box, or
+of one file, are one stop for Tab, and the arrow keys go from one to the next in the order
+of the boxes or files at the other end. The one that was reached last keeps that stop for as
+long as the map is drawn. Each button stands where its line meets the box or file, for a
 screen reader. The map takes that place from the layout when it moves for the focus.
 `map/boxes/line-text.ts` says what a line links and how it stands to the pick.
 `app/page-memory.ts` keeps what `open-layouts.ts` worked out, so another section or
@@ -292,9 +302,12 @@ the box, and a press on a file picks the file and opens its code. A press on a l
 picks the line and lists its links, or opens the only one; what takes that press lies
 above the lines, and stays there when a pick puts a line in another layer. It is
 narrow enough that a press right on a line is never for the one beside it, and it is cut
-out where a box lies, so that no line is pressed through a box. Escape or a
+out where a box lies, so that no line is pressed through a box. A line between two files
+of an opened box is pressed the same way, and the places for it are cut out where a file
+lies, by a name that each box has for itself. Escape or a
 press on the ground lets go. `group-legend.tsx` explains the marks of this map.
-`lines-behind.tsx` makes the list of the lines without a free way, which the code panel
+`lines-behind.tsx` makes the list of the lines without a free way, between boxes and then
+between the files of opened ones, which the code panel
 shows without knowing what is in it. Its button, `lines-behind-button.tsx`, stands on
 the map: `map-and-panel.tsx` gives it a place there, and what `view.ts` brings
 into sight ends above it. What stays where it is when the cards change may lie under it.
@@ -323,7 +336,8 @@ show nothing here.
 each strength, with the light on both. It draws the line under the mouse, and the one with
 the focus, a second time above the others (`map/pick/pointed-line.tsx`), because a line
 can't be stronger than its layer, and the frames at their ends above the boxes. It keeps
-which lines those are by itself, so that no box and no other line is drawn again. The glow
+which lines those are by itself, so that no box and no other line is drawn again. An opened
+box does the same for the lines between its files. The glow
 of a picked file lies in its box with its light, below the files, and the light on the
 frames above all boxes.
 `map/pick/pick-text.ts` has the words for a pick. They never say zero, because a use that
@@ -882,6 +896,11 @@ folder. Each file then builds fixtures as repositories, runs
   opens a line and comes back to it, that the words on the lines lie on nothing, forced
   colors, and axe.
 - `view-pieces.e2e.ts` opens the list of the pieces of a file in wide, narrow and low
+- `view-open-boxes.e2e.ts` opens and closes boxes there: that the button stays where it
+  is, by mouse and by keyboard, that what has the focus is in sight and the page doesn't
+  scroll, that a drag opens nothing, that all words of a card are there, that a small
+  change starts with every card in sight, that a press on a line between two files lists
+  its links, forced colors, and axe.
   windows: that a press in it moves neither the list nor the map, that nothing above the
   code moves when the list comes or goes, how high it is, that it covers nothing, the keyboard, forced colors, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted

@@ -1,16 +1,25 @@
 import type { ChangedLines } from '../../model/changed-lines.js';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
-import { SPACE, TEXT } from '../../ui/values.js';
+import { PRESS, SPACE, TEXT } from '../../ui/values.js';
 import { CardMode, type Size } from '../card-text.js';
 import { widthOf, widthOfWords } from '../fit-text.js';
 import type { Box } from '../layout.js';
 import type { FileNameOf } from './file-names.js';
 import { groupTitle, titleInWords } from './group-text.js';
 
+/** The round button of a box, with its middle on the upper right corner. */
+export function cornerButton({ x, y, width }: Box): Box {
+  const half = ROUND_BUTTON_SIZE / 2;
+
+  return { x: x + width - half, y: y - half, width: ROUND_BUTTON_SIZE, height: ROUND_BUTTON_SIZE };
+}
+
 export interface SizeInColumns extends Size {
   /** How many columns its files are in; the last ones can be empty. */
   columns: number;
 }
+
+export const ROUND_BUTTON_SIZE = PRESS['press-small'] + SPACE.tight;
 
 /** As wide as the smallest dot. */
 export const RING = 12;

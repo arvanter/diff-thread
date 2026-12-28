@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FrameState } from '../../src/ui/frame.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import { found } from '../helpers/found.js';
@@ -18,6 +18,8 @@ import {
   viewNow,
 } from '../helpers/map-page.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
+
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 
 const { boxTitle, file, frameOfLine, glow, group, lineOfBoxes, lineThatStandsOut, wordsOnLine } =
   SHARED_PARTS;

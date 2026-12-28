@@ -36,6 +36,7 @@ import {
 } from '../helpers/review-package.js';
 import { smallChange } from '../helpers/small-change.js';
 
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 vi.mock(import('../../src/map/boxes/linked-boxes.js'), async (importOriginal) => {
   const original = await importOriginal();
 

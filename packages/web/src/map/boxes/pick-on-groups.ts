@@ -1,5 +1,5 @@
 import type { FileGroup, GroupFile, GroupSpot } from '../../model/file-groups.js';
-import { linkCount, type GroupLink, type LinkBetween } from '../../model/group-links.js';
+import { linkCount, type LineLinks, type LinkBetween } from '../../model/group-links.js';
 import {
   PickedKind,
   hasLinks,
@@ -71,7 +71,7 @@ export interface PickOnGroups extends PickText {
   looksOf: (group: FileGroup) => LooksOfGroup;
   lookOfLine: LookOfLine;
   /** None for a line that has nothing to do with it. */
-  standingOf: (line: GroupLink) => LineStanding | undefined;
+  standingOf: (line: LineLinks) => LineStanding | undefined;
   /** On the lines between the boxes. */
   words: readonly PlacedWords[];
   /** Whether a line that is lit in full is without its words, also in an opened box. */
@@ -118,7 +118,7 @@ function litLine(line: GroupLine | FileLine, lit: LitGroups): LineOnMap {
   };
 }
 
-function standingIn(line: GroupLink, lit: LitGroups): LineStanding | undefined {
+function standingIn(line: LineLinks, lit: LitGroups): LineStanding | undefined {
   const [reached, steps] = [lit.ofLine(line), lit.stepsTo(line)];
 
   if (reached === undefined || steps === undefined) {

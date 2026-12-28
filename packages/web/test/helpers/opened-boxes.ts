@@ -86,7 +86,7 @@ export const codeOf = (name: string): CodeRef => cardOf(name).node.code;
 /** The map with its boxes closed, and then with two of them opened. */
 const layoutWith = openLayouts(GROUPED, REVIEW.linkedCards);
 
-export const CLOSED = layoutWith(CardMode.compact);
+export const CLOSED = layoutWith(CardMode.compact, new Set());
 
 export const LAYOUT = layoutWith(CardMode.compact, new Set([boxOf('abch'), boxOf('dei')]));
 

@@ -32,6 +32,7 @@ import { changeMap } from '../helpers/section-page.js';
 import { smallChange } from '../helpers/small-change.js';
 import { usedByMany } from '../helpers/used-by-many.js';
 
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 vi.mock('../../src/map/card-label.js', { spy: true });
 vi.mock('../../src/code/limit-words.js', { spy: true });
 vi.mock('../../src/code/panel-actions.js', { spy: true });
@@ -167,6 +168,25 @@ describe('the cards of the map', () => {
     fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowLeft' });
 
     expect(drawn).not.toHaveBeenCalled();
+  });
+});
+
+describe('a line between two files', () => {
+  it('has the mouse without a card or a box that is drawn again', () => {
+    showOpenBoxes([boxOf('abch')]);
+
+    const inBox = found(pressableLines().find((line) => line.closest(SHARED_PARTS.group) !== null));
+
+    for (const drawnPart of [drawnBox, drawnFile, vi.mocked(labelInBox)]) {
+      drawnPart.mockClear();
+    }
+
+    fireEvent.pointerEnter(inBox);
+
+    expect(movingMap().querySelector(SHARED_PARTS.lineThatStandsOut)).not.toBeNull();
+    expect(drawnBox).not.toHaveBeenCalled();
+    expect(drawnFile).not.toHaveBeenCalled();
+    expect(labelInBox).not.toHaveBeenCalled();
   });
 });
 

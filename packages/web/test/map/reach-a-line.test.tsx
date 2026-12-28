@@ -21,6 +21,8 @@ import {
 import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
+
 const { boxTitle, file, frameOfLine, group, lineStops, lineThatStandsOut } = SHARED_PARTS;
 
 const all = (selector: string): HTMLElement[] => [

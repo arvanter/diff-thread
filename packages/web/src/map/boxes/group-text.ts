@@ -1,6 +1,8 @@
 import { ChangeKind, type SymbolId } from '@diffthread/core/types';
-import type { FileGroup, GroupFile } from '../../model/file-groups.js';
+import { isFile, type FileGroup, type GroupFile } from '../../model/file-groups.js';
 import { LinkWay } from '../../model/link-way.js';
+import { fileName } from '../../model/names.js';
+import type { PickedLine } from '../../model/paths.js';
 import { isDirect, type ReachedTogether } from '../../model/reach.js';
 import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
 import {
@@ -55,9 +57,19 @@ export function groupName({ namedAfter }: Pick<FileGroup, 'namedAfter'>): string
   return namedAfter === undefined ? ON_THEIR_OWN : namedAfter.node.code.symbol;
 }
 
-/** Of what a line ends at: a box, or a file, which goes by its whole path. */
-export function endName(end: FileGroup | GroupFile): WordsNamesAndPaths[number] {
-  return 'path' in end ? { path: end.path } : groupName(end);
+type LineEnds = Pick<PickedLine['line'], 'first' | 'second'>;
+
+/** Of a line between two boxes, or two files, which show their folders only when others have the same name. */
+export function endNames({
+  first,
+  second,
+}: LineEnds): Record<keyof LineEnds, WordsNamesAndPaths[number]> {
+  const nameOf = (end: FileGroup | GroupFile): WordsNamesAndPaths[number] =>
+    isFile(end)
+      ? { path: end.isNameShared ? end.path : fileName(end.path), whole: end.path }
+      : groupName(end);
+
+  return { first: nameOf(first), second: nameOf(second) };
 }
 
 /** Without its end cut off. */

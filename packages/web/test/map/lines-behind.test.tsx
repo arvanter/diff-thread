@@ -26,6 +26,7 @@ const withoutWay: { compact: readonly number[]; detailed: readonly number[] } = 
   detailed: [],
 };
 
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 vi.mock('../../src/map/boxes/linked-boxes.js', { spy: true });
 
 const { placeLinkedBoxes: original } = await vi.importActual<typeof linkedBoxes>(

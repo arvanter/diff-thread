@@ -1,4 +1,4 @@
-import type { ComponentProps, JSX } from 'react';
+import type { ComponentProps, JSX, ReactNode } from 'react';
 import type { PlacedCode } from '../../model/placed-code.js';
 import { PLAIN } from '../../ui/frame.js';
 import { elementIdOf } from '../map-state.js';
@@ -7,7 +7,7 @@ import { GlowOfPick } from '../pick/glow-of-pick.js';
 import type { MovingLight } from '../pick/moving-light.js';
 import { CardButton } from './card-button.js';
 import type { FileActions } from './file-button.js';
-import type { PlacedGroup } from './group-layout.js';
+import type { PlacedFile, PlacedGroup } from './group-layout.js';
 import { OpenedFile } from './opened-file.js';
 import type { LooksOfGroup } from './pick-on-groups.js';
 
@@ -22,6 +22,8 @@ interface FilesInBoxProps extends FileActions, Pick<ComponentProps<typeof CardBu
   openCard: PlacedCode | undefined;
   moving: MovingLight | undefined;
   ofCards: OfCards;
+  /** For the keyboard, after the cards of a file. */
+  lineStopsOf: (file: PlacedFile) => ReactNode;
 }
 
 /** The opened files of a box, with their cards, in the order of Tab. */
@@ -33,6 +35,7 @@ export const FilesInBox = ({
   mode,
   moving,
   ofCards,
+  lineStopsOf,
   ...actions
 }: FilesInBoxProps): JSX.Element => {
   const { lookOfFile = () => PLAIN, lookOfCard = () => PLAIN } = looks ?? {};
@@ -69,6 +72,7 @@ export const FilesInBox = ({
                 />
               );
             })}
+            {lineStopsOf(placed)}
           </OpenedFile>
         );
       })}

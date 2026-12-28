@@ -43,10 +43,11 @@ of what it belongs to:
   `file-button.tsx` a box and the files in it, and `box-line.tsx` a line.
   `pick-on-groups.ts` says what a pick shows on this map, and
   `lines-of-groups.tsx` draws the glow of a picked box and the lines in layers,
-  one for each strength, with the light that moves over them.
+  one for each strength, with the light that moves over them, and has the places
+  where a line can be pressed, between boxes and between files.
   `light-on-groups.ts` says what that light passes over.
   `nearest-spot.ts` says to which of them an arrow key goes. `line-stops.tsx` has
-  the lines of a box for the keyboard, and `line-text.ts` beside it their names.
+  the lines of a box or an opened file for the keyboard, and `line-text.ts` beside it their names.
   `group-legend.tsx` explains this map alone, and `lines-behind.tsx` lists
   the lines without a free way for the code panel. `lines-behind-button.tsx`
   is the button that opens this list: on the map, or among the tools where the
@@ -59,7 +60,10 @@ of what it belongs to:
   `open-layouts.ts` gives the map for any set of open boxes.
   `lines-in-box.tsx` draws those lines, and `files-in-box.tsx` the files with their
   cards: `opened-file.tsx` one file and `card-button.tsx` one card, both with
-  `name-in-box.tsx` for their names. The page has no button yet that opens a box.
+  `name-in-box.tsx` for their names. `box-button.tsx` is the button that opens and
+  closes a box, `keys-on-groups.ts` what the arrow keys and Enter do, and
+  `starts-open.ts` says whether a change is small enough to start with every box
+  open. `readable-size.ts` has the zoom from which a text can be read.
   Lint helps to keep the map the same on every computer. In this folder, in
   `map/fit-text.ts` and `map/layout.ts`, and in five files of `model/` that groups
   and lines come from, it allows no clock, no chance, nothing that depends on a

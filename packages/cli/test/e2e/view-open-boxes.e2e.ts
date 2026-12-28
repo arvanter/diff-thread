@@ -1,0 +1,562 @@
+/// <reference lib="dom" />
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { ReviewPackage } from '@diffthread/core/types';
+import { linked } from '../../../web/test/helpers/made-up-change.js';
+import { mapByFolderReview } from '../../../web/test/helpers/map-by-folder-change.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import {
+  fullStep,
+  modified,
+  packageOf,
+  story,
+  symbolAt,
+} from '../../../web/test/helpers/review-package.js';
+import { smallChange } from '../../../web/test/helpers/small-change.js';
+import { cutOrCovered } from './helpers/cut-or-covered.js';
+import { isFocusInSight } from './helpers/focus-in-sight.js';
+import { middleOfLine } from './helpers/middle-of-line.js';
+import { moveOf } from './helpers/move-of.js';
+import {
+  button,
+  closeChanges,
+  mapOf,
+  nextFrames,
+  openChange,
+  panelOf,
+  showMapOf,
+  type Box,
+  type OpenChange,
+} from './helpers/open-change.js';
+
+let served: OpenChange;
+
+test.beforeAll(async () => {
+  served = await openChange('file-lifecycle');
+});
+
+test.afterAll(closeChanges);
+
+const {
+  boxTitle,
+  cardInFile,
+  file,
+  fileTitle,
+  group,
+  lineOfBoxes,
+  openedFile,
+  roundButton,
+  viewport,
+} = SHARED_PARTS;
+
+const WIDE = { width: 1440, height: 900 };
+const NORMAL = { width: 1000, height: 800 };
+const LIST_BUTTON = /^\d+ lines? behind boxes$/;
+
+/** To the hundredth of a pixel, which is less than anyone sees and more than a computer is off by. */
+const EXACT = 2;
+
+/** The recorded big change has no cards for its unchanged code. With them there are 29. */
+const LINES_BETWEEN_BOXES = 34;
+
+async function showBoxes(page: Page, reviewPackage: ReviewPackage): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('about:blank');
+  await showMapOf(page, served, reviewPackage);
+  await button(page, 'Boxes of files').click();
+  await expect(page.locator(group).first()).toBeVisible();
+  await nextFrames(page);
+}
+
+const inFolder = (page: Page, part = ''): Locator =>
+  page.locator(`${group}[aria-label^="Group Folder, "] ${part}`);
+
+const openFolder = async (page: Page): Promise<void> => {
+  await button(page, 'Open Folder').press('Enter');
+  await expect(button(page, 'Close Folder')).toBeFocused();
+  await nextFrames(page);
+};
+
+async function placeOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+
+  if (box === null) {
+    throw new Error('not on the screen');
+  }
+
+  return box;
+}
+
+/** Of its first words, which are the name in a title. */
+const placeOfWords = (locator: Locator): Promise<Box> =>
+  locator.evaluate((shown) => {
+    const range = document.createRange();
+
+    range.selectNodeContents(shown.firstElementChild ?? shown);
+
+    const { x, y, width, height } = range.getBoundingClientRect();
+
+    return { x, y, width, height };
+  });
+
+interface Held {
+  button: Box;
+  map: Box;
+  zoom: number;
+  scrolled: number;
+}
+
+async function heldBy(page: Page, shown: Locator): Promise<Held> {
+  await nextFrames(page);
+
+  return {
+    button: await placeOf(shown),
+    map: await placeOf(mapOf(page)),
+    zoom: (await moveOf(page)).zoom,
+    scrolled: await page.evaluate(() => window.scrollY),
+  };
+}
+
+function expectSame(now: Held, before: Held, what: string): void {
+  expect(now.button.x, what).toBeCloseTo(before.button.x, EXACT);
+  expect(now.button.y, what).toBeCloseTo(before.button.y, EXACT);
+  expect(now.map, what).toEqual(before.map);
+  expect(now.zoom, what).toBe(before.zoom);
+  expect(now.scrolled, what).toBe(before.scrolled);
+}
+
+async function isWholeInMap(page: Page, shown: Locator): Promise<boolean> {
+  const [part, map] = [await placeOf(shown), await placeOf(mapOf(page))];
+
+  return (
+    part.x >= map.x &&
+    part.y >= map.y &&
+    part.x + part.width <= map.x + map.width &&
+    part.y + part.height <= map.y + map.height
+  );
+}
+
+const opensUnderItsButton =
+  (size: typeof WIDE) =>
+  async ({ page }: { page: Page }): Promise<void> => {
+    test.slow();
+    await page.setViewportSize(size);
+    await showBoxes(page, mapByFolderReview());
+
+    const count = await page.locator(roundButton).count();
+    let tried = 0;
+    let triedByTitle = 0;
+
+    expect(count).toBeGreaterThan(5);
+
+    for (let index = 0; index < count; index += 1) {
+      await button(page, 'Whole map').click();
+      await nextFrames(page);
+
+      const round = page.locator(roundButton).nth(index);
+      const id = (await round.getAttribute('id')) ?? '';
+      const title = page.locator(`${group}:has([id="${id}"]) ${boxTitle}`);
+
+      if ((await title.count()) === 0 || !(await isWholeInMap(page, round))) {
+        continue;
+      }
+
+      const name = `box ${String(index)}`;
+      const isOpen = async (): Promise<boolean> =>
+        ((await round.getAttribute('aria-label')) ?? '').startsWith('Close ');
+      const before = await heldBy(page, round);
+
+      tried += 1;
+
+      for (const [step, expected] of [true, false].entries()) {
+        await page.mouse.click(
+          before.button.x + before.button.width / 2,
+          before.button.y + before.button.height / 2,
+        );
+        expect(await isOpen(), name).toBe(expected);
+        expectSame(await heldBy(page, round), before, `${name}, mouse ${String(step)}`);
+        await page.waitForTimeout(600);
+      }
+
+      await round.focus();
+
+      const focused = await heldBy(page, round);
+
+      for (const expected of [true, false]) {
+        await page.keyboard.press('Enter');
+        expect(await isOpen(), name).toBe(expected);
+        expectSame(await heldBy(page, round), focused, `${name}, Enter on the button`);
+        await expect(round).toBeFocused();
+      }
+
+      await title.focus();
+      await page.keyboard.press('Enter');
+
+      const picked = await heldBy(page, round);
+
+      expect(await isOpen(), name).toBe(false);
+
+      if (await isWholeInMap(page, round)) {
+        triedByTitle += 1;
+
+        for (const expected of [true, false]) {
+          await page.keyboard.press('Enter');
+          expect(await isOpen(), name).toBe(expected);
+          expectSame(await heldBy(page, round), picked, `${name}, Enter on the title`);
+          await expect(title).toBeFocused();
+        }
+      }
+
+      await page.keyboard.press('Escape');
+    }
+
+    expect(tried).toBeGreaterThan(3);
+    expect(triedByTitle).toBeGreaterThan(3);
+  };
+
+test(
+  'a box opens and closes under its button, by mouse and keyboard, at 1440',
+  opensUnderItsButton(WIDE),
+);
+test(
+  'a box opens and closes under its button, by mouse and keyboard, at 1000',
+  opensUnderItsButton(NORMAL),
+);
+
+test('a picked file opens with its box by Enter, and the page doesn’t scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1320, height: 400 });
+  await showBoxes(page, mapByFolderReview());
+
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+  ).toBe(true);
+
+  const closed = inFolder(page, file).last();
+  const name = await closed.getAttribute('aria-label');
+  const path = name?.split(',')[0] ?? '';
+
+  await closed.focus();
+  await page.keyboard.press('Enter');
+  await panelOf(page).getByRole('button', { name: 'Close', exact: true }).press('Enter');
+  await expect(closed).toBeFocused();
+  await nextFrames(page);
+
+  const { zoom } = await moveOf(page);
+  const scrolled = await page.evaluate(() => window.scrollY);
+
+  await page.keyboard.press('Enter');
+
+  const title = inFolder(page, `${fileTitle}[aria-label^="${path}"]`);
+
+  await expect(title).toBeFocused();
+  await nextFrames(page);
+  expect(await isWholeInMap(page, title)).toBe(true);
+  expect((await moveOf(page)).zoom).toBe(zoom);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+});
+
+test('Tab brings each part of an opened box into sight, and scrolls no page', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize(WIDE);
+  await showBoxes(page, mapByFolderReview());
+  await openFolder(page);
+
+  const box = inFolder(page);
+  const isInBox = (): Promise<boolean> =>
+    box.evaluate((shown) => shown.contains(document.activeElement));
+  let stops = 0;
+
+  await page.keyboard.press('Tab');
+
+  while (await isInBox()) {
+    await nextFrames(page);
+    expect(await isFocusInSight(page), `stop ${String(stops)}`).toBe(true);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    stops += 1;
+    await page.keyboard.press('Tab');
+  }
+
+  expect(stops).toBeGreaterThan(5 + 68);
+  expect(stops).toBeLessThanOrEqual(5 + 68 + 6);
+});
+
+test('an opened box shows its files, their cards and the lines between them, which the mouse opens', async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await showBoxes(page, mapByFolderReview());
+  await openFolder(page);
+
+  await expect(inFolder(page, fileTitle)).toHaveCount(5);
+  await expect(inFolder(page, cardInFile)).toHaveCount(68);
+  await expect(inFolder(page, lineOfBoxes)).toHaveCount(8);
+  await expect(mapOf(page).locator(lineOfBoxes)).toHaveCount(8 + LINES_BETWEEN_BOXES);
+
+  await button(page, 'Whole map').click();
+  await inFolder(page, cardInFile).nth(3).click();
+  await expect(panelOf(page)).toBeVisible();
+  await panelOf(page).getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(panelOf(page)).toHaveCount(0);
+  await inFolder(page, fileTitle).nth(1).click();
+  await expect(panelOf(page)).toBeVisible();
+});
+
+test('a drag from a card, a title or the round button moves the map, and opens nothing', async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await showBoxes(page, mapByFolderReview());
+  await openFolder(page);
+
+  for (const from of [
+    inFolder(page, cardInFile).nth(3),
+    inFolder(page, fileTitle).nth(1),
+    inFolder(page, roundButton),
+  ]) {
+    await button(page, 'Whole map').click();
+    await nextFrames(page);
+
+    const [before, place] = [await moveOf(page), await placeOf(from)];
+    const start = { x: place.x + place.width / 2, y: place.y + place.height / 2 };
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 30, start.y + 20, { steps: 4 });
+    await page.mouse.move(start.x + 60, start.y + 40, { steps: 4 });
+    await page.mouse.up();
+    await nextFrames(page);
+
+    const after = await moveOf(page);
+
+    expect(after.x).not.toBe(before.x);
+    expect(after.y).not.toBe(before.y);
+    expect(after.zoom).toBe(before.zoom);
+    await expect(panelOf(page)).toHaveCount(0);
+    await expect(inFolder(page, openedFile)).toHaveCount(5);
+  }
+
+  await button(page, 'Whole map').click();
+  await nextFrames(page);
+
+  const whole = await moveOf(page);
+
+  await inFolder(page, cardInFile).first().hover();
+  await page.mouse.wheel(0, -200);
+  await nextFrames(page);
+  expect(await moveOf(page)).not.toEqual(whole);
+
+  await button(page, 'Whole map').click();
+  await nextFrames(page);
+  expect(await moveOf(page)).toEqual(whole);
+
+  for (const shown of await page.locator(group).all()) {
+    expect(await isWholeInMap(page, shown)).toBe(true);
+  }
+});
+
+/** The words of a card or a title that end before they are whole, and have no tooltip that says them. */
+function cutWords(page: Page): Promise<string[]> {
+  return page.locator(viewport).evaluate(
+    (map, parts) =>
+      Array.from(map.querySelectorAll<HTMLElement>(parts))
+        .flatMap((part) => [part, ...Array.from(part.querySelectorAll<HTMLElement>('*'))])
+        .filter(
+          (shown) =>
+            shown.clientWidth > 0 &&
+            shown.scrollWidth > shown.clientWidth + 1 &&
+            getComputedStyle(shown).overflowX !== 'visible' &&
+            shown.closest('[title]') === null,
+        )
+        .map(({ textContent }) => textContent),
+    `${cardInFile}, ${fileTitle}`,
+  );
+}
+
+test('an opened box is accessible, with whole words, in light, dark and high contrast', async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize(WIDE);
+
+  for (const media of [
+    { colorScheme: 'light' },
+    { colorScheme: 'dark' },
+    { forcedColors: 'active' },
+  ] as const) {
+    await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none', ...media });
+    await showBoxes(page, mapByFolderReview());
+    await openFolder(page);
+
+    for (const press of ['Detailed', 'Compact']) {
+      await button(page, press).click();
+      await nextFrames(page);
+      expect(await cutWords(page)).toEqual([]);
+
+      const { violations } = await new AxeBuilder({ page }).analyze();
+
+      expect({
+        media,
+        press,
+        violations: violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]),
+      }).toEqual({ media, press, violations: [] });
+    }
+  }
+});
+
+test('the round button keeps its color in a dimmed box, in high contrast colors', async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await showBoxes(page, mapByFolderReview());
+  await openFolder(page);
+
+  const colors = (): Promise<string[]> =>
+    page
+      .locator(`${roundButton} svg`)
+      .evaluateAll((signs) => signs.map((sign) => getComputedStyle(sign).stroke));
+  const before = await colors();
+
+  await button(page, 'Whole map').click();
+  await inFolder(page, cardInFile).last().click();
+  await expect(page.locator(`${group}[data-is-dimmed="true"]`).first()).toBeVisible();
+  expect(new Set(before).size).toBe(1);
+  expect(await colors()).toEqual(before);
+});
+
+for (const width of [WIDE.width, 860, 480, 360]) {
+  test(`the button for lines behind boxes comes and goes with a box, and moves nothing, at ${String(width)}`, async ({
+    page,
+  }) => {
+    const users = Array.from({ length: 30 }, (_, index) => `user${String(index + 1)}`);
+    const [first = '', ...rest] = ['core', ...users].map((name) => `${name}/${name}`);
+
+    const codeOf = (name: string): ReturnType<typeof modified> => {
+      const [path = '', symbol = ''] = name.split('/');
+
+      return modified(symbolAt(`src/${path}.ts`, symbol));
+    };
+
+    await page.setViewportSize({ ...WIDE, width });
+    await showBoxes(
+      page,
+      packageOf({
+        stories: [story(codeOf(first), ...rest.map((name) => fullStep(codeOf(name), 1)))],
+        edgeUses: linked(...rest.map((name) => `${name} > ${first}`)),
+      }),
+    );
+
+    const round = page.locator(roundButton);
+
+    await expect(round).toHaveCount(1);
+    await expect(page.locator(lineOfBoxes)).toHaveCount(0);
+    await expect(button(page, LIST_BUTTON)).toHaveCount(0);
+
+    const before = await heldBy(page, round);
+
+    await round.click();
+    await expect(button(page, LIST_BUTTON)).toBeVisible();
+    expectSame(await heldBy(page, round), before, 'open');
+
+    await round.press('Enter');
+    await expect(button(page, LIST_BUTTON)).toHaveCount(0);
+    expectSame(await heldBy(page, round), before, 'closed');
+  });
+}
+
+test('a small change starts with every card in sight', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await showBoxes(page, smallChange());
+
+  await expect(page.locator(file)).toHaveCount(0);
+
+  const cards = await page.locator(cardInFile).all();
+
+  expect(cards.length).toBeGreaterThan(3);
+
+  for (const card of cards) {
+    expect(await isWholeInMap(page, card)).toBe(true);
+  }
+
+  expect(await cutWords(page)).toEqual([]);
+  expect(await cutOrCovered(page)).toEqual([]);
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+
+  expect(violations).toEqual([]);
+});
+
+test('a press on a line between two files lists its links, and keeps both files in sight', async ({
+  page,
+}) => {
+  await page.setViewportSize(WIDE);
+  await showBoxes(page, mapByFolderReview());
+  await openFolder(page);
+  await button(page, 'Whole map').click();
+  await nextFrames(page);
+
+  const lines = inFolder(page, '.pressable-line');
+  const status = page.getByRole('main').getByRole('status');
+  let listed = 0;
+  let pressed = 0;
+  /** How often the file further right wasn’t under the panel, so that the map stayed. */
+  let still = 0;
+
+  await expect(lines).toHaveCount(8);
+
+  for (let index = 0; index < 8; index += 1) {
+    const { x, y } = await middleOfLine(lines.nth(index));
+    const isOnLine = await lines
+      .nth(index)
+      .evaluate((line, at) => document.elementFromPoint(at.x, at.y) === line, { x, y });
+
+    if (!isOnLine) {
+      continue;
+    }
+
+    const before = await moveOf(page);
+
+    await page.mouse.click(x, y);
+    await expect(panelOf(page)).toBeVisible();
+    await nextFrames(page);
+    pressed += 1;
+    expect((await moveOf(page)).zoom).toBe(before.zoom);
+
+    if ((await status.innerText()).endsWith(' links')) {
+      listed += 1;
+      expect(await panelOf(page).getByRole('listitem').count()).toBeGreaterThan(1);
+
+      const names = page.locator(`${openedFile}[data-is-end="true"] ${fileTitle}`);
+
+      await expect(names).toHaveCount(2);
+
+      const [map, now] = [await placeOf(mapOf(page)), await moveOf(page)];
+      const words = await Promise.all((await names.all()).map(placeOfWords));
+      const farthest = Math.max(...words.map(({ x, width }) => x + width));
+
+      const slid = before.x - now.x;
+
+      expect(farthest).toBeLessThanOrEqual(map.x + map.width);
+      expect(Math.min(...words.map(({ x }) => x))).toBeGreaterThan(map.x);
+      expect(now.y).toBe(before.y);
+
+      if (farthest + slid <= map.x + map.width) {
+        expect(slid).toBe(0);
+        still += 1;
+      }
+    }
+
+    await panelOf(page).getByRole('button', { name: 'Close', exact: true }).click();
+    await button(page, 'Clear').click();
+    await button(page, 'Whole map').click();
+    await nextFrames(page);
+  }
+
+  expect(pressed).toBe(8);
+  expect(still).toBeGreaterThan(1);
+  expect(listed - still).toBeGreaterThan(1);
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+
+  expect(violations).toEqual([]);
+});

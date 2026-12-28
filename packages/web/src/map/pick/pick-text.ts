@@ -11,7 +11,7 @@ import type { DirectCount, PickCount, PickCounts } from '../../model/pick-counts
 import { amount, capitalized, numberInWords } from '../../text/amounts.js';
 import { linkInWords, plainWords, type WordsNamesAndPaths } from '../../text/code-words.js';
 import type { FileNameOf } from '../boxes/file-names.js';
-import { endName, groupName } from '../boxes/group-text.js';
+import { endNames, groupName } from '../boxes/group-text.js';
 
 export interface PickText {
   /** What is picked, and how many pieces of code are linked with it directly. */
@@ -87,11 +87,8 @@ export function endsText(endsWithCard: number): string | undefined {
 }
 
 /** With its file, where both boxes of the line have the same name. */
-export function boxNames({
-  first,
-  second,
-}: PickedLine['line']): Record<'first' | 'second', WordsNamesAndPaths> {
-  const names = { first: endName(first), second: endName(second) };
+export function boxNames(line: PickedLine['line']): Record<'first' | 'second', WordsNamesAndPaths> {
+  const names = endNames(line);
   const isShared = plainWords([names.first]) === plainWords([names.second]);
   const withFile = (name: WordsNamesAndPaths[number]): WordsNamesAndPaths =>
     isShared && typeof name !== 'string' && 'filePath' in name

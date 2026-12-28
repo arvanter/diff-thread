@@ -104,6 +104,8 @@ interface GroupBoxProps extends FileActions {
   lookOfFile?: (file: GroupFile) => FrameLook;
   /** Without it the title is no button. With it that has the id, because it gets the focus. */
   title?: TitleActions;
+  /** On its corner, after its title in the order of Tab. */
+  button?: ReactNode;
   /** Such as the glow of a picked file. It is cut off at the edge of the box. */
   behind?: ReactNode;
   /** For the keyboard, after its files. */
@@ -121,6 +123,7 @@ export const GroupBox = ({
   look = PLAIN,
   lookOfFile = () => PLAIN,
   title,
+  button,
   behind,
   lineStops,
   children,
@@ -149,6 +152,7 @@ export const GroupBox = ({
         </p>
       ) : null}
     </div>
+    {button}
     {children ??
       files.map((file) => (
         <FileButton

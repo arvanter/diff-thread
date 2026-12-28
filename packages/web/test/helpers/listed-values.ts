@@ -246,6 +246,13 @@ const EXCEPTIONS = [
     value: 'hidden',
     why: 'Keeps the room of a button that isn’t there, so that nothing moves for it.',
   },
+  {
+    file: 'ui/tool.module.css',
+    selector: ".button[data-is-place-kept='true']",
+    property: 'visibility',
+    value: 'hidden',
+    why: 'Keeps the room of a button that comes with a box, so that nothing moves for it.',
+  },
 ];
 
 /** At its spaces, commas and slashes, but not at those inside parentheses. */

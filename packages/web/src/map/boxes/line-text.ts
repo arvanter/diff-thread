@@ -1,5 +1,5 @@
 import type { LinkedCards } from '../../model/card-links.js';
-import type { GroupLink } from '../../model/group-links.js';
+import type { PickedLine } from '../../model/paths.js';
 import { amount } from '../../text/amounts.js';
 import { oldLinksInWords, plainWords, type WordsNamesAndPaths } from '../../text/code-words.js';
 import { PLAIN, type FrameLook } from '../../ui/frame.js';
@@ -15,7 +15,7 @@ export interface LineStanding {
   used?: number;
 }
 
-function usesOf(line: GroupLink): string[] {
+function usesOf(line: PickedLine['line']): string[] {
   const { first, second } = boxNames(line);
   const sides: [WordsNamesAndPaths, WordsNamesAndPaths, readonly LinkedCards[]][] = [
     [second, first, line.toFirst],
@@ -32,7 +32,7 @@ function usesOf(line: GroupLink): string[] {
     });
 }
 
-function oldPartOf(line: GroupLink): string[] {
+function oldPartOf(line: PickedLine['line']): string[] {
   const old = [...line.toFirst, ...line.toSecond].filter(({ isOldUse }) => isOldUse).length;
 
   if (line.isOldUse) {
@@ -44,7 +44,7 @@ function oldPartOf(line: GroupLink): string[] {
 
 /** For a screen reader. */
 export function lineLabel(
-  line: GroupLink,
+  line: PickedLine['line'],
   { look, users = 0, used = 0 }: LineStanding = { look: PLAIN },
 ): string {
   const uses = [

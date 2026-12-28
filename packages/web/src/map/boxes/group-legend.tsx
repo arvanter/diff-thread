@@ -2,7 +2,7 @@ import { memo, useId, type JSX, type ReactNode } from 'react';
 import { linkCount } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
 import { MapNodeKind } from '../../model/story-tree.js';
-import { CardSample, FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
+import { CardKind, CardSample, FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { useKeptHeight } from '../../ui/use-kept-height.js';
 import { CardMode } from '../card-text.js';
@@ -264,6 +264,32 @@ const LineMarks = ({ lines, hasOpenBox, isPicked }: LineMarksProps): JSX.Element
 
 type FileMarksProps = Pick<GroupLegendProps, 'mode'> & Pick<GroupLayout, 'groups'>;
 
+/** Of what only an opened box shows. */
+const CardMarks = ({ groups }: Pick<GroupLayout, 'groups'>): JSX.Element => {
+  const cards = groups.flatMap(({ files }) => files.flatMap((file) => file.cards ?? []));
+  const has = (kind: CardKind): boolean => cards.some(({ content }) => content.kind === kind);
+
+  return (
+    <>
+      {cards.some(({ content }) => content.hasWarning) ? (
+        <Mark
+          sample={<WarningCount count={1} isNumberShown={false} />}
+          words="On a card: this code has a warning"
+        />
+      ) : null}
+      {has(CardKind.removed) ? (
+        <Mark sample={<span className="removed-name">old</span>} words="Code that was removed" />
+      ) : null}
+      {has(CardKind.unchanged) ? (
+        <Mark
+          sample={<CardSample kind={MapNodeKind.unchanged} />}
+          words="Unchanged code on the way"
+        />
+      ) : null}
+    </>
+  );
+};
+
 const FileMarks = ({ groups, mode }: FileMarksProps): JSX.Element => {
   const files = groups.flatMap(({ group }) => group.files);
   const isDetailed = mode === CardMode.detailed;
@@ -280,7 +306,7 @@ const FileMarks = ({ groups, mode }: FileMarksProps): JSX.Element => {
       {isDetailed ? (
         <Mark
           sample={<LineCounts lines={{ added: 3, removed: 1 }} />}
-          words="The lines added and removed in the file"
+          words={`The lines added and removed in the file${groups.some(isOpenBox) ? ', or in the code of the card' : ''}`}
         />
       ) : null}
       {files.some(({ isRemoved }) => isRemoved) ? (
@@ -295,6 +321,7 @@ const FileMarks = ({ groups, mode }: FileMarksProps): JSX.Element => {
           words="A file with unchanged code only"
         />
       ) : null}
+      <CardMarks groups={groups} />
     </>
   );
 };
@@ -320,6 +347,11 @@ const GroupNotes = ({
     <p className="note">
       Links inside a {hasOpenBox ? 'closed ' : ''}box, and inside one file, aren’t drawn.
     </p>
+    {hasOpenBox ? (
+      <p className="note">
+        “Used by” on a card counts the cards on the map that use it. “Widely used” counts all code.
+      </p>
+    ) : null}
     <p className="note">
       Not on the map: links the change removed, uses that couldn’t be followed, and uses in
       unchanged code around the change. Links to and from removed code are there all the same.
@@ -369,9 +401,14 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
         you scroll, to zoom. On the keyboard, the arrow keys move the map. From a box or a file they
         go to the nearest one in that direction, if there is one. Press + and − to zoom, and 0 to
         see it at full size. Pick a box by its name, or a file, to see what uses it and what it
-        uses. Escape, or a press beside the boxes, lets go. Point at a line to see which two boxes
-        it links, and press it to read the links behind it. Tab goes to the files of a box, and then
-        to its lines. The arrow keys go from line to line. From the code, Escape closes that first.
+        uses. Escape, or a press beside the boxes, lets go. Point at a line to see which two{' '}
+        {hasOpenBox ? 'boxes or files' : 'boxes'} it links, and press it to read the links behind
+        it. Tab goes to the files of a box, and then to its lines. The arrow keys go from line to
+        line. From the code, Escape closes that first. Press the round button + on a box to see its
+        cards, and − to close it. On the keyboard, Enter does the same on a box that is picked.
+        {hasOpenBox
+          ? ' In an open box, Tab also goes to the cards of a file, and then to its lines.'
+          : ''}
       </p>
       <p id={titleId}>
         <b>What the marks mean</b>

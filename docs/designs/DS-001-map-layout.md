@@ -534,7 +534,7 @@ Proposed after the trial and agreed by Jj on 2026-12-24, together with the wordi
 
 - A change is small when its whole map fits in the fixed room of 1390 × 631 at 60 % (`READABLE_ZOOM`) or more, in width and in height, with every box opened, compact cards and all lines. Then the page starts with every box opened, and otherwise with every box closed. Neither the choice of cards nor the size of the window changes it.
 - Of the changes that were tried, those with 10 and 19 cards are small. The one with 37 cards isn't: with every box opened it would fit at 54 %.
-- This is worked out in less than 100 milliseconds, once, before the map is first shown. Boxes don't overlap, so a change is surely big once its opened boxes cover more than the room at 60 %, which is 2,237 × 972 pixels. The page adds them up one by one in the order of the groups, and stops there: at the third box of nine on the big change, and of six on the one with 78 cards. Only when all of them stay below that is the whole map placed to find out.
+- This is worked out in less than 100 milliseconds, once, before the map is first shown. Neither boxes nor files overlap, so a change is surely big once they cover more than the room at 60 %, which is 2,237 × 972 pixels. The page first adds up the smallest area of each file, and then puts the opened boxes in the place of their files one by one, in the order of the groups. It stops as soon as the sum is too large, or one box is too wide or too high: on the big change before it has placed a second box. Only when all of them stay below that is the whole map placed to find out.
 
 **What the map shows**
 
@@ -638,7 +638,7 @@ And asked about six small details of the new views, still on that day: "I think 
 - **A zoom below 60 % is raised** when the reviewer switches between the two views, to 60 % or to that at which the whole map fits.
 - **The map slides when the code panel would cover what was pressed.** That is the one exception to "nothing jumps".
 - **Without a pick,** what is nearest to the middle stays in place when the cards change between compact and detailed.
-- **The button for lines behind boxes** stands on the map, in its lower left corner. Changed afterwards, with DT-056 (#107): in a window under 880 pixels, where the code panel opens below the map, it is among the tools.
+- **The button for lines behind boxes** stands on the map, in its lower left corner. Changed afterwards, with DT-056 (#107): in a window under 880 pixels, where the code panel opens below the map, it is among the tools. Its place there is kept free while there is no such line, so that nothing moves when it comes with a box.
 - **"0 of 278 reviewed"** stands in the bar from the start.
 
 Still open: whether lines in "Symbols" have words. Jj sees pictures of both before DT-058 (#109) is planned.

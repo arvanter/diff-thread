@@ -43,6 +43,7 @@ import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { fullStep, modified, packageOf, story } from '../helpers/review-package.js';
 
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 vi.mock('../../src/map/pick/line-words.js', { spy: true });
 
 const { boxTitle, file, glow, group, layerOfLines, lineEnd, lineOfBoxes, wordsOnLine } =

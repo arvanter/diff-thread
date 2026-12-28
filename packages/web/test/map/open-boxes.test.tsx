@@ -10,10 +10,8 @@ import { CardMode } from '../../src/map/card-text.js';
 import type { Box } from '../../src/map/layout.js';
 import labelStyles from '../../src/map/pick/line-label.module.css';
 import { spotOnMap, type ShownMap } from '../../src/map/drawn-map.js';
-import { MapKind, elementIdOf, firstMapState, pick } from '../../src/map/map-state.js';
+import { MapKind, firstMapState, pick } from '../../src/map/map-state.js';
 import { PickedKind, type Picked } from '../../src/model/paths.js';
-import type { FileGroup } from '../../src/model/file-groups.js';
-import type { PlacedCode } from '../../src/model/placed-code.js';
 import { reviewOf } from '../../src/model/review.js';
 import { FrameState, PLAIN, type FrameLook } from '../../src/ui/frame.js';
 import { standInForAnimations, type AskedAnimation } from '../helpers/animations.js';
@@ -28,7 +26,15 @@ import {
   tool,
   viewNow,
 } from '../helpers/map-page.js';
-import { openOnly, showOpenBoxes } from '../helpers/open-boxes-page.js';
+import {
+  boxOnMap,
+  cardNamed,
+  cardOnMap,
+  fileOnMap,
+  openOnly,
+  showOpenBoxes,
+  spotOfCard,
+} from '../helpers/open-boxes-page.js';
 import {
   REVIEW,
   SOURCES,
@@ -36,7 +42,6 @@ import {
   codeOf,
   fileOf,
   lineIn,
-  nameOf,
   type BoxName,
 } from '../helpers/opened-boxes.js';
 import { codeAt, linked } from '../helpers/made-up-change.js';
@@ -71,26 +76,6 @@ const placedIn = (name: BoxName, mode?: CardMode): PlacedGroup =>
 const all = (selector: string, inside: Element = movingMap()): HTMLElement[] => [
   ...inside.querySelectorAll<HTMLElement>(selector),
 ];
-
-const cardNamed = (name: string): PlacedCode =>
-  found(REVIEW.cards.find((card) => nameOf(card) === name));
-const spotOfCard = (name: string): ReturnType<typeof SOURCES.groupedFiles.spotOf> =>
-  SOURCES.groupedFiles.spotOf(cardNamed(name).node.id);
-const cardOnMap = (name: string): HTMLElement =>
-  found(document.getElementById(elementIdOf(found(spotOfCard(name)))) ?? undefined);
-
-const groupHolding = (name: string): FileGroup =>
-  found(SOURCES.groupedFiles.groups.find(({ files }) => files.includes(fileOf(name))));
-const fileOnMap = (name: string): HTMLElement =>
-  found(
-    document.getElementById(elementIdOf({ group: groupHolding(name), file: fileOf(name) })) ??
-      undefined,
-  );
-const boxOnMap = (name: BoxName): HTMLElement =>
-  found(
-    document.getElementById(elementIdOf({ group: boxOf(name) }))?.closest<HTMLElement>(group) ??
-      undefined,
-  );
 
 const EDGE = 1;
 const READABLE_ZOOM = 0.6;

@@ -15,6 +15,7 @@ import { markedFile } from '../../../web/test/helpers/marked-file.js';
 import { modified, symbolAt } from '../../../web/test/helpers/review-package.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
+import { closeBoxesAfter } from './helpers/close-boxes.js';
 import { PARTS } from './helpers/drawn-as-counted.js';
 import {
   DIMMED,
@@ -139,6 +140,8 @@ async function lookAround(
 
       for (const press of presses) {
         await button(page, press).first().press('Enter');
+
+        await closeBoxesAfter(page, press);
         await nextFrames(page);
         look(await drawnColors(page), `${colorScheme}, ${section} after “${String(press)}”`);
       }

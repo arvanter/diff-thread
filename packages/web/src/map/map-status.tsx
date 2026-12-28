@@ -8,13 +8,14 @@ import type { Review } from '../model/review.js';
 import type { PageMemory } from '../app/page-memory.js';
 import { Tool } from '../ui/tool.js';
 import { cardsWith } from './box-text.js';
+import { isOpenBox, linesOn, type GroupLayout } from './boxes/group-layout.js';
+import type { ShownMap } from './drawn-map.js';
 import {
   MAP_ID,
   MapKind,
   STATUS_ID,
   clearPicked,
   shownFacts,
-  shownLevel,
   shownMap,
   type MapState,
 } from './map-state.js';
@@ -76,7 +77,8 @@ const STORIES_HINT =
 const GROUPS_HINT =
   'Pick a box or a file to see what uses it, and what it uses. Pick a file to read its code.';
 
-const LINES_HINT = ' A line shows which box uses which.';
+const OPEN_GROUPS_HINT =
+  'Pick a box, a file or a card to see what uses it, and what it uses. Pick a file or a card to read its code.';
 
 function foldersHint({ folders }: FolderLevel): string {
   const hasUses = folders.some(({ uses }) => uses.length > 0);
@@ -85,18 +87,24 @@ function foldersHint({ folders }: FolderLevel): string {
   return `Pick a card to see its path${orLinks}. ${COVERS_CHANGE}`;
 }
 
-function hintFor({ groupedFiles }: Review, state: MapState): string {
-  const level = shownLevel(state);
+function groupsHint(layout: GroupLayout): string {
+  const hasOpenBox = layout.groups.some(isOpenBox);
+  const hint = hasOpenBox ? OPEN_GROUPS_HINT : GROUPS_HINT;
 
-  if (level !== undefined) {
-    return foldersHint(level);
+  return linesOn(layout).length === 0
+    ? hint
+    : `${hint} A line shows which box ${hasOpenBox ? 'or file ' : ''}uses which.`;
+}
+
+function hintFor(map: ShownMap): string {
+  switch (map.kind) {
+    case MapKind.folder:
+      return foldersHint(map.level);
+    case MapKind.story:
+      return STORIES_HINT;
+    case MapKind.group:
+      return groupsHint(map.layout);
   }
-
-  if (shownMap(state) !== MapKind.group) {
-    return STORIES_HINT;
-  }
-
-  return groupedFiles.links.length === 0 ? GROUPS_HINT : `${GROUPS_HINT}${LINES_HINT}`;
 }
 
 function shownFactOf(review: Review, state: MapState): MapFact | undefined {
@@ -121,20 +129,20 @@ const FactAndPath = ({ shown, shownPath }: FactAndPathProps): JSX.Element => (
 export interface MapStatusProps {
   review: Review;
   memory: Pick<PageMemory, 'state' | 'change'>;
+  map: ShownMap;
   shownPath: ShownPath | undefined;
-  /** On the map with boxes of files. */
-  pick: PickText | undefined;
 }
 
 /** What is lit on the map, and how to light all of it again. */
-export const MapStatus = ({ review, memory, shownPath, pick }: MapStatusProps): JSX.Element => {
+export const MapStatus = ({ review, memory, map, shownPath }: MapStatusProps): JSX.Element => {
   const { state, change } = memory;
+  const { pick } = map;
   const shown = shownFactOf(review, state);
   const isPicked = shownPath !== undefined || pick !== undefined;
 
   return (
     <div className="map-status note" data-has-pick={pick !== undefined}>
-      {shown === undefined && !isPicked ? <p>{hintFor(review, state)}</p> : null}
+      {shown === undefined && !isPicked ? <p>{hintFor(map)}</p> : null}
       <p id={STATUS_ID} role="status">
         {pick === undefined ? (
           <FactAndPath shown={shown} shownPath={shownPath} />

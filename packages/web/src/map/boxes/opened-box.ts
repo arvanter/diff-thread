@@ -1,15 +1,16 @@
 import type { LinkedCards, UsersOf } from '../../model/card-links.js';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import { fileLinks, type FileLink } from '../../model/group-links.js';
-import type { CardMode, Size } from '../card-text.js';
+import { CardMode, type Size } from '../card-text.js';
 import { BOX_SIDE, openedTitleWidth, titleStripHeight } from './box-sizes.js';
 import { cardInBox } from './card-in-box.js';
-import { sizeOnGrid, type Columns, type Gaps } from './columns.js';
+import { sizeOnGrid, type Gaps } from './columns.js';
 import type { FileNameOf } from './file-names.js';
 import { cardPlaces, fileShapes, type FileContent, type FileShape } from './file-shapes.js';
 import {
   forBothCards,
   placeThings,
+  type Arranged,
   type FileLine,
   type InColumns,
   type PlacedFile,
@@ -47,13 +48,13 @@ interface BoxToPlace {
 function place(
   { group, links, files }: BoxToPlace,
   mode: CardMode,
-  columns?: Columns,
+  kept: Partial<Arranged>,
 ): InColumns<OpenedBox> {
   const shapes = new Map(files.map((opened) => [opened.file, fileShapes(opened, mode)]));
   const shapesOf = (file: GroupFile): readonly FileShape[] => shapes.get(file) ?? [];
   const { boxes, lines, ...area } = placeThings({ things: group.files, links }, shapesOf, {
     gaps: GAPS_INSIDE,
-    ...(columns === undefined ? {} : { columns }),
+    ...kept,
   });
   const top = titleStripHeight(group);
   const size = sizeOnGrid({
@@ -93,22 +94,35 @@ function place(
   };
 }
 
+function openedFiles(
+  { files }: FileGroup,
+  { nameOf, usersOf }: Pick<OnTheMap, 'nameOf' | 'usersOf'>,
+): OpenedFile[] {
+  return files.map((file) => ({
+    file,
+    name: nameOf(file.path),
+    cards: file.cards.map((card) => cardInBox(card, usersOf)),
+  }));
+}
+
+/** Of the files of a box with compact cards, each in its smallest shape. */
+export function smallestArea(group: FileGroup, onTheMap: OnTheMap): number {
+  const areas = openedFiles(group, onTheMap).map((file) =>
+    Math.min(...fileShapes(file, CardMode.compact).map(({ width, height }) => width * height)),
+  );
+
+  return areas.reduce((sum, area) => sum + area, 0);
+}
+
 /** A box with all its files opened, wherever it stands on the map. */
-export function openedBox(
-  group: FileGroup,
-  { links, nameOf, usersOf }: OnTheMap,
-): (mode: CardMode) => OpenedBox {
+export function openedBox(group: FileGroup, onTheMap: OnTheMap): (mode: CardMode) => OpenedBox {
   const toPlace: BoxToPlace = {
     group,
-    links: fileLinks(group, links),
-    files: group.files.map((file) => ({
-      file,
-      name: nameOf(file.path),
-      cards: file.cards.map((card) => cardInBox(card, usersOf)),
-    })),
+    links: fileLinks(group, onTheMap.links),
+    files: openedFiles(group, onTheMap),
   };
 
-  const inside = forBothCards((mode, columns) => place(toPlace, mode, columns));
+  const inside = forBothCards((mode, kept) => place(toPlace, mode, kept));
 
   return (mode) => inside(mode).layout;
 }

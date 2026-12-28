@@ -8,13 +8,13 @@ import {
   keepInSight,
   leaveGroups,
   pick,
+  type LineSpot,
   type MapSpot,
   type MapTarget,
 } from '../map/map-state.js';
 import { codeOf, type CodeRef } from '../model/code-refs.js';
 import type { LinkedCards } from '../model/card-links.js';
-import type { FileGroup, GroupFile } from '../model/file-groups.js';
-import type { GroupLink } from '../model/group-links.js';
+import type { GroupFile } from '../model/file-groups.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
@@ -166,15 +166,14 @@ function useOpenLine(
   );
 }
 
-/** For a line between boxes: opens its one link, or lists them all. The keyboard says at which box. */
-export type GroupLineOpener = (line: GroupLink, from?: FileGroup) => void;
+/** For a line between boxes or files: opens its one link, or lists them all. The keyboard says at which end. */
+export type GroupLineOpener = (line: PickedLine['line'], lineEnd?: LineSpot) => void;
 
 /** The same function for as long as the page is open, as for a file. */
 function useOpenGroupLine({ trees }: Trees, { change, changePanel }: Memory): GroupLineOpener {
   return useCallback(
-    (line, from) => {
+    (line, lineEnd) => {
       const [link, another] = linksOfLine(pickedLine(line));
-      const lineEnd = from && { group: from, line };
 
       if (link !== undefined && another === undefined) {
         const goal = {
@@ -198,7 +197,7 @@ function useOpenLineFromList(
   { trees }: Trees,
   { change }: Memory,
   onOpenGroupLine: GroupLineOpener,
-): (line: GroupLink) => void {
+): MapActions['onOpenLineFromList'] {
   return useCallback(
     (line) => {
       onOpenGroupLine(line);
@@ -214,7 +213,7 @@ export interface MapActions {
   onOpenCardInBox: (card: PlacedCode) => void;
   onOpenLine: LineOpener;
   onOpenGroupLine: GroupLineOpener;
-  onOpenLineFromList: (line: GroupLink) => void;
+  onOpenLineFromList: (line: PickedLine['line']) => void;
 }
 
 export function useMapActions(review: TreesAndLinks, memory: Memory): MapActions {
@@ -361,7 +360,7 @@ function wayBack(trees: Trees, panel: PanelState): MapTarget | undefined {
   const lineEnd = lineEndBeside(panel);
   const card = openStep(panel)?.card ?? (lineEnd && firstCardOf(trees, lineEnd.line));
 
-  return card && { ...card, ...(lineEnd === undefined ? {} : { lineEnd }) };
+  return card && { ...card, ...(lineEnd === undefined ? {} : { inBoxes: lineEnd }) };
 }
 
 export function panelActions(review: TreesAndLinks, memory: Memory): PanelActions {

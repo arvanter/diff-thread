@@ -1,12 +1,29 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { FactKind, type SymbolId } from '@diffthread/core/types';
+import {
+  FactKind,
+  Side,
+  type ReviewPackage,
+  type SymbolChange,
+  type SymbolId,
+} from '@diffthread/core/types';
 import { codeOf, type CodeRef } from '../../src/model/code-refs.js';
 import type { Connection } from '../../src/model/connections.js';
 import type { PlacedCode } from '../../src/model/placed-code.js';
 import { storiesOf } from '../../src/model/stories.js';
 import { MapNodeKind } from '../../src/model/story-tree.js';
-import { fullStep, hunkOf, modified, removed, story, symbolAt } from './review-package.js';
+import {
+  call,
+  fullStep,
+  hunkOf,
+  modified,
+  packageOf,
+  removed,
+  story,
+  symbolAt,
+  unchanged,
+  useAt,
+} from './review-package.js';
 
 const State = { changed: 'changed', removed: 'removed', unchanged: 'unchanged' } as const;
 
@@ -38,10 +55,17 @@ function unchangedCode(symbol: SymbolId): CodeRef {
   return { symbol, place: { filePath: symbol.filePath, line: 1, isOldCode: false } };
 }
 
-function codeRefs(): CodeRef[] {
-  const withCard = pieces.map(([name, file]) => symbolAt(files[file] ?? '', name));
+const symbolsWithCard = (): SymbolId[] =>
+  pieces.map(([name, file]) => symbolAt(files[file] ?? '', name));
+
+const symbolsWithoutCard = (): SymbolId[] =>
+  Array.from({ length: withoutCard }, (_, index) =>
+    symbolAt('src/without-card.ts', `code${String(index)}`),
+  );
+
+function changesOf(symbols: readonly SymbolId[]): [SymbolChange, ...SymbolChange[]] {
   const changes = pieces.flatMap(([, , state, linesAdded, linesRemoved], index) => {
-    const symbol = withCard[index];
+    const symbol = symbols[index];
 
     if (symbol === undefined || state === State.unchanged) {
       return [];
@@ -57,6 +81,12 @@ function codeRefs(): CodeRef[] {
     throw new Error('The recorded change has no changed code.');
   }
 
+  return [first, ...rest];
+}
+
+function codeRefs(): CodeRef[] {
+  const withCard = symbolsWithCard();
+  const [first, ...rest] = changesOf(withCard);
   const shown = storiesOf([story(first, ...rest.map((change) => fullStep(change, 1)))]);
   const pieceOf = new Map(
     shown.flatMap((one) => one.pieces).map((piece) => [piece.change.symbol, piece]),
@@ -68,9 +98,7 @@ function codeRefs(): CodeRef[] {
 
       return piece === undefined ? unchangedCode(symbol) : codeOf(piece);
     }),
-    ...Array.from({ length: withoutCard }, (_, index) =>
-      unchangedCode(symbolAt('src/without-card.ts', `code${String(index)}`)),
-    ),
+    ...symbolsWithoutCard().map(unchangedCode),
   ];
 }
 
@@ -118,4 +146,28 @@ export function mapByFolderChange(): { codes: PlacedCode[]; connections: Connect
       isOldUse: isOldUse === 1,
     })),
   };
+}
+
+/** The same change for the whole page: all of it in one story, and without its warnings. */
+export function mapByFolderReview(): ReviewPackage {
+  const withCard = symbolsWithCard();
+  const all = [...withCard, ...symbolsWithoutCard()];
+  const [first, ...rest] = changesOf(withCard);
+  const isUnchanged = (number: number): boolean =>
+    (pieces[number]?.[2] ?? State.unchanged) === State.unchanged;
+
+  return packageOf({
+    stories: [story(first, ...rest.map((change) => fullStep(change, 1)))],
+    edgeUses: links.flatMap(([from, to, isOldUse]) => {
+      const [user, used] = [all[from], all[to]];
+      const side = isOldUse === 1 ? Side.base : Side.head;
+
+      return user && used ? [{ edge: call(user, used), uses: [useAt(3, { side })] }] : [];
+    }),
+    context: {
+      symbols: all.filter((_, number) => isUnchanged(number)).map((symbol) => unchanged(symbol, 1)),
+      edges: [],
+      frontier: [],
+    },
+  });
 }

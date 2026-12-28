@@ -3,6 +3,7 @@ import { sumLines, type ChangedLines } from './changed-lines.js';
 import { isRemoved, isUnchanged } from './code-refs.js';
 import { lookupBy, uniqueBy } from './collections.js';
 import { hasWarning } from './map-facts.js';
+import { fileName } from './names.js';
 import type { PlacedCode } from './placed-code.js';
 
 export interface GroupFile {
@@ -15,6 +16,8 @@ export interface GroupFile {
   isRemoved: boolean;
   /** Whether all its cards are for unchanged code. */
   isUnchanged: boolean;
+  /** Whether another file on the map has the same name in another folder. */
+  isNameShared?: true;
 }
 
 /** Whole files that mostly use each other, or all that have no link to another file on the map. */
@@ -25,6 +28,10 @@ export interface FileGroup {
   files: GroupFile[];
   /** In reading order. */
   cards: PlacedCode[];
+}
+
+export function isFile(end: FileGroup | GroupFile): end is GroupFile {
+  return 'path' in end;
 }
 
 /** Where a card is among the groups. */
@@ -187,6 +194,14 @@ function groupWith(files: readonly GroupFile[]): FileGroup {
   };
 }
 
+function withSharedNames(files: readonly GroupFile[]): GroupFile[] {
+  const withName = lookupBy(files, ({ path }) => fileName(path));
+
+  return files.map((file) =>
+    withName(fileName(file.path)).length === 1 ? file : { ...file, isNameShared: true },
+  );
+}
+
 /**
  * Joins the two groups that gain most by it, until none do. Those with the most cards come first,
  * and last the files without a link to another file on the map.
@@ -195,7 +210,7 @@ export function fileGroups(
   codes: readonly PlacedCode[],
   links: readonly LinkedCards[],
 ): FileGroup[] {
-  const files = filesOf([...codes].sort(compareOrder));
+  const files = withSharedNames(filesOf([...codes].sort(compareOrder)));
   const direct = links.filter(({ isThrough }) => !isThrough);
   const linksTo = lookupBy(direct, ({ to }) => to.order);
   const linked = new Set(

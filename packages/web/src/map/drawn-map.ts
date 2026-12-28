@@ -6,12 +6,12 @@ import type { FolderLevel } from '../model/folders.js';
 import type { CodePath, Picked, PickedLine } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { MapNode } from '../model/story-tree.js';
-import type { GroupLayout, PlacedGroup } from './boxes/group-layout.js';
+import { isOpenBox, type GroupLayout } from './boxes/group-layout.js';
 import { pickOnGroups, type PickOnGroups } from './boxes/pick-on-groups.js';
 import { closedSize } from './box-text.js';
 import { cardSize, cardText, type Size } from './card-text.js';
 import { folderLayoutOf, type FolderLayout } from './folder-layout.js';
-import { layoutOf, type MapLayout } from './layout.js';
+import { layoutOf, type Box, type MapLayout } from './layout.js';
 import {
   MapKind,
   shownLevel,
@@ -85,6 +85,8 @@ export function spotOnMap(
   }
 }
 
+const rightOf = ({ x, width }: Box): number => x + width;
+
 /** Of the two boxes at the ends of a line, the one that the code panel would cover first, or else the first. */
 export function boxFurtherRight(
   map: ShownMap,
@@ -99,9 +101,32 @@ export function boxFurtherRight(
       ({ group }) => group === end || group.files.some((file) => file === end),
     ),
   );
-  const rightOf = ({ x, width }: PlacedGroup): number => x + width;
 
   return first && second && { group: (rightOf(second) > rightOf(first) ? second : first).group };
+}
+
+/** The same of its two files, while their box is open. */
+function fileFurtherRight(
+  { layout }: MapByGroup,
+  { first, second }: PickedLine['line'],
+): Spot | undefined {
+  const files = layout.groups
+    .filter(isOpenBox)
+    .flatMap(({ group, files: placed }) => placed.map((file) => ({ group, ...file })));
+  const [one, other] = files.filter(({ file }) => file === first || file === second);
+  const last = one && other && rightOf(other) > rightOf(one) ? other : one;
+
+  return last && { group: last.group, file: last.file };
+}
+
+/** What the code panel would cover first of a line whose links are beside the map. */
+export function endFurtherRight(
+  map: ShownMap,
+  line: PickedLine['line'] | undefined,
+): Spot | undefined {
+  return map.kind === MapKind.group && line !== undefined
+    ? (fileFurtherRight(map, line) ?? boxFurtherRight(map, line))
+    : undefined;
 }
 
 type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'> | MapByGroup;

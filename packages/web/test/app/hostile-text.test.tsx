@@ -7,7 +7,7 @@ import {
   UnresolvedReason,
   type ReviewPackage,
 } from '@diffthread/core/types';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/app.js';
 import { OpenAnswer } from '../../src/host/review-host.js';
 import { reviewOf } from '../../src/model/review.js';
@@ -31,6 +31,8 @@ import {
   unchanged,
   useAt,
 } from '../helpers/review-package.js';
+
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 
 const PAYLOAD = '<img src=x onerror=alert(1)>"\' onfocus=x \u202e\u0007\u2028\u200b&lt;b&gt;';
 const SHOWN =

@@ -196,6 +196,18 @@ export function useShowBox(
   };
 }
 
+/** Says whether any of a spot can be seen now. */
+export function useIsInSight(layout: AnyLayout): (spot: Spot) => boolean {
+  const { getViewport } = useReactFlow();
+  const measure = useMeasure();
+
+  return (spot) => {
+    const box = boxOfSpot(layout, spot);
+
+    return box !== undefined && !isOutOfSight(box, getViewport(), measure());
+  };
+}
+
 interface MapToKeep {
   key?: MapKey;
   /** The first of them that is in sight stays where it is too. */
@@ -310,11 +322,15 @@ export function useSameFunction<Given extends unknown[]>(
 }
 
 /** The card, or else its file or the title of its box: the first that is on the map. */
-function focusOn(spot: Spot): void {
+function focusOn(spot: Spot, options?: FocusOptions): void {
   spotsFrom(spot)
     .flatMap((each) => document.getElementById(elementIdOf(each)) ?? [])[0]
-    ?.focus();
+    ?.focus(options);
 }
+
+/** What opened or closed a box may still be drawn at its place from before, where the page would scroll to it. */
+const isOpener = (inBoxes: MapTarget['inBoxes']): boolean =>
+  inBoxes !== undefined && !('line' in inBoxes);
 
 /** Goes to the spot the map still has to go to, once that is drawn. */
 export function useTarget(
@@ -339,7 +355,7 @@ export function useTarget(
       }
 
       if (arrival !== Arrival.follow) {
-        focusOn(spot);
+        focusOn(spot, { preventScroll: isOpener(target.inBoxes) });
       }
     }
 

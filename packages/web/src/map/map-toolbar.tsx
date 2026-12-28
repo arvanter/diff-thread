@@ -6,7 +6,7 @@ import { RoomForTool, Tool, Tools } from '../ui/tool.js';
 import { FACT_WORDS } from '../text/words.js';
 import { CardMode } from './card-text.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { LinesBehindButton } from './boxes/lines-behind-button.js';
+import { LinesBehindButton, RoomForLinesBehind } from './boxes/lines-behind-button.js';
 import type { LinesBehind } from './boxes/lines-behind.js';
 import { FolderTools } from './folder-tools.js';
 import {
@@ -178,6 +178,7 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
           {linesBehind && (
             <LinesBehindButton memory={memory} count={linesBehind.count} isOnMap={false} />
           )}
+          {shown === MapKind.group && linesBehind === undefined ? <RoomForLinesBehind /> : null}
         </div>
         <div className="map-tools">
           <MoreTools review={review} memory={memory} />
