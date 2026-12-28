@@ -260,12 +260,21 @@ and the side and the rows of the boxes without a line. The places are worked out
 from these, and the lines are drawn anew. The file keeps the closed maps, the inside of
 each box that was opened, and the last map for each kind of cards, so the same question
 brings the same object. The map never depends on what was open before.
-`opened-file.tsx` and `card-button.tsx` draw such a file and its cards. The page doesn't
-show an opened box yet.
+Which boxes are open is part of the map's state, so it lasts with other cards, with the
+panel open and in another section. As long as nobody opened or closed one, the state
+says nothing about it. The page has no button for it yet.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
-a line that stands out, under the mouse or with the focus.
+a line that stands out, under the mouse or with the focus. An opened box has on its own
+ground first the glow of a picked file, then the lines between its files with their light
+(`lines-in-box.tsx`) and the words on them, and above these the files with their cards
+(`files-in-box.tsx`, `opened-file.tsx`, `card-button.tsx`). The glow of a picked card lies
+in its file. A card is drawn again only when what it shows changes. So the function that it
+calls with the focus stays the same one, and asks for the newest places only then.
+A press on a card picks it and opens its code, and the map stays where it is. When the
+panel closes, the focus goes back to the card, or to the title of its file while that is
+what is picked.
 `nearest-spot.ts` says where an arrow key goes from the box, file or card with the focus.
 It measures from edge to edge and counts the room to the side twice, so what is straight
 ahead wins over what is nearer but further to the side. A box or an opened file counts as
@@ -277,8 +286,8 @@ the order of the boxes at the other end. The one that was reached last keeps tha
 for as long as the map is drawn. Each button stands where its line meets the box, for a
 screen reader. The map takes that place from the layout when it moves for the focus.
 `map/boxes/line-text.ts` says what a line links and how it stands to the pick.
-`app/page-memory.ts` keeps the two maps that were worked out, so another section or
-another way to group doesn't work them out again. A press on the title of a box picks
+`app/page-memory.ts` keeps what `open-layouts.ts` worked out, so another section or
+another way to group doesn't work it out again. A press on the title of a box picks
 the box, and a press on a file picks the file and opens its code. A press on a line
 picks the line and lists its links, or opens the only one; what takes that press lies
 above the lines, and stays there when a pick puts a line in another layer. It is
@@ -308,8 +317,8 @@ the picked links without a line of them between.
 `map/boxes/pick-on-groups.ts` puts these together, and is the one place that decides what
 this map shows of a pick: the look of each box, file and line, the words on the lines, and
 what the bar says. For an opened box it also has the looks of its cards and of the lines
-between its files, and their words, all of which the page doesn't draw yet. A story, a
-circle or the links between two folders show nothing here.
+between its files, and their words. A story, a circle or the links between two folders
+show nothing here.
 `lines-of-groups.tsx` draws the glow of a picked box and then the lines, in one layer for
 each strength, with the light on both. It draws the line under the mouse, and the one with
 the focus, a second time above the others (`map/pick/pointed-line.tsx`), because a line
@@ -364,6 +373,8 @@ is picked and which lines are lit in full, from what `pick-on-groups.ts` decided
 opened box that is the card or the whole frame of the file, and the lines there run from
 file to file. All places count from the corner of the map, so that the times are right, and
 only the path of a line in a box from the corner of that box, as the line itself does.
+`light-of-pick.ts` divides the light into that on the lines between boxes and that in each
+opened box, which draws its own, with the start that all of them share.
 
 On the map with boxes of files, words stand on the lines that are lit in full.
 `map/pick/line-words.ts` says where. It uses plain

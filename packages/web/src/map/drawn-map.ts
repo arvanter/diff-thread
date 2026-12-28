@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { storyWarnings } from '../model/facts.js';
 import type { PageMemory } from '../app/page-memory.js';
+import type { GroupSpot } from '../model/file-groups.js';
 import type { FolderLevel } from '../model/folders.js';
 import type { CodePath, Picked, PickedLine } from '../model/paths.js';
 import type { Review } from '../model/review.js';
@@ -15,6 +16,7 @@ import {
   MapKind,
   shownLevel,
   shownMap,
+  type FileSpot,
   type MapKey,
   type MapSpot,
   type MapState,
@@ -56,6 +58,17 @@ export function keyOf(map: ShownMap): MapKey {
   return map.kind === MapKind.group ? map.kind : map.level;
 }
 
+/** Where open code is: at the title of its file while that is what is picked, else at its card. */
+export function spotOfOpened(
+  { pick }: MapByGroup,
+  spot: GroupSpot | undefined,
+): FileSpot | undefined {
+  const picked = pick?.spot;
+  const isFilePicked = picked?.file !== undefined && !('card' in picked);
+
+  return isFilePicked && picked.file === spot?.file ? picked : spot;
+}
+
 /** Where a card of a story is on the map that is shown. */
 export function spotOnMap(
   { groupedFiles }: Review,
@@ -68,7 +81,7 @@ export function spotOnMap(
     case MapKind.folder:
       return map.level.spotOf(spot?.card);
     case MapKind.group:
-      return groupedFiles.spotOf(spot?.card);
+      return spotOfOpened(map, groupedFiles.spotOf(spot?.card));
   }
 }
 
@@ -97,13 +110,13 @@ type GroupLayoutOf = PageMemory['groupLayoutOf'];
 
 function placedOn(
   { facts, trees }: Review,
-  state: Pick<MapState, 'shown' | 'openStories' | 'byFolder' | 'mode'>,
+  state: Pick<MapState, 'shown' | 'openStories' | 'byFolder' | 'openGroups' | 'mode'>,
   groupLayoutOf: GroupLayoutOf,
 ): Placed {
   const { openStories, byFolder, mode } = state;
 
   if (shownMap(state) === MapKind.group) {
-    return { kind: MapKind.group, layout: groupLayoutOf(mode) };
+    return { kind: MapKind.group, layout: groupLayoutOf(mode, state.openGroups) };
   }
 
   const level = shownLevel(state);
@@ -161,7 +174,7 @@ export function useDrawnMap(
   state: MapState,
   groupLayoutOf: GroupLayoutOf,
 ): MapAndPath {
-  const { picked, shown, openStories, byFolder, mode } = state;
+  const { picked, shown, openStories, byFolder, openGroups, mode } = state;
   const { pathOf } = review;
   const placed = useMemo(
     () =>
@@ -172,10 +185,11 @@ export function useDrawnMap(
           mode,
           ...(shown === undefined ? {} : { shown }),
           ...(byFolder === undefined ? {} : { byFolder }),
+          ...(openGroups === undefined ? {} : { openGroups }),
         },
         groupLayoutOf,
       ),
-    [review, shown, openStories, byFolder, mode, groupLayoutOf],
+    [review, shown, openStories, byFolder, openGroups, mode, groupLayoutOf],
   );
   const isByGroup = placed.kind === MapKind.group;
   const path = useMemo(

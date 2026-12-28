@@ -137,6 +137,8 @@ export interface MapState {
   isLightOff?: true;
   /** Absent until the map was by folder once. */
   byFolder?: FolderView;
+  /** The boxes of files that show their cards; absent as long as they are as the change starts. */
+  openGroups?: ReadonlySet<FileGroup>;
   /** Where the map still has to go. */
   target?: MapTarget;
   arrival?: Arrival;

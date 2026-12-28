@@ -57,8 +57,9 @@ of what it belongs to:
   `opened-box.ts` places its files and the lines between them, `file-shapes.ts`
   the cards in a file, and `card-in-box.ts` says what a card shows.
   `open-layouts.ts` gives the map for any set of open boxes.
-  `opened-file.tsx` and `card-button.tsx` draw such a file and its cards, both with
-  `name-in-box.tsx` for their names. No map shows them yet.
+  `lines-in-box.tsx` draws those lines, and `files-in-box.tsx` the files with their
+  cards: `opened-file.tsx` one file and `card-button.tsx` one card, both with
+  `name-in-box.tsx` for their names. The page has no button yet that opens a box.
   Lint helps to keep the map the same on every computer. In this folder, in
   `map/fit-text.ts` and `map/layout.ts`, and in five files of `model/` that groups
   and lines come from, it allows no clock, no chance, nothing that depends on a

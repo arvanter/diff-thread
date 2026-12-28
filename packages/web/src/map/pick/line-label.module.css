@@ -15,6 +15,10 @@
   pointer-events: none;
 }
 
+[data-kind='group'] .label {
+  background: var(--lane);
+}
+
 .label[data-is-in-row='false'] {
   flex-direction: column;
 }

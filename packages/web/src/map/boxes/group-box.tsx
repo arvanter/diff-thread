@@ -108,6 +108,8 @@ interface GroupBoxProps extends FileActions {
   behind?: ReactNode;
   /** For the keyboard, after its files. */
   lineStops?: ReactNode;
+  /** The files of an opened box, in place of the buttons for them. */
+  children?: ReactNode;
 }
 
 export const GroupBox = ({
@@ -121,6 +123,7 @@ export const GroupBox = ({
   title,
   behind,
   lineStops,
+  children,
   onPress,
   onFocus,
 }: GroupBoxProps): JSX.Element => (
@@ -146,18 +149,19 @@ export const GroupBox = ({
         </p>
       ) : null}
     </div>
-    {files.map((file) => (
-      <FileButton
-        key={file.file.path}
-        id={fileIdOf(file.file)}
-        file={file}
-        mode={mode}
-        isOpen={file.file.path === openFile}
-        look={lookOfFile(file.file)}
-        onPress={onPress}
-        onFocus={onFocus}
-      />
-    ))}
+    {children ??
+      files.map((file) => (
+        <FileButton
+          key={file.file.path}
+          id={fileIdOf(file.file)}
+          file={file}
+          mode={mode}
+          isOpen={file.file.path === openFile}
+          look={lookOfFile(file.file)}
+          onPress={onPress}
+          onFocus={onFocus}
+        />
+      ))}
     {lineStops}
   </GroupFrame>
 );

@@ -54,8 +54,17 @@ export interface GroupLayout extends Readonly<Size> {
   readonly lines: readonly GroupLine[];
 }
 
+export function isOpenBox({ lines }: PlacedGroup): boolean {
+  return lines !== undefined;
+}
+
 export function isOpened({ groups }: GroupLayout, group: FileGroup): boolean {
-  return groups.some((placed) => placed.group === group && placed.lines !== undefined);
+  return groups.some((placed) => placed.group === group && isOpenBox(placed));
+}
+
+/** Those between its boxes, and then those in each opened box. */
+export function linesOn({ groups, lines }: GroupLayout): (GroupLine | FileLine)[] {
+  return [...lines, ...groups.flatMap((placed) => placed.lines ?? [])];
 }
 
 /** Where a line meets one of its two boxes. */

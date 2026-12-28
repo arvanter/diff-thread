@@ -12,6 +12,7 @@ import { boxNameWidth, titleStripHeight } from './boxes/box-sizes.js';
 import { fileNameWidth } from './boxes/file-shapes.js';
 import {
   endAt,
+  isOpenBox,
   type GroupLayout,
   type GroupLine,
   type PlacedFile,
@@ -268,8 +269,8 @@ function partsOfFile(
 }
 
 export function boxOfFiles(placed: PlacedGroup): MapBox<FileSpot> {
-  const { group, files, lines, x, y, width, height } = placed;
-  const isOpened = lines !== undefined;
+  const { group, files, x, y, width, height } = placed;
+  const isOpened = isOpenBox(placed);
   const titleHeight = isOpened ? titleStripHeight(group) : (files[0]?.y ?? height);
   const title = { x, y, width, height: titleHeight };
 

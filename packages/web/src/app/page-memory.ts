@@ -6,8 +6,7 @@ import type { Review } from '../model/review.js';
 import { NOTHING_REVIEWED, type Reviewed } from '../model/reviewed.js';
 import { firstMapState, type MapKey, type MapState } from '../map/map-state.js';
 import type { AnyLayout } from '../map/both-maps.js';
-import { groupLayouts, type GroupLayout } from '../map/boxes/group-layout.js';
-import type { CardMode } from '../map/card-text.js';
+import { openLayouts, type OpenLayouts } from '../map/boxes/open-layouts.js';
 import type { MapPlace } from '../map/view.js';
 
 /** Where the map was moved to, and where everything on it was then. */
@@ -22,8 +21,8 @@ export interface PageMemory {
   change: Dispatch<SetStateAction<MapState>>;
   /** Of each map; empty until one is first drawn. */
   placesRef: RefObject<Map<MapKey, KeptPlace>>;
-  /** The map with boxes of files, which takes long to work out: once for each kind of cards. */
-  groupLayoutOf: (mode: CardMode) => GroupLayout;
+  /** The map with boxes of files, which takes long to work out. */
+  groupLayoutOf: OpenLayouts;
   /** What is open in the code panel beside the map. */
   panel: PanelState;
   changePanel: Dispatch<SetStateAction<PanelState>>;
@@ -43,7 +42,7 @@ const FIRST_PANEL_WIDTH = 40;
 export function usePageMemory(review: Review): PageMemory {
   const [state, change] = useState(() => firstMapState(review));
   const placesRef = useRef<Map<MapKey, KeptPlace>>(new Map());
-  const [groupLayoutOf] = useState(() => groupLayouts(review.groupedFiles));
+  const [groupLayoutOf] = useState(() => openLayouts(review.groupedFiles, review.linkedCards));
   const [panel, changePanel] = useState(FIRST_PANEL_STATE);
   const panelWidthRef = useRef(FIRST_PANEL_WIDTH);
   const orderPlaceRef = useRef<CodePlace>(undefined);

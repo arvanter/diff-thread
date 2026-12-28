@@ -7,7 +7,13 @@ import { LineCounts } from '../../ui/line-counts.js';
 import { useKeptHeight } from '../../ui/use-kept-height.js';
 import { CardMode } from '../card-text.js';
 import { BoxLine, LineLayer, LineState, LineStrength, type LineLook } from './box-line.js';
-import type { GroupLayout, GroupLine } from './group-layout.js';
+import {
+  isOpenBox,
+  linesOn,
+  type FileLine,
+  type GroupLayout,
+  type GroupLine,
+} from './group-layout.js';
 import { LineWidth, widthFor, type DrawnLine } from './line-shape.js';
 import type { PickOnGroups } from './pick-on-groups.js';
 import { WarningCount } from './warning-count.js';
@@ -72,19 +78,38 @@ const WAYS = [
   { way: LinkWay.both, words: 'Both ways' },
 ];
 
+interface AllLines {
+  /** Those in opened boxes too. */
+  lines: readonly (GroupLine | FileLine)[];
+}
+
 interface LooksOnMap {
   lines: LineLook[];
   frames: FrameLook[];
 }
 
 function looksOnMap({ groups, lines }: GroupLayout, pick: PickOnGroups): LooksOnMap {
-  return {
-    lines: lines.flatMap((line) => pick.lookOfLine(line).look ?? []),
-    frames: groups.flatMap(({ group }) => {
-      const { look, lookOfFile } = pick.looksOf(group);
+  const inBoxes = groups.map(({ group, lines: inside }) => {
+    const { look, lookOfFile, lookOfCard, lookOfLine } = pick.looksOf(group);
 
-      return [look, ...group.files.map(lookOfFile)];
-    }),
+    return {
+      lines: inside?.map(lookOfLine) ?? [],
+      frames: [
+        look,
+        ...group.files.map(lookOfFile),
+        ...(inside ? group.cards.map(lookOfCard) : []),
+      ],
+    };
+  });
+
+  return {
+    lines: [...lines.map(pick.lookOfLine), ...inBoxes.flatMap((box) => box.lines)].flatMap(
+      ({ look, strength }) =>
+        look === undefined || (look.state === LineState.dimmed && strength !== LineStrength.faint)
+          ? []
+          : look,
+    ),
+    frames: inBoxes.flatMap((box) => box.frames),
   };
 }
 
@@ -109,13 +134,23 @@ const RestMark = ({ looks, words }: RestMarkProps): JSX.Element | null =>
     <LineMark look={{ state: LineState.dimmed }} strength={LineStrength.faint} words={words} />
   ) : null;
 
-const LinkMarks = ({ looks }: Pick<RestMarkProps, 'looks'>): JSX.Element => (
+interface WithOpenBoxes {
+  hasOpenBox: boolean;
+}
+
+const LinkMarks = ({
+  looks,
+  hasOpenBox,
+}: Pick<RestMarkProps, 'looks'> & WithOpenBoxes): JSX.Element => (
   <>
     {looks.lines.some(({ state }) => state === LineState.picked) ? (
       <LineMark look={{ state: LineState.picked }} words="The line that is picked" />
     ) : null}
     {looks.frames.some(({ state }) => state === FrameState.end) ? (
-      <Mark sample={<CardSample isEnd />} words="The boxes and files with the code of its links" />
+      <Mark
+        sample={<CardSample isEnd />}
+        words={`The boxes${hasOpenBox ? ', files and cards' : ' and files'} with the code of its links`}
+      />
     ) : null}
     <RestMark looks={looks} words="The rest" />
   </>
@@ -160,12 +195,16 @@ const CodeMarks = ({ looks, isPlaced }: CodeMarksProps): JSX.Element => {
   );
 };
 
-interface PickNotesProps
-  extends Pick<PickOnGroups, 'isWithoutSomeWords'>, Pick<GroupLayout, 'lines'> {
+interface PickNotesProps extends Pick<PickOnGroups, 'isWithoutSomeWords'>, AllLines, WithOpenBoxes {
   looks: LooksOnMap;
 }
 
-const PickNotes = ({ lines, looks, isWithoutSomeWords }: PickNotesProps): JSX.Element => (
+const PickNotes = ({
+  lines,
+  looks,
+  hasOpenBox,
+  isWithoutSomeWords,
+}: PickNotesProps): JSX.Element => (
   <>
     {looks.lines.some(({ state }) => state === LineState.lit) ? (
       <p className="note">
@@ -175,7 +214,8 @@ const PickNotes = ({ lines, looks, isWithoutSomeWords }: PickNotesProps): JSX.El
     ) : null}
     {looks.frames.some(({ state }) => state === FrameState.lit) ? (
       <p className="note">
-        On a file, a dot says that it uses the pick, and an arrowhead that the pick uses it.
+        On a file{hasOpenBox ? ' or a card' : ''}, a dot says that it uses the pick, and an
+        arrowhead that the pick uses it.
       </p>
     ) : null}
     {lines.some(({ link }) => link.isOldUse) ? (
@@ -187,22 +227,24 @@ const PickNotes = ({ lines, looks, isWithoutSomeWords }: PickNotesProps): JSX.El
   </>
 );
 
-function isUsedBothWays({ link: { toFirst, toSecond } }: GroupLine): boolean {
+function isUsedBothWays({ link: { toFirst, toSecond } }: GroupLine | FileLine): boolean {
   return toFirst.length > 0 && toSecond.length > 0;
 }
 
-interface LineMarksProps extends Pick<GroupLayout, 'lines'> {
+interface LineMarksProps extends AllLines, WithOpenBoxes {
   /** No line is red then. */
   isPicked: boolean;
 }
 
-const LineMarks = ({ lines, isPicked }: LineMarksProps): JSX.Element => {
+const LineMarks = ({ lines, hasOpenBox, isPicked }: LineMarksProps): JSX.Element => {
   const most = Math.max(...lines.map(({ link }) => linkCount(link)));
 
   return (
     <>
       {lines.some((line) => !isUsedBothWays(line)) ? (
-        <LineMark words="The arrowhead points at the box that is used. At a dot the line only starts" />
+        <LineMark
+          words={`The arrowhead points at the ${hasOpenBox ? 'box or file' : 'box'} that is used. At a dot the line only starts`}
+        />
       ) : null}
       {lines.some(isUsedBothWays) ? <LineMark isStartUsed words="Each uses the other" /> : null}
       {most > 1 ? <LineMark width={widthFor(most)} words="More links" /> : null}
@@ -257,7 +299,11 @@ const FileMarks = ({ groups, mode }: FileMarksProps): JSX.Element => {
   );
 };
 
-const GroupNotes = ({ groups, lines }: Pick<GroupLayout, 'groups' | 'lines'>): JSX.Element => (
+const GroupNotes = ({
+  groups,
+  lines,
+  hasOpenBox,
+}: Pick<GroupLayout, 'groups'> & AllLines & WithOpenBoxes): JSX.Element => (
   <>
     {lines.length > 0 ? (
       <p className="note">A line is red or dotted only when all its links are.</p>
@@ -271,7 +317,9 @@ const GroupNotes = ({ groups, lines }: Pick<GroupLayout, 'groups' | 'lines'>): J
         For “Files on their own”, no link to another file on the map was found.
       </p>
     ) : null}
-    <p className="note">Links inside a box, and inside one file, aren’t drawn.</p>
+    <p className="note">
+      Links inside a {hasOpenBox ? 'closed ' : ''}box, and inside one file, aren’t drawn.
+    </p>
     <p className="note">
       Not on the map: links the change removed, uses that couldn’t be followed, and uses in
       unchanged code around the change. Links to and from removed code are there all the same.
@@ -284,14 +332,14 @@ const GroupNotes = ({ groups, lines }: Pick<GroupLayout, 'groups' | 'lines'>): J
   </>
 );
 
-interface PickMarksProps {
+interface PickMarksProps extends WithOpenBoxes {
   looks: LooksOnMap;
   pick: PickOnGroups;
 }
 
-const PickMarks = ({ looks, pick }: PickMarksProps): JSX.Element =>
+const PickMarks = ({ looks, pick, hasOpenBox }: PickMarksProps): JSX.Element =>
   pick.isLink ? (
-    <LinkMarks looks={looks} />
+    <LinkMarks looks={looks} hasOpenBox={hasOpenBox} />
   ) : (
     <CodeMarks looks={looks} isPlaced={pick.spot !== undefined} />
   );
@@ -309,7 +357,9 @@ interface GroupLegendProps {
 const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps): JSX.Element => {
   const titleId = useId();
   const keptRef = useKeptHeight();
-  const { groups, lines } = layout;
+  const { groups } = layout;
+  const lines = linesOn(layout);
+  const hasOpenBox = groups.some(isOpenBox);
   const looks = pick && looksOnMap(layout, pick);
 
   return (
@@ -328,20 +378,25 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
       </p>
       <ul className="legend">
         <FileMarks groups={groups} mode={mode} />
-        <LineMarks lines={lines} isPicked={looks !== undefined} />
+        <LineMarks lines={lines} hasOpenBox={hasOpenBox} isPicked={looks !== undefined} />
         <Mark
           sample={<CardSample isOpen />}
-          words="The file whose code is open"
+          words={`The ${hasOpenBox ? 'file or card' : 'file'} whose code is open`}
           isHidden={!hasOpenFile}
         />
       </ul>
-      <GroupNotes groups={groups} lines={lines} />
+      <GroupNotes groups={groups} lines={lines} hasOpenBox={hasOpenBox} />
       {looks ? (
         <>
           <ul aria-label="For what is picked" className="legend">
-            <PickMarks looks={looks} pick={pick} />
+            <PickMarks looks={looks} pick={pick} hasOpenBox={hasOpenBox} />
           </ul>
-          <PickNotes lines={lines} looks={looks} isWithoutSomeWords={pick.isWithoutSomeWords} />
+          <PickNotes
+            lines={lines}
+            looks={looks}
+            hasOpenBox={hasOpenBox}
+            isWithoutSomeWords={pick.isWithoutSomeWords}
+          />
         </>
       ) : null}
     </section>

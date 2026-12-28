@@ -5,14 +5,15 @@ import { hasFrameOfPick } from '../../ui/frame.js';
 import type { Box } from '../layout.js';
 import { elementIdOf } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
-import { Glow } from '../pick/glow.js';
-import { LightOnGlow, LightOnLines, type MovingLight } from '../pick/moving-light.js';
+import { GlowOfPick } from '../pick/glow-of-pick.js';
+import { useLightOnLines } from '../pick/light-of-pick.js';
+import { LightOnLines, type MovingLight } from '../pick/moving-light.js';
 import { FrameAtLineEnd, PointedLine } from '../pick/pointed-line.js';
 import { PressableLine } from '../story-lines.js';
 import { BoxLine, LineLayer, LineStrength } from './box-line.js';
-import type { GroupLayout, GroupLine, PlacedGroup } from './group-layout.js';
+import type { FileLine, GroupLayout, GroupLine, PlacedGroup } from './group-layout.js';
 import { shapeOf } from './line-shape.js';
-import { plainLine, type LineOnMap, type PickOnGroups } from './pick-on-groups.js';
+import { plainLine, type LineOnMap, type LookOfLine, type PickOnGroups } from './pick-on-groups.js';
 
 const FROM_THE_BOTTOM = [LineStrength.faint, LineStrength.further, LineStrength.full];
 
@@ -73,18 +74,24 @@ type Drawn = Omit<LineOnMap, 'strength'> &
   Pick<GroupLink, 'isOldUse' | 'isThrough'>;
 
 function drawnLine(
-  line: GroupLine,
-  pick: PickOnGroups | undefined,
+  line: GroupLine | FileLine,
+  lookOf: LookOfLine | undefined,
 ): { drawn: Drawn; strength: LineStrength } {
   const { points, link } = line;
   const { isOldUse, isThrough } = link;
-  const { strength, ...look } = (pick?.lookOfLine ?? plainLine)(line);
+  const { strength, ...look } = (lookOf ?? plainLine)(line);
 
   return { drawn: { ...look, points, isOldUse, isThrough }, strength };
 }
 
-const LayersOfLines = memo(({ layout: { lines }, pick }: ShownLines): JSX.Element => {
-  const shown = lines.map((line) => ({ key: keyOf(line), ...drawnLine(line, pick) }));
+interface LayersOfLinesProps {
+  /** Those of the map, or of one opened box. */
+  lines: readonly (GroupLine | FileLine)[];
+  lookOf: LookOfLine | undefined;
+}
+
+export const LayersOfLines = memo(({ lines, lookOf }: LayersOfLinesProps): JSX.Element => {
+  const shown = lines.map((line, index) => ({ index, ...drawnLine(line, lookOf) }));
 
   return (
     <>
@@ -92,8 +99,8 @@ const LayersOfLines = memo(({ layout: { lines }, pick }: ShownLines): JSX.Elemen
         <LineLayer key={layer} strength={layer}>
           {shown
             .filter(({ strength }) => strength === layer)
-            .map(({ key, drawn }) => (
-              <BoxLine key={key} {...drawn} />
+            .map(({ index, drawn }) => (
+              <BoxLine key={index} {...drawn} />
             ))}
         </LineLayer>
       ))}
@@ -145,10 +152,7 @@ export const LinesOfGroups = ({
   const standing = linesThatStandOut(layout, { pointed, focused });
   const { spot } = pick ?? {};
   const pickedBox = spot?.file === undefined && groups.find(({ group }) => group === spot?.group);
-  const frame = useMemo(
-    () => (pickedBox ? { place: pickedBox, kind: FrameKind.box } : undefined),
-    [pickedBox],
-  );
+  const light = useLightOnLines(moving);
 
   useLayoutEffect(() => {
     setPointed(undefined);
@@ -156,18 +160,17 @@ export const LinesOfGroups = ({
 
   return (
     <>
-      {frame ? <Glow frame={frame} /> : null}
-      {frame && moving ? <LightOnGlow {...moving} frame={frame} /> : null}
+      {pickedBox ? <GlowOfPick place={pickedBox} kind={FrameKind.box} moving={moving} /> : null}
       <svg aria-hidden="true" className="story-lines" width={width} height={height}>
-        <LayersOfLines layout={layout} pick={pick} />
+        <LayersOfLines lines={layout.lines} lookOf={pick?.lookOfLine} />
         {standing.map((line) => (
           <PointedLine
             key={keyOf(line)}
-            {...drawnLine(line, pick).drawn}
+            {...drawnLine(line, pick?.lookOfLine).drawn}
             hasFocus={line.link === focused}
           />
         ))}
-        {moving ? <LightOnLines {...moving} /> : null}
+        {light ? <LightOnLines {...light} /> : null}
         <LinesToPress layout={layout} onOpenLine={onOpenLine} onPoint={setPointed} />
       </svg>
       {above}

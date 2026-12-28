@@ -3,6 +3,7 @@ export const COUNTED = '[style*="height"]:not([style*="width"])';
 
 const BOX = '[data-open]';
 const GROUP = '[data-kind="group"]';
+const OPENED_FILE = `:is(${GROUP} > [data-kind="file"])`;
 const CARD = `button[data-kind]:not(${GROUP} > *)`;
 const OTHER_BUTTON = 'button:not([data-kind])';
 
@@ -25,6 +26,9 @@ export const SHARED_PARTS = {
   card: CARD,
   group: GROUP,
   file: `:is(${GROUP} > button[data-kind])`,
+  openedFile: OPENED_FILE,
+  fileTitle: `:is(${OPENED_FILE} button[aria-label]:not([data-kind]))`,
+  cardInFile: `:is(${OPENED_FILE} > button[data-kind])`,
   chip: `:is(${CARD} [data-chip])`,
   tick: `:is(${CARD} [data-is-on-corner="true"])`,
   dot: '[data-is-warned]',

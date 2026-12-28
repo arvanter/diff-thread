@@ -132,6 +132,17 @@ function useOpenFile({ change, changePanel }: Memory): MapActions['onOpenFile'] 
   );
 }
 
+/** The same function for as long as the page is open, as for a file. */
+function useOpenCardInBox({ change, changePanel }: Memory): MapActions['onOpenCardInBox'] {
+  return useCallback(
+    ({ node: { code, id }, story }) => {
+      changePanel((panel) => openCode(panel, { code, card: { story, card: id } }));
+      change((state) => pick(state, { kind: PickedKind.code, code }));
+    },
+    [change, changePanel],
+  );
+}
+
 /** What opens the use behind a line of the map, which leads the other way from a shared template. */
 export type LineOpener = (line: MapLink, storyNumber: number) => void;
 
@@ -200,6 +211,7 @@ function useOpenLineFromList(
 export interface MapActions {
   onOpen: CardActions['onOpen'];
   onOpenFile: (file: GroupFile) => void;
+  onOpenCardInBox: (card: PlacedCode) => void;
   onOpenLine: LineOpener;
   onOpenGroupLine: GroupLineOpener;
   onOpenLineFromList: (line: GroupLink) => void;
@@ -211,6 +223,7 @@ export function useMapActions(review: TreesAndLinks, memory: Memory): MapActions
   return {
     onOpen: useOpenCard(memory),
     onOpenFile: useOpenFile(memory),
+    onOpenCardInBox: useOpenCardInBox(memory),
     onOpenLine: useOpenLine(review, memory),
     onOpenGroupLine,
     onOpenLineFromList: useOpenLineFromList(review, memory, onOpenGroupLine),

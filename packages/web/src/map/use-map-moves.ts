@@ -294,6 +294,21 @@ export function useShowFocused(
   };
 }
 
+/** Always the same function, which does what the last `act` does. Call it before `useTarget`. */
+export function useSameFunction<Given extends unknown[]>(
+  act: (...given: Given) => void,
+): (...given: Given) => void {
+  const actRef = useRef(act);
+
+  useLayoutEffect(() => {
+    actRef.current = act;
+  });
+
+  return useCallback((...given) => {
+    actRef.current(...given);
+  }, []);
+}
+
 /** The card, or else its file or the title of its box: the first that is on the map. */
 function focusOn(spot: Spot): void {
   spotsFrom(spot)

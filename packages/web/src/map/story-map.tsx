@@ -29,6 +29,7 @@ interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'> {
   openedLine: PickedLine['line'] | undefined;
   isCodeOpened: boolean;
   onOpenFile: MapActions['onOpenFile'];
+  onOpenCardInBox: MapActions['onOpenCardInBox'];
   onOpenGroupLine: MapActions['onOpenGroupLine'];
   helpId: string;
 }
@@ -43,6 +44,7 @@ const DrawnMap = memo(
     openedLine,
     isCodeOpened,
     onOpenFile,
+    onOpenCardInBox,
     onOpenGroupLine,
     ...props
   }: DrawnMapProps): JSX.Element => {
@@ -73,6 +75,7 @@ const DrawnMap = memo(
             map={map}
             spotOf={review.groupedFiles.spotOf}
             onOpenFile={onOpenFile}
+            onOpenCardInBox={onOpenCardInBox}
             onOpenLine={onOpenGroupLine}
           />
         ) : null}

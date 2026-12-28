@@ -49,12 +49,14 @@ export interface LineOnMap extends Omit<DrawnLine, 'points'> {
   look?: LineLook;
 }
 
-interface LooksOfGroup {
+export type LookOfLine = (line: GroupLine | FileLine) => LineOnMap;
+
+export interface LooksOfGroup {
   look: GroupLook;
   lookOfFile: (file: GroupFile) => FrameLook;
   /** Asked only in an opened box, as is `lookOfLine`. */
   lookOfCard: (card: PlacedCode) => FrameLook;
-  lookOfLine: (line: FileLine) => LineOnMap;
+  lookOfLine: LookOfLine;
   /** On those lines, counted from the corner of the box. */
   words: readonly PlacedWords[];
 }
@@ -67,7 +69,7 @@ export interface PickOnGroups extends PickText {
   /** Where it is on the map: the spot, or the ends of its links. */
   places: readonly FileSpot[];
   looksOf: (group: FileGroup) => LooksOfGroup;
-  lookOfLine: (line: GroupLine) => LineOnMap;
+  lookOfLine: LookOfLine;
   /** None for a line that has nothing to do with it. */
   standingOf: (line: GroupLink) => LineStanding | undefined;
   /** On the lines between the boxes. */
