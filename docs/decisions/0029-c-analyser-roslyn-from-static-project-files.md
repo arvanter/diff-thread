@@ -5,7 +5,7 @@
 
 ## Context and Problem Statement
 
-**Why:** on a legacy .NET Framework repo it lost 1 of 101,237 name
+**Why:** on an older C# repo it lost 1 of about 100,000 name
 references against the build, loaded base and head in under 4 s at 520 MB,
 and searched references in 0.4 ms median. MSBuild evaluation would run
 repo-defined code on the reviewer's machine (DT-002, Q8). SDK-style C# is

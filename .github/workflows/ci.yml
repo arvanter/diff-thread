@@ -9,6 +9,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The names of these jobs and shards are required checks on `main`: renaming,
+# splitting, adding or removing one means updating the "Protect main" ruleset.
 jobs:
   lint:
     strategy:
@@ -60,6 +62,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       ONLY_AFFECTED_TESTS: ${{ github.event_name == 'pull_request' }}
+      VITEST_MIN_FORKS: 1
+      VITEST_MAX_FORKS: 1
     steps:
       # The merge commit and its parents tell vitest.affected.ts what changed.
       - uses: actions/checkout@v4

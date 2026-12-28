@@ -2,8 +2,8 @@
 
 A record moves here only when every part of it has been superseded. A
 record that still has a part that holds stays in `docs/decisions/` and in
-the [index](../../DECISIONS.md). The workflow commands read the archive
-only when the work is about a decision's history. The rules are in
+the [index](../../DECISIONS.md). Read the archive only when
+the work is about a decision's history. The rules are in
 [0083 Decisions: one MADR record each, with an index and an archive](../0083-decisions-one-madr-record-each-with-an-index-and-an-archive.md).
 
 ## How to archive a record

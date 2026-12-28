@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   AnalysisAbortedError,
@@ -8,7 +9,7 @@ import {
 import { HandledSignal } from '../src/cli-deps.js';
 import { formatAsJson } from '../src/format-json.js';
 import { formatAsText } from '../src/format-text.js';
-import { describeError, run } from '../src/program.js';
+import { createProgram, describeError, run } from '../src/program.js';
 import { harness } from './helpers/cli-harness.js';
 import { EMPTY_WALKTHROUGH as WALKTHROUGH } from './helpers/empty-review.js';
 
@@ -245,5 +246,16 @@ describe('cli output and timings', () => {
 
     expect(cli.out.stderr).toBe('diffthread: bad ref\n');
     expect(cli.out.exitCode).toBe(1);
+  });
+});
+
+describe('cli --version', () => {
+  it('prints the version of the package', async () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as { version: string };
+    const program = createProgram(harness(async () => WALKTHROUGH).deps);
+
+    expect(program.version()).toBe(manifest.version);
   });
 });

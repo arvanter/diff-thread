@@ -955,5 +955,4 @@ here:
 
 Anything not covered above and not yet decided is an open design
 question — see `docs/ROADMAP.md`'s "Open design questions" and
-`docs/DECISIONS.md`, the index of the decision records that the
-`/architect`, `/plan`, `/ticket` and other workflow commands load.
+`docs/DECISIONS.md`, the index of the decision records.

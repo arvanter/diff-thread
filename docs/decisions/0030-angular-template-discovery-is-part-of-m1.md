@@ -8,8 +8,8 @@
 
 **Why:** on the Angular PRs measured, most of the change lived in
 templates and locale files the TypeScript graph cannot see, so a story
-missed what the PR was about. Decorator linking found 125 of 125
-templates; bindings resolved with no real gaps; the missing story
+missed what the PR was about. Decorator linking found every
+template; bindings resolved with no real gaps; the missing story
 appeared (DT-002, Q9). File-name matching was rejected as a floating
 heuristic.
 

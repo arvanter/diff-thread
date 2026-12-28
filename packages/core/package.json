@@ -1,6 +1,6 @@
 {
   "name": "@diffthread/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "publishConfig": {
     "access": "public"
@@ -35,6 +35,9 @@
     ".": "./dist/index.js",
     "./types": "./dist/types/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",

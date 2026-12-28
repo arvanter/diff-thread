@@ -11,3 +11,7 @@ playwright-report/
 
 # Local working files only (.ai/scratch/: check results, pulled issue bodies, notes) — never committed
 /.ai/
+
+# Personal settings
+/.claude/settings.local.json
+/.claude/workflow.md

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { chmodSync, existsSync, readdirSync, readFileSync, realpathSync, watch } from 'node:fs';
+import { chmodSync, existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -105,10 +105,11 @@ describe('resolveRevisions', { timeout: 120_000 }, () => {
     });
   });
 
-  it('locks its worktrees with this process and host', async () => {
-    await withRevisions({}, async () => {
+  it('locks its worktrees with this process, run and host', async () => {
+    await withRevisions({}, async (revisions) => {
       const listing = await repo.git('worktree', 'list', '--porcelain');
-      const reason = `locked diffthread pid=${String(process.pid)} host=${hostname()}`;
+      const run = basename(dirname(revisions.basePath));
+      const reason = `locked diffthread pid=${String(process.pid)} run=${run} host=${hostname()}`;
 
       expect(listing.split('\n').filter((line) => line === reason)).toHaveLength(2);
     });
@@ -421,22 +422,24 @@ describe('resolveRevisions abort', { timeout: 120_000 }, () => {
   }
 
   it.each([
-    { phase: 'worktree registration', trigger: /^worktrees\/base\/locked$/ },
-    { phase: 'checkout', trigger: /^worktrees\/base\/index\.lock$/ },
+    { phase: 'worktree registration', trigger: 'locked' },
+    { phase: 'checkout', trigger: 'index.lock' },
   ])('leaves nothing behind when aborted during $phase', async ({ trigger }) => {
     const repo = await repoWithManyFiles();
 
     try {
-      const gitDir = join(repo.dir, '.git');
-      const admin = join(gitDir, 'worktrees');
+      const admin = join(repo.dir, '.git', 'worktrees');
+      const lock = join(admin, 'base', 'locked');
 
       await withPrivateTemp(async (temp) => {
         const controller = new AbortController();
-        const watcher = watch(gitDir, { recursive: true }, (_event, name) => {
-          if (name !== null && trigger.test(name.replace(/\\/g, '/'))) {
+        const poll = setInterval(() => {
+          const locked = (statSync(lock, { throwIfNoEntry: false })?.size ?? 0) > 0;
+
+          if (locked && existsSync(join(admin, 'base', trigger))) {
             controller.abort();
           }
-        });
+        }, 1);
 
         try {
           const error: unknown = await resolveRevisions({
@@ -448,7 +451,7 @@ describe('resolveRevisions abort', { timeout: 120_000 }, () => {
           expect(controller.signal.aborted).toBe(true);
           expect((error as Error).name).toBe('AbortError');
         } finally {
-          watcher.close();
+          clearInterval(poll);
         }
 
         expect(readdirSync(temp)).toEqual([]);

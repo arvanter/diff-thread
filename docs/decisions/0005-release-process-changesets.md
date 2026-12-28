@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-16.
+- Partly superseded by [0107 Releases are started by hand](0107-releases-are-started-by-hand.md): a maintainer makes the PR with the new versions and starts the publishing by hand
+- Partly superseded by [0109 npm trusts the release workflow, and there is no token](0109-npm-trusts-the-release-workflow-and-there-is-no-token.md): publishing needs no `NPM_TOKEN` secret
 
 ## Context and Problem Statement
 

@@ -268,9 +268,7 @@ still there, that is the line that follows them.
 Start with [Getting set up](CONTRIBUTING.md#getting-set-up), which takes
 you from a fresh clone to passing checks, then the ticket → plan →
 implement → review workflow in `CONTRIBUTING.md`. No AI tooling is
-required. Optional Claude Code commands that automate the workflow come
-from the dev-workflow plugin; setting them up is the last, optional step
-of the same route.
+required.
 
 ## License
 

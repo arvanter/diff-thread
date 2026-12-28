@@ -11,7 +11,7 @@ well it otherwise works.
 ## Getting set up
 
 From a fresh machine to a passing set of checks, in order. None of it
-needs an AI tool: the Claude Code part at the end is optional.
+needs an AI tool.
 
 ### 1. Install the requirements
 
@@ -36,15 +36,8 @@ needs an AI tool: the Claude Code part at the end is optional.
 - **git:** from [git-scm.com](https://git-scm.com/downloads) (Git for
   Windows on Windows). The tests don't need a git identity, but your
   commits do: set `user.name` and `user.email` before you commit.
-- **Access:** the repo and its
-  [Project board](https://github.com/orgs/arvanter/projects/1) are
-  private while DiffThread is being built. Ask the maintainers for access
-  to `arvanter/diff-thread`.
-- **git signed in to GitHub:** a private repo needs credentials to clone,
-  and GitHub doesn't accept your account password over HTTPS. Any one of
-  these works: Git Credential Manager (comes with Git for Windows), the
-  GitHub CLI (`gh auth login`, answering yes to authenticating git), an
-  SSH key, or a personal access token.
+- **A GitHub account,** to open an issue or a pull request. Without write
+  access, fork the repo and push your branch to your fork.
 
 Open a new terminal after installing anything, so it finds the new tools.
 
@@ -56,7 +49,8 @@ cd diff-thread
 ```
 
 With an SSH key, clone `git@github.com:arvanter/diff-thread.git`
-instead.
+instead. Without write access, fork the repo on GitHub first and clone your
+fork.
 
 If your clone is from before the repo moved here, clone again instead of
 changing its address: its history is different, so never push its branches
@@ -109,41 +103,19 @@ it on ubuntu.
 ### 6. Pick up work
 
 The [Project board](https://github.com/orgs/arvanter/projects/1)
-shows what's open. [How work is tracked](#how-work-is-tracked),
-[Workflow](#workflow) and [Branching](#branching) below say how to pick up
-a ticket, which branch to create, how to write commits and what the review
-gate checks.
-
-### 7. Optional: Claude Code and the dev-workflow plugin
-
-Skip this if you don't use Claude Code: nothing above depends on it.
-[Using an AI assistant](#using-an-ai-assistant-optional) says what the
-plugin does.
-
-The shared steps (their own prerequisites, installing the `wf` plugin and
-the setup check) are in the dev-workflow README's
-[Getting started](https://github.com/arvanter/dev-workflow#getting-started).
-Follow it, with these DiffThread specifics:
-
-- You've already cloned: install its prerequisites, run `claude` in the
-  `diff-thread` folder, and carry on from its step 3 (installing the `wf`
-  plugin).
-- dev-workflow is a private repo too: you need access to
-  `arvanter/dev-workflow` to install the plugin.
-- This repo's `.claude/settings.json` already adds the `dev-workflow`
-  marketplace, but does not enable the plugin: install `wf@dev-workflow`
-  at user scope.
-- This repo needs plugin 0.22.0 or later. Nothing warns when yours is
-  older: see the installed version under `/plugin` in Claude Code, and
-  update with `claude plugin update wf@dev-workflow`.
-- Planning lives on GitHub (the Tracker section of `.claude/workflow.md`),
-  so the setup check must end with
-  `GitHub tracker ready: arvanter/diff-thread, board arvanter/1`.
-  The check needs read access to the repo and board; the `/wf:` commands
-  also need write access, to create issues and move them on the board.
-- Then run `/wf:next`.
+shows what's open. [How work is tracked](#how-work-is-tracked) says how to
+take something on, with and without write access, [Workflow](#workflow) what
+the review gate checks, and [Branching](#branching) how to name the branch
+and write the commits.
 
 ## How work is tracked
+
+**Without write access** you need none of the bookkeeping below. To report a
+bug or suggest something, open a plain issue, with no ID, label or template.
+To work on something, say so on its issue. When the change needs a ticket
+([Workflow](#workflow) says which do), wait until a maintainer has made it:
+they also keep its labels, its status and its place on the board. Only the
+rules on decisions, at the end of this section, are for you too.
 
 All planning lives in [GitHub Issues](https://github.com/arvanter/diff-thread/issues),
 on the [DiffThread Project board](https://github.com/orgs/arvanter/projects/1).
@@ -157,11 +129,14 @@ Each issue body is a plain Markdown document with header fields
 | Ticket   | `[DT-NNN] Title`         | `ticket`, `type:{type}`, `priority:{pri}` | its epic, as a sub-issue   |
 | Plan     | `[DT-NNN] Plan: Title`   | `plan`                                    | its ticket, as a sub-issue |
 
-- **Templates** are the dev-workflow plugin's
-  [`templates/`](https://github.com/arvanter/dev-workflow/tree/main/templates)
-  (`design.md`, `epic.md`, `ticket.md`, `plan.md`). Copy one into a new
-  issue and fill it in.
-- **Creating an issue by hand:** add the labels from the table above, add
+- **Layout:** follow a recent issue of the same kind: a
+  [design](https://github.com/arvanter/diff-thread/issues/103), an
+  [epic](https://github.com/arvanter/diff-thread/issues/114), a
+  [ticket](https://github.com/arvanter/diff-thread/issues/115) or a
+  [plan](https://github.com/arvanter/diff-thread/issues/222). A ticket has
+  the header fields, the problem, testable acceptance criteria, what is out
+  of scope, notes and a change log.
+- **Creating an issue:** add the labels from the table above, add
   it to the board (Todo), and link it as a sub-issue of its parent (a
   ticket under its epic, a plan under its ticket).
 - **Ticket IDs** use the `DT-` prefix, zero-padded: take the highest
@@ -172,7 +147,7 @@ Each issue body is a plain Markdown document with header fields
   board: Todo (pending), In Progress, Done. The body's `**Status:**` line
   says the same, with more detail while a ticket is open (`In Review`,
   and `Reviewed — Pending Merge` for its plan).
-- **Changing a status by hand:** edit the `**Status:**` line (and the
+- **Changing a status:** edit the `**Status:**` line (and the
   `**Updated:**` date) in the issue body, and move its card to the matching
   board column, so the two never disagree.
   - When a ticket's PR opens, set the ticket to `In Review` and its plan to
@@ -189,20 +164,20 @@ Each issue body is a plain Markdown document with header fields
   work resolves something, add a new record and its line in the index, as
   the index says. Never edit an accepted record except its status list, a
   link's path when the record it points to is archived, a private name
-  removed for privacy, and an issue number or link that a repository move
-  changed; the meaning stays the same. Any other change is a new record
+  removed or a detail made generic for privacy, and an issue number or link
+  that a repository move changed; the meaning stays the same. Any other change is a new record
   that names the part it supersedes.
 
 ## Workflow
 
-| Stage          | What you produce                                                                                  | Required?                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1. Design      | The problem, goal, scope and decisions for an idea, before any epic, as a `design` issue          | Optional — for ideas that need working out before an epic                            |
-| 2. Epic        | Goal, scope, story breakdown, and decisions for a large body of work, as an `epic` issue          | Optional — only for work spanning several stories                                    |
-| 3. Ticket      | One unit of work (Story, Task, Bug, Spike) with testable acceptance criteria, as a `ticket` issue | **Yes** for code changes — small fixes can skip it (see below)                       |
-| 4. Plan        | The implementation approach: steps, files, gotchas, tests, as a `plan` sub-issue. No code         | Optional — skip it when the criteria are clear and there's no real approach decision |
-| 5. Implement   | The code, on a branch, as a PR against `main`; ticket and plan move to In Progress                | **Yes**                                                                              |
-| 6. Review gate | The four-perspective review below, with every finding resolved or explicitly accepted             | **Yes** — a ticket isn't done until its criteria pass **and** this gate passes       |
+| Stage          | What you produce                                                                                           | Required?                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1. Design      | The problem, goal, scope and decisions for an idea, before any epic, as a `design` issue                   | Optional — for ideas that need working out before an epic                            |
+| 2. Epic        | Goal, scope, story breakdown, and decisions for a large body of work, as an `epic` issue                   | Optional — only for work spanning several stories                                    |
+| 3. Ticket      | One unit of work (Feature, Story, Task, Bug, Spike) with testable acceptance criteria, as a `ticket` issue | **Yes** for code changes — small fixes can skip it (see below)                       |
+| 4. Plan        | The implementation approach: steps, files, gotchas, tests, as a `plan` sub-issue. No code                  | Optional — skip it when the criteria are clear and there's no real approach decision |
+| 5. Implement   | The code, on a branch, as a PR against `main`; ticket and plan move to In Progress                         | **Yes**                                                                              |
+| 6. Review gate | The four-perspective review below, with every finding resolved or explicitly accepted                      | **Yes** — a ticket isn't done until its criteria pass **and** this gate passes       |
 
 **When you can skip the ticket.** A small, self-contained fix can go
 straight to a PR if it changes no behaviour of the published packages:
@@ -221,7 +196,9 @@ pipeline, phrase them against the `Walkthrough` output ("the
 ### The review gate
 
 Every PR is reviewed from four perspectives. One reviewer can cover all
-four, or a team can split them, but each needs an explicit pass:
+four, or a team can split them, but each needs an explicit pass.
+[`docs/REVIEWING.md`](docs/REVIEWING.md) lists the failures to look for, how
+severe each kind is and what to try by hand.
 
 1. **Acceptance criteria.** Go through every criterion: met or not met, and
    where (file and test). Check that each criterion is tested against a
@@ -245,31 +222,20 @@ four, or a team can split them, but each needs an explicit pass:
    differently across runs; and run-dependent state (the user's checkout,
    environment or git config) leaking into the output.
 
-Then test by hand: run `diffthread analyze --base <ref> --json` against
-the fixture or a real repo and check the behaviour the ticket targets.
-For a change to `view`, its server or the page, run
-`node packages/cli/dist/index.js view --base <ref> --project packages/core/tsconfig.json`
-after `pnpm build`: the browser opens the page, it looks right in light
-and dark, and Ctrl-C returns to the prompt at once.
+Then test by hand, as
+[Trying it by hand](docs/REVIEWING.md#trying-it-by-hand) says.
 Once the gate passes, open the PR with `Closes #{ticket} · Closes #{plan}`
 as the first line of its description, and set the ticket's status to
-`In Review`. Merging the PR closes both.
+`In Review`. Without write access, leave the status to a maintainer. Merging
+the PR closes both.
 
 ### Using an AI assistant (optional)
 
 You don't need any AI tooling to contribute. The workflow above is the
-process, and every artefact is a plain Markdown issue.
-
-If you use [Claude Code](https://claude.com/claude-code), the repo enables
-the optional [dev-workflow](https://github.com/arvanter/dev-workflow)
-plugin, whose commands automate each stage: `/wf:design`, `/wf:architect` (epic),
-`/wf:ticket`, `/wf:plan`, `/wf:implement`, `/wf:review` (which runs the
-four review perspectives as parallel reviewers), `/wf:close` and
-`/wf:next`. `CLAUDE.md` and `.claude/workflow.md` hold the project
-guidelines those tools read. They produce the same artefacts and are held
-to the same review gate. Whatever tool wrote the code, the PR author is
-responsible for it. To set it up, see
-[Getting set up, step 7](#7-optional-claude-code-and-the-dev-workflow-plugin).
+process, and every artefact is a plain Markdown issue. If you use one,
+`CLAUDE.md` holds the project guidelines for it, and its work is held to the
+same review gate. Whatever tool wrote the code, the PR author is responsible
+for it.
 
 ## Coding conventions
 
@@ -331,15 +297,55 @@ your change affects published behaviour of `@diffthread/core`,
 pnpm changeset
 ```
 
-and describe the change. CI opens/updates a "Version Packages" PR from
-accumulated changesets; merging that PR publishes to npm. Internal-only
-changes (docs, CI, fixtures, `.claude` tooling) don't need a
-changeset.
+and describe the change. Internal-only changes (docs, CI, fixtures,
+`.claude` tooling) don't need a changeset.
+
+A maintainer makes a release in two steps:
+
+1. Run `pnpm changeset version` on a branch, which turns the changesets into
+   new versions and changelogs, and merge that as a PR.
+2. Start the Release workflow on `main`. It publishes every version that is
+   not on npm yet.
+
+npm trusts that workflow per package, on the page of the package, so the first
+version of a new one is published by hand. From an up-to-date `main` with no
+changes, signed in to npm:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm -r publish --access public
+```
+
+Use `pnpm`: `npm publish` leaves `workspace:*` in the package, which then
+can't be installed. Start the Release workflow after it, which adds the tags.
 
 ## Branching
 
-Open a PR against `main` for every change — no direct pushes. Use
+Open a PR against `main` for every change. GitHub refuses a direct push, a
+force-push and a deletion of `main`, and blocks a merge until these checks
+pass: `lint` and `typecheck` on both systems, every shard of `test`, and
+`browser`. No approval is required, and the branch may be behind `main`. An
+admin can override the checks on a PR. On a PR from outside the project, every
+CI run waits until a maintainer has looked at the change and lets it run.
+
+The rule knows the checks by the names of the jobs in
+`.github/workflows/ci.yml`. When you rename, split, add or remove a job or a
+shard, ask an admin to update the "Protect main" ruleset at the same time: a
+required name that no longer reports blocks every PR.
+
+Name the branch `{type}/{id}-{slug}` in lower case, such as
+`feat/dt-012-story-ordering`. The type comes from the ticket: `feat` for a
+Story or Feature, `fix` for a Bug, `chore` for a Task, `spike` for a Spike.
+A split plan has a branch of its own, with the plan's ID
+(`feat/dt-001b-git-adapter`). Without a ticket, leave the ID out.
+
+Use
 [Conventional Commits](https://www.conventionalcommits.org/) style for
 commit messages: `type(scope): description`, where `scope` is the ticket
 ID in lowercase when the change maps to one (e.g. `dt-012`), or a short
-area name otherwise (e.g. `ci`, `deps`).
+area name otherwise (e.g. `ci`, `deps`). Imperative mood, lower case, no
+trailing period, and one line only: no body and no tool attribution.
+
+Open the PR when it is ready for review, never as a draft. Every push to it
+runs all of CI, so send later changes in one push.
