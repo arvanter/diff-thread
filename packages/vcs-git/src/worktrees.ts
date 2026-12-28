@@ -1,16 +1,20 @@
 import { realpathSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { hostname, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { FILTER_KEYS, listConfigSubsections } from './config-keys.js';
 import type { CommitPair } from './resolve-refs.js';
-import { removeAdminEntry } from './worktree-admin.js';
+import { REMOVE_RETRIES, removeAdminEntry, removeLockedEntries } from './worktree-admin.js';
 import { runGit, runGitRaw } from './run-git.js';
 
 export const CHECKOUT_ROOT_PREFIX = 'diffthread-';
 
-export function lockReason(pid: number, host: string = hostname()): string {
-  return `diffthread pid=${String(pid)} host=${host}`;
+export function lockReason(
+  run: string,
+  pid: number = process.pid,
+  host: string = hostname(),
+): string {
+  return `diffthread pid=${String(pid)} run=${run} host=${host}`;
 }
 
 export interface Checkouts {
@@ -23,9 +27,13 @@ interface WorktreeSpec {
   path: string;
   commit: string;
   hooksPath: string;
+  lockReason: string;
 }
 
-const REMOVE_RETRIES = { recursive: true, force: true, maxRetries: 5, retryDelay: 200 } as const;
+interface CheckoutRun {
+  root: string;
+  lockReason: string;
+}
 
 const PINNED_CHECKOUT_CONFIG = [
   'core.attributesFile=/dev/null',
@@ -64,7 +72,7 @@ async function addWorktree(
   await runGit(
     [
       ...config.flatMap((setting) => ['-c', setting]),
-      ...['worktree', 'add', '--detach', '--lock', '--reason', lockReason(process.pid)],
+      ...['worktree', 'add', '--detach', '--lock', '--reason', spec.lockReason],
       spec.path,
       spec.commit,
     ],
@@ -86,7 +94,11 @@ export async function removeWorktree(repoRoot: string, path: string): Promise<vo
   await removeAdminEntry(repoRoot, path);
 }
 
-async function removeCheckouts(repoRoot: string, root: string, paths: string[]): Promise<void> {
+async function removeCheckouts(
+  repoRoot: string,
+  { root, lockReason }: CheckoutRun,
+  paths: string[],
+): Promise<void> {
   const errors: unknown[] = [];
 
   const attempt = async (step: () => Promise<unknown>): Promise<void> => {
@@ -101,10 +113,14 @@ async function removeCheckouts(repoRoot: string, root: string, paths: string[]):
     await attempt(() => removeWorktree(repoRoot, path));
   }
 
+  await attempt(() => removeLockedEntries(repoRoot, lockReason));
   await attempt(() => rm(root, REMOVE_RETRIES));
 
   if (errors.length > 0) {
-    throw new AggregateError(errors, `Could not fully remove the temporary checkouts in ${root}.`);
+    throw new AggregateError(
+      errors,
+      `Could not fully remove the temporary checkouts in ${root}, or their entries in .git/worktrees.`,
+    );
   }
 }
 
@@ -143,12 +159,14 @@ export async function createCheckouts(
   const hooksPath = join(root, 'hooks');
   const basePath = join(root, 'base');
   const headPath = join(root, 'head');
-  const cleanup = retryableCleanup(() => removeCheckouts(repoRoot, root, [basePath, headPath]));
+  const run = { root, lockReason: lockReason(basename(root)) };
+  const spec = { hooksPath, lockReason: run.lockReason };
+  const cleanup = retryableCleanup(() => removeCheckouts(repoRoot, run, [basePath, headPath]));
 
   try {
     await mkdir(hooksPath);
-    await addWorktree(repoRoot, { path: basePath, commit: commits.baseCommit, hooksPath }, signal);
-    await addWorktree(repoRoot, { path: headPath, commit: commits.headCommit, hooksPath }, signal);
+    await addWorktree(repoRoot, { ...spec, path: basePath, commit: commits.baseCommit }, signal);
+    await addWorktree(repoRoot, { ...spec, path: headPath, commit: commits.headCommit }, signal);
   } catch (error) {
     await cleanup().catch((cleanupError: unknown) => {
       throw new AggregateError(
