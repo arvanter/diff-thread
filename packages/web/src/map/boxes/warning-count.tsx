@@ -10,7 +10,7 @@ interface WarningCountProps {
   isNumberShown: boolean;
 }
 
-/** The ring of a file or a box, which is as large for one line as for many. */
+/** The ring of a card, a file or a box, which is as large for one line as for many. */
 export const WarningCount = ({ count, isNumberShown }: WarningCountProps): JSX.Element | null =>
   count === 0 ? null : (
     <span className={styles.warnings}>

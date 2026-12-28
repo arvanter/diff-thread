@@ -57,6 +57,8 @@ of what it belongs to:
   `opened-box.ts` places its files and the lines between them, `file-shapes.ts`
   the cards in a file, and `card-in-box.ts` says what a card shows.
   `open-layouts.ts` gives the map for any set of open boxes.
+  `opened-file.tsx` and `card-button.tsx` draw such a file and its cards, both with
+  `name-in-box.tsx` for their names. No map shows them yet.
   Lint helps to keep the map the same on every computer. In this folder, in
   `map/fit-text.ts` and `map/layout.ts`, and in five files of `model/` that groups
   and lines come from, it allows no clock, no chance, nothing that depends on a
@@ -165,7 +167,9 @@ build gives them other names, so two components can't get in each other's way.
   for the whole page. A module that needs one there for a state sets it with
   `:not(:focus-visible)`. What shows links with a pick (`data-shows-links`) is the
   exception: `ui/frame.module.css` draws one outline inside its edge for a press,
-  the focus and a pick. The title of a box has none, because its box shows it.
+  the focus and a pick. The title of a box has none, because its box shows it, and
+  that of an opened file neither: `opened-file.module.css` lights the frame of that
+  file alone.
   What can't be pressed, such as a chip, may have an
   outline (see "High contrast colors" in the design system).
 - **No rule stands inside another one.** The checks of the styles don't read those,

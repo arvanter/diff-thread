@@ -253,7 +253,8 @@ columns and the order in them, and for each kind of cards the shape of each clos
 and the side and the rows of the boxes without a line. The places are worked out again
 from these, and the lines are drawn anew. The file keeps the closed maps, the inside of
 each box that was opened, and the last map for each kind of cards, so the same question
-brings the same object. The map never depends on what was open before. The page doesn't
+brings the same object. The map never depends on what was open before.
+  `opened-file.tsx` and `card-button.tsx` draw such a file and its cards. The page doesn't
 show an opened box yet.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its

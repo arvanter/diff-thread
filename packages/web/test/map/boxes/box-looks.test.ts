@@ -77,3 +77,31 @@ describe('the look of a box of files', () => {
     expect(valueOf({ file: BOX, property: 'pointer-events' }, '.name')).toBe('all');
   });
 });
+
+describe('the look of an opened file', () => {
+  const OPENED = 'map/boxes/opened-file.module.css';
+
+  it('lets the pointer reach its title, which the moving map does not', () => {
+    expect(valueOf({ file: OPENED, property: 'pointer-events' }, '.title')).toBe('all');
+  });
+
+  it('cuts off at its edge what glows behind a card in it', () => {
+    expect(valueOf({ file: OPENED, property: 'overflow' }, '.behind')).toBe('hidden');
+  });
+
+  it('gives its cards the same rules as a box gives its files', () => {
+    const rulesFor = (kind: string): string[] => {
+      const inside = `.box[data-kind='${kind}'] > .card`;
+
+      return styles.flatMap(({ file, selector, media, property, value }) =>
+        selector
+          .split(/, (?![^(]*\))/)
+          .filter((one) => file === FRAME && one.startsWith(inside))
+          .map((one) => [media.join(), one.slice(inside.length), property, value].join(' | ')),
+      );
+    };
+
+    expect(rulesFor('group').length).toBeGreaterThan(5);
+    expect(rulesFor('file')).toEqual(rulesFor('group'));
+  });
+});

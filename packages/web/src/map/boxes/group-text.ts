@@ -6,7 +6,7 @@ import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
 import { nameWords, plainWords, type NameWords } from '../../text/code-words.js';
 import { visible } from '../../text/visible.js';
 import { CHANGE_WORDS } from '../../text/words.js';
-import { FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
+import { CardKind, FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
 import { CardMode } from '../card-text.js';
 import { cutName, type CutText } from '../fit-text.js';
 
@@ -120,6 +120,14 @@ function stateWords({ isRemoved, isUnchanged }: GroupFile): string[] {
   }
 
   return isUnchanged ? ['unchanged'] : [];
+}
+
+export function kindOfFile({ isRemoved, isUnchanged }: GroupFile): CardKind {
+  if (isRemoved) {
+    return CardKind.removed;
+  }
+
+  return isUnchanged ? CardKind.unchanged : CardKind.changed;
 }
 
 /** For a screen reader, with the whole path. */

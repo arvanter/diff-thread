@@ -3,24 +3,26 @@ import type { UsersOf } from '../../model/card-links.js';
 import type { CardNotes } from '../../model/card-notes.js';
 import type { ChangedLines } from '../../model/changed-lines.js';
 import { isRemoved, type CodeRef } from '../../model/code-refs.js';
+import { WARNING_KINDS } from '../../model/facts.js';
 import { hasWarning } from '../../model/map-facts.js';
 import type { PlacedCode } from '../../model/placed-code.js';
-import { amount, numberInWords } from '../../text/amounts.js';
-import { kindInWords } from '../../text/code-words.js';
+import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
+import { kindInWords, nameInWords } from '../../text/code-words.js';
+import { visible } from '../../text/visible.js';
 import { SHORT_FACT_WORDS } from '../../text/words.js';
-import { CardKind } from '../../ui/frame.js';
+import { CardKind, type FrameLook } from '../../ui/frame.js';
 import { PRESS, SPACE, TEXT } from '../../ui/values.js';
 import { CardMode } from '../card-text.js';
 import { widthOf, widthOfWords } from '../fit-text.js';
 import { ROOM_FOR_RING, widthOfLines } from './box-sizes.js';
-import { codeTitle, titleInWords, type GroupTitle } from './group-text.js';
+import { codeTitle, lookWords, titleInWords, type GroupTitle } from './group-text.js';
 
 export const DetailKind = { words: 'words', lines: 'lines' } as const;
 
 export type DetailKind = (typeof DetailKind)[keyof typeof DetailKind];
 
 export type CardDetail =
-  | { kind: typeof DetailKind.words; words: string }
+  | { kind: typeof DetailKind.words; words: string; isWarning: boolean }
   | { kind: typeof DetailKind.lines; lines: ChangedLines };
 
 type KindInBox = Exclude<CardKind, typeof CardKind.tag>;
@@ -46,7 +48,13 @@ function kindOf(code: CodeRef): KindInBox {
   return isRemoved(code) ? CardKind.removed : CardKind.changed;
 }
 
-function markWords({ facts, gaps }: CardNotes): string[] {
+const ofWords = (words: string, isWarning = false): CardDetail => ({
+  kind: DetailKind.words,
+  words,
+  isWarning,
+});
+
+function marksOf({ facts, gaps }: CardNotes): CardDetail[] {
   return facts.flatMap(({ kind }) => {
     if (kind === FactKind.widelyUsed) {
       return [];
@@ -54,14 +62,18 @@ function markWords({ facts, gaps }: CardNotes): string[] {
 
     const words = SHORT_FACT_WORDS[kind];
 
-    return [kind === FactKind.gap ? amount(Math.max(1, gaps.length), words) : words];
+    return [
+      ofWords(
+        kind === FactKind.gap ? amount(Math.max(1, gaps.length), words) : words,
+        WARNING_KINDS.includes(kind),
+      ),
+    ];
   });
 }
 
 export function cardInBox(card: PlacedCode, usersOf: UsersOf): CardInBox {
   const { code, notes } = card.node;
   const users = usersOf(card);
-  const wordsOf = (words: string): CardDetail => ({ kind: DetailKind.words, words });
 
   return {
     card,
@@ -69,12 +81,30 @@ export function cardInBox(card: PlacedCode, usersOf: UsersOf): CardInBox {
     kind: kindOf(code),
     hasWarning: hasWarning(card.node),
     details: [
-      wordsOf(kindInWords(code)),
+      ofWords(kindInWords(code)),
       ...(code.piece === undefined ? [] : [{ kind: DetailKind.lines, lines: code.piece.lines }]),
-      ...(users === 0 ? [] : [wordsOf(`used by ${numberInWords(users)}`)]),
-      ...markWords(notes).map(wordsOf),
+      ...(users === 0 ? [] : [ofWords(`used by ${numberInWords(users)}`)]),
+      ...marksOf(notes),
     ],
   };
+}
+
+/** For a screen reader. */
+export function labelInBox({ card, details }: CardInBox, mode: CardMode, look: FrameLook): string {
+  const said = details.flatMap((detail) => {
+    if (detail.kind === DetailKind.words) {
+      return [detail.words];
+    }
+
+    return mode === CardMode.detailed ? [amountOfLines(detail.lines)] : [];
+  });
+
+  return [
+    nameInWords(card.node.code.symbol),
+    visible(card.filePath),
+    ...said,
+    ...lookWords(look),
+  ].join(', ');
 }
 
 function detailWidth(detail: CardDetail): number {

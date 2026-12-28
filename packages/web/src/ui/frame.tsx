@@ -44,6 +44,12 @@ export function hasFrameOfPick({ state }: FrameLook): boolean {
   return state === FrameState.picked || state === FrameState.around || state === FrameState.end;
 }
 
+export function isSameLook(one: FrameLook, other: FrameLook): boolean {
+  return one.state === FrameState.lit && other.state === FrameState.lit
+    ? one.way === other.way && one.steps === other.steps
+    : one.state === other.state;
+}
+
 export const PLAIN = { state: FrameState.plain } as const satisfies FrameLook;
 
 interface FrameProps {
@@ -139,12 +145,14 @@ export const BoxKind = {
   story: 'story',
   folder: 'folder',
   group: 'group',
+  /** In an opened group. */
+  file: 'file',
 } as const;
 
 export type BoxKind = (typeof BoxKind)[keyof typeof BoxKind];
 
 interface BoxFrameProps extends FrameProps, Marks {
-  kind: Exclude<BoxKind, typeof BoxKind.group>;
+  kind: typeof BoxKind.story | typeof BoxKind.folder;
   /** Whether it shows what is in it. */
   isOpen: boolean;
 }
@@ -174,14 +182,19 @@ export const BoxFrame = ({
 );
 
 interface GroupFrameProps extends FrameProps {
+  kind?: typeof BoxKind.group | typeof BoxKind.file;
+  /** What all the code in a file is: only removed or unchanged code gives it another look. */
+  holds?: CardKind;
   /** Not when the button that picks the box has it. */
   id: string | undefined;
   name: string;
 }
 
-/** The box of a group of files, which is always open. */
+/** The box of a group of files, which is always open, or of an opened file in it. */
 export const GroupFrame = ({
   children,
+  kind = BoxKind.group,
+  holds,
   id,
   name,
   place: { left, top, width, height },
@@ -193,7 +206,8 @@ export const GroupFrame = ({
     className={styles.box}
     style={{ left, top, width, height }}
     aria-label={name}
-    data-kind={BoxKind.group}
+    data-kind={kind}
+    data-holds={holds}
     data-is-dimmed={isLeftOut(NO_MARKS, look)}
     {...attributesOf(look)}
   >
