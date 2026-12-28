@@ -1,6 +1,6 @@
 import type { Box } from '../layout.js';
 import type { FileSpot } from '../map-state.js';
-import { boxOfFiles, type PlacedSpot } from '../view.js';
+import { boxOfFiles, boxOfSpot, type PlacedSpot } from '../view.js';
 import { ROUNDING } from './arrangement-cost.js';
 import type { GroupLayout } from './group-layout.js';
 
@@ -39,7 +39,7 @@ function distanceTo(from: Box, to: Box, direction: Direction): number {
   return ahead < 0 ? Infinity : ahead + TO_THE_SIDE * aside;
 }
 
-/** In the order of Tab. The place of a box is that of its title. */
+/** In the order of Tab. The place of a box or of an opened file is that of its title. */
 export function placesOn({ groups }: GroupLayout): PlacedSpot<FileSpot>[] {
   return groups
     .map(boxOfFiles)
@@ -49,17 +49,17 @@ export function placesOn({ groups }: GroupLayout): PlacedSpot<FileSpot>[] {
 /** Of two as near it is the first. */
 export function nearestSpot(
   layout: GroupLayout,
-  { group, file }: FileSpot,
+  from: FileSpot,
   direction: Direction,
 ): FileSpot | undefined {
   const places = placesOn(layout);
-  const start = places.find(({ spot }) => spot.group === group && spot.file === file);
+  const start = boxOfSpot(layout, from);
 
   if (start === undefined) {
     return undefined;
   }
 
-  const distances = places.map(({ box }) => distanceTo(start.box, box, direction));
+  const distances = places.map(({ box }) => distanceTo(start, box, direction));
   const nearest = Math.min(...distances);
   const first = distances.findIndex((distance) => distance <= nearest + ROUNDING);
 

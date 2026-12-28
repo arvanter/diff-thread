@@ -1,4 +1,4 @@
-import type { FileGroup, GroupFile } from '../../model/file-groups.js';
+import type { FileGroup, GroupFile, GroupSpot } from '../../model/file-groups.js';
 import { linkCount, type GroupLink } from '../../model/group-links.js';
 import {
   PickedKind,
@@ -116,12 +116,16 @@ function lookOf(reached: ReachedTogether | undefined): GroupLook {
     : { ...reached, state: FrameState.lit };
 }
 
+function spotOfFile(ofItsCard: GroupSpot | undefined): FileSpot | undefined {
+  return ofItsCard && { group: ofItsCard.group, file: ofItsCard.file };
+}
+
 function spotOf({ trees, groupedFiles }: PickSources, picked: PickedPieces): FileSpot | undefined {
   switch (picked.kind) {
     case PickedKind.group:
       return { group: picked.group };
     case PickedKind.file:
-      return groupedFiles.spotOf(picked.file.cards[0]?.node.id);
+      return spotOfFile(groupedFiles.spotOf(picked.file.cards[0]?.node.id));
     case PickedKind.code:
       return groupedFiles.spotOf(cardOf(trees, picked.code)?.card);
   }

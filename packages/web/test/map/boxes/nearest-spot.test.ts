@@ -4,13 +4,18 @@ import {
   type GroupLayout,
   type PlacedGroup,
 } from '../../../src/map/boxes/group-layout.js';
-import { Direction, nearestSpot } from '../../../src/map/boxes/nearest-spot.js';
+import { cardInBox } from '../../../src/map/boxes/card-in-box.js';
+import type { PlacedCardInBox } from '../../../src/map/boxes/file-shapes.js';
+import { titleStripHeight } from '../../../src/map/boxes/box-sizes.js';
+import { openLayouts } from '../../../src/map/boxes/open-layouts.js';
+import { Direction, nearestSpot, placesOn } from '../../../src/map/boxes/nearest-spot.js';
 import { CardMode } from '../../../src/map/card-text.js';
 import { elementIdOf, type FileSpot } from '../../../src/map/map-state.js';
 import { cardLinks } from '../../../src/model/card-links.js';
-import { fileGroups } from '../../../src/model/file-groups.js';
+import { fileGroups, type FileGroup, type GroupFile } from '../../../src/model/file-groups.js';
 import { groupLinks } from '../../../src/model/group-links.js';
 import { bigChange } from '../../helpers/big-change.js';
+import { found } from '../../helpers/found.js';
 import { changeOf, madeUpChange, type MadeUpChange } from '../../helpers/made-up-change.js';
 import { mapByFolderChange } from '../../helpers/map-by-folder-change.js';
 
@@ -199,4 +204,142 @@ describe('the nearest box or file in a direction', () => {
     expect(all.length).toBeGreaterThan(40);
     expect([...next.keys()].filter((start) => reachedFrom(start) < all.length)).toEqual([]);
   });
+});
+
+type Opened = 'Folder' | 'all';
+
+/** All places of the recorded big change with these boxes opened, and where each arrow leads. */
+function waysWithOpen(opened: Opened, mode: CardMode): Ways {
+  const { codes, connections } = mapByFolderChange();
+  const links = cardLinks(codes, connections);
+  const groups = fileGroups(codes, links);
+  const open = new Set(groups.filter((group) => opened === 'all' || nameOf(group) === opened));
+  const layout = openLayouts({ groups, links: groupLinks(groups, links) }, links)(mode, open);
+  const all = placesOn(layout).map(({ spot }) => spot);
+  const next = new Map(
+    all.map((spot) => [
+      elementIdOf(spot),
+      [left, right, up, down].flatMap((direction) => {
+        const nearest = nearestSpot(layout, spot, direction);
+
+        return nearest === undefined ? [] : [elementIdOf(nearest)];
+      }),
+    ]),
+  );
+
+  return { all, next, reachedFrom: (start) => reachedBy(next, start) };
+}
+
+function nameOf({ namedAfter }: FileGroup): string | undefined {
+  return namedAfter?.node.code.symbol.qualifiedName;
+}
+
+function reachedBy(next: Ways['next'], start: string): number {
+  const reached = new Set([start]);
+
+  for (const spot of reached) {
+    next.get(spot)?.forEach((other) => reached.add(other));
+  }
+
+  return reached.size;
+}
+
+/** The box `a` with two files opened, the first with four cards in two columns, beside the closed box `b`. */
+function drawnOpen(): NamedLayout {
+  const { layout, spots } = drawn({ a: [0, 0, 1, 2], b: [400, 0, 1, 3] });
+  const beside = found(layout.groups[1]);
+  const { codes } = madeUpChange(['f0/one', 'f0/two', 'f0/three', 'f0/four', 'f1/only']);
+  const group = found(fileGroups(codes, [])[0]);
+  const [first, second] = [found(group.files[0]), found(group.files[1])];
+
+  const cardsOf = ({ cards }: GroupFile): PlacedCardInBox[] =>
+    cards.map((card, i) => ({
+      content: cardInBox(card, () => 0),
+      x: 8 + (i % 2) * 108,
+      y: 36 + Math.floor(i / 2) * 32,
+      ...FILE,
+    }));
+  const at = { x: SIDE, width: 224 };
+  const files = [
+    {
+      file: first,
+      name: 'f0',
+      ...at,
+      y: titleStripHeight(group),
+      height: 104,
+      cards: cardsOf(first),
+    },
+    { file: second, name: 'f1', ...at, y: 200, height: 72, cards: cardsOf(second) },
+  ];
+  const opened = { group, x: 0, y: 0, width: 244, height: 282, files, lines: [] };
+
+  const names: [string, FileSpot][] = [
+    ['a', { group }],
+    ['a1', { group, file: first }],
+    ...first.cards.map((card, i): [string, FileSpot] => [
+      `a1.${String(i + 1)}`,
+      { group, file: first, card },
+    ]),
+    ['a2', { group, file: second }],
+    ...second.cards.map((card): [string, FileSpot] => ['a2.1', { group, file: second, card }]),
+  ];
+
+  return {
+    layout: { ...layout, groups: [opened, beside] },
+    spots: new Map([...[...spots].filter(([name]) => name.startsWith('b')), ...names]),
+  };
+}
+
+describe('the nearest box, file or card in a direction, with a box opened', () => {
+  const OPEN = drawnOpen();
+
+  const partOf = (spot: FileSpot): unknown =>
+    'card' in spot ? spot.card : (spot.file ?? spot.group);
+  const names = new Map([...OPEN.spots].map(([name, spot]) => [partOf(spot), name]));
+
+  const nameAt = (from: string, direction: Direction): string | undefined => {
+    const next = nearestSpot(OPEN.layout, found(OPEN.spots.get(from)), direction);
+
+    return next === undefined ? 'none' : names.get(partOf(next));
+  };
+
+  it('has them in the order of Tab: a file before its cards', () => {
+    expect(placesOn(OPEN.layout).map(({ spot }) => names.get(partOf(spot)))).toEqual([
+      ...['a', 'a1', 'a1.1', 'a1.2', 'a1.3', 'a1.4', 'a2', 'a2.1'],
+      ...['b', 'b1', 'b2', 'b3'],
+    ]);
+  });
+
+  it.each([
+    ['a', { left: 'none', right: 'b', up: 'none', down: 'a1' }],
+    ['a1', { left: 'none', right: 'b1', up: 'a', down: 'a1.1' }],
+    ['a1.1', { left: 'none', right: 'a1.2', up: 'a1', down: 'a1.3' }],
+    ['a1.2', { left: 'a1.1', right: 'b2', up: 'a1', down: 'a1.4' }],
+    ['a1.3', { left: 'none', right: 'a1.4', up: 'a1.1', down: 'a2' }],
+    ['a1.4', { left: 'a1.3', right: 'b3', up: 'a1.2', down: 'a2' }],
+    ['a2', { left: 'none', right: 'b3', up: 'a1.3', down: 'a2.1' }],
+    ['a2.1', { left: 'none', right: 'a1.4', up: 'a2', down: 'none' }],
+    ['b2', { left: 'a1', right: 'none', up: 'b1', down: 'b3' }],
+    ['b3', { left: 'a1.2', right: 'none', up: 'b2', down: 'a2' }],
+  ])('is known from each side of “%s”', (from, expected) => {
+    expect(
+      Object.fromEntries([left, right, up, down].map((way) => [way, nameAt(from, way)])),
+    ).toEqual(expected);
+  });
+
+  const OPENED: Opened[] = ['Folder', 'all'];
+
+  it.each(
+    OPENED.flatMap((opened) =>
+      [CardMode.compact, CardMode.detailed].map((mode) => ({ opened, mode })),
+    ),
+  )(
+    'leads from every box, file and card of a big change to every other one: $opened, $mode',
+    ({ opened, mode }) => {
+      const { all, next, reachedFrom } = waysWithOpen(opened, mode);
+
+      expect(all.filter((spot) => 'card' in spot).length).toBeGreaterThan(20);
+      expect([...next.keys()].filter((start) => reachedFrom(start) < all.length)).toEqual([]);
+    },
+  );
 });

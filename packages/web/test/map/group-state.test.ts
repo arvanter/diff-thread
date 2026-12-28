@@ -22,12 +22,17 @@ import {
   toggleFolder,
   toggleFolders,
   toggleGroups,
+  spotsFrom,
+  type FileSpot,
   type MapState,
 } from '../../src/map/map-state.js';
-import type { FileGroup, GroupFile } from '../../src/model/file-groups.js';
+import { cardLinks } from '../../src/model/card-links.js';
+import { fileGroups, type FileGroup, type GroupFile } from '../../src/model/file-groups.js';
 import { PickedKind } from '../../src/model/paths.js';
 import { reviewOf } from '../../src/model/review.js';
+import { found } from '../helpers/found.js';
 import { linksBetween } from '../helpers/linked.js';
+import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
 import {
   fullStep,
   modified,
@@ -230,6 +235,37 @@ describe('the id of an element with boxes of files', () => {
     expect(elementIdOf({ group: first, file: fileAt(first, 1) })).toBe('map-group-0-1');
     expect(elementIdOf({ group: last })).toBe('map-group-2');
     expect(elementIdOf({ group: last, file: fileAt(last, 0) })).toBe('map-group-2-0');
+  });
+
+  it('has a number more for a card in that file', () => {
+    const [group] = groups;
+    const spot = found(spotOf(CARD.card));
+
+    expect(group?.files[1]).toBe(spot.file);
+    expect(elementIdOf(spot)).toBe('map-group-0-1-0');
+  });
+
+  it('is another for each box, file and card of a big change', () => {
+    const { codes, connections } = mapByFolderChange();
+    const spots = fileGroups(codes, cardLinks(codes, connections)).flatMap((group): FileSpot[] => [
+      { group },
+      ...group.files.flatMap((file) => [
+        { group, file },
+        ...file.cards.map((card) => ({ group, file, card })),
+      ]),
+    ]);
+
+    expect(spots.length).toBeGreaterThan(codes.length);
+    expect(new Set(spots.map(elementIdOf)).size).toBe(spots.length);
+  });
+
+  it('leads from a card to its file, and from there to the title of its box', () => {
+    const spot = found(spotOf(CARD.card));
+    const { group, file } = spot;
+
+    expect(spotsFrom(spot)).toEqual([spot, { group, file }, { group }]);
+    expect(spotsFrom({ group, file })).toEqual([{ group, file }, { group }]);
+    expect(spotsFrom({ story: 1, card: '1-0' })).toEqual([{ story: 1, card: '1-0' }, { story: 1 }]);
   });
 
   it('leads from a file to the title of its box', () => {

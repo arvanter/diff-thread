@@ -31,7 +31,11 @@ export interface FileGroup {
 export interface GroupSpot {
   group: FileGroup;
   file: GroupFile;
+  card: PlacedCode;
 }
+
+/** A whole group, or one file of it. */
+export type GroupOrFile = Pick<GroupSpot, 'group'> & Partial<Pick<GroupSpot, 'file'>>;
 
 function compareOrder(left: PlacedCode, right: PlacedCode): number {
   return left.order - right.order;
@@ -218,12 +222,10 @@ export type GroupSpotOf = (cardId: string | undefined) => GroupSpot | undefined;
 
 /** Cards of several stories for the same code have the same spot. */
 export function groupSpots(groups: readonly FileGroup[]): GroupSpotOf {
-  const inGroups = groups.flatMap((group) => group.files.map((file) => ({ group, file })));
-  const spots = new Map(
-    inGroups.flatMap((spot) =>
-      spot.file.cards.flatMap(({ ids }) => ids.map((id) => [id, spot] as const)),
-    ),
+  const all = groups.flatMap((group) =>
+    group.files.flatMap((file) => file.cards.map((card) => ({ group, file, card }))),
   );
+  const spots = new Map(all.flatMap((spot) => spot.card.ids.map((id) => [id, spot] as const)));
 
   return (cardId) => (cardId === undefined ? undefined : spots.get(cardId));
 }

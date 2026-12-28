@@ -1,6 +1,6 @@
 import type { FactKind } from '@diffthread/core/types';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
-import type { FileGroup, GroupSpot } from '../model/file-groups.js';
+import type { FileGroup, GroupOrFile, GroupSpot } from '../model/file-groups.js';
 import type { GroupLink } from '../model/group-links.js';
 import type { Folder, FolderLevel, FolderSpot, FolderUse } from '../model/folders.js';
 import { LINK_ENDS } from '../model/followed-code.js';
@@ -18,8 +18,8 @@ export interface MapSpot {
   card?: string;
 }
 
-/** The title of a box of files, or a file in it. */
-export type FileSpot = Pick<GroupSpot, 'group'> & Partial<GroupSpot>;
+/** The title of a box of files, a file in it, or a card in that file. */
+export type FileSpot = GroupSpot | GroupOrFile;
 
 /** Where a line ends at one of its two boxes of files. */
 export interface LineSpot extends Pick<GroupSpot, 'group'> {
@@ -42,6 +42,14 @@ export function titleSpot(spot: Spot): Spot {
   return 'folder' in spot ? { folder: spot.folder } : { story: spot.story };
 }
 
+/** The spot, and then all that it is in: the file of a card, and last the title of the box. */
+export function spotsFrom(spot: Spot): Spot[] {
+  const fileOfCard =
+    'file' in spot && 'card' in spot ? [{ group: spot.group, file: spot.file }] : [];
+
+  return [spot, ...fileOfCard, titleSpot(spot)];
+}
+
 /** The id of the text that says how much of the map is lit. */
 export const STATUS_ID = 'map-status';
 
@@ -56,10 +64,17 @@ function boxElementId({ cards: [first] }: FileGroup): string {
   return `map-group-${String(first?.order)}`;
 }
 
-function fileElementId({ group, file }: FileSpot): string {
+function fileElementId(spot: FileSpot): string {
+  const { group, file } = spot;
   const box = boxElementId(group);
 
-  return file === undefined ? box : `${box}-${String(group.files.indexOf(file))}`;
+  if (file === undefined) {
+    return box;
+  }
+
+  const inBox = `${box}-${String(group.files.indexOf(file))}`;
+
+  return 'card' in spot ? `${inBox}-${String(file.cards.indexOf(spot.card))}` : inBox;
 }
 
 function lineElementId({ group, line: { first, second } }: LineSpot): string {
@@ -454,7 +469,7 @@ export function keepInSight(state: MapState, card: MapSpot | undefined): MapStat
   return card === undefined ? state : { ...state, target: card, arrival: Arrival.follow };
 }
 
-/** To a card, or to the title of its box if that was closed. */
+/** To a card, or to its file or the title of its box if that was closed. */
 export function comeBack(state: MapState, target: MapTarget): MapState {
   return { ...state, target, arrival: Arrival.comeBack };
 }

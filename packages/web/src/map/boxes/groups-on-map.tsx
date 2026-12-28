@@ -35,7 +35,7 @@ const DIRECTIONS: ReadonlyMap<string, Direction> = new Map([
   ['ArrowDown', Direction.down],
 ]);
 
-/** Gives the focus to the nearest box or file. Where there is none, the key goes on to the map. */
+/** Gives the focus to the nearest box, file or card. Where there is none, the key goes on to the map. */
 function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
   const { key, target } = event;
   const direction = DIRECTIONS.get(key);

@@ -4,10 +4,19 @@ import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import { titleSize } from './folder-text.js';
 import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js';
-import type { FileSpot, LineSpot, MapSpot, Spot } from './map-state.js';
+import { spotsFrom, type FileSpot, type LineSpot, type MapSpot, type Spot } from './map-state.js';
 import type { FileGroup, GroupFile } from '../model/file-groups.js';
 import type { Folder, FolderSpot } from '../model/folders.js';
-import { endAt, type GroupLayout, type GroupLine, type PlacedGroup } from './boxes/group-layout.js';
+import type { PlacedCode } from '../model/placed-code.js';
+import { boxNameWidth, titleStripHeight } from './boxes/box-sizes.js';
+import { fileNameWidth } from './boxes/file-shapes.js';
+import {
+  endAt,
+  type GroupLayout,
+  type GroupLine,
+  type PlacedFile,
+  type PlacedGroup,
+} from './boxes/group-layout.js';
 
 /** A point of the map is on the screen at its own place times `zoom`, plus `x` and `y`. */
 export interface MapPlace {
@@ -185,7 +194,12 @@ export function bringIntoView(place: MapPlace, box: Box, window: RoomOnMap): Map
 export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {
   const { x, y, width, height } = onScreen(box, place);
 
-  return x + width <= 0 || y + height <= 0 || x >= window.width || y >= window.height;
+  return (
+    x + width <= ROUNDING ||
+    y + height <= ROUNDING ||
+    x >= window.width - ROUNDING ||
+    y >= window.height - ROUNDING
+  );
 }
 
 export interface PlacedSpot<Kind extends Spot = Spot> {
@@ -193,12 +207,21 @@ export interface PlacedSpot<Kind extends Spot = Spot> {
   box: Box;
 }
 
+interface PartOfBox<Kind extends Spot = Spot> extends PlacedSpot<Kind> {
+  /** All of an opened file, whose place is its title. */
+  whole?: Box;
+  /** Where its name is, in a title that can be wider than the window. */
+  name?: Box;
+}
+
 /** A box of any map, with the spot of its title. */
 interface MapBox<Kind extends Spot = Spot> extends PlacedSpot<Kind> {
   title: Box;
+  /** Where its name is, in a title that can be wider than the window. */
+  name?: Box;
   isOpen: boolean;
-  /** What stands in it; nothing while it is closed. */
-  inside: PlacedSpot<Kind>[];
+  /** What stands in it, in the order of Tab; nothing while it is closed. */
+  inside: PartOfBox<Kind>[];
 }
 
 function movedInto(corner: Box, { x, y, width, height }: Box): Box {
@@ -220,18 +243,43 @@ function boxOfCards(placed: PlacedBox, spot: MapSpot | FolderSpot, title: Size):
   };
 }
 
+/** A file, and then its cards when its box is opened. */
+function partsOfFile(
+  placed: PlacedGroup,
+  { file, name, cards = [], ...at }: PlacedFile,
+): PartOfBox<FileSpot>[] {
+  const spot = { group: placed.group, file };
+  const whole = movedInto(placed, at);
+  const [first] = cards;
+
+  if (first === undefined) {
+    return [{ spot, box: whole }];
+  }
+
+  const title = { ...whole, height: first.y };
+
+  return [
+    { spot, box: title, whole, name: { ...title, width: fileNameWidth(name) } },
+    ...cards.map((card) => ({
+      spot: { ...spot, card: card.content.card },
+      box: movedInto(whole, card),
+    })),
+  ];
+}
+
 export function boxOfFiles(placed: PlacedGroup): MapBox<FileSpot> {
-  const { group, files, width, height } = placed;
+  const { group, files, lines, x, y, width, height } = placed;
+  const isOpened = lines !== undefined;
+  const titleHeight = isOpened ? titleStripHeight(group) : (files[0]?.y ?? height);
+  const title = { x, y, width, height: titleHeight };
 
   return {
     box: placed,
     spot: { group },
-    title: movedInto(placed, { x: 0, y: 0, width, height: files[0]?.y ?? height }),
+    title,
+    ...(isOpened ? { name: { ...title, width: boxNameWidth(group) } } : {}),
     isOpen: true,
-    inside: files.map((file) => ({
-      spot: { group, file: file.file },
-      box: movedInto(placed, file),
-    })),
+    inside: files.flatMap((file) => partsOfFile(placed, file)),
   };
 }
 
@@ -267,29 +315,43 @@ function ownerOf(spot: Spot): FileGroup | Folder | number {
 }
 
 /** What it is in its box; undefined for the title. */
-function partOf(spot: Spot): GroupFile | string | undefined {
-  if ('group' in spot) {
-    return 'file' in spot ? spot.file : undefined;
+function partOf(spot: Spot): PlacedCode | GroupFile | string | undefined {
+  if ('card' in spot) {
+    return spot.card;
   }
 
-  return spot.card;
+  return 'file' in spot ? spot.file : undefined;
 }
 
 function boxWith(layout: AnyLayout, spot: Spot): MapBox | undefined {
   return boxesOn(layout).find((box) => ownerOf(box.spot) === ownerOf(spot));
 }
 
-/** Where a spot is on the map, or the title of its box when that doesn't hold it. */
-export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
-  const found = boxWith(layout, spot);
-  const part = found?.inside.find((there) => partOf(there.spot) === partOf(spot));
-
-  return part?.box ?? found?.title;
+/** The smallest part of the box that is or holds the spot; undefined when only the title does. */
+function partAt({ inside }: MapBox, spot: Spot): PartOfBox | undefined {
+  return spotsFrom(spot).flatMap(
+    (each) => inside.find((there) => partOf(there.spot) === partOf(each)) ?? [],
+  )[0];
 }
 
-/** What to show of a spot the reviewer goes to: what is in a box, or all of the box. */
+/** Where a spot is on the map: a card, or else its file, or else the title of its box. */
+export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
+  const found = boxWith(layout, spot);
+
+  return found && (partAt(found, spot)?.box ?? found.title);
+}
+
+/** All of a spot: what is in a box, or the box. */
 export function boxToShow(layout: AnyLayout, spot: Spot): Box | undefined {
-  return partOf(spot) === undefined ? boxWith(layout, spot)?.box : boxOfSpot(layout, spot);
+  const found = boxWith(layout, spot);
+
+  if (found === undefined || partOf(spot) === undefined) {
+    return found?.box;
+  }
+
+  const part = partAt(found, spot);
+
+  return part?.whole ?? part?.box ?? found.title;
 }
 
 /** With so much around it that its arrow is in sight. */
@@ -307,7 +369,10 @@ function endOfLine({ lines }: GroupLayout, { group, line }: LineSpot): Box | und
   );
 }
 
-/** What to show of a spot that has the focus: what is in a box, an open box's title, or a closed box. */
+/**
+ * What to show of a spot that has the focus: what is in a box, an open box's title, or a closed box.
+ * Of a title that can be wider than the window it is the name, so that one in sight doesn't move.
+ */
 export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
   if ('line' in spot) {
     return 'groups' in layout ? endOfLine(layout, spot) : undefined;
@@ -315,7 +380,13 @@ export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
 
   const found = boxWith(layout, spot);
 
-  return found?.isOpen === false ? found.box : boxOfSpot(layout, spot);
+  if (found?.isOpen !== true) {
+    return found?.box;
+  }
+
+  const part = partAt(found, spot);
+
+  return part === undefined ? (found.name ?? found.title) : (part.name ?? part.box);
 }
 
 /** What to show when the button for a story's path has the focus. */
@@ -367,12 +438,12 @@ function nearestToMiddle(
   return nearest;
 }
 
-function fileInSight(before: GroupLayout, move: MapMove): Spot | undefined {
+function nearestInSight(before: GroupLayout, move: MapMove): Spot | undefined {
   const linked = new Set(before.lines.flatMap(({ link }) => [link.first, link.second]));
-  const files = before.groups.flatMap((placed) => boxOfFiles(placed).inside);
-  const whole = files.filter(({ box }) => isInView(box, move));
-  const partly = files.filter(({ box }) => !isOutOfSight(box, move.place, move.window));
-  const seen = [whole, partly].find(({ length }) => length > 0) ?? files;
+  const parts = before.groups.flatMap((placed) => boxOfFiles(placed).inside);
+  const allInSight = parts.filter(({ box }) => isInView(box, move));
+  const partly = parts.filter(({ box }) => !isOutOfSight(box, move.place, move.window));
+  const seen = [allInSight, partly].find(({ length }) => length > 0) ?? parts;
   const withLine = seen.filter(({ spot }) => linked.has(spot.group));
 
   return nearestToMiddle(withLine.length === 0 ? seen : withLine, move)?.spot;
@@ -380,7 +451,7 @@ function fileInSight(before: GroupLayout, move: MapMove): Spot | undefined {
 
 function spotInSight(move: MapMove): Spot | undefined {
   if ('groups' in move.before) {
-    return fileInSight(move.before, move);
+    return nearestInSight(move.before, move);
   }
 
   const spots = spotsOn(move.before);
@@ -391,7 +462,7 @@ function spotInSight(move: MapMove): Spot | undefined {
   return (firstClosed ?? nearestToMiddle(parts.length === 0 ? spots : parts, move))?.spot;
 }
 
-/** What can be seen of a spot: itself, or the file of a box whose title is out of sight. */
+/** What can be seen of a spot: itself, or what is in it when its title is out of sight. */
 export function partInSight(spot: Spot, move: MapMove): Spot | undefined {
   const { before, place, window } = move;
   const isInSight = (box: Box | undefined): boolean =>
@@ -401,9 +472,13 @@ export function partInSight(spot: Spot, move: MapMove): Spot | undefined {
     return spot;
   }
 
-  const inside = partOf(spot) === undefined ? boxWith(before, spot)?.inside : [];
+  const part = partOf(spot);
+  const inside = boxWith(before, spot)?.inside.filter(({ box }) => isInSight(box)) ?? [];
+  const ofSpot = inside.filter(
+    (there) => part === undefined || ('file' in there.spot && there.spot.file === part),
+  );
 
-  return nearestToMiddle(inside?.filter(({ box }) => isInSight(box)) ?? [], move)?.spot;
+  return nearestToMiddle(ofSpot, move)?.spot;
 }
 
 /** Leaves the map as it is in a direction in which all of it is in sight there. */
