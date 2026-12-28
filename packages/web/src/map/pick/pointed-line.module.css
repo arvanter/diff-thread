@@ -1,0 +1,38 @@
+.band,
+.sides,
+.gap {
+  fill: none;
+}
+
+.band {
+  stroke: var(--path);
+  stroke-width: 14;
+  stroke-opacity: var(--strength-faint);
+}
+
+[data-is-tiny='true'] .band {
+  stroke-width: 22;
+}
+
+.sides {
+  stroke: var(--path);
+  stroke-width: calc(var(--line-width) + 2 * var(--space-hair) + 2 * var(--stroke-strong));
+}
+
+.gap {
+  stroke: var(--bg);
+  stroke-width: calc(var(--line-width) + 2 * var(--space-hair));
+}
+
+.frame {
+  position: absolute;
+  border: var(--stroke-lit) solid var(--ink);
+  border-radius: var(--corner-box);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .frame {
+    border-color: Highlight;
+  }
+}

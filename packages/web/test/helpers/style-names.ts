@@ -80,6 +80,10 @@ export const STYLE_NAMES: StyleNames = {
       why: 'It reads one rule of the style file.',
     },
     {
+      file: 'packages/web/test/helpers/color-jobs.ts',
+      why: 'It names the rule that may have a color of its own.',
+    },
+    {
       file: 'packages/web/test/helpers/listed-values.ts',
       why: 'It names the rules that may have a value of their own.',
     },

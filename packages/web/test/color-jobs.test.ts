@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, it } from 'vitest';
-import { colorsInTheWrongJob, colorsThatCannotBeMeasured } from './helpers/color-jobs.js';
+import {
+  colorExceptionsWithoutUse,
+  colorsInTheWrongJob,
+  colorsThatCannotBeMeasured,
+} from './helpers/color-jobs.js';
 import { declarationsIn, pageStyles, type StyleDeclaration } from './helpers/page-styles.js';
 
 const FOR_WORDS =
@@ -100,6 +104,40 @@ describe('a color of the page', () => {
       `packages/web/src/map/card.css:2 has 0.5 for a strength. For it ${FOR_STRENGTHS}`,
       `packages/web/src/map/card.css:3 has 40% for a strength. For it ${FOR_STRENGTHS}`,
       `packages/web/src/map/card.css:4 has var(--space-near) for a strength. For it ${FOR_STRENGTHS}`,
+    ]);
+  });
+});
+
+describe('the gap between a line and its focus', () => {
+  const FILE = 'map/pick/pointed-line.module.css';
+  const GAP = '.gap {\n  stroke: var(--bg);\n}\n';
+
+  const wrongWith = async (file: string, css: string): Promise<string[]> =>
+    colorsInTheWrongJob([
+      ...styles.filter((style) => style.file !== FILE),
+      ...(await declarationsIn(file, css)),
+    ]);
+
+  it('has the color of the ground in its own rule alone', async () => {
+    const wrong = `:2 has --bg for a frame or a line. For them ${FOR_LINES}`;
+
+    expect(await wrongWith(FILE, GAP)).toEqual([]);
+    expect(await wrongWith('map/card.css', GAP)).toEqual([`packages/web/src/map/card.css${wrong}`]);
+    expect(await wrongWith(FILE, GAP.replace('gap', 'band'))).toEqual([
+      `packages/web/src/${FILE}${wrong}`,
+    ]);
+  });
+
+  it('has no other ground as its color', async () => {
+    expect(await wrongWith(FILE, GAP.replace('--bg', '--lane'))).toEqual([
+      `packages/web/src/${FILE}:2 has --lane for a frame or a line. For them ${FOR_LINES}`,
+    ]);
+  });
+
+  it('is an exception only for as long as the rule is there', () => {
+    expect(colorExceptionsWithoutUse(styles)).toEqual([]);
+    expect(colorExceptionsWithoutUse(styles.filter(({ file }) => file !== FILE))).toEqual([
+      `packages/web/src/${FILE} has no .gap { stroke: var(--bg) } any more. Take the exception out of packages/web/test/helpers/color-jobs.ts.`,
     ]);
   });
 });

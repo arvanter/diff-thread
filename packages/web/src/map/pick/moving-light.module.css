@@ -33,6 +33,7 @@
 
 .frame {
   position: absolute;
+  z-index: 1;
   box-sizing: border-box;
   border: var(--stroke-strong) solid var(--light-color);
   mask: var(--light-mask);

@@ -781,6 +781,10 @@ button[data-kind] .source {
   stroke-opacity: var(--strength-faint);
 }
 
+.lines-to-press .pressable-line:hover {
+  stroke: transparent;
+}
+
 .path-lines .line {
   stroke: var(--lit);
   stroke-width: var(--stroke-lit);

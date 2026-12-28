@@ -238,7 +238,8 @@ that is, and `file-shapes.ts` how large a file is with its cards in one column o
 more. The page doesn't show an opened box yet.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
-files (`file-button.tsx`), and on top the words on the lines.
+files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
+the line under the mouse.
 `nearest-spot.ts` says where an arrow key goes from the box or file with the focus. It
 measures from edge to edge and counts the room to the side twice, so what is straight
 ahead wins over what is nearer but further to the side. A box counts as its title,
@@ -268,7 +269,10 @@ picked line, or a link that the panel leads to, it says which box, file and line
 this map shows of a pick: the look of each box, file and line, the words on the lines, and
 what the bar says. A story, a circle or the links between two folders show nothing here.
 `lines-of-groups.tsx` draws the glow of a picked box and then the lines, in one layer for
-each strength, with the light on both. The glow of a picked file lies in its box with
+each strength, with the light on both. It draws the line under the mouse a second time above
+the others (`map/pick/pointed-line.tsx`), because a line can't be stronger than its layer,
+and its two frames above the boxes. It keeps which line that is by itself, so that no box
+and no other line is drawn again. The glow of a picked file lies in its box with
 its light, below the files, and the light on the frames above all boxes.
 `map/pick/pick-text.ts` has the words for a pick. They never say zero, because a use that
 couldn't be followed may be behind it. Today's two maps use `paths.ts`, and the
@@ -290,7 +294,8 @@ and lines for a path, and `path-words.ts` what is said about it. See
 DECISIONS.md, "Following a path".
 
 `map/pick/` has what a pick adds to any map, such as its glow (`glow.tsx`) or
-the end of a line on what is lit (`line-end.tsx`). The map with boxes of files shows
+the end of a line on what is lit (`line-end.tsx`), and how a line stands out
+(`pointed-line.tsx`). The map with boxes of files shows
 them. The components there only draw: the map says where each one stands, and puts it in
 its layer. The glow comes first on its ground, and all that stands there has a
 `position`, or the glow would lie above it.

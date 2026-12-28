@@ -2,7 +2,9 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FrameState } from '../../src/ui/frame.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
+import { found } from '../helpers/found.js';
 import {
+  boxesOnMap,
   inPanel,
   isOpen,
   movingMap,
@@ -17,7 +19,8 @@ import {
 } from '../helpers/map-page.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 
-const { boxTitle, file, glow, lineOfBoxes, wordsOnLine } = SHARED_PARTS;
+const { boxTitle, file, frameOfLine, glow, group, lineOfBoxes, lineThatStandsOut, wordsOnLine } =
+  SHARED_PARTS;
 
 /** The line between `src/b.ts` and `src/p.ts`, with five links. */
 const TO_B = 0;
@@ -125,5 +128,111 @@ describe('a press on a line between boxes', () => {
     expect(countOf(file, FrameState.dimmed)).toBe(0);
     expect(isOpen()).toBe(true);
     expect(inPanel('p1 uses b3')).toBeDefined();
+  });
+});
+
+const mouseOn = (index: number): void => {
+  fireEvent.pointerEnter(found(pressableLines()[index]));
+};
+
+const mouseOff = (index: number): void => {
+  fireEvent.pointerLeave(found(pressableLines()[index]));
+};
+
+/** The line itself, as it is drawn a second time. */
+const standingLine = (): Element | null | undefined =>
+  all(lineThatStandsOut)[0]?.querySelector(lineOfBoxes);
+const pathOf = (line: Element | null | undefined): string | null | undefined =>
+  line?.querySelector('path')?.getAttribute('d');
+const pathToPress = (index: number): string | null | undefined =>
+  pressableLines()[index]?.getAttribute('d');
+
+const placeOfBox = (name: string): number[] | undefined =>
+  boxesOnMap(`${group}[aria-label^="Group ${name}, "]`)[0];
+
+describe('the mouse on a line between boxes', () => {
+  it('makes it stand out with both its boxes, until the mouse leaves it', () => {
+    showBoxes();
+    expect(all(lineThatStandsOut)).toEqual([]);
+
+    mouseOn(TO_B);
+
+    expect(all(lineThatStandsOut)).toHaveLength(1);
+    expect(pathOf(standingLine())).toBe(pathToPress(TO_B));
+    expect(boxesOnMap(frameOfLine)).toEqual([placeOfBox('b3'), placeOfBox('p1')]);
+
+    mouseOff(TO_B);
+
+    expect(all(lineThatStandsOut)).toEqual([]);
+    expect(all(frameOfLine)).toEqual([]);
+  });
+
+  it('goes from one line to the next', () => {
+    showBoxes();
+    mouseOn(TO_B);
+    mouseOff(TO_B);
+    mouseOn(TO_B + 1);
+
+    expect(all(lineThatStandsOut)).toHaveLength(1);
+    expect(pathOf(standingLine())).toBe(pathToPress(TO_B + 1));
+  });
+
+  it('leaves the pick and the line below as they are', () => {
+    showBoxes();
+    press(all(boxTitle)[0] as HTMLElement);
+
+    const layers = (): string[] => all(SHARED_PARTS.layerOfLines).map((each) => each.outerHTML);
+    const [before, words] = [layers(), status()];
+
+    mouseOn(TO_B);
+
+    expect(layers()).toEqual(before);
+    expect(status()).toBe(words);
+    expect(standingLine()?.getAttribute('data-is-pointed')).toBe('true');
+  });
+
+  it('gives no other frame to a box that has the one of a pick', () => {
+    showBoxes();
+    press(stopNamed(/^Group p1, /u));
+    mouseOn(TO_B);
+    expect(boxesOnMap(frameOfLine)).toEqual([placeOfBox('b3')]);
+
+    press(stopNamed(/^src\/p\.ts, /u));
+    expect(boxesOnMap(frameOfLine)).toEqual([placeOfBox('b3')]);
+
+    pressLine(TO_B);
+    expect(standingLine()?.getAttribute('data-is-picked')).toBe('true');
+    expect(all(frameOfLine)).toEqual([]);
+  });
+
+  it('is forgotten with other cards, where the line runs elsewhere', () => {
+    showBoxes();
+    mouseOn(TO_B);
+    press(tool('Cards', 'Detailed'));
+    expect(all(lineThatStandsOut)).toEqual([]);
+    expect(all(frameOfLine)).toEqual([]);
+
+    press(tool('Cards', 'Compact'));
+    expect(all(lineThatStandsOut)).toEqual([]);
+  });
+
+  it('comes back there with the next move of a mouse that never left it', () => {
+    showBoxes();
+    mouseOn(TO_B);
+    press(tool('Cards', 'Detailed'));
+    fireEvent.pointerMove(found(pressableLines()[TO_B]));
+
+    expect(all(lineThatStandsOut)).toHaveLength(1);
+    expect(pathOf(standingLine())).toBe(pathToPress(TO_B));
+  });
+
+  it('isn’t there for a finger, which leaves nothing behind that takes it away', () => {
+    showBoxes();
+
+    const line = found(pressableLines()[TO_B]);
+
+    fireEvent.pointerEnter(line, { pointerType: 'touch' });
+    fireEvent.pointerMove(line, { pointerType: 'touch' });
+    expect(all(lineThatStandsOut)).toEqual([]);
   });
 });
