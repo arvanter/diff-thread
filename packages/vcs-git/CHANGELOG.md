@@ -32,6 +32,7 @@
 
 ### Patch Changes
 
+- Stopping a run just as git makes a worktree no longer leaves a folder in `.git/worktrees`.
 - b81a6a7: Implement `parseDiff`, which turns the adapter's git-style extended unified diff into a complete, deterministically ordered `FileDiff[]`.
 
   - Reads the extended headers itself (new/deleted file mode, rename from/to, binary, mode changes, C-quoted paths). jsdiff parses only the hunk bodies.

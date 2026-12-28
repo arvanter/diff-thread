@@ -36,7 +36,7 @@ export function isProcessAlive(pid: number): boolean {
 }
 
 function localOwnerPid(entry: WorktreeEntry): number | undefined {
-  const match = /^diffthread pid=(\d+) host=(.+)$/.exec(entry.lockReason ?? '');
+  const match = /^diffthread pid=(\d+) run=\S+ host=(.+)$/.exec(entry.lockReason ?? '');
 
   const pid = Number(match?.[1]);
 

@@ -246,6 +246,7 @@
 
 ### Patch Changes
 
+- Stopping a run just as git makes a worktree no longer leaves a folder in `.git/worktrees`.
 - fc07dd2: Read code with TypeScript 5.9, through ts-morph 27 (was TypeScript 5.5, through ts-morph 23).
 
   - tsconfigs using options or values added in TypeScript 5.6–5.9, such as `"module": "node20"` or `"target": "es2024"`, now load instead of stopping with "could not be read".

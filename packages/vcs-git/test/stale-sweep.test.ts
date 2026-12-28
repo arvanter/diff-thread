@@ -59,16 +59,14 @@ describe('isStale', () => {
   it('needs our prefix, our lock reason and a dead owner', async () => {
     const dead = await deadPid();
 
-    expect(isStale({ path: '/t/diffthread-a/base', lockReason: lockReason(dead) })).toBe(true);
-    expect(isStale({ path: '/t/diffthread-a/base', lockReason: lockReason(process.pid) })).toBe(
-      false,
-    );
-    expect(isStale({ path: '/t/other-a/base', lockReason: lockReason(dead) })).toBe(false);
+    expect(isStale({ path: '/t/diffthread-a/base', lockReason: lockReason('a', dead) })).toBe(true);
+    expect(isStale({ path: '/t/diffthread-a/base', lockReason: lockReason('a') })).toBe(false);
+    expect(isStale({ path: '/t/other-a/base', lockReason: lockReason('a', dead) })).toBe(false);
     expect(isStale({ path: '/t/diffthread-a/base', lockReason: undefined })).toBe(false);
     expect(isStale({ path: '/t/diffthread-a/base', lockReason: 'someone else' })).toBe(false);
-    expect(isStale({ path: 'diffthread-a/base', lockReason: lockReason(dead) })).toBe(false);
+    expect(isStale({ path: 'diffthread-a/base', lockReason: lockReason('a', dead) })).toBe(false);
     expect(
-      isStale({ path: '/t/diffthread-a/base', lockReason: lockReason(dead, 'other-host') }),
+      isStale({ path: '/t/diffthread-a/base', lockReason: lockReason('a', dead, 'other-host') }),
     ).toBe(false);
     expect(
       isStale({ path: '/t/diffthread-a/base', lockReason: `diffthread pid=${String(dead)}` }),
@@ -103,7 +101,7 @@ describe('sweepStaleWorktrees', { timeout: 60_000 }, () => {
       '--detach',
       '--lock',
       '--reason',
-      lockReason(pid),
+      lockReason('a', pid),
       path,
       'HEAD',
     );
@@ -122,7 +120,7 @@ describe('sweepStaleWorktrees', { timeout: 60_000 }, () => {
     expect(existsSync(stale)).toBe(false);
     expect(existsSync(join(stale, '..'))).toBe(false);
     expect(existsSync(live)).toBe(true);
-    expect(listing).toContain(lockReason(process.pid));
+    expect(listing).toContain(lockReason('a'));
     expect(listing.split('\n').filter((l) => l.startsWith('worktree '))).toHaveLength(2);
 
     await repo.git('worktree', 'remove', '--force', '--force', live);
