@@ -25,7 +25,7 @@ import {
   Arrival,
   arrive,
   elementIdOf,
-  titleSpot,
+  spotsFrom,
   type MapKey,
   type MapState,
   type MapTarget,
@@ -294,13 +294,11 @@ export function useShowFocused(
   };
 }
 
-/** The card, or the title of its box while that is closed. */
+/** The card, or else its file or the title of its box: the first that is on the map. */
 function focusOn(spot: Spot): void {
-  const found =
-    document.getElementById(elementIdOf(spot)) ??
-    document.getElementById(elementIdOf(titleSpot(spot)));
-
-  found?.focus();
+  spotsFrom(spot)
+    .flatMap((each) => document.getElementById(elementIdOf(each)) ?? [])[0]
+    ?.focus();
 }
 
 /** Goes to the spot the map still has to go to, once that is drawn. */

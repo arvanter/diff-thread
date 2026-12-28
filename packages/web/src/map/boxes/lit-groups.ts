@@ -1,7 +1,7 @@
 import type { LinkedCards } from '../../model/card-links.js';
 import { codeKey } from '../../model/code-refs.js';
 import { uniqueBy } from '../../model/collections.js';
-import type { FileGroup, GroupFile, GroupSpot } from '../../model/file-groups.js';
+import type { FileGroup, GroupFile, GroupOrFile } from '../../model/file-groups.js';
 import type { LinkEnd } from '../../model/followed-code.js';
 import type { GroupLink } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
@@ -16,9 +16,6 @@ import {
   type Reach,
   type ReachedTogether,
 } from '../../model/reach.js';
-
-/** Without a file the whole box is picked. */
-export type PickSpot = Pick<GroupSpot, 'group'> & Partial<Pick<GroupSpot, 'file'>>;
 
 /** What a line between two boxes shows of its links that take part, the direct ones alone if there are any. */
 export interface ReachedLine extends Omit<LitLink, 'steps'> {
@@ -87,7 +84,7 @@ function reachedLine(line: GroupLink, litLinkOf: LitLinkOf): ReachedLine | undef
 }
 
 /** Code without a card is in no box, so its spot is `undefined`. */
-export function litGroups(reach: Reach, spot: PickSpot | undefined): LitGroups {
+export function litGroups(reach: Reach, spot: GroupOrFile | undefined): LitGroups {
   const litLinkOf = litLinks(reach);
   const reachedOf = new Map(reach.reached.map((one) => [codeKey(one.card.node.code), one]));
   const togetherIn = (cards: readonly PlacedCode[]): ReachedTogether | undefined =>

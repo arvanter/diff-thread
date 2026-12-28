@@ -34,10 +34,15 @@ const ROOM_BESIDE_NAME = 90;
 const rowsIn = ({ cards }: FileContent, columns: number): number =>
   Math.ceil(cards.length / columns);
 
+/** What the name in the title of an opened file needs, with the room around it. */
+export function fileNameWidth(name: string): number {
+  return Math.ceil(widthOf(name, TEXT.label.size)) + 2 * FILE_SIDE;
+}
+
 /** With its cards in one column, and in more as long as that makes it lower. */
 export function fileShapes(file: FileContent, mode: CardMode): FileShape[] {
   const { name, cards } = file;
-  const title = Math.ceil(widthOf(name, TEXT.label.size)) + 2 * FILE_SIDE + ROOM_BESIDE_NAME;
+  const title = fileNameWidth(name) + ROOM_BESIDE_NAME;
   const widest = Math.ceil(Math.max(...cards.map((card) => cardWidth(card, mode))));
 
   return Array.from({ length: Math.min(MOST_COLUMNS, cards.length) }, (_, index) => index + 1)

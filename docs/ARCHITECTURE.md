@@ -183,14 +183,20 @@ lower edge of a small map keeps its free room, also for what is in sight: on one
 at its least height for everything, and on one narrower than 710 pixels for what
 the reader goes to.
 
+On the map with boxes of files a spot is a box, a file in it or a card in that, and
+`view.ts` finds it at the smallest of them that the map shows: at the card, else at its
+file, else at the title of its box. An opened file has its place at its title, as a box
+has, and the light on a picked one passes over all of it. The title of what is opened can
+be wider than the window, so with the focus only the name in it is brought into sight.
+
 When the places change and nothing is picked, `placeAfter` keeps one spot where it is
-on the screen. On the map with boxes of files that is the file nearest to the middle,
-first of those all in sight, and a file whose box has a line before one without: a box
-without a line may stand elsewhere with the other cards. When the map then ends more than
-24 pixels beside empty space, although more of it could be in sight, it slides back to
-its margin, or until all of it is in sight. A map that stood that way before stays. The
-two older maps don't move across when their whole width still fits, nor down when all
-of them does.
+on the screen. On the map with boxes of files that is the file nearest to the middle, or
+in an opened box the title of a file or a card, first of those all in sight, and one whose
+box has a line before one without: a box without a line may stand elsewhere with the other
+cards. Of two as near it is the first in the order of Tab. When the map then ends more than 24 pixels beside empty space, although more of it
+could be in sight, it slides back to its margin, or until all of it is in sight. A map
+that stood that way before stays. The two older maps don't move across when their whole
+width still fits, nor down when all of them does.
 
 The sizes of text and the spaces that these functions count with are in
 `ui/values.ts`, and the styles have the same ones in `ui/values.css`. For one
@@ -254,17 +260,17 @@ and the side and the rows of the boxes without a line. The places are worked out
 from these, and the lines are drawn anew. The file keeps the closed maps, the inside of
 each box that was opened, and the last map for each kind of cards, so the same question
 brings the same object. The map never depends on what was open before.
-  `opened-file.tsx` and `card-button.tsx` draw such a file and its cards. The page doesn't
+`opened-file.tsx` and `card-button.tsx` draw such a file and its cards. The page doesn't
 show an opened box yet.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
 a line that stands out, under the mouse or with the focus.
-`nearest-spot.ts` says where an arrow key goes from the box or file with the focus. It
-measures from edge to edge and counts the room to the side twice, so what is straight
-ahead wins over what is nearer but further to the side. A box counts as its title,
-because its files fill the rest. Of two as near it is the first in the order of Tab, and
-where there is none, the key moves the map.
+`nearest-spot.ts` says where an arrow key goes from the box, file or card with the focus.
+It measures from edge to edge and counts the room to the side twice, so what is straight
+ahead wins over what is nearer but further to the side. A box or an opened file counts as
+its title, because what is in it fills the rest. Of two as near it is the first in the
+order of Tab, and where there is none, the key moves the map.
 `line-stops.tsx` gives each box one unseen button for each of its lines, after its
 files. Together they are one stop for Tab, and the arrow keys go from one to the next in
 the order of the boxes at the other end. The one that was reached last keeps that stop

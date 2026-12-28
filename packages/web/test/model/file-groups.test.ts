@@ -514,6 +514,40 @@ describe('the groups of a review', () => {
     }
   });
 
+  it('have a place of its own for each piece of code, with the one card that the box has for it', () => {
+    const { groupedFiles, trees } = reviewOf(changeInFolders());
+    const cards = trees.flatMap(({ nodes }) => nodes);
+    const spots = new Set(cards.map(({ id }) => groupedFiles.spotOf(id)));
+
+    expect(spots.size).toBe(cards.length - 1);
+
+    for (const { id, code } of cards) {
+      const spot = groupedFiles.spotOf(id);
+
+      expect(spot?.card.node.code.symbol).toEqual(code.symbol);
+      expect(spot?.card.ids).toContain(id);
+      expect(spot?.file.cards).toContain(spot?.card);
+    }
+  });
+
+  it('have the place of code in a renamed file in the file as it is called now', () => {
+    const moved = codeAt('new/moved');
+    const { groupedFiles } = reviewOf(
+      packageOf({
+        stories: [
+          story({
+            ...modified(moved, hunkOf(moved.filePath, 0, 2)),
+            oldFilePath: 'src/old.ts',
+          }),
+        ],
+      }),
+    );
+    const spot = groupedFiles.spotOf('1-0');
+
+    expect(spot?.file.path).toBe('src/new.ts');
+    expect(spot?.card.node.code.symbol).toEqual(moved);
+  });
+
   it('have no place for a tag, only for the card that it stands for', () => {
     const { groupedFiles, trees } = reviewOf(
       packageOf({

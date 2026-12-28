@@ -61,7 +61,8 @@ const FILE_WIDTHS: Readonly<Record<CardMode, (name: string, file: GroupFile) => 
   [CardMode.detailed]: detailedWidth,
 };
 
-function nameWidth(group: FileGroup): number {
+/** What the name in the title of a box needs, with the room around it. */
+export function boxNameWidth(group: FileGroup): number {
   const title = titleInWords(groupTitle(group));
 
   return widthOf(title, TEXT.body.size) + 2 * BOX_SIDE + SPACE.apart;
@@ -69,7 +70,7 @@ function nameWidth(group: FileGroup): number {
 
 /** What the title of an opened box needs, with its number of cards and two buttons beside it. */
 export function openedTitleWidth(group: FileGroup): number {
-  return nameWidth(group) + ROOM_FOR_WORDS_AND_BUTTONS;
+  return boxNameWidth(group) + ROOM_FOR_WORDS_AND_BUTTONS;
 }
 
 /** One line higher for the files on their own, which have `NO_LINK_FOUND` below their title. */
@@ -102,7 +103,7 @@ export function boxSizes(group: FileGroup, nameOf: FileNameOf, mode: CardMode): 
     return {
       columns,
       width: Math.max(
-        nameWidth(group) + ROOM_FOR_WORDS_OF_BOX,
+        boxNameWidth(group) + ROOM_FOR_WORDS_OF_BOX,
         filled * widest + (filled - 1) * BETWEEN_FILES + 2 * BOX_SIDE,
       ),
       height:

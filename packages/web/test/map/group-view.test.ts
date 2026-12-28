@@ -7,6 +7,10 @@ import {
   type GroupLayout,
   type PlacedGroup,
 } from '../../src/map/boxes/group-layout.js';
+import { titleStripHeight } from '../../src/map/boxes/box-sizes.js';
+import { fileNameWidth } from '../../src/map/boxes/file-shapes.js';
+import { openLayouts } from '../../src/map/boxes/open-layouts.js';
+import type { PickOnGroups } from '../../src/map/boxes/pick-on-groups.js';
 import { CardMode, type Size } from '../../src/map/card-text.js';
 import {
   boxFurtherRight,
@@ -31,14 +35,18 @@ import {
   boxInFocus,
   boxOfSpot,
   boxToShow,
+  bringIntoView,
   firstView,
+  isOutOfSight,
+  partInSight,
   placeAfter,
   type MapPlace,
 } from '../../src/map/view.js';
 import { cardLinks } from '../../src/model/card-links.js';
-import { fileGroups, type FileGroup } from '../../src/model/file-groups.js';
+import { fileGroups, type FileGroup, type GroupSpot } from '../../src/model/file-groups.js';
 import { groupLinks } from '../../src/model/group-links.js';
-import { PickedKind } from '../../src/model/paths.js';
+import type { CodeRef } from '../../src/model/code-refs.js';
+import { PickedKind, type Picked } from '../../src/model/paths.js';
 import { reviewOf } from '../../src/model/review.js';
 import { found } from '../helpers/found.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
@@ -556,6 +564,248 @@ describe('a picked file under the button for lines behind boxes', () => {
   });
 });
 
+describe('the map with a box opened', () => {
+  const links = cardLinks(codes, connections);
+  const groups = fileGroups(codes, links);
+  const ZOOM = 0.8;
+  const layoutWith = openLayouts({ groups, links: groupLinks(groups, links) }, links);
+  const boxOf = (name: string): FileGroup =>
+    found(groups.find(({ namedAfter }) => namedAfter?.node.code.symbol.qualifiedName === name));
+
+  interface Opened {
+    group: FileGroup;
+    before: GroupLayout;
+    after: GroupLayout;
+    /** Of the opened box before the switch, with its files and cards. */
+    placed: PlacedGroup;
+  }
+
+  function opened(name: string, from: CardMode): Opened {
+    const group = boxOf(name);
+    const to = from === CardMode.compact ? CardMode.detailed : CardMode.compact;
+    const [before, after] = [from, to].map((mode) => layoutWith(mode, new Set([group])));
+
+    return {
+      group,
+      before: found(before),
+      after: found(after),
+      placed: found(before?.groups.find((box) => box.group === group)),
+    };
+  }
+
+  const cardsIn = ({ group, files }: PlacedGroup): GroupSpot[] =>
+    files.flatMap(({ file }) => file.cards.map((card) => ({ group, file, card })));
+
+  const filesIn = ({ group, files }: PlacedGroup): Pick<GroupSpot, 'group' | 'file'>[] =>
+    files.map(({ file }) => ({ group, file }));
+
+  /** With the middle of the spot in the middle of the window. */
+  function around(layout: GroupLayout, spot: Spot, window: Size): MapPlace {
+    const { x, y } = middleOf(found(boxOfSpot(layout, spot)));
+
+    return { x: window.width / 2 - x * ZOOM, y: window.height / 2 - y * ZOOM, zoom: ZOOM };
+  }
+
+  function expectInPlace(before: number[], after: number[]): void {
+    expect(after[0]).toBeCloseTo(before[0] ?? NaN, 6);
+    expect(after[1]).toBeCloseTo(before[1] ?? NaN, 6);
+  }
+
+  describe.each([CardMode.compact, CardMode.detailed])('from %s cards', (from) => {
+    const folder = opened('Folder', from);
+    const { group, before, after, placed } = folder;
+
+    it('has a card inside its file, below the title of that', () => {
+      for (const { file, cards = [], ...at } of placed.files) {
+        const title = found(boxOfSpot(before, { group, file }));
+
+        expect(title).toEqual({
+          x: placed.x + at.x,
+          y: placed.y + at.y,
+          width: at.width,
+          height: 36,
+        });
+        expect(cards).toHaveLength(file.cards.length);
+
+        for (const [index, { content, x, y, width, height }] of cards.entries()) {
+          expect(content.card).toBe(file.cards[index]);
+          expect(boxOfSpot(before, { group, file, card: content.card })).toEqual({
+            x: title.x + x,
+            y: title.y + y,
+            width,
+            height,
+          });
+        }
+      }
+    });
+
+    it('has the title of the box as high as its strip, also where no file begins right below', () => {
+      const lowest = placed.files.map((file) => ({ ...file, y: file.y + 100 }));
+      const layout = {
+        ...before,
+        groups: before.groups.map((box) => (box === placed ? { ...box, files: lowest } : box)),
+      };
+
+      expect(boxOfSpot(layout, { group })).toEqual({
+        x: placed.x,
+        y: placed.y,
+        width: placed.width,
+        height: titleStripHeight(group),
+      });
+    });
+
+    it('has all of a file for the light on it, and the start of its title for the focus', () => {
+      for (const { file, name, x, y, width, height } of placed.files) {
+        const spot = { group, file };
+
+        expect(boxToShow(before, spot)).toEqual({
+          x: placed.x + x,
+          y: placed.y + y,
+          width,
+          height,
+        });
+        expect(boxInFocus(before, spot)).toEqual({
+          ...found(boxOfSpot(before, spot)),
+          width: fileNameWidth(name),
+        });
+      }
+    });
+
+    it('leaves the map where it is for the focus on a title with its name in sight, however wide', () => {
+      const { width, height } = found(boxOfSpot(before, { group }));
+      const window = { width: 900, height: 600 };
+      const seen = [{ group }, ...filesIn(placed)].map((spot) => {
+        const { x, y } = found(boxOfSpot(before, spot));
+        const place = { x: 300 - x, y: 200 - y, zoom: 1 };
+
+        return [place, bringIntoView(place, found(boxInFocus(before, spot)), window)] as const;
+      });
+
+      expect(width).toBeGreaterThan(window.width);
+      expect(height).toBeLessThan(window.height);
+      expect(seen.filter(([place, next]) => place.x !== next.x || place.y !== next.y)).toEqual([]);
+    });
+
+    it('shows a card alone, whether the reviewer goes to it or it has the focus', () => {
+      for (const spot of cardsIn(placed)) {
+        expect(boxToShow(before, spot)).toEqual(boxOfSpot(before, spot));
+        expect(boxInFocus(before, spot)).toEqual(boxOfSpot(before, spot));
+      }
+    });
+
+    it('keeps a card, the title of a file and that of the box where they are, there and back', () => {
+      const window = { width: 1000, height: 600 };
+
+      for (const spot of [{ group }, ...filesIn(placed), ...cardsIn(placed)]) {
+        const place = around(before, spot, window);
+        const there = placeAfter({ place, window, before, after }, spot);
+        const back = placeAfter({ place: there, window, before: after, after: before }, spot);
+
+        expectInPlace(cornerOf(before, spot, place), cornerOf(after, spot, there));
+        expectInPlace(cornerOf(before, spot, place), cornerOf(before, spot, back));
+      }
+    });
+
+    it.each([
+      { name: 'Folder', least: 68 },
+      { name: 'MapLayout', least: 6 },
+    ])('keeps the card nearest to the middle when nothing is picked: $name', ({ name, least }) => {
+      const box = opened(name, from);
+      const window = { width: 500, height: 300 };
+      const spots = cardsIn(box.placed);
+      const end = { width: window.width - 24, height: window.height - 24 };
+      let kept = 0;
+      let others = 0;
+
+      for (const spot of spots) {
+        const place = around(box.before, spot, window);
+        const next = placeAfter({ place, window, ...box }, undefined);
+        const [was, is] = [cornerOf(box.before, spot, place), cornerOf(box.after, spot, next)];
+        const isKept = was.every((at, axis) => Math.abs(at - (is[axis] ?? NaN)) < 0.01);
+        const isAtItsEnd =
+          Math.abs(next.x + box.after.width * ZOOM - end.width) < 0.01 ||
+          Math.abs(next.y + box.after.height * ZOOM - end.height) < 0.01;
+
+        const isOtherInSight = box.before.groups.some(
+          (other) => other.group !== box.group && !isOutOfSight(other, place, window),
+        );
+
+        kept += isKept ? 1 : 0;
+        others += isOtherInSight ? 1 : 0;
+        expect(isKept || isAtItsEnd).toBe(true);
+      }
+
+      expect(others).toBeGreaterThan(0);
+      expect(kept).toBeGreaterThanOrEqual(least);
+    });
+
+    it('keeps the card of a picked box or file nearest to the middle when no title is in sight', () => {
+      const tall = cardsIn(placed).filter(
+        ({ file, card }) => file.cards.length > 3 && file.cards.at(-1) === card,
+      );
+
+      expect(tall.length).toBeGreaterThan(0);
+
+      for (const spot of tall) {
+        const window = { width: 300, height: 40 };
+        const place = around(before, spot, window);
+        const move = { place, window, before, after };
+
+        expect(partInSight(spot, move)).toBe(spot);
+        expect(partInSight({ group, file: spot.file }, move)).toEqual(spot);
+        expect(partInSight({ group }, move)).toEqual(spot);
+      }
+    });
+
+    it('has a title that ends at the edge of the window out of sight, whatever that is rounded to', () => {
+      const [spot] = filesIn(placed);
+      const title = found(boxOfSpot(before, found(spot)));
+      const window = { width: 1000, height: 600 };
+      const seen = Array.from({ length: 200 }, (_, index) => {
+        const zoom = 0.6 + index / 1000;
+        const place = { x: 50 - title.x * zoom, y: -(title.y + title.height) * zoom, zoom };
+
+        return found(partInSight(found(spot), { place, window, before, after }));
+      });
+
+      expect(seen.filter((part) => !('card' in part))).toEqual([]);
+    });
+
+    it('keeps nothing of a picked file when only cards of another one are in sight', () => {
+      const [first, other] = filesIn(placed);
+      const spot = found(cardsIn(placed).find(({ file }) => file === found(first).file));
+      const window = { width: 20, height: 20 };
+      const move = { place: around(before, spot, window), window, before, after };
+
+      expect(partInSight(found(other), move)).toBeUndefined();
+      expect(partInSight(found(cardsIn(placed).at(-1)), move)).toBeUndefined();
+    });
+
+    it('finds the card of a closed box at its file, as on a map with all boxes closed', () => {
+      const closed = found(before.groups.find((box) => box.group !== group));
+      const [spot] = cardsIn(closed);
+      const { file } = found(spot);
+
+      for (const boxAt of [boxOfSpot, boxToShow, boxInFocus]) {
+        expect(boxAt(before, found(spot))).toEqual(boxAt(before, { group: closed.group, file }));
+      }
+    });
+
+    it('goes from a card to its file when its box is closed', () => {
+      const window = { width: 1000, height: 600 };
+      const closed = layoutWith(from);
+
+      for (const spot of cardsIn(placed)) {
+        const place = around(before, spot, window);
+        const next = placeAfter({ place, window, before, after: closed }, spot);
+
+        expectInPlace(cornerOf(before, spot, place), cornerOf(closed, spot, next));
+        expect(boxOfSpot(closed, spot)).toEqual(boxOfSpot(closed, { group, file: spot.file }));
+      }
+    });
+  });
+});
+
 function failed(): never {
   throw new Error('It is not on the map.');
 }
@@ -638,6 +888,26 @@ describe('the map with boxes of files that is drawn', () => {
       undefined,
       undefined,
     ]);
+  });
+
+  it('has a pick at a card for code, at the file for a file, and at both cards of a link', () => {
+    const { groupedFiles, trees } = review;
+    const [first, second] = [found(groupedFiles.spotOf('1-0')), found(groupedFiles.spotOf('2-0'))];
+    const pickOf = (picked: Picked): PickOnGroups => found(mapFor(pick(state, picked)).pick);
+    const codeOf = (id: string): CodeRef =>
+      found(trees.flatMap(({ nodes }) => nodes).find((node) => node.id === id)).code;
+
+    const ofCode = pickOf({ kind: PickedKind.code, code: codeOf('1-0') });
+    const ofFile = pickOf({ kind: PickedKind.file, file: first.file });
+    const ofLink = pickOf({ kind: PickedKind.link, from: codeOf('1-0'), to: codeOf('2-0') });
+
+    expect(ofCode.spot).toBe(first);
+    expect(Object.keys(found(ofFile.spot))).toEqual(['group', 'file']);
+    expect(ofFile.spot?.group).toBe(first.group);
+    expect(ofFile.spot?.file).toBe(first.file);
+    expect(ofLink.places).toHaveLength(2);
+    expect(ofLink.places[0]).toBe(first);
+    expect(ofLink.places[1]).toBe(second);
   });
 
   it('has no path, also while something is followed', () => {
