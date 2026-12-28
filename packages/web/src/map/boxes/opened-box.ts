@@ -108,5 +108,7 @@ export function openedBox(
     })),
   };
 
-  return forBothCards((mode, columns) => place(toPlace, mode, columns));
+  const inside = forBothCards((mode, columns) => place(toPlace, mode, columns));
+
+  return (mode) => inside(mode).layout;
 }
