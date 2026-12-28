@@ -305,7 +305,7 @@ A maintainer makes a release in two steps:
 1. Run `pnpm changeset version` on a branch, which turns the changesets into
    new versions and changelogs, and merge that as a PR.
 2. Start the Release workflow on `main`. It publishes every version that is
-   not on npm yet.
+   not on npm yet. The first version of a new package is published by hand.
 
 ## Branching
 

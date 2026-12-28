@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-28 (DT-060).
+- Partly superseded by [0109 npm trusts the release workflow, and there is no token](0109-npm-trusts-the-release-workflow-and-there-is-no-token.md): the workflow publishes without an npm token, and the first version of a package is published by hand
 - Supersedes part of [0005 Release process: Changesets](0005-release-process-changesets.md): a maintainer makes the PR with the new versions and starts the publishing by hand
 
 ## Context and Problem Statement
