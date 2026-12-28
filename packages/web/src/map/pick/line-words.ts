@@ -95,7 +95,7 @@ function sumOf(numbers: readonly number[]): number {
   return numbers.reduce((sum, each) => sum + each, 0);
 }
 
-function partsOf({ ins, outs }: LitLine): WordsPart[] {
+export function usesInWords({ ins, outs }: Pick<LitLine, 'ins' | 'outs'>): WordsPart[] {
   return [
     ...(ins === 0
       ? []
@@ -324,7 +324,7 @@ export function wordsOnLines({ lit, others, boxes }: LinesOnMap): (PlacedWords |
       break;
     }
 
-    const parts = partsOf(line);
+    const parts = usesInWords(line);
     const otherLines = lit.filter((each) => each !== line).flatMap(areasOf);
     const around = { inTheWay: [...boxes, ...placed.values(), ...otherLines], underneath };
     const search = spotsOf(line, sizesOf(parts), around).reduce<Search>(

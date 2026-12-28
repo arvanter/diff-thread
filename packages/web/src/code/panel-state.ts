@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { MapSpot } from '../map/map-state.js';
+import type { LineSpot, MapSpot } from '../map/map-state.js';
 import type { CodeFile } from '../model/code-files.js';
 import type { CodeRef } from '../model/code-refs.js';
 import type { CodeRow } from '../model/code-rows.js';
@@ -45,6 +45,8 @@ export interface CodeGoal {
   card?: MapSpot;
   /** The file it was opened with, whose pieces are listed beside it. */
   file?: GroupFile;
+  /** Where the keyboard opened the line with this one link. */
+  lineEnd?: LineSpot;
   /** The line of the map that `link` was opened from, which stands out there in its place. */
   picked?: PickedLine;
 }
@@ -65,6 +67,8 @@ export interface OpenList {
 /** A line of the map whose links are listed. */
 export interface OpenLine extends OpenList {
   line: GroupLink;
+  /** Where the keyboard opened it. */
+  lineEnd?: LineSpot;
 }
 
 export interface PanelState {
@@ -100,6 +104,14 @@ export function lineBeside(state: PanelState): GroupLink | undefined {
   return step === undefined || state.openLine === undefined
     ? (step?.picked?.line ?? state.openLine?.line)
     : undefined;
+}
+
+/** Where the keyboard opened the line whose links are listed, or whose link is open. */
+export function lineEndBeside(state: PanelState): LineSpot | undefined {
+  const step = openStep(state);
+  const { lineEnd } = state.openLine ?? step ?? {};
+
+  return step === undefined || step.picked !== undefined ? lineEnd : undefined;
 }
 
 export function openStep({ trail }: PanelState): PanelStep | undefined {
@@ -185,12 +197,13 @@ export function openList(state: PanelState): PanelState {
 }
 
 /** Lists its links. The list that is there already stays where it was scrolled to. */
-export function openLine(state: PanelState, line: GroupLink): PanelState {
-  const isSame = state.openLine?.line === line;
+export function openLine(state: PanelState, line: GroupLink, lineEnd?: LineSpot): PanelState {
+  const { openLine: before } = state;
+  const placeRef = before?.line === line ? before.placeRef : { current: undefined };
 
   return {
     ...withTrail(state, []),
-    ...(isSame ? {} : { openLine: { line, placeRef: { current: undefined } } }),
+    openLine: { line, placeRef, ...(lineEnd === undefined ? {} : { lineEnd }) },
   };
 }
 
@@ -199,7 +212,7 @@ export function closePanel(state: PanelState): PanelState {
     ...withoutList(withoutLine(state)),
     layout: PanelLayout.closed,
     trail: [],
-    isFocusDue: openStep(state)?.card === undefined,
+    isFocusDue: openStep(state)?.card === undefined && lineEndBeside(state) === undefined,
     ...(state.list === undefined ? {} : { isDueAtListButton: true }),
   };
 }

@@ -1,8 +1,7 @@
 import { useMemo, type JSX } from 'react';
-import type { GroupLineOpener } from '../../code/panel-actions.js';
 import type { PanelList } from '../../code/panel-head.js';
 import type { FileGroup } from '../../model/file-groups.js';
-import { linkCount } from '../../model/group-links.js';
+import { linkCount, type GroupLink } from '../../model/group-links.js';
 import { amount } from '../../text/amounts.js';
 import { CodeName } from '../../text/code-text.js';
 import { SourceText } from '../../text/source-text.js';
@@ -48,7 +47,7 @@ const BoxName = ({ group, sharedNames }: EntryProps & { group: FileGroup }): JSX
 
 interface EntriesProps extends EntryProps {
   lines: readonly GroupLine[];
-  onOpenLine: GroupLineOpener;
+  onOpenLine: (line: GroupLink) => void;
 }
 
 const Entries = ({ lines, sharedNames, onOpenLine }: EntriesProps): JSX.Element => (
@@ -87,7 +86,7 @@ export interface LinesBehind {
 /** Undefined while each line of the map has a free way. The same value for as long as the places are. */
 export function useLinesBehind(
   map: ShownMap,
-  onOpenLine: GroupLineOpener,
+  onOpenLine: (line: GroupLink) => void,
 ): LinesBehind | undefined {
   const layout = map.kind === MapKind.group ? map.layout : undefined;
 

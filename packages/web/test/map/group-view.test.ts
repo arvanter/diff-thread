@@ -163,6 +163,20 @@ describe('a spot on the map with boxes of files', () => {
     expect(boxInFocus(COMPACT, { group })).toEqual(boxOfSpot(COMPACT, { group }));
   });
 
+  it('is the end of a line at that box, with room for its arrow, when the line has the focus', () => {
+    for (const { link, points } of COMPACT.lines) {
+      const ends = [link.first, link.second].map((end) =>
+        found(boxInFocus(COMPACT, { group: end, line: link })),
+      );
+
+      expect(ends.map((end) => ({ x: end.x + end.width / 2, y: end.y + end.height / 2 }))).toEqual([
+        points[0],
+        points.at(-1),
+      ]);
+      expect(ends.every((end) => end.width >= 20 && end.height >= 20)).toBe(true);
+    }
+  });
+
   it('is nowhere without its box', () => {
     const other: FileGroup = { files: [], cards: [] };
 

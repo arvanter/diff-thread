@@ -1,5 +1,6 @@
 import { useMemo, type JSX, type KeyboardEvent } from 'react';
 import type { GroupLineOpener } from '../../code/panel-actions.js';
+import type { GroupLink } from '../../model/group-links.js';
 import { PickedKind } from '../../model/paths.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
@@ -10,12 +11,19 @@ import { Glow } from '../pick/glow.js';
 import { useLightOfPick } from '../pick/light-of-pick.js';
 import { LineLabel } from '../pick/line-label.js';
 import { LightOnFrames, LightOnGlow, type MovingLight } from '../pick/moving-light.js';
-import { isPressedAlone, useShowFocused, useSteadyMap, useTarget } from '../use-map-moves.js';
+import {
+  isPressedAlone,
+  useShowFocused,
+  useSteadyMap,
+  useTarget,
+  type ShownFocus,
+} from '../use-map-moves.js';
 import { boxInFocus } from '../view.js';
 import type { FileActions } from './file-button.js';
 import { GroupBox } from './group-box.js';
-import type { GroupLayout, PlacedFile } from './group-layout.js';
+import type { GroupLayout, PlacedFile, PlacedGroup } from './group-layout.js';
 import { lightOnGroups } from './light-on-groups.js';
+import { LineStops } from './line-stops.js';
 import { LinesOfGroups } from './lines-of-groups.js';
 import { Direction, nearestSpot, placesOn } from './nearest-spot.js';
 import type { PickOnGroups } from './pick-on-groups.js';
@@ -77,22 +85,87 @@ interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpen' | 'onO
   onOpenLine: GroupLineOpener;
 }
 
-export const GroupsOnMap = ({
+interface BoxOnMapProps extends Pick<
+  GroupsOnMapProps,
+  'map' | 'state' | 'change' | 'onOpenFile' | 'onOpenLine'
+> {
+  box: PlacedGroup;
+  openFile: string | undefined;
+  moving: MovingLight | undefined;
+  showFocused: ShownFocus['showFocused'];
+  onFocusLine: (line: GroupLink | undefined) => void;
+}
+
+const BoxOnMap = ({
+  box,
+  map: { layout, pick: shownPick },
   state,
   change,
-  placesRef,
-  map: { layout, pick: shownPick },
-  spotOf,
-  openedCard,
+  openFile,
+  moving,
+  showFocused,
   onOpenFile,
   onOpenLine,
+  onFocusLine,
+}: BoxOnMapProps): JSX.Element => {
+  const { group, files } = box;
+  const pickedFile = files.find(({ file }) => file === shownPick?.spot?.file);
+
+  return (
+    <GroupBox
+      id={elementIdOf({ group })}
+      fileIdOf={(file) => elementIdOf({ group, file })}
+      group={box}
+      mode={state.mode}
+      openFile={openFile}
+      title={{
+        onPress: () => {
+          change((before) => pick(before, { kind: PickedKind.group, group }));
+        },
+        onFocus: (_, button) => {
+          showFocused(button, boxInFocus(layout, { group }));
+        },
+      }}
+      onPress={onOpenFile}
+      onFocus={(file, button) => {
+        showFocused(button, boxInFocus(layout, { group, file }));
+      }}
+      {...shownPick?.looksOf(group)}
+      behind={pickedFile && <BehindFile file={pickedFile} moving={moving} />}
+      lineStops={
+        <LineStops
+          box={box}
+          lines={layout.lines}
+          standingOf={shownPick?.standingOf}
+          onPress={onOpenLine}
+          onFocus={(end, button) => {
+            onFocusLine(button.matches(':focus-visible') ? end.line : undefined);
+            showFocused(button, boxInFocus(layout, end));
+          }}
+          onKey={onFocusLine}
+          onBlur={() => {
+            onFocusLine(undefined);
+          }}
+        />
+      }
+    />
+  );
+};
+
+export const GroupsOnMap = ({
+  map,
+  spotOf,
+  openedCard,
+  placesRef,
+  ...actions
 }: GroupsOnMapProps): JSX.Element => {
+  const { layout, pick: shownPick } = map;
+  const { state, change, onOpenLine } = actions;
   const { onBlur, showFocused } = useShowFocused(state);
-  const spot = shownPick?.spot;
   const lit = useMemo(() => shownPick && lightOnGroups(layout, shownPick), [layout, shownPick]);
 
   useSteadyMap(layout, placesRef, { key: MapKind.group, picked: shownPick?.places ?? [] });
-  useTarget(layout, { state, change }, ({ card }) => spotOf(card));
+  useTarget(layout, { state, change }, ({ card, lineEnd }) => lineEnd ?? spotOf(card));
 
   const moving = useLightOfPick(lit, state);
 
@@ -105,38 +178,24 @@ export const GroupsOnMap = ({
       }}
     >
       <LinesOfGroups layout={layout} pick={shownPick} moving={moving} onOpenLine={onOpenLine}>
-        {layout.groups.map((placed) => {
-          const { group, files } = placed;
-          const id = elementIdOf({ group });
-          const pickedFile = files.find(({ file }) => file === spot?.file);
-
-          return (
-            <GroupBox
-              key={id}
-              id={id}
-              fileIdOf={(file) => elementIdOf({ group, file })}
-              group={placed}
-              mode={state.mode}
-              openFile={spotOf(openedCard?.card)?.file.path}
-              title={{
-                onPress: () => {
-                  change((before) => pick(before, { kind: PickedKind.group, group }));
-                },
-                onFocus: (_, button) => {
-                  showFocused(button, boxInFocus(layout, { group }));
-                },
-              }}
-              onPress={onOpenFile}
-              onFocus={(file, button) => {
-                showFocused(button, boxInFocus(layout, { group, file }));
-              }}
-              {...shownPick?.looksOf(group)}
-              behind={pickedFile && <BehindFile file={pickedFile} moving={moving} />}
-            />
-          );
-        })}
-        {moving ? <LightOnFrames {...moving} /> : null}
-        {shownPick ? <WordsOnLines words={shownPick.words} /> : null}
+        {(onFocusLine) => (
+          <>
+            {layout.groups.map((box) => (
+              <BoxOnMap
+                key={elementIdOf({ group: box.group })}
+                {...actions}
+                map={map}
+                box={box}
+                openFile={spotOf(openedCard?.card)?.file.path}
+                moving={moving}
+                showFocused={showFocused}
+                onFocusLine={onFocusLine}
+              />
+            ))}
+            {moving ? <LightOnFrames {...moving} /> : null}
+            {shownPick ? <WordsOnLines words={shownPick.words} /> : null}
+          </>
+        )}
       </LinesOfGroups>
     </BoxesOnMap>
   );

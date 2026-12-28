@@ -1,5 +1,5 @@
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
-import { linkCount } from '../../model/group-links.js';
+import { linkCount, type GroupLink } from '../../model/group-links.js';
 import {
   PickedKind,
   hasLinks,
@@ -28,6 +28,7 @@ import type { FileNameOf } from './file-names.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
 import type { GroupLook } from './group-text.js';
 import { widthFor, type DrawnLine } from './line-shape.js';
+import type { LineStanding } from './line-text.js';
 import { litGroups, pickedEnds, type LitGroups } from './lit-groups.js';
 
 export interface LineOnMap extends Omit<DrawnLine, 'points'> {
@@ -50,6 +51,8 @@ export interface PickOnGroups extends PickText {
   places: readonly FileSpot[];
   looksOf: (group: FileGroup) => LooksOfGroup;
   lookOfLine: (line: GroupLine) => LineOnMap;
+  /** None for a line that has nothing to do with it. */
+  standingOf: (line: GroupLink) => LineStanding | undefined;
   words: readonly PlacedWords[];
   /** Whether a line that is lit in full is without its words. */
   isWithoutSomeWords: boolean;
@@ -93,6 +96,18 @@ function litLine(line: GroupLine, lit: LitGroups): LineOnMap {
     isStartUsed: isFirstUsed,
     isEndUsed: isSecondUsed,
   };
+}
+
+function standingIn(line: GroupLink, lit: LitGroups): LineStanding | undefined {
+  const [reached, steps] = [lit.ofLine(line), lit.stepsTo(line)];
+
+  if (reached === undefined || steps === undefined) {
+    return undefined;
+  }
+
+  const { way, users = 0, used = 0 } = reached;
+
+  return { look: { state: FrameState.lit, way, steps }, users, used };
 }
 
 function lookOf(reached: ReachedTogether | undefined): GroupLook {
@@ -174,6 +189,7 @@ function piecesOnGroups(
           };
     },
     lookOfLine: (line) => litLine(line, lit),
+    standingOf: (line) => standingIn(line, lit),
     words: placed,
     isWithoutSomeWords: placed.length < words.length,
   };
@@ -200,6 +216,7 @@ function linksOnGroups(
       isPicked(line.link)
         ? { ...plainLine(line), look: { state: LineState.picked } }
         : dimmedLine(line),
+    standingOf: (line) => (isPicked(line) ? { look: { state: FrameState.picked } } : undefined),
     words: [],
     isWithoutSomeWords: false,
   };
