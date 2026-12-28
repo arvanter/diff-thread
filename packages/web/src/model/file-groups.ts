@@ -2,8 +2,7 @@ import type { LinkedCards } from './card-links.js';
 import { sumLines, type ChangedLines } from './changed-lines.js';
 import { isRemoved, isUnchanged } from './code-refs.js';
 import { lookupBy, uniqueBy } from './collections.js';
-import { WARNING_KINDS } from './facts.js';
-import { hasFact } from './map-facts.js';
+import { hasWarning } from './map-facts.js';
 import type { PlacedCode } from './placed-code.js';
 
 export interface GroupFile {
@@ -58,8 +57,7 @@ function filesOf(codes: readonly PlacedCode[]): GroupFile[] {
       path: filePath,
       cards,
       lines: sumLines(nodes.flatMap(({ code }) => code.piece?.lines ?? [])),
-      cardsWithWarning: nodes.filter((node) => WARNING_KINDS.some((kind) => hasFact(node, kind)))
-        .length,
+      cardsWithWarning: nodes.filter(hasWarning).length,
       isRemoved: nodes.every(({ code }) => isRemoved(code)),
       isUnchanged: nodes.every(({ code }) => isUnchanged(code)),
     };

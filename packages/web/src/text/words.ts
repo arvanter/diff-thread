@@ -42,6 +42,16 @@ export const FACT_WORDS: Readonly<Record<FactKind, Explained>> = {
   },
 };
 
+/** For a card in an opened box. “Widely used” has none. */
+export const SHORT_FACT_WORDS: Readonly<
+  Record<Exclude<FactKind, typeof FactKind.widelyUsed>, string>
+> = {
+  [FactKind.callersNotUpdated]: 'callers not updated',
+  [FactKind.circularDependency]: 'circular',
+  [FactKind.gap]: 'gap',
+  [FactKind.noChangedTest]: 'no changed test',
+};
+
 /** What a kind of fact is never given to, where that isn't clear from its meaning. */
 export const FACT_LIMITS: Readonly<Partial<Record<FactKind, string>>> = {
   [FactKind.noChangedTest]:

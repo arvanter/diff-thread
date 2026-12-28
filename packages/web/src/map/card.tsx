@@ -6,8 +6,7 @@ import { CardFrame } from '../ui/frame.js';
 import { LineCounts } from '../ui/line-counts.js';
 import { NO_LINES } from '../model/changed-lines.js';
 import type { CodeRef } from '../model/code-refs.js';
-import { WARNING_KINDS } from '../model/facts.js';
-import { hasFact } from '../model/map-facts.js';
+import { hasFact, hasWarning } from '../model/map-facts.js';
 import type { Piece } from '../model/stories.js';
 import { MapNodeKind, type MapLink, type MapNode } from '../model/story-tree.js';
 import { ReviewedSign } from '../ui/reviewed-sign.js';
@@ -61,7 +60,7 @@ interface CardFaceProps {
 
 const CardFace = ({ node, text, isReviewed }: CardFaceProps): JSX.Element => {
   const { part, name, rows } = text;
-  const isWarned = WARNING_KINDS.some((kind) => hasFact(node, kind));
+  const isWarned = hasWarning(node);
 
   return (
     <span aria-hidden="true" className="card-face">

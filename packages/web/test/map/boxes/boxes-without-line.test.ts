@@ -112,6 +112,20 @@ describe('the boxes without a line', () => {
     expect(placesOf([low], { ...others(216, 600), lines })).toEqual([[372, -48]]);
   });
 
+  it('stand closer to the others and to each other with a smaller room', () => {
+    const closer = (sizes: readonly (readonly Size[])[], linked: BoxesAndLines): number[][] =>
+      placeWithoutLine(sizes, linked, { across: 84, down: 72 }).map(({ x, y }) => [x, y]);
+
+    expect(closer([low, low, low, low, low], others(1000, 96))).toEqual([
+      [0, 168],
+      [252, 168],
+      [504, 168],
+      [756, 168],
+      [0, 300],
+    ]);
+    expect(closer([low], others(216, 600))).toEqual([[300, 0]]);
+  });
+
   it('are none when each box has a line', () => {
     expect(placesOf([], others(216, 96))).toEqual([]);
   });

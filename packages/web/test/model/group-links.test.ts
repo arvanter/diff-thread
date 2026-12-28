@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { cardLinks, type LinkedCards } from '../../src/model/card-links.js';
 import { fileGroups, type FileGroup } from '../../src/model/file-groups.js';
-import { groupLinks, type GroupLink } from '../../src/model/group-links.js';
+import {
+  fileLinks,
+  groupLinks,
+  type FileLink,
+  type GroupLink,
+} from '../../src/model/group-links.js';
 import { madeUpChange } from '../helpers/made-up-change.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
 
@@ -78,6 +83,59 @@ describe('the links between two groups', () => {
       ['src/a.ts', 'src/b.ts'],
       ['src/a.ts', 'src/c.ts'],
       ['src/b.ts', 'src/c.ts'],
+    ]);
+  });
+});
+
+describe('the links between two files of a group', () => {
+  const CODE = ['a/a1', 'a/a2', 'b/b1', 'b/b2', 'c/c1', 'd/d1', 'e/e1'];
+
+  /** With these alone `a`, `b` and `c` are one group, and `d` with `e` another. */
+  const TOGETHER = ['a/a1 > b/b1', 'b/b1 > c/c1', 'd/d1 > e/e1'];
+
+  function linksOfFiles(...more: string[]): FileLink[] {
+    const { codes, links } = madeUpChange(CODE, ...TOGETHER);
+    const [group] = fileGroups(codes, links);
+
+    return group === undefined
+      ? []
+      : fileLinks(group, madeUpChange(CODE, ...TOGETHER, ...more).links);
+  }
+
+  const pathsOf = (entries: readonly FileLink[]): string[][] =>
+    entries.map(({ first, second }) => [first.path, second.path]);
+
+  it('are one entry for each two files, in the order of the files', () => {
+    const entries = linksOfFiles('c/c1 > a/a2', 'b/b2 > a/a1');
+
+    expect(pathsOf(entries)).toEqual([
+      ['src/a.ts', 'src/b.ts'],
+      ['src/a.ts', 'src/c.ts'],
+      ['src/b.ts', 'src/c.ts'],
+    ]);
+    expect(entries.map(({ toSecond }) => endsOf(toSecond))).toEqual([['a1 > b1'], [], ['b1 > c1']]);
+    expect(entries.map(({ toFirst }) => endsOf(toFirst))).toEqual([['b2 > a1'], ['c1 > a2'], []]);
+  });
+
+  it('are none inside one file, and none to another group', () => {
+    const entries = linksOfFiles('a/a1 > a/a2', 'a/a2 > a/a1', 'a/a1 > d/d1');
+
+    expect(pathsOf(entries)).toEqual([
+      ['src/a.ts', 'src/b.ts'],
+      ['src/b.ts', 'src/c.ts'],
+    ]);
+  });
+
+  it('are old ones, or run through code without a card, when all of them do', () => {
+    const between = (...more: string[]): Pick<FileLink, 'isOldUse' | 'isThrough'>[] =>
+      linksOfFiles(...more)
+        .filter(({ first, second }) => first.path === 'src/a.ts' && second.path === 'src/c.ts')
+        .map(({ isOldUse, isThrough }) => ({ isOldUse, isThrough }));
+
+    expect(between('a/a1 - c/c1')).toEqual([{ isOldUse: true, isThrough: false }]);
+    expect(between('a/a1 - c/c1', 'c/c1 > a/a2')).toEqual([{ isOldUse: false, isThrough: false }]);
+    expect(between('a/a1 > none/x', 'none/x > c/c1')).toEqual([
+      { isOldUse: false, isThrough: true },
     ]);
   });
 });

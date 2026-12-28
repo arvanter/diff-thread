@@ -1,10 +1,11 @@
+import type { ChangedLines } from '../../model/changed-lines.js';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import { SPACE, TEXT } from '../../ui/values.js';
 import { CardMode, type Size } from '../card-text.js';
 import { widthOf, widthOfWords } from '../fit-text.js';
 import type { Box } from '../layout.js';
 import type { FileNameOf } from './file-names.js';
-import { groupTitle } from './group-text.js';
+import { groupTitle, titleInWords } from './group-text.js';
 
 export interface SizeInColumns extends Size {
   /** How many columns its files are in; the last ones can be empty. */
@@ -16,17 +17,25 @@ export const RING = 12;
 
 const MOST_COLUMNS = 3;
 const BETWEEN_FILES = SPACE.near;
-const BOX_SIDE = SPACE.inside;
 
-const FILE_HEIGHTS: Readonly<Record<CardMode, number>> = {
+export const BOX_SIDE = SPACE.inside;
+
+/** Of a file, and of a card in an opened one. */
+export const ROW_HEIGHTS: Readonly<Record<CardMode, number>> = {
   [CardMode.compact]: TEXT.label.line + 2 * SPACE.tight,
   [CardMode.detailed]: TEXT.label.line + TEXT.caption.line + 2 * SPACE.tight,
 };
 
-const ROOM_FOR_RING = RING + SPACE.tight;
+export const ROOM_FOR_RING = RING + SPACE.tight;
 const ROOM_FOR_WARNINGS = SPACE.near + widthOf('99', TEXT.caption.size) + ROOM_FOR_RING;
 const ROOM_FOR_CARDS = widthOfWords('999 cards', TEXT.caption.size);
 const ROOM_FOR_WORDS_OF_BOX = 84;
+const ROOM_FOR_WORDS_AND_BUTTONS = 150;
+
+/** Those added and removed, such as `+31 −0`. */
+export function widthOfLines({ added, removed }: ChangedLines): number {
+  return widthOf(`+${String(added)} −${String(removed)}`, TEXT.caption.size);
+}
 
 function compactWidth(name: string, { cardsWithWarning }: GroupFile): number {
   return (
@@ -38,11 +47,12 @@ function compactWidth(name: string, { cardsWithWarning }: GroupFile): number {
 }
 
 function detailedWidth(name: string, { lines, cardsWithWarning }: GroupFile): number {
-  const changed = widthOf(`+${String(lines.added)} −${String(lines.removed)}`, TEXT.caption.size);
-
   return Math.max(
     widthOf(name, TEXT.label.size) + 2 * SPACE.near,
-    ROOM_FOR_CARDS + changed + 3 * SPACE.near + (cardsWithWarning === 0 ? 0 : ROOM_FOR_WARNINGS),
+    ROOM_FOR_CARDS +
+      widthOfLines(lines) +
+      3 * SPACE.near +
+      (cardsWithWarning === 0 ? 0 : ROOM_FOR_WARNINGS),
   );
 }
 
@@ -51,15 +61,19 @@ const FILE_WIDTHS: Readonly<Record<CardMode, (name: string, file: GroupFile) => 
   [CardMode.detailed]: detailedWidth,
 };
 
-function titleWidth(group: FileGroup): number {
-  const { part, name } = groupTitle(group);
-  const title = part === undefined ? name.shown : `${part} ${name.shown}`;
+function nameWidth(group: FileGroup): number {
+  const title = titleInWords(groupTitle(group));
 
-  return widthOf(title, TEXT.body.size) + 2 * BOX_SIDE + SPACE.apart + ROOM_FOR_WORDS_OF_BOX;
+  return widthOf(title, TEXT.body.size) + 2 * BOX_SIDE + SPACE.apart;
+}
+
+/** What the title of an opened box needs, with its number of cards and two buttons beside it. */
+export function openedTitleWidth(group: FileGroup): number {
+  return nameWidth(group) + ROOM_FOR_WORDS_AND_BUTTONS;
 }
 
 /** One line higher for the files on their own, which have `NO_LINK_FOUND` below their title. */
-function titleStripHeight({ namedAfter }: FileGroup): number {
+export function titleStripHeight({ namedAfter }: FileGroup): number {
   return 2 * SPACE.inside + TEXT.body.line + (namedAfter === undefined ? TEXT.caption.line : 0);
 }
 
@@ -88,12 +102,12 @@ export function boxSizes(group: FileGroup, nameOf: FileNameOf, mode: CardMode): 
     return {
       columns,
       width: Math.max(
-        titleWidth(group),
+        nameWidth(group) + ROOM_FOR_WORDS_OF_BOX,
         filled * widest + (filled - 1) * BETWEEN_FILES + 2 * BOX_SIDE,
       ),
       height:
         titleStripHeight(group) +
-        rows * FILE_HEIGHTS[mode] +
+        rows * ROW_HEIGHTS[mode] +
         (rows - 1) * BETWEEN_FILES +
         SPACE.inside,
     };
@@ -108,7 +122,7 @@ export function filePlaces(
 ): Box[] {
   const { rows, filled } = gridOf(group.files.length, columns);
   const fileWidth = (width - 2 * BOX_SIDE - (filled - 1) * BETWEEN_FILES) / filled;
-  const height = FILE_HEIGHTS[mode];
+  const height = ROW_HEIGHTS[mode];
 
   return group.files.map((_, index) => ({
     x: BOX_SIDE + Math.floor(index / rows) * (fileWidth + BETWEEN_FILES),

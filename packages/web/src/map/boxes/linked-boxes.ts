@@ -70,10 +70,10 @@ function cheapest<Thing>(ranked: readonly Ranked<Thing>[], most: number): Thing[
     .map(({ thing }) => thing);
 }
 
-function widened({ sizes, links }: PlaceSearch, times: number): PlaceSearch {
+function widened({ sizes, links, gaps }: PlaceSearch, times: number): PlaceSearch {
   return searchFor(sizes, links, {
-    across: GAPS.across + times * MORE_ROOM.across,
-    down: GAPS.down + times * MORE_ROOM.down,
+    across: gaps.across + times * MORE_ROOM.across,
+    down: gaps.down + times * MORE_ROOM.down,
   });
 }
 
@@ -221,21 +221,23 @@ export interface Limits {
   mostLooked?: number;
 }
 
+export interface PlacingOptions extends Limits {
+  columns?: Columns;
+  /** The room between the boxes, as on the map unless told otherwise. */
+  gaps?: Gaps;
+}
+
 /**
  * Boxes in columns, close to what they are linked with, users on the left. Each
- * box has its sizes with one, two and three columns of files. With `columns`
- * given, the boxes stay in these, and only their shapes are chosen.
+ * box has the sizes it can take, the one with the fewest columns in it first. With
+ * `columns` given, the boxes stay in these, and only their shapes are chosen.
  */
 export function placeLinkedBoxes(
   sizes: readonly (readonly Size[])[],
   links: readonly BoxLink[],
-  {
-    columns,
-    mostTried = MOST_TRIED,
-    mostLooked = MOST_LOOKED,
-  }: Limits & { columns?: Columns } = {},
+  { columns, gaps = GAPS, mostTried = MOST_TRIED, mostLooked = MOST_LOOKED }: PlacingOptions = {},
 ): LinkedBoxes {
-  const search = searchFor(sizes, links, GAPS);
+  const search = searchFor(sizes, links, gaps);
   const arrangements =
     columns === undefined
       ? arrangementsOf(search, mostTried)
