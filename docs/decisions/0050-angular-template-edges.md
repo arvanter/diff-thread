@@ -88,7 +88,7 @@ caller. An unchanged template that the bundled compiler cannot parse
 yields no facts and no warning, so it is not found as a caller of a
 changed member: the repo's own build rejects a template with a real
 syntax error, which leaves only a template its older compiler reads
-differently (0 of 125 in the DT-002 re-run). Several style files
+differently (none in the DT-002 re-run). Several style files
 linked by one class share its one `Class.<styles>` symbol; the first by
 path stands for them. Pipes and child component tags are not linked:
 that needs Angular module and import analysis. Line endings are

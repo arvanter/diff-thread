@@ -35,6 +35,9 @@
     ".": "./dist/index.js",
     "./types": "./dist/types/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",

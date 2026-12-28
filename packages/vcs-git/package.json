@@ -14,6 +14,9 @@
     "code-review"
   ],
   "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+  },
   "homepage": "https://github.com/arvanter/diff-thread#readme",
   "bugs": {
     "url": "https://github.com/arvanter/diff-thread/issues"
@@ -29,6 +32,9 @@
   "exports": {
     ".": "./dist/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",

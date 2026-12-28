@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-16.
+- Partly superseded by [0107 Releases are started by hand](0107-releases-are-started-by-hand.md): a maintainer makes the PR with the new versions and starts the publishing by hand
 
 ## Context and Problem Statement
 

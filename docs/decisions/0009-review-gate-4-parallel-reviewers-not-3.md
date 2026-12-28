@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-16.
+- Partly superseded by [0105 The workflow needs no particular tool](0105-the-workflow-needs-no-particular-tool.md): the review is not tied to a tool, and its four perspectives are written down in the repo
 
 ## Context and Problem Statement
 
@@ -18,5 +19,5 @@ Not recorded.
 ## Decision Outcome
 
 **Decision:** the `/review` command's reviewer set adds a **Determinism
-Auditor** to the 3 shared reviewers of the dev-workflow plugin (QA
+Auditor** to the 3 shared reviewers of the workflow plugin (QA
 Auditor, Adversarial Engineer, Architecture Guard).

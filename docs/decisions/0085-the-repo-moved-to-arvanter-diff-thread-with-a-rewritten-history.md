@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-22 (DT-026).
 - Supersedes part of [0083 Decisions: one MADR record each, with an index and an archive](0083-decisions-one-madr-record-each-with-an-index-and-an-archive.md): an accepted record may also be edited to remove a private name, or to correct an issue number or link that a repository move changed
+- Partly superseded by [0106 Details of a private project are made generic](0106-details-of-a-private-project-are-made-generic.md): an accepted record may also be edited to make a detail generic that could identify a private project
 
 ## Context and Problem Statement
 

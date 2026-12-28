@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26 (DT-014).
+- Partly superseded by [0108 The tests run with one worker in CI](0108-the-tests-run-with-one-worker-in-ci.md): the number of workers is set to one instead of left to Vitest
 
 ## Context and Problem Statement
 

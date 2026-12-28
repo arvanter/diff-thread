@@ -72,10 +72,10 @@ packages/
   cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander, Walkthrough formatting and `diffthread view` (its local server, opening the browser). No analysis logic.
   web/       # the page `diffthread view` serves (Vite + React); private, copied into the CLI package by its build
 fixtures/    # base/head TS source pairs, one per pipeline scenario, with walkthrough.json/.txt snapshots
-docs/        # ARCHITECTURE.md, ROADMAP.md, DECISIONS.md (the index of decisions/), decisions/ (one record per decision, archive/), designs/ (signed-off designs)
+docs/        # ARCHITECTURE.md, ROADMAP.md, REVIEWING.md, DECISIONS.md (the index of decisions/), decisions/ (one record per decision, archive/), designs/ (signed-off designs)
 .ai/         # gitignored; holds only scratch/
   scratch/   # local working files: check results, pulled issue bodies, review snapshots, manual test steps, notes
-.claude/     # workflow.md (dev-workflow config), agents/ (project reviewers), settings
+.claude/     # agents/ (project reviewers)
 ```
 
 Epics, tickets and plans are GitHub issues on the
@@ -89,42 +89,35 @@ why the boundaries are drawn where they are.
 
 ## Planning Workflow
 
-The workflow commands come from the `wf@dev-workflow` plugin (each person
-enables it in their own user settings). Everything DiffThread-specific they need — checks,
-Non-negotiables, Conventions, Failure modes, extra reviewers, close-out
-steps — lives in `.claude/workflow.md`; keep that file in step with this one.
-Its Tracker section puts every design, epic, ticket and plan on GitHub, and
-it is at Config version 10 (plugin 0.22.0, which no longer logs triage
-decisions), so the commands need plugin 0.22.0 or later and `gh` with the
-`project` scope.
+Every design, epic, ticket and plan is a GitHub issue on the board. The
+workflow needs no particular tool: `CONTRIBUTING.md` ("How work is tracked"
+and "Workflow") says how each stage is done, and `docs/REVIEWING.md` what a
+review looks for.
 
-| Command         | When to use                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `/wf:design`    | Brainstorm what to build and why, before an epic — creates a `[DS-NNN] Design:` issue       |
-| `/wf:architect` | Large body of work spanning multiple stories — creates an `[EP-NNN] Epic:` issue            |
-| `/wf:ticket`    | Create a tracked unit of work (Story, Task, Bug, Spike) — creates a `[DT-NNN]` ticket issue |
-| `/wf:plan`      | Create an implementation plan for a ticket — creates a `plan` sub-issue of the ticket       |
-| `/wf:implement` | Execute an existing plan issue, on the ticket's own branch                                  |
-| `/wf:review`    | Mandatory gate after `/wf:implement` — parallel reviewers, then fixes; asks only your calls |
-| `/wf:close`     | After the PR merges — marks the ticket done, closes a finished epic, clears scratch         |
-| `/wf:next`      | Flag stuck items, rank the backlog, pick the next ticket                                    |
+| Stage     | When to use                                                                               |
+| --------- | ----------------------------------------------------------------------------------------- |
+| Design    | Brainstorm what to build and why, before an epic: a `[DS-NNN] Design:` issue              |
+| Epic      | Large body of work spanning multiple stories: an `[EP-NNN] Epic:` issue                   |
+| Ticket    | A tracked unit of work (Feature, Story, Task, Bug, Spike): a `[DT-NNN]` issue             |
+| Plan      | The approach for a ticket: a `plan` sub-issue of the ticket                               |
+| Implement | Carry out the plan, on the ticket's own branch                                            |
+| Review    | Mandatory gate after implementing: four reviewers, then fixes                             |
+| Close-out | After the PR merges: mark the ticket done, close a finished epic, clear its scratch files |
 
 ### Workflow order
 
 ```
-/wf:design → /wf:architect → /wf:ticket → /wf:plan → /wf:ticket → /wf:implement → /wf:review
-(design)     (epic)          (Feature)    (stories)  (Story)      (code)          (gate)
+design → epic → ticket (Feature) → plan (stories) → ticket (Story) → implement → review
 ```
 
 - Designs, epics and Features are optional for small standalone work.
-- `/plan` is optional — skip it when the ticket's acceptance criteria are
+- A plan is optional: skip it when the ticket's acceptance criteria are
   clear and the implementation has no significant unknowns.
 - A ticket is done only when its PR merges. Before that, its acceptance
   criteria must pass and the review gate must pass on the local change,
   before anything is committed. While the PR is open the ticket is
   `In Review`. The PR description starts `Closes #{ticket} · Closes #{plan}`,
-  so merging closes both; `/wf:close {ID}` then runs the close-out, which
-  commits nothing.
+  so merging closes both; the close-out then commits nothing.
 - Ticket IDs use the `DT-` prefix (`DT-001`, `DT-002`, ...); epic IDs use
   `EP-` (`EP-001`); design IDs use `DS-` (`DS-001`). Issue titles start with the ID in brackets.
 
@@ -134,22 +127,26 @@ decisions), so the commands need plugin 0.22.0 or later and `gh` with the
 | -------- | ---------------- | ------------------------------------ | ------------------------------------------------ |
 | Design   | Open, board Todo | Its epic moves to In Progress        | Its epic is done → closed, board Done            |
 | Epic     | Open, board Todo | First story starts being implemented | All stories done → closed, board Done            |
-| Ticket   | Open, board Todo | `/implement` begins                  | Its PR merges (`Closes #N`) → closed, board Done |
-| Plan     | Open, board Todo | `/implement` begins                  | Its PR merges (`Closes #N`) → closed, board Done |
+| Ticket   | Open, board Todo | Work on it begins                    | Its PR merges (`Closes #N`) → closed, board Done |
+| Plan     | Open, board Todo | Work on it begins                    | Its PR merges (`Closes #N`) → closed, board Done |
 
 Between the review gate and the merge, the ticket stays open and In
 Progress with `Status: In Review` in its body (its plan
 `Reviewed — Pending Merge`). Cancelled and out-of-date items are closed as
 not planned.
 
-Always change a status with the plugin's `transition.sh`, which updates the
-body's `Status`/`Updated` fields and the board column together. By hand,
-edit the body's `**Status:**` line and move the board card to match. Never
-leave an issue with a board column and a `Status` line that disagree.
+A status change updates the body's `**Status:**` and `**Updated:**` lines and
+the board column together. Never leave an issue with a board column and a
+`Status` line that disagree.
 
 ### Branch strategy
 
 Open a PR against `main` for every change — no direct pushes to `main`.
+GitHub refuses them, and blocks a merge until every required CI check has
+passed. The checks are required by job name: renaming, splitting, adding or
+removing a job or shard in `ci.yml` means updating the rule too (`CONTRIBUTING.md`,
+"Branching").
+Name a ticket branch `{type}/{id}-{slug}` (`CONTRIBUTING.md`, "Branching").
 Create ticket branches with no upstream
 (`git switch --no-track -c <branch> origin/main`) and push them by name
 (`git push -u origin <branch>`), never with a bare `git push`: a branch
@@ -169,21 +166,23 @@ an open PR runs all of CI, so later changes to it go out in one push.
 the change maps to one (e.g. `dt-012`), a short area name otherwise
 (e.g. `ci`, `deps`). Imperative mood, lowercase, no trailing period.
 Always a single line, with no body and no `Co-Authored-By` or other tool
-attribution (the plugin blocks commits that break this).
+attribution.
 
-### Review Gate (mandatory after every `/wf:implement`)
+### Review Gate (mandatory after every implementation)
 
-`/wf:review` spins up four parallel reviewers — the plugin's QA Auditor,
-Adversarial Engineer and Architecture & Convention Guard, plus the
-project's **Determinism Auditor** (`.claude/agents/determinism-auditor.md`:
-unstable sort order, `Map`/`Set` iteration-order leaks,
-`Date.now()`/`Math.random()` in pipeline code, floating hunk-matching
-heuristics) — then fixes what they found, asking first only about what is
-the user's to decide (including anything under the config's Risk paths),
-and lists every change so it can be undone. It runs on
-the local, uncommitted change; only after it passes is the work committed
-and the PR opened, with the ticket `In Review`. After the PR merges,
-`/wf:close {ID}` runs the close-out on GitHub.
+Four reviewers look at the change in parallel: a QA Auditor (every
+acceptance criterion), an Adversarial Engineer, an Architecture & Convention
+Guard, and the project's **Determinism Auditor**
+(`.claude/agents/determinism-auditor.md`: unstable sort order, `Map`/`Set`
+iteration-order leaks, `Date.now()`/`Math.random()` in pipeline code,
+floating hunk-matching heuristics). `docs/REVIEWING.md` lists the failures
+to hunt for, the severities and what to try by hand.
+
+Then fix what they found, asking first only about what is the maintainer's
+to decide (always for a change under `packages/core/src/types/` or
+`packages/vcs-git/`), and list every fix so it can be undone. The gate runs
+on the local, uncommitted change; only after it passes is the work committed
+and the PR opened, with the ticket `In Review`.
 
 ---
 
@@ -217,7 +216,8 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
     depends on a language, in `packages/web/src/map/boxes/`,
     `map/fit-text.ts`, `map/layout.ts` and the files of `model/` that
     groups and lines come from. Of `Math` only `abs`, `ceil`, `floor`,
-    `max`, `min`, `round`, `sign` and `trunc`.
+    `max`, `min`, `round`, `sign` and `trunc`. A new file that works out
+    groups, places or lines is added to that block of `eslint.config.js`.
   - **Text only in the page:** no raw HTML rendering in
     `packages/web/src` (`dangerouslySetInnerHTML`, `innerHTML`,
     `document.write` and the like; DECISIONS.md, "Local server for
@@ -266,7 +266,7 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
   the types in `packages/core/src/types/`, published as a claude.ai
   artifact at <https://claude.ai/artifact/8nPHidFFBXFRorHJL4SPmF>. Any
   change to those types (fields, unions, runtime-only types) updates the
-  HTML in the same PR. The `/wf:review` gate republishes the HTML to that same
+  HTML in the same PR. A maintainer republishes the HTML to that same
   URL before the PR opens; never publish it to a new URL.
 - **Fixtures are plain `base/`/`head/` folders, no committed `.git`** —
   see `fixtures/README.md`. Real git history is built at test time by
