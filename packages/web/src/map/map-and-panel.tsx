@@ -8,12 +8,20 @@ interface MapAndPanelProps extends Pick<PageMemory, 'panelWidthRef'> {
   kind: MapKind;
   /** Null while the panel is in full screen. */
   map: JSX.Element | null;
+  /** Stands on the map, but changes with the panel too, and so is no part of the map. */
+  buttonOnMap: JSX.Element | undefined;
   /** Null while it is closed. */
   panel: JSX.Element | null;
 }
 
 /** Another width draws neither the map nor the code again. */
-export const MapAndPanel = ({ kind, map, panel, panelWidthRef }: MapAndPanelProps): JSX.Element => {
+export const MapAndPanel = ({
+  kind,
+  map,
+  buttonOnMap,
+  panel,
+  panelWidthRef,
+}: MapAndPanelProps): JSX.Element => {
   const [width, setWidth] = useState(panelWidthRef.current);
 
   return (
@@ -23,7 +31,12 @@ export const MapAndPanel = ({ kind, map, panel, panelWidthRef }: MapAndPanelProp
       data-is-full={map === null}
       style={{ '--panel-width': `${String(width)}%` } as CSSProperties}
     >
-      {map}
+      {map === null ? null : (
+        <div className="map-place">
+          {buttonOnMap}
+          {map}
+        </div>
+      )}
       {map === null || panel === null ? null : (
         <PanelGrip
           width={width}

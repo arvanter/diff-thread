@@ -23,6 +23,7 @@ import {
   showCards,
   toggleFolders,
   toggleGroups,
+  type FileSpot,
   type MapState,
   type Spot,
 } from '../../src/map/map-state.js';
@@ -201,6 +202,358 @@ describe('the place of the map from “Compact” to “Detailed”', () => {
       expect(cornerOf(DETAILED, spot, place)).not.toEqual(cornerOf(COMPACT, spot, place));
     },
   );
+});
+
+describe('what stays where it is on the map with boxes of files, with nothing picked', () => {
+  const filesWithLine = ({ groups, lines }: GroupLayout): Required<FileSpot>[] =>
+    groups
+      .filter(({ group }) =>
+        lines.some(({ link }) => link.first === group || link.second === group),
+      )
+      .flatMap(({ group, files }) => files.map(({ file }) => ({ group, file })));
+
+  const SWITCHES = [
+    { to: 'detailed', before: COMPACT, after: DETAILED },
+    { to: 'compact', before: DETAILED, after: COMPACT },
+  ];
+
+  const WINDOWS = [
+    { width: 1390, height: 681 },
+    { width: 950, height: 661 },
+  ];
+
+  const cases = WINDOWS.flatMap((window) => SWITCHES.map((each) => ({ ...each, window })));
+
+  interface MoveOfBoxes {
+    place: MapPlace;
+    window: Size;
+    before: GroupLayout;
+    after: GroupLayout;
+  }
+
+  /** How far a spot goes over the screen, across and down. */
+  function moveOf(spot: Spot, { place, before, after }: MoveOfBoxes, next: MapPlace): number[] {
+    const [was, is] = [cornerOf(before, spot, place), cornerOf(after, spot, next)];
+
+    return [0, 1].map((axis) => Math.round(((is[axis] ?? NaN) - (was[axis] ?? NaN)) * 100) / 100);
+  }
+
+  it.each(cases)(
+    'is the file nearest to the middle, from the whole map to $to cards in $window.width pixels',
+    ({ before, after, window }) => {
+      const place = firstView(before, window);
+      const middle = [window.width / 2, window.height / 2];
+
+      const files = filesWithLine(before)
+        .map((spot) => {
+          const { x, y } = middleOf(found(boxOfSpot(before, spot)));
+          const [across = 0, down = 0] = middle;
+
+          return {
+            spot,
+            far: Math.hypot(place.x + x * place.zoom - across, place.y + y * place.zoom - down),
+          };
+        })
+        .sort((one, other) => one.far - other.far);
+      const move = { place, window, before, after };
+
+      expect(moveOf(found(files[0]).spot, move, placeAfter(move, undefined))).toEqual([0, 0]);
+    },
+  );
+
+  it.each(cases)(
+    'stays, or the map slides up to its margin in a window $window.width wide, wherever it is dragged: $to',
+    ({ before, after, window }) => {
+      const isAtMargin = (start: number, length: number, room: number): boolean => {
+        const margin = length > room ? 24 : Math.min(24, (room - length) / 2);
+
+        return [start, room - start - length].some((side) => Math.abs(side - margin) < 0.01);
+      };
+
+      const wrong: string[] = [];
+      let slides = 0;
+
+      for (const zoom of [0.6, 0.8, 1]) {
+        for (const spot of filesWithLine(before)) {
+          const middle = middleOf(found(boxOfSpot(before, spot)));
+          const place = {
+            x: window.width / 2 - middle.x * zoom,
+            y: window.height / 2 - middle.y * zoom,
+            zoom,
+          };
+          const move = { place, window, before, after };
+          const next = placeAfter(move, undefined);
+          const [across, down] = moveOf(spot, move, next);
+          const isRight =
+            (across === 0 || isAtMargin(next.x, after.width * zoom, window.width)) &&
+            (down === 0 || isAtMargin(next.y, after.height * zoom, window.height));
+
+          slides += across === 0 && down === 0 ? 0 : 1;
+          wrong.push(...(isRight ? [] : [`${spot.file.path} at ${String(zoom)}`]));
+        }
+      }
+
+      expect(wrong).toEqual([]);
+      expect(slides).toBeGreaterThan(0);
+    },
+  );
+
+  const OPEN = { width: 1000, height: 600 };
+  const [linked, linkedToo, alone] = COMPACT.groups.map(({ group }) => group);
+
+  /** Boxes of 200 × 70 with one file each, 200 × 40. Only the first two have a line. */
+  function boxesAt(corners: readonly (readonly [number, number])[], size: Size): GroupLayout {
+    const line = found(COMPACT.lines[0]);
+
+    return {
+      ...COMPACT,
+      ...size,
+      groups: corners.map(([x, y], index) => {
+        const placed = groupIn(COMPACT, index);
+        const file = { ...found(placed.files[0]), x: 0, y: 30, width: 200, height: 40 };
+
+        return { ...placed, x, y, width: 200, height: 70, files: [file] };
+      }),
+      lines: [{ ...line, link: { ...line.link, first: found(linked), second: found(linkedToo) } }],
+    };
+  }
+
+  it.each([
+    {
+      stays: 'one with a line before a nearer one',
+      corners: [
+        [600, 300],
+        [2000, 2000],
+        [400, 260],
+      ],
+      kept: linked,
+    },
+    {
+      stays: 'one without a line when it is alone',
+      corners: [
+        [2000, 300],
+        [2000, 2000],
+        [400, 260],
+      ],
+      kept: alone,
+    },
+    {
+      stays: 'one all in sight before one cut off',
+      corners: [
+        [-60, 300],
+        [2000, 2000],
+        [700, 260],
+      ],
+      kept: alone,
+    },
+    {
+      stays: 'one partly in sight',
+      corners: [
+        [-150, 300],
+        [400, -80],
+        [2000, 2000],
+      ],
+      kept: linked,
+    },
+    {
+      stays: 'the first of two that are equally near',
+      corners: [
+        [200, 260],
+        [600, 260],
+        [2000, 2000],
+      ],
+      kept: linked,
+    },
+  ] as const)('is $stays', ({ corners, kept }) => {
+    const size = { width: 4000, height: 4000 };
+    const place = { x: -1500, y: -1500, zoom: 1 };
+    const onMap = corners.map(([x, y]) => [x + 1500, y + 1500] as const);
+    const before = boxesAt(onMap, size);
+    const after = boxesAt(
+      onMap.map(([x, y], index) => [x + 10 * (index + 1), y + 7 * (index + 1)] as const),
+      size,
+    );
+    const move = { place, window: OPEN, before, after };
+    const moves = before.groups.map(({ group }) =>
+      moveOf({ group }, move, placeAfter(move, undefined)),
+    );
+
+    expect(before.groups.filter((_, index) => moves[index]?.every((by) => by === 0))).toEqual(
+      before.groups.filter(({ group }) => group === kept),
+    );
+  });
+
+  it('is the first of two that are equally near, whatever the numbers are rounded to', () => {
+    const size = { width: 4000, height: 4000 };
+    const before = boxesAt(
+      [
+        [0, 500],
+        [220, 500],
+        [3000, 3000],
+      ],
+      size,
+    );
+    const after = boxesAt(
+      [
+        [10, 500],
+        [250, 500],
+        [3000, 3000],
+      ],
+      size,
+    );
+
+    const kept = Array.from({ length: 200 }, (_, index) => {
+      const window = { width: 900 + index, height: 600 };
+      const zoom = 0.6 + index / 1000;
+      const place = { x: window.width / 2 - 210 * zoom, y: 300 - 550 * zoom, zoom };
+      const move = { place, window, before, after };
+
+      return moveOf({ group: found(linked) }, move, placeAfter(move, undefined));
+    });
+
+    expect(kept.filter(([across]) => across !== 0)).toEqual([]);
+  });
+
+  it('is all in sight when it ends at the edge of the window, whatever that is rounded to', () => {
+    const size = { width: 4000, height: 4000 };
+    const before = boxesAt(
+      [
+        [1303, 507],
+        [3000, 3000],
+        [900, 507],
+      ],
+      size,
+    );
+    const after = boxesAt(
+      [
+        [1313, 507],
+        [3000, 3000],
+        [930, 507],
+      ],
+      size,
+    );
+
+    const kept = Array.from({ length: 200 }, (_, index) => {
+      const zoom = 0.6 + index / 1000;
+      const place = { x: OPEN.width - 1503 * zoom, y: 300 - 550 * zoom, zoom };
+      const move = { place, window: OPEN, before, after };
+
+      return moveOf({ group: found(linked) }, move, placeAfter(move, undefined));
+    });
+
+    expect(kept.filter(([across]) => across !== 0)).toEqual([]);
+  });
+
+  it('stays from the second switch on when the map fits with compact cards alone', () => {
+    const compact = boxesAt(
+      [
+        [24, 24],
+        [300, 24],
+        [600, 24],
+      ],
+      { width: 900, height: 500 },
+    );
+    const detailed = boxesAt(
+      [
+        [24, 24],
+        [720, 24],
+        [1080, 24],
+      ],
+      { width: 1300, height: 500 },
+    );
+    const middle = { group: found(linkedToo) };
+    const moves: number[][] = [];
+    let place = firstView(compact, OPEN);
+
+    for (const [before, after] of [
+      [compact, detailed],
+      [detailed, compact],
+      [compact, detailed],
+    ] as const) {
+      const move = { place, window: OPEN, before, after };
+
+      place = placeAfter(move, undefined);
+      moves.push(moveOf(middle, move, place));
+    }
+
+    expect(moves).toEqual([
+      [72, 0],
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+
+  it.each([
+    { how: 'to the start', was: [24, 2000], is: [324, 2000], slides: -300 },
+    { how: 'to the end', was: [-1024, 2000], is: [-1024, 1500], slides: 500 },
+    { how: 'only as far as more comes into sight', was: [24, 900], is: [200, 900], slides: -124 },
+    {
+      how: 'to a smaller margin when little room is left',
+      was: [10, 980],
+      is: [60, 980],
+      slides: -50,
+    },
+    { how: 'not for 24 pixels', was: [24, 2000], is: [48, 2000], slides: 0 },
+    { how: 'for more than 24', was: [24, 2000], is: [49, 2000], slides: -25 },
+    { how: 'not beside space that was there before', was: [100, 2000], is: [324, 2000], slides: 0 },
+    { how: 'not when it is all in sight', was: [24, 500], is: [400, 500], slides: 0 },
+    { how: 'not when it is cut off at both ends', was: [24, 1200], is: [-100, 1200], slides: 0 },
+  ])('slides across and down each by itself, $how', ({ was, is, slides }) => {
+    const [[start = 0, length = 0], [end = 0, lengthAfter = 0]] = [was, is];
+    const inside = 400;
+    const window = { width: 1000, height: 1000 };
+
+    const moveAlong = (axis: 'x' | 'y', kept?: Spot): MapPlace => {
+      const isAcross = axis === 'x';
+      const layoutOf = (at: number, long: number): GroupLayout =>
+        boxesAt(
+          [isAcross ? [at, 300] : [300, at]],
+          isAcross ? { width: long, height: 900 } : { width: 900, height: long },
+        );
+
+      return placeAfter(
+        {
+          place: { x: 50, y: 50, zoom: 1, [axis]: start },
+          window,
+          before: layoutOf(inside - start, length),
+          after: layoutOf(inside - end, lengthAfter),
+        },
+        kept,
+      );
+    };
+
+    expect(moveAlong('x')).toEqual({ x: end + slides, y: 50, zoom: 1 });
+    expect(moveAlong('y')).toEqual({ x: 50, y: end + slides, zoom: 1 });
+
+    const asked = { group: found(linked) };
+
+    expect(moveAlong('x', asked)).toEqual({ x: end, y: 50, zoom: 1 });
+    expect(moveAlong('y', asked)).toEqual({ x: 50, y: end, zoom: 1 });
+  });
+});
+
+describe('a picked file under the button for lines behind boxes', () => {
+  const window = { width: 500, height: 300 };
+  const { group, files } = groupIn(COMPACT, 1);
+  const spot = { group, file: found(files[0]).file };
+
+  const [compact, detailed] = [COMPACT, DETAILED].map((layout) => ({
+    ...layout,
+    lines: layout.lines.map((line) => ({ ...line, hasFreeWay: false })),
+  }));
+
+  it.each([
+    { to: 'detailed', before: found(compact), after: found(detailed) },
+    { to: 'compact', before: found(detailed), after: found(compact) },
+  ])('stays there with $to cards', ({ before, after }) => {
+    const { x, y } = found(boxOfSpot(before, spot));
+    const place = { x: 20 - x, y: 270 - y, zoom: 1 };
+
+    expect(cornerOf(before, spot, place)).toEqual([20, 270]);
+    expect(cornerOf(after, spot, placeAfter({ place, window, before, after }, spot))).toEqual([
+      20, 270,
+    ]);
+  });
 });
 
 function failed(): never {

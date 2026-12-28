@@ -6,6 +6,7 @@ import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { codeAt, linked } from '../../../web/test/helpers/made-up-change.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import { renamed } from '../../../web/test/helpers/renamed.js';
 import { fullStep, modified, packageOf, story } from '../../../web/test/helpers/review-package.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { nearestTo } from './helpers/colors-in-picture.js';
@@ -794,6 +795,59 @@ test('a press right on a line lists its links, and one beside it does not', asyn
     await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
     await expect(statusOf(page)).toHaveText('b3 and p1, 5 links');
     expect((await boxOf(mapOf(page))).y).toBe(map.y);
+  }
+});
+
+test('a line and a link between two long names leave the bar and the map as they are', async ({
+  page,
+}) => {
+  const [from, to] = [
+    'aVeryLongNameOfAFunctionThatManyOthersUse',
+    'AnotherQuiteLongNameOfAComponentInAFile',
+  ];
+
+  await showMapOf(
+    page,
+    served,
+    ['b3', 'u1'].reduce(
+      (change, name) => renamed(change, name, from),
+      renamed(aroundAPick(), 'p1', to),
+    ),
+  );
+  await button(page, 'Boxes of files').click();
+
+  const heights = async (): Promise<number[][]> => {
+    const all: number[][] = [];
+
+    for (const width of [1440, 1040, 1039, 880, 879, 759, 479, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      await nextFrames(page);
+
+      const [bar, map] = [await boxOf(statusOf(page).locator('..')), await boxOf(mapOf(page))];
+
+      all.push([width, bar.height, map.y + (await page.evaluate(() => scrollY)), map.height]);
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await nextFrames(page);
+
+    return all;
+  };
+
+  const before = await heights();
+
+  for (const { index, says } of [
+    { index: 0, says: `${from} and ${to}, 5 links` },
+    { index: 1, says: `${from} uses ${to}` },
+  ]) {
+    const { x, y } = await middleOfLine(page.locator('.pressable-line').nth(index));
+
+    await page.mouse.click(x, y);
+    await expect(statusOf(page)).toContainText(says);
+    await panelOf(page).getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(statusOf(page)).toContainText(says);
+
+    expect(await heights(), says).toEqual(before);
   }
 });
 

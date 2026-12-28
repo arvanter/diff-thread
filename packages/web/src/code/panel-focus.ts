@@ -54,6 +54,32 @@ function showCode(panel: HTMLElement, { isAtPlace }: { isAtPlace: boolean }): vo
   }
 }
 
+interface StepGoal {
+  isForSpot: boolean;
+  isPageStill: boolean;
+}
+
+/** The button stays under the pointer, unless not even the title is in sight then. */
+function showList(title: HTMLElement, panel: HTMLElement): void {
+  const { top, bottom } = title.getBoundingClientRect();
+
+  focusOn(top < 0 ? panel : title);
+
+  if (bottom > window.innerHeight) {
+    title.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function showStep(title: HTMLElement, panel: HTMLElement, goal: StepGoal): void {
+  const spot = goal.isForSpot ? document.getElementById(SPOT_ID) : null;
+
+  focusOn(spot ?? titleOrPanel(title, panel));
+
+  if (!goal.isPageStill) {
+    bringIntoWindow(panel);
+  }
+}
+
 interface PanelFocus {
   panelRef: RefObject<HTMLElement | null>;
   titleRef: RefObject<HTMLHeadingElement | null>;
@@ -78,12 +104,13 @@ export function usePanelFocus({
 
   useEffect(() => {
     if (panel.isFocusDue && panelRef.current !== null && titleRef.current !== null) {
-      const spot = isForSpot ? document.getElementById(SPOT_ID) : null;
-
-      focusOn(spot ?? titleOrPanel(titleRef.current, panelRef.current));
-
-      if (!panel.isPageStill) {
-        bringIntoWindow(panelRef.current);
+      if (panel.list === undefined) {
+        showStep(titleRef.current, panelRef.current, {
+          isForSpot,
+          isPageStill: panel.isPageStill === true,
+        });
+      } else {
+        showList(titleRef.current, panelRef.current);
       }
 
       changePanel(giveFocus);

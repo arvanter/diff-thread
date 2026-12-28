@@ -1,0 +1,6 @@
+.corner {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--press) + var(--space-inside) + var(--space-near));
+  left: var(--space-inside);
+}

@@ -13,6 +13,7 @@ import {
   placeAfter,
   wholeMap,
   type MapPlace,
+  type RoomOnMap,
 } from '../../src/map/view.js';
 import type { MapSpot } from '../../src/map/map-state.js';
 import { reviewOf } from '../../src/model/review.js';
@@ -301,6 +302,87 @@ describe('a box that is brought into view or followed', () => {
 
     expect(bringIntoView(HERE, card, window)).toEqual({ ...HERE, y: row.y });
     expect(moveIntoView(HERE, card, window)).toEqual(HERE);
+  });
+});
+
+describe('a box that is brought into view or followed, with a button for a list on the map', () => {
+  const MAP = {
+    wide: WINDOW,
+    low: { width: 1048, height: 300 },
+    narrow: { width: 400, height: 648 },
+  };
+  const withButton = (window: Size): RoomOnMap => ({ ...window, hasListButton: true });
+
+  it.each([
+    { where: 'above the button', map: MAP.wide, box: boxAt(30, 504), brought: 0, followed: 0 },
+    { where: 'right beside it', map: MAP.wide, box: boxAt(204, 596), brought: 0, followed: 0 },
+    { where: 'a little under it', map: MAP.wide, box: boxAt(203, 520), brought: 40, followed: 16 },
+    { where: 'far under it', map: MAP.wide, box: boxAt(30, 560), brought: 80, followed: 80 },
+    {
+      where: 'under it on a low map',
+      map: MAP.low,
+      box: boxAt(30, 170),
+      brought: 38,
+      followed: 14,
+    },
+    {
+      where: 'under it and the zoom buttons',
+      map: MAP.narrow,
+      box: boxAt(50, 520, { width: 300 }),
+      brought: 40,
+      followed: 16,
+    },
+  ])('goes up as far as it has to: $where', ({ map, box, brought, followed }) => {
+    const window = withButton(map);
+
+    expect(bringIntoView(HERE, box, window)).toEqual({ ...HERE, y: 0 - brought });
+    expect(moveIntoView(HERE, box, window)).toEqual({ ...HERE, y: 0 - followed });
+  });
+
+  it('stays without the button', () => {
+    for (const [map, box] of [
+      [MAP.wide, boxAt(203, 520)],
+      [MAP.low, boxAt(30, 170)],
+      [MAP.narrow, boxAt(50, 520, { width: 300 })],
+    ] as const) {
+      expect(bringIntoView(HERE, box, map)).toEqual(HERE);
+      expect(moveIntoView(HERE, box, { ...map, hasListButton: false })).toEqual(HERE);
+    }
+  });
+
+  it('ends above the button when it comes to the lower left from the side', () => {
+    const box = boxAt(-300, 540);
+
+    for (const go of [bringIntoView, moveIntoView]) {
+      expect(onScreen(box, go(HERE, box, WINDOW))).toEqual([24, 524, 224, 624]);
+      expect(onScreen(box, go(HERE, box, withButton(WINDOW)))).toEqual([24, 480, 224, 580]);
+    }
+  });
+
+  it.each([
+    { how: 'brought', go: bringIntoView },
+    { how: 'followed', go: moveIntoView },
+  ])('has nothing over it afterwards, and isn’t moved again: $how', ({ go }) => {
+    const places = [-900, -60, -30, 0, 60, 190, 500, 540, 560, 870, 890, 1500];
+    const boxes = [200, 760].flatMap((width) =>
+      places.flatMap((x) => places.map((y) => boxAt(x, y, { width }))),
+    );
+
+    const isRight = (box: Box): boolean => {
+      const place = go(HERE, box, withButton(WINDOW));
+      const again = go(place, box, withButton(WINDOW));
+      const [left = 0, top = 0, right = 0, bottom = 0] = onScreen(box, place);
+
+      return [
+        left >= 0 && right <= 1048,
+        top >= 0 && bottom <= 696,
+        right <= 748 || bottom <= 648,
+        left >= 204 || bottom <= 604,
+        again.x === place.x && again.y === place.y,
+      ].every(Boolean);
+    };
+
+    expect(boxes.filter((box) => !isRight(box))).toEqual([]);
   });
 });
 

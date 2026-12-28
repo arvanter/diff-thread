@@ -7,7 +7,7 @@ import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js
 import type { FileSpot, LineSpot, MapSpot, Spot } from './map-state.js';
 import type { FileGroup, GroupFile } from '../model/file-groups.js';
 import type { Folder, FolderSpot } from '../model/folders.js';
-import { endAt, type GroupLayout, type PlacedGroup } from './boxes/group-layout.js';
+import { endAt, type GroupLayout, type GroupLine, type PlacedGroup } from './boxes/group-layout.js';
 
 /** A point of the map is on the screen at its own place times `zoom`, plus `x` and `y`. */
 export interface MapPlace {
@@ -23,6 +23,11 @@ export interface MapMove {
   after: AnyLayout;
 }
 
+/** What is brought into sight ends above the button for lines behind boxes, where that stands on the map. */
+export interface RoomOnMap extends Size {
+  hasListButton?: boolean;
+}
+
 export const FULL_SIZE = 1;
 export const HIGHEST_ZOOM = 2;
 
@@ -32,9 +37,16 @@ const MARGIN = SPACE.part;
 const SMALL_CUT = 2 * MARGIN;
 /** As wide as the frame of the map. */
 const TOLERANCE = 1;
+/** Far more than numbers are rounded by, and too little to see. */
+const ROUNDING = 0.01;
 
 const ZOOM_BUTTONS_CORNER: Size = { width: 300, height: PRESS.press + SPACE.inside };
 const REACT_FLOW_CORNER: Size = { width: 72, height: 28 };
+/** Wide enough for a number of three digits, also in a wide font. */
+const LIST_BUTTON_CORNER: Size = {
+  width: 204,
+  height: 2 * PRESS.press + SPACE.inside + SPACE.near,
+};
 /** A map that is lower or narrower may go on below the window of the browser. */
 const SMALL_MAP: Size = { width: 710, height: 420 };
 
@@ -90,14 +102,14 @@ function onScreen({ x, y, width, height }: Box, place: MapPlace): Box {
   };
 }
 
-function lowestEdge({ x, width }: Box, window: Size): number {
-  const height = window.height + ZOOM_BUTTONS_CORNER.height;
+function lowestEdge({ x, width }: Box, window: RoomOnMap): number {
+  const covered = [
+    x + width > window.width - ZOOM_BUTTONS_CORNER.width ? ZOOM_BUTTONS_CORNER.height : 0,
+    x < REACT_FLOW_CORNER.width ? REACT_FLOW_CORNER.height : 0,
+    window.hasListButton === true && x < LIST_BUTTON_CORNER.width ? LIST_BUTTON_CORNER.height : 0,
+  ];
 
-  if (x + width > window.width - ZOOM_BUTTONS_CORNER.width) {
-    return window.height;
-  }
-
-  return x < REACT_FLOW_CORNER.width ? height - REACT_FLOW_CORNER.height : height;
+  return window.height + ZOOM_BUTTONS_CORNER.height - Math.max(...covered);
 }
 
 function fits(start: number, length: number, room: number): boolean {
@@ -119,9 +131,10 @@ function outOfRoom(start: number, length: number, room: number): number {
 
 type Shift = Pick<MapPlace, 'x' | 'y'>;
 
-function cutOff(box: Box, window: Size, isSmall: boolean): Shift {
+function cutOff(box: Box, window: RoomOnMap, isSmall: boolean): Shift {
   const x = outOfRoom(box.x, box.width, window.width);
-  const lowest = isSmall ? window.height - MARGIN : lowestEdge({ ...box, x: box.x - x }, window);
+  const edge = lowestEdge({ ...box, x: box.x - x }, window);
+  const lowest = isSmall ? Math.min(edge, window.height - MARGIN) : edge;
 
   return { x, y: outOfRoom(box.y, box.height, lowest) };
 }
@@ -130,12 +143,11 @@ function isWithin(limit: number, { x, y }: Shift): boolean {
   return Math.round(Math.abs(x)) <= limit && Math.round(Math.abs(y)) <= limit;
 }
 
-function moveWithRoom(place: MapPlace, { x, y, width, height }: Box, window: Size): MapPlace {
-  return {
-    ...place,
-    x: place.x + moveIntoRoom(x, width, window.width),
-    y: place.y + moveIntoRoom(y, height, window.height),
-  };
+function moveWithRoom(place: MapPlace, box: Box, window: RoomOnMap): MapPlace {
+  const x = moveIntoRoom(box.x, box.width, window.width);
+  const lowest = Math.min(window.height, lowestEdge({ ...box, x: box.x + x }, window));
+
+  return { ...place, x: place.x + x, y: place.y + moveIntoRoom(box.y, box.height, lowest) };
 }
 
 function isLow({ height }: Size): boolean {
@@ -146,7 +158,7 @@ function isLow({ height }: Size): boolean {
  * Moves the map no further than it has to, at the zoom it has. `window` ends above the zoom
  * buttons.
  */
-export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
+export function moveIntoView(place: MapPlace, box: Box, window: RoomOnMap): MapPlace {
   const shown = onScreen(box, place);
   const cut = cutOff(shown, window, isLow(window));
 
@@ -159,7 +171,7 @@ export function moveIntoView(place: MapPlace, box: Box, window: Size): MapPlace 
  * Moves the map no further than it has to, and only makes it larger where it can't be read.
  * `window` ends above the zoom buttons.
  */
-export function bringIntoView(place: MapPlace, box: Box, window: Size): MapPlace {
+export function bringIntoView(place: MapPlace, box: Box, window: RoomOnMap): MapPlace {
   const zoom = Math.max(place.zoom, READABLE_ZOOM);
   const x = place.x + (box.x + box.width / 2) * (place.zoom - zoom);
   const y = place.y + (box.y + box.height / 2) * (place.zoom - zoom);
@@ -241,6 +253,11 @@ function boxesOn(layout: AnyLayout): MapBox[] {
       );
 }
 
+/** The lines that found no free way. A button opens their list. */
+export function linesWithoutWay(layout: AnyLayout | undefined): GroupLine[] {
+  return layout && 'groups' in layout ? layout.lines.filter(({ hasFreeWay }) => !hasFreeWay) : [];
+}
+
 function ownerOf(spot: Spot): FileGroup | Folder | number {
   if ('group' in spot) {
     return spot.group;
@@ -317,7 +334,10 @@ function spotsOn(layout: AnyLayout): PlacedSpot[] {
 function isInView(box: Box, { place, window }: MapMove): boolean {
   const { x, y, width, height } = onScreen(box, place);
 
-  return fits(x, width, window.width) && fits(y, height, window.height);
+  return (
+    fits(x + ROUNDING, width - 2 * ROUNDING, window.width) &&
+    fits(y + ROUNDING, height - 2 * ROUNDING, window.height)
+  );
 }
 
 function nearestToMiddle(
@@ -339,7 +359,7 @@ function nearestToMiddle(
   let nearest: PlacedSpot | undefined;
 
   for (const spot of spots) {
-    if (nearest === undefined || squaredDistanceOf(spot) < squaredDistanceOf(nearest)) {
+    if (nearest === undefined || squaredDistanceOf(spot) < squaredDistanceOf(nearest) - ROUNDING) {
       nearest = spot;
     }
   }
@@ -347,7 +367,22 @@ function nearestToMiddle(
   return nearest;
 }
 
+function fileInSight(before: GroupLayout, move: MapMove): Spot | undefined {
+  const linked = new Set(before.lines.flatMap(({ link }) => [link.first, link.second]));
+  const files = before.groups.flatMap((placed) => boxOfFiles(placed).inside);
+  const whole = files.filter(({ box }) => isInView(box, move));
+  const partly = files.filter(({ box }) => !isOutOfSight(box, move.place, move.window));
+  const seen = [whole, partly].find(({ length }) => length > 0) ?? files;
+  const withLine = seen.filter(({ spot }) => linked.has(spot.group));
+
+  return nearestToMiddle(withLine.length === 0 ? seen : withLine, move)?.spot;
+}
+
 function spotInSight(move: MapMove): Spot | undefined {
+  if ('groups' in move.before) {
+    return fileInSight(move.before, move);
+  }
+
   const spots = spotsOn(move.before);
   const inView = spots.filter(({ box }) => isInView(box, move));
   const parts = inView.filter(({ spot }) => partOf(spot) !== undefined);
@@ -371,10 +406,62 @@ export function partInSight(spot: Spot, move: MapMove): Spot | undefined {
   return nearestToMiddle(inside?.filter(({ box }) => isInSight(box)) ?? [], move)?.spot;
 }
 
+/** Leaves the map as it is in a direction in which all of it is in sight there. */
+function leftWhereItFits({ place, window, after }: MapMove, next: MapPlace): MapPlace {
+  const isWidthInView = fits(place.x, after.width * next.zoom, window.width);
+  const isAllInView = isWidthInView && fits(place.y, after.height * next.zoom, window.height);
+
+  return {
+    ...next,
+    x: isWidthInView ? place.x : next.x,
+    y: isAllInView ? place.y : next.y,
+  };
+}
+
+interface Stretch {
+  start: number;
+  length: number;
+}
+
+/** How far the map can slide to show more of itself, below zero towards the start of the window. */
+function unusedRoom({ start, length }: Stretch, room: number): number {
+  const margin = length > room ? MARGIN : Math.min(MARGIN, (room - length) / 2);
+  const end = room - start - length;
+
+  return (
+    Math.max(0, Math.min(end - margin, margin - start)) -
+    Math.max(0, Math.min(start - margin, margin - end))
+  );
+}
+
+/** A map that was beside empty space already stays. */
+function slideInto(room: number, was: Stretch, now: Stretch): number {
+  const unused = unusedRoom(now, room);
+
+  return Math.abs(unusedRoom(was, room)) <= MARGIN && Math.abs(unused) > MARGIN ? unused : 0;
+}
+
+/** Slides the map out of the empty space that new places brought beside it, and no further. */
+function besideNoNewRoom({ place, window, before, after }: MapMove, next: MapPlace): MapPlace {
+  const x = slideInto(
+    window.width,
+    { start: place.x, length: before.width * place.zoom },
+    { start: next.x, length: after.width * next.zoom },
+  );
+  const y = slideInto(
+    window.height,
+    { start: place.y, length: before.height * place.zoom },
+    { start: next.y, length: after.height * next.zoom },
+  );
+
+  return { ...next, x: next.x + x, y: next.y + y };
+}
+
 /**
  * Keeps one spot where it is on the screen when the places on the map change: `kept`, or else what
- * is in sight. In a direction in which the whole map still fits where it is, it doesn't move. A
- * map that got smaller than it can be zoomed out to is zoomed in that far.
+ * is in sight. Without `kept`, the map with boxes of files still slides out of new empty space, and
+ * the others don't move in a direction in which the whole map still fits where it is. A map that got
+ * smaller than it can be zoomed out to is zoomed in that far.
  */
 export function placeAfter(move: MapMove, kept: Spot | undefined): MapPlace {
   const { place, before, after, window } = move;
@@ -388,12 +475,15 @@ export function placeAfter(move: MapMove, kept: Spot | undefined): MapPlace {
     return place;
   }
 
-  const isWidthInView = kept === undefined && fits(x, after.width * zoom, window.width);
-  const isAllInView = isWidthInView && fits(y, after.height * zoom, window.height);
-
-  return {
-    x: isWidthInView ? x : x + (from.x * place.zoom - to.x * zoom),
-    y: isAllInView ? y : y + (from.y * place.zoom - to.y * zoom),
+  const steady = {
+    x: x + (from.x * place.zoom - to.x * zoom),
+    y: y + (from.y * place.zoom - to.y * zoom),
     zoom,
   };
+
+  if (kept !== undefined) {
+    return steady;
+  }
+
+  return 'groups' in after ? besideNoNewRoom(move, steady) : leftWhereItFits(move, steady);
 }

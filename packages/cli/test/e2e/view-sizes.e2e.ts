@@ -237,6 +237,7 @@ const MAPS_AND_CODE = [
   { change: changeInFolders, presses: ['By folder', 'Open all', 'Detailed', /^send, /] },
   { change: everyKind, presses: ['Boxes of files', 'Detailed', /^src\/settle\.ts, /] },
   { change: aroundAPick, presses: ['Boxes of files', /^p1$/, /^src\/p\.ts, /, 'Clear'] },
+  { change: usedByMany, presses: ['Boxes of files', 'Detailed', /lines behind boxes$/] },
 ];
 
 test('no words are cut off and nothing is covered, in a wide, a normal and a narrow window', async ({
@@ -405,6 +406,225 @@ test('the tools above the boxes of files stay in one row, with “Moving light�
 
       expect(new Set(tops).size, String(width)).toBe(1);
     }
+  }
+});
+
+test('the tools above the boxes of files stay in one row down to a window 880 pixels wide', async ({
+  page,
+}) => {
+  for (const change of [aroundAPick, usedByMany]) {
+    await showBoxesInWideFont(page, change());
+
+    const rows: number[][] = [];
+
+    for (const width of [1120, 1040, 1039, 1000, 880, 879]) {
+      await page.setViewportSize({ width, height: 900 });
+      await nextFrames(page);
+
+      const names = ['Boxes of files', 'By folder', 'Compact', 'Detailed', 'Code panel'];
+      const tops = await Promise.all(
+        [...names, 'Moving light'].map(async (name) => (await boxOf(button(page, name))).y),
+      );
+
+      rows.push([width, new Set(tops).size]);
+    }
+
+    expect(rows).toEqual([
+      [1120, 1],
+      [1040, 1],
+      [1039, 1],
+      [1000, 1],
+      [880, 1],
+      [879, 2],
+    ]);
+  }
+});
+
+const BEHIND = /lines behind boxes$/;
+
+test('the button for lines behind boxes stands on the map, and lies on nothing else there', async ({
+  page,
+}) => {
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+
+  const others = [
+    page.getByRole('group', { name: 'Zoom' }),
+    page.locator('.react-flow__attribution'),
+  ];
+
+  const expectInCorner = async (where: string): Promise<void> => {
+    const [frame, corner] = [await boxOf(mapOf(page)), await boxOf(button(page, BEHIND))];
+    const [right, bottom] = [corner.x + corner.width, corner.y + corner.height];
+
+    expect([corner.x - frame.x, frame.y + frame.height - bottom], where).toEqual([
+      SPACE.inside,
+      PRESS.press + SPACE.inside + SPACE.near,
+    ]);
+
+    expect(right - frame.x, where).toBeLessThanOrEqual(204);
+
+    for (const other of others) {
+      const { x, y } = await boxOf(other);
+
+      expect(right <= x || bottom <= y, where).toBe(true);
+    }
+  };
+
+  for (const font of ['system-ui', "Verdana, 'DejaVu Sans'"]) {
+    await page.evaluate((words) => {
+      document.documentElement.style.setProperty('--font-words', words);
+    }, font);
+
+    for (const width of [1440, 1000, 880]) {
+      await page.setViewportSize({ width, height: 900 });
+      await nextFrames(page);
+      await expectInCorner(`${font}, ${String(width)}, the panel closed`);
+      await button(page, BEHIND).click();
+      await expect(panelOf(page)).toBeVisible();
+      await expectInCorner(`${font}, ${String(width)}, the panel open`);
+      await button(page, BEHIND).click();
+      await expect(panelOf(page)).toBeHidden();
+    }
+  }
+});
+
+test('the button for lines behind boxes stays under the pointer when it is pressed, at any width', async ({
+  page,
+}) => {
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+
+  const places = async (): Promise<unknown[]> => [
+    await boxOf(button(page, BEHIND)),
+    await boxOf(button(page, 'Moving light')),
+    (await boxOf(mapOf(page))).y,
+    await page.evaluate(() => scrollY),
+  ];
+
+  for (const font of ['system-ui', "Verdana, 'DejaVu Sans'"]) {
+    await page.evaluate((words) => {
+      document.documentElement.style.setProperty('--font-words', words);
+    }, font);
+
+    for (const { width, height } of [
+      ...[1440, 880, 879, 875, 860, 800, 480, 375].map((width) => ({ width, height: 900 })),
+      { width: 860, height: 700 },
+    ]) {
+      await page.setViewportSize({ width, height });
+      await nextFrames(page);
+
+      const where = `${font}, ${String(width)} × ${String(height)}`;
+      const before = await places();
+      const [behind, map] = [await boxOf(button(page, BEHIND)), await boxOf(mapOf(page))];
+
+      expect(behind.y > map.y, where).toBe(width >= 880);
+
+      await button(page, BEHIND).click();
+      await expect(panelOf(page)).toBeVisible();
+      await nextFrames(page);
+      expect(await places(), `${where}, the panel open`).toEqual(before);
+
+      await button(page, BEHIND).click();
+      await expect(panelOf(page)).toBeHidden();
+      await nextFrames(page);
+      expect(await places(), `${where}, the panel closed`).toEqual(before);
+    }
+  }
+});
+
+test('the button for lines behind boxes moves no tool and no map in a narrow window when it comes', async ({
+  page,
+}) => {
+  const placesWith = async (change: ReviewPackage): Promise<unknown[]> => {
+    await showBoxesInWideFont(page, change);
+
+    const places: unknown[] = [];
+
+    for (const width of [879, 800, 720, 540]) {
+      await page.setViewportSize({ width, height: 900 });
+      await nextFrames(page);
+
+      const names = ['By folder', 'Compact', 'Detailed', 'Code panel', 'Moving light'];
+      const tools = await Promise.all(names.map((name) => boxOf(button(page, name))));
+
+      places.push([width, ...tools, await boxOf(mapOf(page))]);
+    }
+
+    return places;
+  };
+
+  const without = await placesWith(aroundAPick());
+
+  await expect(button(page, BEHIND)).toHaveCount(0);
+  expect(await placesWith(usedByMany())).toEqual(without);
+  await expect(button(page, BEHIND)).toHaveCount(1);
+});
+
+test('the button for lines behind boxes stays under the pointer on a page that is scrolled', async ({
+  page,
+}) => {
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+
+  for (const width of [1440, 880, 860]) {
+    await page.setViewportSize({ width, height: 700 });
+    await nextFrames(page);
+
+    const { y } = await boxOf(button(page, BEHIND));
+
+    await page.evaluate((to) => {
+      scrollTo(0, to);
+    }, y - 20);
+    await nextFrames(page);
+
+    const before = await boxOf(button(page, BEHIND));
+
+    expect(before.y, String(width)).toBeLessThan(y);
+
+    await button(page, BEHIND).click();
+    await expect(panelOf(page)).toBeVisible();
+    await nextFrames(page);
+    expect(await boxOf(button(page, BEHIND)), String(width)).toEqual(before);
+    await expect(button(page, BEHIND)).not.toBeFocused();
+    await expect(page.locator(':focus')).toBeInViewport();
+
+    await button(page, BEHIND).click();
+    await expect(panelOf(page)).toBeHidden();
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+    });
+  }
+});
+
+test('the list of lines behind boxes comes into sight in a window too low for it', async ({
+  page,
+}) => {
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+
+  for (const { width, height } of [
+    { width: 640, height: 400 },
+    { width: 800, height: 540 },
+  ]) {
+    await page.setViewportSize({ width, height });
+    await nextFrames(page);
+    await button(page, BEHIND).click();
+
+    const title = panelOf(page).getByRole('heading', { level: 2 });
+
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport({ ratio: 1 });
+
+    const { y, height: high } = await boxOf(title);
+
+    expect(Math.round(y + high), `${String(width)}, no further than that`).toBe(height);
+
+    await button(page, BEHIND).click();
+    await expect(panelOf(page)).toBeHidden();
+    await page.evaluate(() => {
+      scrollTo(0, 0);
+    });
   }
 });
 

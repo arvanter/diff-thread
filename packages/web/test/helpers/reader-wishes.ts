@@ -8,10 +8,17 @@ export const ReaderWish = {
 
 export type ReaderWish = (typeof ReaderWish)[keyof typeof ReaderWish];
 
+const NARROW = '(max-width: 879px)';
+
 let wishes: readonly ReaderWish[] | undefined;
+let isNarrow = false;
 const listeners = new Set<() => void>();
 
 const askedFor = (query: string): boolean => {
+  if (query === NARROW) {
+    return isNarrow;
+  }
+
   const all: readonly string[] = Object.values(ReaderWish);
   const parts = query.split(', ');
 
@@ -21,6 +28,14 @@ const askedFor = (query: string): boolean => {
 
   return wishes?.some((wish) => parts.includes(wish)) === true;
 };
+
+function tellListeners(): void {
+  act(() => {
+    listeners.forEach((listener) => {
+      listener();
+    });
+  });
+}
 
 /** Of all that the page asks the browser for, in place of what a test said before. */
 export function readerWishes(...next: readonly ReaderWish[]): void {
@@ -37,11 +52,13 @@ export function readerWishes(...next: readonly ReaderWish[]): void {
     }),
   });
 
-  act(() => {
-    listeners.forEach((listener) => {
-      listener();
-    });
-  });
+  tellListeners();
+}
+
+/** Under 880 pixels wide, or wider again. */
+export function narrowWindow(next: boolean): void {
+  isNarrow = next;
+  tellListeners();
 }
 
 /** jsdom can't be asked. So that nothing moves in a test that doesn't say so, it asks for less motion. */
