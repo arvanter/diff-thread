@@ -1,13 +1,14 @@
 import { memo, useId, type ComponentProps, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
 import { useMapActions, type MapActions } from '../code/panel-actions.js';
-import { PanelLayout, lineBeside, openStep } from '../code/panel-state.js';
+import { PanelLayout, lineBeside, openStep, type PanelState } from '../code/panel-state.js';
 import type { GroupLink } from '../model/group-links.js';
 import type { Review } from '../model/review.js';
 import type { OnMapProps } from './both-maps.js';
 import { GroupLegend } from './boxes/group-legend.js';
 import { GroupsOnMap } from './boxes/groups-on-map.js';
 import { useLinesBehind, type LinesBehind } from './boxes/lines-behind.js';
+import { LinesBehindButton } from './boxes/lines-behind-button.js';
 import type { CardMode } from './card-text.js';
 import { boxFurtherRight, keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
 import { FoldersOnMap } from './folders-on-map.js';
@@ -126,12 +127,23 @@ const OpenedPanel = ({ review, memory, linesBehind }: OpenedPanelProps): JSX.Ele
   );
 };
 
+type OpenedBeside = Pick<DrawnMapProps, 'openedSpot' | 'openedLine' | 'isCodeOpened'>;
+
+function openedBeside(panel: PanelState): OpenedBeside {
+  const step = openStep(panel);
+
+  return {
+    openedSpot: step?.card,
+    openedLine: lineBeside(panel),
+    isCodeOpened: step !== undefined && step.circle === undefined,
+  };
+}
+
 export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const { state, change, placesRef, groupLayoutOf, panel, reviewed } = memory;
   const helpId = useId();
   const { map, shownPath } = useDrawnMap(review, state, groupLayoutOf);
-  const step = openStep(panel);
-  const isCodeOpened = step !== undefined && step.circle === undefined;
+  const opened = openedBeside(panel);
   const actions = useMapActions(review, memory);
   const linesBehind = useLinesBehind(map, actions.onOpenLineFromList);
   const isFull = panel.layout === PanelLayout.full;
@@ -144,7 +156,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
           memory={memory}
           shownPath={shownPath}
           pick={map.pick}
-          linesBehind={linesBehind}
+          hasListButton={linesBehind !== undefined}
         />
       )}
       <MapAndPanel
@@ -159,14 +171,13 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
               change={change}
               reviewed={reviewed}
               placesRef={placesRef}
-              openedSpot={step?.card}
-              openedLine={lineBeside(panel)}
-              isCodeOpened={isCodeOpened}
+              {...opened}
               {...actions}
               helpId={helpId}
             />
           )
         }
+        buttonOnMap={linesBehind && <LinesBehindButton memory={memory} count={linesBehind.count} />}
         panel={
           panel.layout === PanelLayout.closed ? null : (
             <OpenedPanel review={review} memory={memory} linesBehind={linesBehind} />
@@ -179,7 +190,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
           map={map}
           mode={state.mode}
           shownPath={shownPath}
-          hasOpenedCard={isCodeOpened && step.card !== undefined}
+          hasOpenedCard={opened.isCodeOpened && opened.openedSpot !== undefined}
           hasReviewed={reviewed.size > 0}
           helpId={helpId}
         />

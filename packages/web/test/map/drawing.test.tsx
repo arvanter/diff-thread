@@ -89,6 +89,27 @@ describe('the map with boxes of files', () => {
   });
 });
 
+describe('the map with lines behind boxes', () => {
+  it('is not drawn again when their list opens or closes', () => {
+    showMap(usedByMany());
+    press(tool('Group', 'Boxes of files'));
+
+    const button = screen.getByRole('button', { name: /lines behind boxes$/ });
+
+    expect(drawnBox).toHaveBeenCalled();
+
+    drawnBox.mockClear();
+    press(button);
+
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+
+    press(button);
+
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(drawnBox).not.toHaveBeenCalled();
+  }, 30_000);
+});
+
 describe('the other boxes of files', () => {
   it('are not drawn again when a line gets the focus', () => {
     showMap(aroundAPick());

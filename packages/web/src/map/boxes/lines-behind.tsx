@@ -7,6 +7,7 @@ import { CodeName } from '../../text/code-text.js';
 import { SourceText } from '../../text/source-text.js';
 import type { ShownMap } from '../drawn-map.js';
 import { MapKind } from '../map-state.js';
+import { linesWithoutWay } from '../view.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
 import { wholeTitle } from './group-text.js';
 
@@ -91,7 +92,7 @@ export function useLinesBehind(
   const layout = map.kind === MapKind.group ? map.layout : undefined;
 
   return useMemo(() => {
-    const lines = layout?.lines.filter(({ hasFreeWay }) => !hasFreeWay) ?? [];
+    const lines = linesWithoutWay(layout);
 
     if (layout === undefined || lines.length === 0) {
       return undefined;

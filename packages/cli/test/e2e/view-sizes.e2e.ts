@@ -237,6 +237,7 @@ const MAPS_AND_CODE = [
   { change: changeInFolders, presses: ['By folder', 'Open all', 'Detailed', /^send, /] },
   { change: everyKind, presses: ['Boxes of files', 'Detailed', /^src\/settle\.ts, /] },
   { change: aroundAPick, presses: ['Boxes of files', /^p1$/, /^src\/p\.ts, /, 'Clear'] },
+  { change: usedByMany, presses: ['Boxes of files', 'Detailed', /lines behind boxes$/] },
 ];
 
 test('no words are cut off and nothing is covered, in a wide, a normal and a narrow window', async ({
@@ -404,6 +405,86 @@ test('the tools above the boxes of files stay in one row, with â€œMoving lightâ€
       );
 
       expect(new Set(tops).size, String(width)).toBe(1);
+    }
+  }
+});
+
+test('the tools above the boxes of files stay in one row down to a window 880 pixels wide', async ({
+  page,
+}) => {
+  for (const change of [aroundAPick, usedByMany]) {
+    await showBoxesInWideFont(page, change());
+
+    const rows: number[][] = [];
+
+    for (const width of [1120, 1040, 1039, 1000, 880, 879]) {
+      await page.setViewportSize({ width, height: 900 });
+      await nextFrames(page);
+
+      const names = ['Boxes of files', 'By folder', 'Compact', 'Detailed', 'Code panel'];
+      const tops = await Promise.all(
+        [...names, 'Moving light'].map(async (name) => (await boxOf(button(page, name))).y),
+      );
+
+      rows.push([width, new Set(tops).size]);
+    }
+
+    expect(rows).toEqual([
+      [1120, 1],
+      [1040, 1],
+      [1039, 1],
+      [1000, 1],
+      [880, 1],
+      [879, 2],
+    ]);
+  }
+});
+
+const BEHIND = /lines behind boxes$/;
+
+test('the button for lines behind boxes stands on the map, and lies on nothing else there', async ({
+  page,
+}) => {
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+
+  const others = [
+    page.getByRole('group', { name: 'Zoom' }),
+    page.locator('.react-flow__attribution'),
+  ];
+
+  const expectInCorner = async (where: string): Promise<void> => {
+    const [frame, corner] = [await boxOf(mapOf(page)), await boxOf(button(page, BEHIND))];
+    const [right, bottom] = [corner.x + corner.width, corner.y + corner.height];
+
+    expect([corner.x - frame.x, frame.y + frame.height - bottom], where).toEqual([
+      SPACE.inside,
+      PRESS.press + SPACE.inside + SPACE.near,
+    ]);
+
+    expect(right - frame.x, where).toBeLessThanOrEqual(204);
+
+    for (const other of others) {
+      const { x, y } = await boxOf(other);
+
+      expect(right <= x || bottom <= y, where).toBe(true);
+    }
+  };
+
+  for (const font of ['system-ui', "Verdana, 'DejaVu Sans'"]) {
+    await page.evaluate((words) => {
+      document.documentElement.style.setProperty('--font-words', words);
+    }, font);
+
+    for (const width of [1440, 1000, 880, 800, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      await nextFrames(page);
+      await expectInCorner(`${font}, ${String(width)}, the panel closed`);
+      await button(page, BEHIND).click();
+      await expect(panelOf(page)).toBeVisible();
+      await expectInCorner(`${font}, ${String(width)}, the panel open`);
+      await button(page, BEHIND).click();
+      await expect(panelOf(page)).toBeHidden();
     }
   }
 });

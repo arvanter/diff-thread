@@ -197,6 +197,53 @@ test('each box stays in its column, with the same boxes above it, when it is det
   expect(await placesOf(page)).not.toEqual(places);
 });
 
+test('the file nearest to the middle of the map stays there when the cards change', async ({
+  page,
+}) => {
+  const nearestFile = async (): Promise<{ path: string; x: number; y: number }> => {
+    await nextFrames(page);
+
+    const map = await boxOf(mapOf(page));
+    const files = await page.locator(file).evaluateAll((all) =>
+      all.map((each) => {
+        const { x, y, width, height } = each.getBoundingClientRect();
+
+        return { path: each.ariaLabel?.split(', ')[0] ?? '', x, y, width, height };
+      }),
+    );
+    const farOf = ({ x, y, width, height }: Box): number =>
+      Math.hypot(x + width / 2 - map.x - map.width / 2, y + height / 2 - map.y - map.height / 2);
+
+    return files.reduce((nearest, one) => (farOf(one) < farOf(nearest) ? one : nearest));
+  };
+
+  for (const { width, isWhole } of [
+    { width: 1440, isWhole: true },
+    { width: 1440, isWhole: false },
+    { width: 1000, isWhole: false },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await showBoxes(page, changeInFolders());
+
+    await (isWhole
+      ? button(page, 'Detailed').click()
+      : button(page, 'Zoom in').click({ clickCount: 2, delay: 400 }));
+
+    for (const cards of isWhole ? ['Compact', 'Detailed'] : ['Detailed', 'Compact', 'Detailed']) {
+      const { path, x, y } = await nearestFile();
+
+      await button(page, cards).click();
+      await nextFrames(page);
+
+      const now = await page
+        .locator(`${file}[aria-label^="${path}, "]`)
+        .evaluate((element) => element.getBoundingClientRect().toJSON() as Box);
+
+      expect([now.x - x, now.y - y].map(Math.round), `${String(width)}, ${cards}`).toEqual([0, 0]);
+    }
+  }
+});
+
 test('a removed file, an unchanged one and each kind of line look like what they stand for', async ({
   page,
 }) => {
@@ -583,6 +630,39 @@ test('a file that something covers, or the lower edge cuts off, comes out by an 
 
     expect(y + height, JSON.stringify(room)).toBeLessThanOrEqual(lowest);
   }
+});
+
+test('a file under the button for lines behind boxes comes out by an arrow key, and for its code', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showBoxes(page, usedByMany());
+
+  const behind = button(page, /lines behind boxes$/);
+  const [one, other] = [button(page, /^src\/page5\.ts, /), button(page, /^src\/parts5\.ts, /)];
+
+  const expectAbove = async (file: Locator): Promise<void> => {
+    await nextFrames(page);
+
+    const { y, height } = await boxOf(file);
+
+    expect(y + height).toBeLessThanOrEqual((await boxOf(behind)).y);
+  };
+
+  await button(page, /^Zoom to 100%/).click();
+  await tabTo(page, one);
+  await giveRoom(page, other, { left: 20, bottom: 30 });
+  await page.keyboard.press('ArrowDown');
+  await expect(other).toBeFocused();
+  await expectAbove(other);
+
+  await giveRoom(page, one, { left: 20, bottom: 30 });
+
+  const { height } = await boxOf(one);
+
+  await one.click({ position: { x: 90, y: height - 4 } });
+  await expect(panelOf(page)).toBeVisible();
+  await expectAbove(one);
 });
 
 /** The map ends that far below the window, whatever room the tools above it take. */

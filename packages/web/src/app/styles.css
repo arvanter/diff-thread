@@ -548,10 +548,14 @@ li:last-child > .dot-cell::before {
   margin-bottom: calc(-1 * var(--space-near));
 }
 
-.map-view {
+.map-place {
   position: relative;
   flex: 1;
   min-width: 440px;
+}
+
+.map-view {
+  height: 100%;
 }
 
 .map-view > [role='group'] {
@@ -1321,17 +1325,6 @@ mark[data-place][data-gap] {
   }
 }
 
-/* The boxes of files have fewer tools. The button for a list may come with another kind of card, so its room counts. */
-@media (max-width: 1120px) {
-  .map-toolbar > .map-tools {
-    flex-basis: 100%;
-  }
-
-  .map-and-panel[data-map='group'] {
-    --above-map: 261px;
-  }
-}
-
 @media (max-width: 1039px) {
   .map-status {
     min-height: 3lh;
@@ -1342,7 +1335,7 @@ mark[data-place][data-gap] {
   }
 
   .map-and-panel[data-map='group'] {
-    --above-map: 281px;
+    --above-map: 237px;
   }
 }
 
@@ -1373,6 +1366,14 @@ mark[data-place][data-gap] {
 }
 
 @media (max-width: 879px) {
+  .map-toolbar > .map-tools {
+    flex-basis: 100%;
+  }
+
+  .map-and-panel[data-map='group'] {
+    --above-map: 281px;
+  }
+
   .map-and-panel {
     flex-direction: column;
     gap: var(--space-inside);
@@ -1383,13 +1384,13 @@ mark[data-place][data-gap] {
     display: none;
   }
 
-  .map-view {
+  .map-place {
     flex: none;
     min-width: 0;
     height: var(--height);
   }
 
-  .map-view:not(:only-child) {
+  .map-place:not(:only-child) {
     height: max(200px, calc(var(--height) * 0.4));
   }
 

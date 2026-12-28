@@ -161,7 +161,7 @@ export const GroupsOnMap = ({
 }: GroupsOnMapProps): JSX.Element => {
   const { layout, pick: shownPick } = map;
   const { state, change, onOpenLine } = actions;
-  const { onBlur, showFocused } = useShowFocused(state);
+  const { onBlur, showFocused } = useShowFocused(state, layout);
   const lit = useMemo(() => shownPick && lightOnGroups(layout, shownPick), [layout, shownPick]);
 
   useSteadyMap(layout, placesRef, { key: MapKind.group, picked: shownPick?.places ?? [] });

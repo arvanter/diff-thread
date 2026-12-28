@@ -183,6 +183,15 @@ lower edge of a small map keeps its free room, also for what is in sight: on one
 at its least height for everything, and on one narrower than 710 pixels for what
 the reader goes to.
 
+When the places change and nothing is picked, `placeAfter` keeps one spot where it is
+on the screen. On the map with boxes of files that is the file nearest to the middle,
+first of those all in sight, and a file whose box has a line before one without: a box
+without a line may stand elsewhere with the other cards. When the map then ends more than
+24 pixels beside empty space, although more of it could be in sight, it slides back to
+its margin, or until all of it is in sight. A map that stood that way before stays. The
+two older maps don't move across when their whole width still fits, nor down when all
+of them does.
+
 The sizes of text and the spaces that these functions count with are in
 `ui/values.ts`, and the styles have the same ones in `ui/values.css`. For one
 list, a build step would have to write the styles, or the page to read its own
@@ -263,7 +272,10 @@ narrow enough that a press right on a line is never for the one beside it, and i
 out where a box lies, so that no line is pressed through a box. Escape or a
 press on the ground lets go. `group-legend.tsx` explains the marks of this map.
 `lines-behind.tsx` makes the list of the lines without a free way, which the code panel
-shows without knowing what is in it. See
+shows without knowing what is in it. Its button, `lines-behind-button.tsx`, stands on
+the map: `map-and-panel.tsx` gives it a place there, and what `view.ts` brings
+into sight ends above it. What stays where it is when the cards change may lie under it.
+See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the map with boxes of files goes from card to card.
@@ -821,7 +833,9 @@ folder. Each file then builds fixtures as repositories, runs
   map nor the page moves for what is in sight already, on the older maps too, that a drag
   may start on a name, that a box keeps its column, how each file and line
   looks, that the kinds of lines can be told apart on a small map, read from a
-  picture, that the list of lines behind boxes has them all, the keyboard, and axe.
+  picture, that the list of lines behind boxes has them all, that a file comes out from
+  under the button for it, that the file nearest to the middle stays when the cards
+  change, the keyboard, and axe.
 - `view-pick.e2e.ts` picks a box and a file there: that nothing on the map moves and
   the blue frame stays the same from the press to the pick, that only the keyboard
   shows a thin line in it, that the bar keeps its height, that a drag picks nothing,
@@ -840,7 +854,8 @@ folder. Each file then builds fixtures as repositories, runs
   whole page: that no words are cut off and that nothing that can be pressed and
   no heading is covered. Where the panel stands beside the map, the map ends
   just above the edge of the window, or one row of tools higher in a narrow
-  one. It also presses beside the thin grip, and measures a link on a line of
+  one. The tools above the boxes of files have one row down to 880 pixels, and the
+  button for lines behind boxes has its place on the map. It also presses beside the thin grip, and measures a link on a line of
   its own.
 - `view-colors.e2e.ts` measures the colors that are drawn: that the frame of
   what can be pressed can be seen in light and dark, what a frame says about a

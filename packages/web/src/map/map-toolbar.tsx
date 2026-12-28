@@ -1,13 +1,11 @@
 import type { JSX } from 'react';
-import { ListButton, PanelButton } from '../code/panel-button.js';
+import { PanelButton } from '../code/panel-button.js';
 import { openStep } from '../code/panel-state.js';
-import { amount } from '../text/amounts.js';
 import { useWantsLight } from './pick/reader-wishes.js';
 import { RoomForTool, Tool, Tools } from '../ui/tool.js';
 import { FACT_WORDS } from '../text/words.js';
 import { CardMode } from './card-text.js';
 import type { PageMemory } from '../app/page-memory.js';
-import type { LinesBehind } from './boxes/lines-behind.js';
 import { FolderTools } from './folder-tools.js';
 import {
   closeAll,
@@ -35,7 +33,7 @@ const MOVING_LIGHT = 'Moving light';
 
 interface MapToolbarProps extends MapStatusProps {
   memory: PageMemory;
-  linesBehind: LinesBehind | undefined;
+  hasListButton: boolean;
 }
 
 const ShowOnly = (props: MapToolbarProps): JSX.Element => {
@@ -139,7 +137,7 @@ const LightTool = ({ memory: { state, change } }: Pick<MapToolbarProps, 'memory'
   );
 
 export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
-  const { review, memory, linesBehind } = props;
+  const { review, memory, hasListButton } = props;
   const { state, change, panel, placesRef } = memory;
   const shown = shownMap(state);
 
@@ -178,12 +176,7 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
         </div>
         <div className="map-tools">
           <MoreTools review={review} memory={memory} />
-          {linesBehind === undefined ? null : (
-            <ListButton memory={memory}>
-              {amount(linesBehind.count, 'line behind boxes', 'lines behind boxes')}
-            </ListButton>
-          )}
-          <PanelButton memory={memory} hasListButton={linesBehind !== undefined} />
+          <PanelButton memory={memory} hasListButton={hasListButton} />
           {shown === MapKind.group ? <LightTool memory={memory} /> : null}
         </div>
       </div>

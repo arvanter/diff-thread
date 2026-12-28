@@ -131,6 +131,49 @@ describe('the button for lines behind boxes', () => {
   });
 });
 
+describe('the place of the button for lines behind boxes', () => {
+  const buttons = (): string[] =>
+    screen
+      .getAllByRole('button')
+      .filter((button) => !movingMap().contains(button))
+      .map(textOf);
+
+  const around = (): string[] => {
+    const at = buttons().findIndex((name) => BEHIND.test(name));
+
+    return buttons().slice(at - 1, at + 2);
+  };
+
+  it('is on the map, after all tools above it and before the zoom buttons', () => {
+    withoutWay.compact = [];
+    showBoxes();
+    press(stopNamed(/^Group b1, /u));
+
+    const before = buttons();
+
+    press(tool('Cards', 'Detailed'));
+
+    expect(around()).toEqual(['Clear', '1 line behind boxes', '−']);
+    expect(buttons().filter((name) => !BEHIND.test(name))).toEqual(before);
+
+    press(tool('Cards', 'Compact'));
+
+    expect(buttons()).toEqual(before);
+  });
+
+  it('is nowhere while the code panel is in full screen', () => {
+    showBoxes();
+    openList();
+    press(inPanel('Full screen'));
+
+    expect(hasListButton()).toBe(false);
+
+    press(inPanel('Back to the map'));
+
+    expect(around().slice(1)).toEqual(['2 lines behind boxes', '−']);
+  });
+});
+
 describe('the list of lines behind boxes', () => {
   it('says why, and names both boxes of each line and its number of links, in the order of the groups', () => {
     showBoxes();

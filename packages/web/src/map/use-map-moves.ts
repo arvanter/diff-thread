@@ -17,6 +17,7 @@ import {
 } from 'react';
 import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
+import type { GroupLayout } from './boxes/group-layout.js';
 import type { Box } from './layout.js';
 import type { PageMemory } from '../app/page-memory.js';
 import { PRESS, SPACE } from '../ui/values.js';
@@ -38,6 +39,7 @@ import {
   bringIntoView,
   firstView,
   isOutOfSight,
+  linesWithoutWay,
   moveIntoView,
   partInSight,
   placeAfter,
@@ -170,8 +172,10 @@ export function useSafariPinch(): RefObject<HTMLDivElement | null> {
   return mapRef;
 }
 
-/** Moves the map as little as it takes to see a box on it, above the zoom buttons. */
-export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView) => void {
+/** Moves the map as little as it takes to see a box on it, above the buttons at its lower edge. */
+export function useShowBox(
+  layout: AnyLayout | undefined,
+): (box: Box | undefined, move?: typeof bringIntoView) => void {
   const { getViewport, setViewport } = useReactFlow();
   const measure = useMeasure();
 
@@ -179,7 +183,13 @@ export function useShowBox(): (box: Box | undefined, move?: typeof bringIntoView
     if (box !== undefined) {
       const { width, height } = measure();
 
-      void setViewport(move(getViewport(), box, { width, height: height - ZOOM_TOOLS_HEIGHT }));
+      const window = {
+        width,
+        height: height - ZOOM_TOOLS_HEIGHT,
+        hasListButton: linesWithoutWay(layout).length > 0,
+      };
+
+      void setViewport(move(getViewport(), box, window));
     }
   };
 }
@@ -204,7 +214,7 @@ export function useSteadyMap<Kept extends Spot>(
   { key, picked = [] }: MapToKeep = {},
 ): RefObject<Kept | undefined> {
   const { getViewport, setViewport } = useReactFlow();
-  const show = useShowBox();
+  const show = useShowBox(layout);
   const measure = useMeasure();
   const isDrawnRef = useRef(false);
   const keptRef = useRef<Kept>(undefined);
@@ -241,7 +251,7 @@ export function useSteadyMap<Kept extends Spot>(
 /** Keeps a spot that is in sight there when the map gets smaller. */
 export function useKeptInSight(layout: AnyLayout, spot: Spot | undefined, window: Size): void {
   const { getViewport } = useReactFlow();
-  const show = useShowBox();
+  const show = useShowBox(layout);
   const windowRef = useRef(window);
 
   useLayoutEffect(() => {
@@ -261,8 +271,11 @@ export interface ShownFocus {
   showFocused: (element: Element, box: Box | undefined) => void;
 }
 
-export function useShowFocused({ arrival }: Pick<MapState, 'arrival'>): ShownFocus {
-  const show = useShowBox();
+export function useShowFocused(
+  { arrival }: Pick<MapState, 'arrival'>,
+  layout?: GroupLayout,
+): ShownFocus {
+  const show = useShowBox(layout);
   const focusedWhenAwayRef = useRef<Element>(undefined);
 
   return {
@@ -294,7 +307,7 @@ export function useTarget(
   { state: { target, arrival }, change }: Pick<PageMemory, 'state' | 'change'>,
   spotHere: (target: MapTarget) => Spot | undefined,
 ): void {
-  const show = useShowBox();
+  const show = useShowBox(layout);
 
   useLayoutEffect(() => {
     if (target === undefined) {
