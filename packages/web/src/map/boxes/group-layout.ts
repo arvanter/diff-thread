@@ -6,13 +6,19 @@ import type { Box } from '../layout.js';
 import type { BoxLink } from './arrangement-cost.js';
 import type { BoxLine } from './box-lines.js';
 import { boxSizes, filePlaces } from './box-sizes.js';
-import { placeWithoutLine } from './boxes-without-line.js';
+import {
+  placeInRows,
+  placeWithoutLine,
+  rowsToKeep,
+  type RowsToKeep,
+} from './boxes-without-line.js';
 import type { Columns } from './columns.js';
 import { fileNames, type FileNameOf } from './file-names.js';
 import type { PlacedCardInBox } from './file-shapes.js';
 import { ofBox, type Point } from './lane-grid.js';
 import { placeLinkedBoxes, type PlacingOptions, type ShapedBox } from './linked-boxes.js';
 import { areaOf } from './map-area.js';
+import { once } from './once.js';
 
 /** Counts from the corner of its box. */
 export interface PlacedFile extends Readonly<Box> {
@@ -36,6 +42,8 @@ export type FileLine = PlacedLine<FileLink>;
 export interface PlacedGroup extends Readonly<Box> {
   readonly group: FileGroup;
   readonly files: readonly PlacedFile[];
+  /** Only in an opened box. */
+  readonly lines?: readonly FileLine[];
 }
 
 /** Begins at 0 with its boxes and lines. */
@@ -48,7 +56,7 @@ export interface GroupLayout extends Readonly<Size> {
 
 export type GroupedBoxes = Pick<GroupedFiles, 'groups' | 'links'>;
 
-interface GroupsToPlace extends GroupedBoxes {
+export interface GroupsToPlace extends GroupedBoxes {
   nameOf: FileNameOf;
 }
 
@@ -57,9 +65,15 @@ interface LinkedThings<Thing> {
   links: readonly LinkBetween<Thing>[];
 }
 
-/** Begins at 0 with its boxes and lines. */
-interface PlacedThings extends Size {
+/** What every map of the same things keeps. */
+export interface Arranged {
   columns: Columns;
+  /** Of those without a line. */
+  rows: RowsToKeep;
+}
+
+/** Begins at 0 with its boxes and lines. */
+interface PlacedThings extends Size, Arranged {
   /** In the order of the things. */
   boxes: ShapedBox[];
   /** In the order of the links. */
@@ -70,6 +84,8 @@ export interface InColumns<Layout> {
   layout: Layout;
   columns: Columns;
 }
+
+export interface ClosedMap extends InColumns<GroupLayout>, Arranged {}
 
 function boxLinksOf<Thing>(
   withLine: readonly Thing[],
@@ -95,16 +111,18 @@ function boxLinksOf<Thing>(
 export function placeThings<Thing>(
   { things, links }: LinkedThings<Thing>,
   sizesOf: (thing: Thing) => readonly Size[],
-  options: Pick<PlacingOptions, 'columns' | 'gaps'> = {},
+  options: Pick<PlacingOptions, 'gaps'> & Partial<Arranged> = {},
 ): PlacedThings {
   const linked = new Set(links.flatMap(({ first, second }) => [first, second]));
   const withLine = things.filter((thing) => linked.has(thing));
   const withoutLine = things.filter((thing) => !linked.has(thing));
   const placed = placeLinkedBoxes(withLine.map(sizesOf), boxLinksOf(withLine, links), options);
-  const boxes = [
-    ...placed.boxes,
-    ...placeWithoutLine(withoutLine.map(sizesOf), placed, options.gaps),
-  ];
+  const sizes = withoutLine.map(sizesOf);
+  const inRows =
+    options.rows === undefined
+      ? placeWithoutLine(sizes, placed, options.gaps)
+      : placeInRows(sizes, placed, { ...options.rows, gaps: options.gaps });
+  const boxes = [...placed.boxes, ...inRows];
   const inThatOrder = [...withLine, ...withoutLine];
   const { x: left, y: top, ...size } = areaOf({ boxes, lines: placed.lines });
   const fromCorner = <Place extends Point>(at: Place): Place => ({
@@ -115,9 +133,24 @@ export function placeThings<Thing>(
 
   return {
     columns: placed.columns,
+    rows: options.rows ?? rowsToKeep(inRows, placed),
     boxes: things.map((thing) => fromCorner(ofBox(boxes, inThatOrder.indexOf(thing)))),
     lines: placed.lines.map((line) => ({ ...line, points: line.points.map(fromCorner) })),
     ...size,
+  };
+}
+
+/** The map of these boxes, which are in the order of the groups. */
+export function layoutOfGroups(
+  { width, height, lines }: PlacedThings,
+  links: readonly GroupLink[],
+  groups: readonly PlacedGroup[],
+): GroupLayout {
+  return {
+    groups,
+    lines: lines.map((line, i) => ({ ...line, link: ofBox(links, i) })),
+    width,
+    height,
   };
 }
 
@@ -125,15 +158,15 @@ function place(
   { groups, links, nameOf }: GroupsToPlace,
   mode: CardMode,
   columns?: Columns,
-): InColumns<GroupLayout> {
-  const { boxes, lines, ...placed } = placeThings(
+): ClosedMap {
+  const placed = placeThings(
     { things: groups, links },
     (group) => boxSizes(group, nameOf, mode),
     columns === undefined ? {} : { columns },
   );
 
   const placedGroup = (group: FileGroup, index: number): PlacedGroup => {
-    const { shape, ...box } = ofBox(boxes, index);
+    const { shape, ...box } = ofBox(placed.boxes, index);
     const { columns: ofFiles } = ofBox(boxSizes(group, nameOf, mode), shape);
     const places = filePlaces(group, { width: box.width, columns: ofFiles }, mode);
 
@@ -150,22 +183,8 @@ function place(
 
   return {
     columns: placed.columns,
-    layout: {
-      groups: groups.map(placedGroup),
-      lines: lines.map((line, i) => ({ ...line, link: ofBox(links, i) })),
-      width: placed.width,
-      height: placed.height,
-    },
-  };
-}
-
-function once<Thing>(make: () => Thing): () => Thing {
-  let made: { thing: Thing } | undefined;
-
-  return () => {
-    made ??= { thing: make() };
-
-    return made.thing;
+    rows: placed.rows,
+    layout: layoutOfGroups(placed, links, groups.map(placedGroup)),
   };
 }
 
@@ -173,20 +192,26 @@ function once<Thing>(make: () => Thing): () => Thing {
  * Works out each of the two when it is first asked for, and keeps it. What has a line stands in the
  * same columns with both kinds of cards.
  */
-export function forBothCards<Layout>(
-  placeWith: (mode: CardMode, columns?: Columns) => InColumns<Layout>,
-): (mode: CardMode) => Layout {
+export function forBothCards<Placed extends InColumns<unknown>>(
+  placeWith: (mode: CardMode, columns?: Columns) => Placed,
+): (mode: CardMode) => Placed {
   const compact = once(() => placeWith(CardMode.compact));
   const detailed = once(() => placeWith(CardMode.detailed, compact().columns));
 
-  return (mode) => (mode === CardMode.compact ? compact() : detailed()).layout;
+  return (mode) => (mode === CardMode.compact ? compact() : detailed());
+}
+
+export function namesIn(groups: readonly FileGroup[]): FileNameOf {
+  return fileNames(groups.flatMap(({ files }) => files.map(({ path }) => path)));
 }
 
 /** The boxes without a line stand wherever each of the two maps fits larger. */
-export function groupLayouts({ groups, links }: GroupedBoxes): (mode: CardMode) => GroupLayout {
-  const nameOf = once(() =>
-    fileNames(groups.flatMap(({ files }) => files.map(({ path }) => path))),
-  );
+export function closedMaps(toPlace: GroupsToPlace): (mode: CardMode) => ClosedMap {
+  return forBothCards((mode, columns) => place(toPlace, mode, columns));
+}
 
-  return forBothCards((mode, columns) => place({ groups, links, nameOf: nameOf() }, mode, columns));
+export function groupLayouts({ groups, links }: GroupedBoxes): (mode: CardMode) => GroupLayout {
+  const maps = once(() => closedMaps({ groups, links, nameOf: namesIn(groups) }));
+
+  return (mode) => maps()(mode).layout;
 }
