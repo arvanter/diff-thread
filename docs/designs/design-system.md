@@ -579,6 +579,13 @@ Those in the first two tables are shared, and so is the frame of a card and of a
 
 **A box of files and the files in it** are in `packages/web/src/map/boxes/group-box.tsx` and `file-button.tsx`, and their ring in `warning-count.tsx`, each with its styles next to it. They stand in the frames of `ui/frame.tsx`, which has each state beside a pick, the one blue frame from the press to the pick, and the thin line of the keyboard for a box and a file. A frame that a state adds is a layer over the thing's own, so nothing moves. The end of a line on a lit file is in `packages/web/src/map/pick/line-end.tsx`. The map with boxes of files shows what is lit since DT-055 (#106). A file with unchanged code only has no lines added and removed, as an unchanged card has none today. The dot stands for the lines of a card, so a file has none, also a removed one: only the ring of a warning. In high contrast colors the stripe of an open file is 4 and not 8 as on a card, because its words begin 8 from its edge.
 
+**An opened file and the cards in it** are in `opened-file.tsx` and `card-button.tsx` beside them, and their names in `name-in-box.tsx`. No map draws them yet: that comes with DT-056 (#107).
+
+- **The title of an opened file shows what a closed compact one shows,** with both kinds of cards: its name, the bare number of its cards, and the ring. Its name for a screen reader is that of the closed file. The mouse, a press and the focus on it light the frame of the file alone, and not that of the box around it. The stripe of open code is on its card.
+- **Its ground is always `lane`,** as that of a box, so what lights it is its frame. With removed code only, its name is in `del` with a line through it. With unchanged code only, its name is in `mute`, and its frame keeps its dashes in every state. With nothing picked that frame is as thick as `frame`, and not as `link` as on a card, because the places in the file count from that line.
+- **A card says for a screen reader** its name, the whole path of its file, what it is and how it changed, its lines when it is detailed, by how many it is used, its marks, and its state beside a pick. The path tells two cards of the same name apart.
+- **On the second row of a card** a mark that is a warning is in `risk`, the lines are in `add` and `del`, and all other words are in `mute`. On a dimmed card all of it is in `mute`. The ring of a warning stands right after the name.
+
 ### Parts with one place
 
 Their styles move next to them with DT-050 (#99).
@@ -638,7 +645,7 @@ Who can't tell two colors apart, or sees the page in the colors of their system,
 - **"circular" on a card** is lower than that to look at, like every chip. What can be pressed is its whole row on the card, 24 high, as today.
 - **A link inside a sentence** is as high as its line, and needs no more.
 - **A line on the map** can be pressed 14 pixels wide, as today, and 32 when the map is zoomed far out, or 22 on the map with boxes of files, whose lines run closer together. Its links are in the code panel too, which is what WCAG asks for then.
-- **On a map that is zoomed out** things get smaller than that. WCAG allows it as long as a circle of 24 around the middle of each touches neither another thing to press nor its circle. Two files in a box are 36 apart from middle to middle, so that holds from a zoom of 67 % on. With detailed files it holds from 54 % on: there the first file is nearest to the title of its box, 45 apart. For that the title has to be a button as high as `press-small`, and not the whole strip.
+- **On a map that is zoomed out** things get smaller than that. WCAG allows it as long as a circle of 24 around the middle of each touches neither another thing to press nor its circle. Two files in a box are 36 apart from middle to middle, so that holds from a zoom of 67 % on. With detailed files it holds from 54 % on: there the first file is nearest to the title of its box, 45 apart. In an opened file the title and the first card are nearest, 32 apart with compact cards and 40 with detailed ones, so there it holds from 75 % and from 60 % on. For that the title has to be a button as high as `press-small`, and not the whole strip.
 - **Below that zoom** the lists of the page and of the code panel open the same code, which WCAG allows as well, and zooming in helps. The biggest change tried here is just below it when the row of stories stands above its map.
 - **Smaller today:** the grip of the panel, 12 pixels wide, and links that stand alone in a list, about 22 high.
 

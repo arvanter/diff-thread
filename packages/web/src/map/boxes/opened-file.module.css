@@ -1,0 +1,79 @@
+/* Both count from the corner of the file, and not from inside its line. */
+.behind {
+  position: absolute;
+  inset: calc(-1 * var(--stroke-frame));
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.strip {
+  position: absolute;
+  inset: calc(-1 * var(--stroke-frame)) calc(-1 * var(--stroke-frame)) auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-near);
+  height: calc(2 * var(--space-near) + var(--text-label-line));
+  padding: 0 var(--space-near);
+}
+
+/* The frame of the file shows a press on it, and its focus. */
+.title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--press-small);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-tight);
+  color: var(--mute);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+}
+
+[data-kind='file']:has(.title:hover) {
+  --edge: var(--ink);
+  --strength: 1;
+}
+
+[data-kind='file']:has(.title:is(:focus, :active)) {
+  --width: 0;
+  border-color: var(--ground);
+  outline: var(--stroke-strong) var(--dashes) var(--path);
+  outline-offset: calc(-1 * var(--stroke-strong));
+}
+
+[data-kind='file']:has(.title:focus) {
+  z-index: 1;
+}
+
+[data-kind='file']:has(.title:focus-visible)::after {
+  inset: calc(var(--stroke-strong) + var(--space-hair) - var(--stroke-frame));
+  border: var(--stroke-frame) solid var(--path);
+  border-radius: var(--corner-mark);
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  [data-kind='file']:has(.title:hover) {
+    --edge: Highlight;
+  }
+
+  [data-kind='file'][data-is-dimmed='true']:has(.title:hover:not(:focus, :active)) {
+    border-color: var(--edge);
+  }
+}

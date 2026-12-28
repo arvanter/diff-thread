@@ -1,0 +1,42 @@
+.name {
+  overflow: hidden;
+  font-size: var(--text-label);
+  line-height: var(--text-label-line);
+  --text-code: var(--text-caption);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name bdi {
+  font-family: var(--font-code);
+  white-space: pre;
+}
+
+.part {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.name[data-name-of='unchanged'] {
+  color: var(--mute);
+}
+
+.name[data-name-of='removed'] {
+  color: var(--del);
+  text-decoration: line-through;
+}
+
+.name[data-state='dimmed'] {
+  color: var(--mute);
+}
+
+.name[data-state='picked'] {
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .name[data-state='dimmed'] {
+    color: GrayText;
+  }
+}

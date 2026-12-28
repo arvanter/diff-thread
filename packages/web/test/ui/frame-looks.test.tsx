@@ -1,6 +1,10 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import file from '../../src/map/boxes/file-button.module.css';
+import nameInBox from '../../src/map/boxes/name-in-box.module.css';
+import { OpenedFile } from '../../src/map/boxes/opened-file.js';
+import opened from '../../src/map/boxes/opened-file.module.css';
+import { CardMode } from '../../src/map/card-text.js';
 import { LinkWay } from '../../src/model/link-way.js';
 import {
   CardFrame,
@@ -11,6 +15,8 @@ import {
   type FrameLook,
 } from '../../src/ui/frame.js';
 import frame from '../../src/ui/frame.module.css';
+import { openedFile } from '../helpers/card-in-a-file.js';
+import { found } from '../helpers/found.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { rulesOf, styled } from '../helpers/styled.js';
 
@@ -26,6 +32,8 @@ const Now = {
 const RULES = [
   rulesOf('ui/frame.module.css', frame),
   rulesOf('map/boxes/file-button.module.css', file),
+  rulesOf('map/boxes/name-in-box.module.css', nameInBox),
+  rulesOf('map/boxes/opened-file.module.css', opened),
 ]
   .join('\n')
   .replace(/ border(-left)?-color:/g, ' --own$1:')
@@ -146,6 +154,69 @@ function drawBox({ look, now, rules = RULES }: Pick<Drawn, 'look' | 'now' | 'rul
   );
 
   return partOf(container, SHARED_PARTS.group);
+}
+
+interface DrawnOpened extends Pick<Drawn, 'look' | 'now' | 'rules'> {
+  holds?: CardKind;
+  /** What the reader does that with. */
+  on?: 'title' | 'card' | 'box';
+}
+
+/** In a box with a title of its own, and with two cards. The first one looks as asked. */
+function drawOpened({
+  look,
+  holds = CardKind.changed,
+  now,
+  on = 'title',
+  rules = RULES,
+}: DrawnOpened): Record<'box' | 'file' | 'title' | 'card' | 'name', HTMLElement> {
+  cleanup();
+
+  const { css, words } = rulesWith(rules, now);
+  const { isRemoved, isUnchanged } = {
+    isRemoved: holds === CardKind.removed,
+    isUnchanged: holds === CardKind.unchanged,
+  };
+
+  const { container } = render(
+    <>
+      <style>{css}</style>
+      <GroupFrame id={undefined} name="Group tax" place={PLACE}>
+        <button type="button" data-picks-box />
+        <OpenedFile
+          id="pay"
+          file={openedFile({ isRemoved, isUnchanged })}
+          mode={CardMode.compact}
+          look={LOOKS[look]}
+          onPress={NOTHING}
+          onFocus={NOTHING}
+        >
+          <CardFrame
+            id="send"
+            name="send"
+            kind={CardKind.changed}
+            place={PLACE}
+            hasFact={undefined}
+            isOnPath={undefined}
+            isOpen={false}
+            describedBy={undefined}
+            look={LOOKS[look]}
+            onPress={NOTHING}
+            onFocus={NOTHING}
+          >
+            send
+          </CardFrame>
+        </OpenedFile>
+      </GroupFrame>
+    </>,
+  );
+  const box = partOf(container, SHARED_PARTS.group);
+  const title = partOf(box, '#pay');
+  const parts = { box, title, card: partOf(box, '#send'), name: partOf(title, 'span') };
+
+  (on === 'box' ? partOf(box, SHARED_PARTS.boxTitle) : parts[on]).dataset.now = words;
+
+  return { ...parts, file: found(box.querySelector<HTMLElement>('[role="group"]') ?? undefined) };
 }
 
 /** Of a value that is a name, what the thing itself gives that name. */
@@ -409,5 +480,127 @@ describe('a frame in high contrast colors', () => {
 
     expect(files).toEqual(ALL.map((look) => [look, look === 'picked' ? 'card' : 'path', ...room]));
     expect(room).toEqual(['var(--stroke-stripe)', 'calc(var(--side) - var(--stroke-stripe))']);
+  });
+});
+
+describe('the look of an opened file with a state', () => {
+  const looksOf = (holds: CardKind, rules = RULES): string[][] =>
+    ALL.map((look) => {
+      const { file: part, name } = drawOpened({ look, holds, rules });
+      const colors = [name, part].flatMap((one) => styled(one, ['color']));
+
+      return [
+        ...[look, groundOf(part), frameOf(part)],
+        colors.find((color) => color.startsWith('var(')) ?? 'as around it',
+      ];
+    });
+
+  const inKind = (dashes: string, color: string): string[][] => [
+    ['plain', 'lane', `wire own ${dashes}`, color],
+    ['dimmed', 'lane', `line own ${dashes}`, 'var(--mute)'],
+    ['coming in', 'lane', `in lit ${dashes}`, color],
+    ['going out', 'lane', `out lit ${dashes}`, color],
+    ['both ways', 'lane', `both lit ${dashes}`, color],
+    ['further on', 'lane', `in link ${dashes} at further`, color],
+    ['an end', 'lane', `path lit ${dashes}`, color],
+    ['around', 'lane', `path lit ${dashes}`, color],
+    ['picked', 'lane', `path strong ${dashes}`, color],
+  ];
+
+  it('is that of a box, with dashes when its code is unchanged, and red words when removed', () => {
+    expect(looksOf(changed)).toEqual(inKind('solid', 'as around it'));
+    expect(looksOf(unchanged)).toEqual(inKind('dashed', 'var(--mute)'));
+    expect(looksOf(removed)).toEqual(inKind('solid', 'var(--del)'));
+  });
+
+  it('has a line through its name when it was removed, in each state', () => {
+    for (const look of ALL) {
+      const lines = [changed, removed].map((holds) =>
+        styled(drawOpened({ look, holds }).name, ['text-decoration']),
+      );
+
+      expect(lines).toEqual([[''], ['line-through']]);
+    }
+  });
+
+  it('has its own border dashed too, and as wide as that of a box', () => {
+    const [dashes = '', width = ''] = styled(drawOpened({ look: 'plain', holds: unchanged }).file, [
+      ...['border-style', 'border-width'],
+    ]);
+    const { file: part, box } = drawOpened({ look: 'plain' });
+
+    expect(dashes).toBe('dashed');
+    expect([styled(part, ['border-width']), styled(box, ['border-width'])]).toEqual([
+      [width],
+      [width],
+    ]);
+  });
+
+  it('gives a card beside a pick a ring of plain ground, and none to a pick', () => {
+    const rings = (['plain', 'coming in', 'picked'] as const).map((look) =>
+      styled(drawOpened({ look }).card, ['box-shadow', '--frame']),
+    );
+
+    expect(rings).toEqual([
+      ['var(--frame)', '0 0 0 var(--stroke-lit) var(--lane)'],
+      ['var(--frame)', '0 0 0 var(--stroke-lit) var(--lane)'],
+      ['', ''],
+    ]);
+  });
+});
+
+describe('what a reader does with a box, an opened file in it and a card in that', () => {
+  const [PLAIN_FRAME, BLUE] = ['wire own solid', 'path strong solid'];
+
+  const framesWith = (now: string, on: DrawnOpened['on'] = 'title', rules = RULES): string[] => {
+    const { box, file: part, card } = drawOpened({ look: 'plain', now, on, rules });
+
+    return [box, part, card].map(frameOf);
+  };
+
+  it.each([
+    { now: Now.mouse, frame: 'ink own solid' },
+    { now: Now.press, frame: BLUE },
+    { now: Now.focus, frame: BLUE },
+    { now: Now.keyboard, frame: BLUE },
+  ])('lights the frame of that one alone: $now', ({ now, frame: lights }) => {
+    expect(framesWith(now, 'box')).toEqual([lights, PLAIN_FRAME, PLAIN_FRAME]);
+    expect(framesWith(now, 'title')).toEqual([PLAIN_FRAME, lights, PLAIN_FRAME]);
+    expect(framesWith(now, 'card')).toEqual([PLAIN_FRAME, PLAIN_FRAME, lights]);
+  });
+
+  it('looks the same on a file as on a box, in each state and in high contrast too', () => {
+    for (const rules of [RULES, IN_HIGH_CONTRAST]) {
+      for (const now of Object.values(Now)) {
+        const ofFiles = ALL.map((look) => {
+          const { file: part } = drawOpened({ look, now, rules });
+
+          return [frameOf(part), groundOf(part), ...styled(part, ['--own'])];
+        });
+        const ofBoxes = ALL.map((look) => {
+          const box = drawBox({ look, now, rules });
+
+          return [frameOf(box), groundOf(box), ...styled(box, ['--own'])];
+        });
+
+        expect(ofFiles).toEqual(ofBoxes);
+      }
+    }
+  });
+
+  it('keeps the dashes of an unchanged file', () => {
+    const frames = [Now.mouse, Now.press, Now.focus].map((now) =>
+      frameOf(drawOpened({ look: 'plain', holds: unchanged, now }).file),
+    );
+
+    expect(frames).toEqual(['ink own dashed', 'path strong dashed', 'path strong dashed']);
+  });
+
+  it('brings a file with the focus above what is drawn after it', () => {
+    const heights = [Now.mouse, Now.focus].map((now) =>
+      styled(drawOpened({ look: 'plain', now }).file, ['z-index']),
+    );
+
+    expect(heights).toEqual([[''], ['1']]);
   });
 });

@@ -2,24 +2,16 @@ import type { JSX } from 'react';
 import type { GroupFile } from '../../model/file-groups.js';
 import { numberInWords } from '../../text/amounts.js';
 import { visible } from '../../text/visible.js';
-import { CardFrame, CardKind, FrameState, PLAIN, type FrameLook } from '../../ui/frame.js';
+import { CardFrame, FrameState, PLAIN, type FrameLook } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { STROKE } from '../../ui/values.js';
 import { CardMode } from '../card-text.js';
 import { Cut } from '../cut.js';
 import { LineEnd } from '../pick/line-end.js';
 import type { PlacedFile } from './group-layout.js';
-import { cardCount, fileLabel } from './group-text.js';
+import { cardCount, fileLabel, kindOfFile } from './group-text.js';
 import { WarningCount } from './warning-count.js';
 import styles from './file-button.module.css';
-
-function kindOf({ isRemoved, isUnchanged }: GroupFile): CardKind {
-  if (isRemoved) {
-    return CardKind.removed;
-  }
-
-  return isUnchanged ? CardKind.unchanged : CardKind.changed;
-}
 
 const CompactNumbers = ({ file }: { file: GroupFile }): JSX.Element => (
   <span className={styles.end}>
@@ -65,7 +57,7 @@ export const FileButton = ({
   <CardFrame
     id={id}
     name={fileLabel(file, mode, look)}
-    kind={kindOf(file)}
+    kind={kindOfFile(file)}
     place={{ left: x - STROKE.frame, top: y - STROKE.frame, width, height }}
     hasFact={undefined}
     isOnPath={undefined}

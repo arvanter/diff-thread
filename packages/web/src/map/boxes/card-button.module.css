@@ -1,0 +1,34 @@
+.face {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-tight);
+}
+
+.details {
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption-line);
+  --text-code: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail:not(:first-child) {
+  margin-left: var(--space-near);
+}
+
+.detail[data-is-warning='true'] {
+  color: var(--risk);
+}
+
+[data-is-dimmed='true'] > .face .detail {
+  color: inherit;
+}
