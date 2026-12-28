@@ -2,12 +2,12 @@ import { FactKind } from '@diffthread/core/types';
 import type { JSX, ReactNode, Ref } from 'react';
 import { amountOfLines } from '../text/amounts.js';
 import { CodeLine, CodeName, PlaceText } from '../text/code-text.js';
-import { nameInWords, outsideInWords } from '../text/code-words.js';
+import { kindInWords, nameInWords } from '../text/code-words.js';
 import { MapKind } from '../map/map-state.js';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
 import type { Review } from '../model/review.js';
 import { Tool } from '../ui/tool.js';
-import { CHANGE_WORDS, FACT_WORDS, SYMBOL_WORDS } from '../text/words.js';
+import { FACT_WORDS } from '../text/words.js';
 import { ColumnTools } from './code-view.js';
 import { EditorTool } from './editor-tool.js';
 import type { PanelActions } from './panel-actions.js';
@@ -15,18 +15,12 @@ import { PanelLayout, columnsIn, neighbours, openStep, type PanelState } from '.
 import { ReviewedTool, type Marks } from './reviewed-tool.js';
 import type { OpenedPart } from './shown-rows.js';
 
-function whatItIs({ piece, ...code }: CodeRef): string {
-  if (piece === undefined) {
-    return outsideInWords(code);
-  }
+function whatItIs(code: CodeRef): string {
+  const kind = kindInWords(code);
 
-  const { change, lines } = piece;
-
-  return [
-    SYMBOL_WORDS[change.kind],
-    CHANGE_WORDS[change.change],
-    amountOfLines(lines, 'no changed line of its own'),
-  ].join(', ');
+  return code.piece === undefined
+    ? kind
+    : `${kind}, ${amountOfLines(code.piece.lines, 'no changed line of its own')}`;
 }
 
 /** What the panel shows in place of the code or the reading order. */

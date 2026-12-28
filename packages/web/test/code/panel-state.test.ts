@@ -25,6 +25,7 @@ import { PickedKind } from '../../src/model/paths.js';
 import { reviewOf } from '../../src/model/review.js';
 import type { Piece } from '../../src/model/stories.js';
 import { fileOf, lines, run } from '../helpers/code-rows.js';
+import { found } from '../helpers/found.js';
 import { gapIn } from '../helpers/gap-mark.js';
 import { linkAt, placeAt } from '../helpers/link-places.js';
 import { fullStep, modified, packageOf, story, symbolAt } from '../helpers/review-package.js';
@@ -33,7 +34,7 @@ const { beside, closed, full } = PanelLayout;
 
 const at = (name: string) => modified(symbolAt('src/pay.ts', name));
 
-const { stories } = reviewOf(
+const { stories, groupedFiles } = reviewOf(
   packageOf({ stories: [story(at('pay'), fullStep(at('log'), 1)), story(at('send'))] }),
 );
 const pieces = stories.flatMap((found) => found.pieces);
@@ -310,5 +311,29 @@ describe('a circle that is open', () => {
 
   it('counts as a visit to the piece where it closes', () => {
     expect(neighbours(stories, opened).next).toBe(pieceNamed('log'));
+  });
+});
+
+describe('a file that is open', () => {
+  const file = found(groupedFiles.groups[0]?.files[0]);
+  const first = { ...goalOf('pay'), file };
+  const other = { ...goalOf('log'), file };
+
+  it('is known for as long as a piece is open that was opened with it, or from it', () => {
+    const state = openCode(openCode(FIRST_PANEL_STATE, first, beside), other);
+
+    expect(openStep(state)?.file).toBe(file);
+    expect(namesIn(state)).toEqual(['log']);
+    expect(openStep(followCode(state, goalOf('send')))?.file).toBeUndefined();
+    expect(openStep(openCode(state, goalOf('send')))?.file).toBeUndefined();
+  });
+
+  it('is there again on the way back, with the piece picked', () => {
+    const back = found(
+      openStep(goBack(followCode(openCode(FIRST_PANEL_STATE, first), goalOf('send')))),
+    );
+
+    expect(back.file).toBe(file);
+    expect(pickedIn(back)).toEqual({ kind: PickedKind.code, code: first.code });
   });
 });

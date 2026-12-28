@@ -8,6 +8,7 @@ import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
 import { PickedKind } from '../model/paths.js';
+import type { PlacedCode } from '../model/placed-code.js';
 import type { Review } from '../model/review.js';
 import type { Piece } from '../model/stories.js';
 import type { MapLink } from '../model/story-tree.js';
@@ -18,6 +19,7 @@ import {
   goBack,
   nextPlace,
   openCode,
+  openInFile,
   openReadingOrder,
   openStep,
   pickedIn,
@@ -52,6 +54,10 @@ function goalOfLink(
   };
 }
 
+function goalInFile(file: GroupFile, { node: { code, id }, story }: PlacedCode): CodeGoal {
+  return { code, card: { story, card: id }, file };
+}
+
 /** The pick on the map is always the code that opened last, unless a file was pressed there. */
 function goAlong(change: PageMemory['change'], step: CodeGoal | undefined): void {
   if (step !== undefined) {
@@ -83,8 +89,7 @@ function useOpenFile({ change, changePanel }: Memory): MapActions['onOpenFile'] 
       const [first] = file.cards;
 
       if (first !== undefined) {
-        const { code, id } = first.node;
-        const goal = { code, card: { story: first.story, card: id } };
+        const goal = goalInFile(file, first);
 
         changePanel((panel) => openCode(panel, goal));
         change((state) => pick(state, { kind: PickedKind.file, file }));
@@ -158,6 +163,8 @@ export function circleOpener(trees: Trees, memory: Memory): CircleOpener {
 export interface PanelActions {
   /** Opens a piece that isn't linked to from the open code. */
   open: (piece: Piece) => void;
+  /** Opens a piece from the list of a file. */
+  openInFile: (file: GroupFile, piece: PlacedCode) => void;
   /** Opens code that the open code leads to. */
   follow: (code: CodeRef) => void;
   /** Opens the use of one piece of code by another, at its first place unless another is given. */
@@ -231,12 +238,20 @@ export function panelActions(review: TreesAndLinks, memory: Memory): PanelAction
   const step = openStep(panel);
   const openedCard = step?.card;
 
+  const startAt = (goal: CodeGoal): void => {
+    changePanel((before) => openCode(before, goal));
+    goAlong(change, goal);
+  };
+
   return {
     ...followers(review, memory),
     open: (piece) => {
-      const goal = goalOf(review, codeOf(piece));
+      startAt(goalOf(review, codeOf(piece)));
+    },
+    openInFile: (file, piece) => {
+      const goal = goalInFile(file, piece);
 
-      changePanel((before) => openCode(before, goal));
+      changePanel((before) => openInFile(before, goal));
       goAlong(change, goal);
     },
     goToPlace: (turn) => {

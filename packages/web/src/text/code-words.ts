@@ -6,7 +6,7 @@ import type { Connection } from '../model/connections.js';
 import { nameOf } from '../model/names.js';
 import type { Place } from '../model/places.js';
 import { visible } from './visible.js';
-import { SET_ASIDE_CODE_WORDS } from './words.js';
+import { CHANGE_WORDS, SET_ASIDE_CODE_WORDS, SYMBOL_WORDS } from './words.js';
 
 export interface NameWords {
   /** Before the name, for a part of a file or a component: `template of`. */
@@ -109,6 +109,13 @@ export function outsideInWords(code: Pick<CodeRef, 'place' | 'setAside'>): strin
   }
 
   return isUnchanged(code) ? 'unchanged code' : 'not in a story';
+}
+
+/** `function, added`, or what it is instead of a piece of a story. */
+export function kindInWords({ piece, ...code }: CodeRef): string {
+  return piece === undefined
+    ? outsideInWords(code)
+    : `${SYMBOL_WORDS[piece.change.kind]}, ${CHANGE_WORDS[piece.change.change]}`;
 }
 
 export function splitAfterDots(name: string): string[] {

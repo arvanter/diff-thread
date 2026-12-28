@@ -6,6 +6,7 @@ import type { CodeRow } from '../model/code-rows.js';
 import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
+import type { GroupFile } from '../model/file-groups.js';
 import { PickedKind, type Picked } from '../model/paths.js';
 import type { RowRun } from '../model/row-runs.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
@@ -41,6 +42,8 @@ export interface CodeGoal {
   spot?: CodeSpot;
   /** Absent when the map has no card for it. */
   card?: MapSpot;
+  /** The file it was opened with, whose pieces are listed beside it. */
+  file?: GroupFile;
 }
 
 export interface PanelStep extends CodeGoal {
@@ -67,6 +70,8 @@ export interface PanelState {
   lastPiece?: Piece;
   /** Whether what is there now still has to get the focus: the code, the reading order, or the button for it. */
   isFocusDue: boolean;
+  /** Whether the page stays where it is then, because what was pressed for it is still in sight. */
+  isPageStill?: true;
   /** Whether the focus is due at the button of the list, which was open last. */
   isDueAtListButton?: true;
 }
@@ -101,7 +106,12 @@ function firstStep(goal: CodeGoal): PanelStep {
   return { ...goal, shown: new Map(), wholeLines: new Set(), placeRef: { current: undefined } };
 }
 
-function withoutList({ list: _list, isDueAtListButton: _isDue, ...state }: PanelState): PanelState {
+function withoutList({
+  list: _list,
+  isDueAtListButton: _isDue,
+  isPageStill: _isStill,
+  ...state
+}: PanelState): PanelState {
   return state;
 }
 
@@ -124,6 +134,11 @@ export function openCode(
   layout = openLayout(state),
 ): PanelState {
   return withTrail({ ...state, layout }, [firstStep(goal)]);
+}
+
+/** Opens another piece from the list of a file, which stays. */
+export function openInFile(state: PanelState, goal: CodeGoal): PanelState {
+  return { ...openCode(state, goal), isPageStill: true };
 }
 
 export function followCode(state: PanelState, goal: CodeGoal): PanelState {

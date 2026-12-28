@@ -11,6 +11,7 @@ import { panelActions } from './panel-actions.js';
 import { useOwnClicks, usePanelFocus } from './panel-focus.js';
 import { PanelHead, type PanelList } from './panel-head.js';
 import { PanelLayout, openStep, showWholeLine, type PanelStep } from './panel-state.js';
+import { PiecesOfFile } from './pieces-of-file.js';
 import { ReadingOrder } from './reading-order.js';
 import { openedParts, withLink, type OpenedPart } from './shown-rows.js';
 
@@ -125,6 +126,29 @@ const OpenedBar = ({
   );
 };
 
+/** For the file that the code was opened with. A file with one piece has said it all in the title. */
+const OpenedFile = ({
+  step,
+  memory: { reviewed },
+  actions,
+}: Pick<PanelContentProps, 'step' | 'memory' | 'actions'>): JSX.Element | null => {
+  const { code, file, placeRef } = step ?? {};
+  const isListed = file !== undefined && file.cards.length > 1;
+
+  return code === undefined || placeRef === undefined || !isListed ? null : (
+    <PiecesOfFile
+      key={file.path}
+      file={file}
+      openCode={code}
+      opening={placeRef}
+      reviewed={reviewed}
+      onOpen={(piece) => {
+        actions.openInFile(file, piece);
+      }}
+    />
+  );
+};
+
 interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> {
   review: Review;
   /** Which map stands beside it. */
@@ -158,35 +182,38 @@ export const CodePanel = memo(
           }
         }}
       >
-        <PanelHead
-          review={review}
-          mapKind={mapKind}
-          panel={panel}
-          list={list}
-          parts={parts}
-          actions={actions}
-          marks={memory}
-          titleRef={titleRef}
-        />
-        <div className="bar-and-body">
-          <OpenedBar
+        <OpenedFile step={step} memory={memory} actions={actions} />
+        <div className="head-and-code">
+          <PanelHead
             review={review}
-            step={step}
-            parts={parts}
-            memory={memory}
             mapKind={mapKind}
+            panel={panel}
+            list={list}
+            parts={parts}
             actions={actions}
+            marks={memory}
+            titleRef={titleRef}
           />
-          <div role="group" aria-label={bodyName(step, list)} tabIndex={0} className="panel-body">
-            <div ref={contentRef}>
-              <PanelContent
-                review={review}
-                step={step}
-                list={list}
-                parts={parts}
-                memory={memory}
-                actions={actions}
-              />
+          <div className="bar-and-body">
+            <OpenedBar
+              review={review}
+              step={step}
+              parts={parts}
+              memory={memory}
+              mapKind={mapKind}
+              actions={actions}
+            />
+            <div role="group" aria-label={bodyName(step, list)} tabIndex={0} className="panel-body">
+              <div ref={contentRef}>
+                <PanelContent
+                  review={review}
+                  step={step}
+                  list={list}
+                  parts={parts}
+                  memory={memory}
+                  actions={actions}
+                />
+              </div>
             </div>
           </div>
         </div>

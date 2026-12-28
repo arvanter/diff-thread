@@ -328,11 +328,14 @@ belongs to, `code-parts.ts` which files and lines hold a piece's code,
 places of a link sit, and `code-uses.ts` what a piece uses and what uses it.
 In `code/`, `shown-rows.ts` says which lines are open, `table-rows.ts` which
 rows and labels the table has in one or two columns, and `line-text.ts` how a
-line is split and what is written out. The panel's
-state (`panel-state.ts`) holds the trail of opened code, or that the list of the map is
-open, and which button gets the focus when it closes; it is kept next to the map's. The two meet in `panel-actions.ts`, where opening code also picks
-it, or the file that was pressed, and moves the map to its card, and in `map/map-and-panel.tsx`, which
-gives each its room. `code-place.ts` keeps what is read where it is on the screen. See
+line is split and what is written out. The panel's state (`panel-state.ts`)
+holds the trail of opened code, with the file that it was opened with, whose
+pieces `pieces-of-file.tsx` lists, or that the list of the map is open, and
+which button gets the focus when it closes; it is kept next to the map's.
+The two meet in `panel-actions.ts`, where opening code also picks it, or the
+file that was pressed, and moves the map to its card, and in
+`map/map-and-panel.tsx`, which gives each its room. `code-place.ts` keeps
+what is read where it is on the screen. See
 DECISIONS.md, "The code panel".
 
 Three display rules are written twice, in `model/` and in the CLI's text
@@ -797,6 +800,9 @@ folder. Each file then builds fixtures as repositories, runs
   shows a thin line in it, that the bar keeps its height, that a drag picks nothing,
   that a line of the old code is red again afterwards, that the words on the lines lie
   on nothing, forced colors, and axe.
+- `view-pieces.e2e.ts` opens the list of the pieces of a file in wide, narrow and low
+  windows: that a press in it moves neither the list nor the map, that nothing above the
+  code moves when the list comes or goes, how high it is, that it covers nothing, the keyboard, forced colors, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted
   with, by story, by folder and in boxes of files, also with forced colors: how
   high each line is, what has to stand beside or below what, and that nothing
