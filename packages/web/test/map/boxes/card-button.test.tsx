@@ -245,7 +245,7 @@ describe('the look of the words on a card in an opened box', () => {
 
   const { plain, dimmed, picked } = FrameState;
 
-  it.each<[CardChange, FrameState, string[]]>([
+  const NAMES: [CardChange, FrameState, string[]][] = [
     ['modified', plain, ['as around it', '', '500']],
     ['removed', plain, ['var(--del)', 'line-through', '500']],
     ['unchanged', plain, ['var(--mute)', '', '500']],
@@ -253,14 +253,19 @@ describe('the look of the words on a card in an opened box', () => {
     ['removed', dimmed, ['var(--mute)', 'line-through', '500']],
     ['modified', picked, ['as around it', '', '600']],
     ['removed', picked, ['var(--del)', 'line-through', '600']],
-  ])('tells by more than its color what its name is: %s, %s', (change, state, expected) => {
-    const [[name] = []] = wordsOf(change, { state } as FrameLook);
-    const [color = '', ...others] = styled(found(name), [
-      ...['color', 'text-decoration', 'font-weight'],
-    ]);
+  ];
 
-    expect([color.startsWith('var(') ? color : 'as around it', ...others]).toEqual(expected);
-  });
+  it.each(NAMES)(
+    'tells by more than its color what its name is: %s, %s',
+    (change, state, expected) => {
+      const [[name] = []] = wordsOf(change, { state } as FrameLook);
+      const [color = '', ...others] = styled(found(name), [
+        ...['color', 'text-decoration', 'font-weight'],
+      ]);
+
+      expect([color.startsWith('var(') ? color : 'as around it', ...others]).toEqual(expected);
+    },
+  );
 
   it('has the color of a warning for those marks alone, and none of its own when dimmed', () => {
     const warningsWith = (state: FrameState): (string | null)[] => {
@@ -324,7 +329,7 @@ describe('drawing a card in an opened box again', () => {
     expect(isDrawnAgain(props, { look: { ...PLAIN } })).toBe(false);
   });
 
-  it.each<[string, Partial<CardProps>]>([
+  const CHANGES: [string, Partial<CardProps>][] = [
     ['its state', { look: { state: FrameState.dimmed } }],
     ['its way', { look: lookOf(LinkWay.out, 2) }],
     ['how far it is', { look: lookOf(LinkWay.in, 3) }],
@@ -333,7 +338,9 @@ describe('drawing a card in an opened box again', () => {
     ['what a press calls', { onPress: () => undefined }],
     ['what the focus calls', { onFocus: () => undefined }],
     ['its id', { id: 'another-card' }],
-  ])('is needed when this is another: %s', (_, change) => {
+  ];
+
+  it.each(CHANGES)('is needed when this is another: %s', (_, change) => {
     const props = propsOf(madeUpCard(), { look: lookOf(LinkWay.in, 2) });
 
     expect(isDrawnAgain(props, change)).toBe(true);
