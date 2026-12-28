@@ -65,7 +65,7 @@ marks — itself a deterministic expansion, not an LLM-chosen one.
 
 ## Before going public
 
-What has to be done before the repo is public:
+What was done before the repo went public:
 
 - [x] **Move planning to a public board.** The epics, tickets and plans
       are GitHub issues on the DiffThread Project board, `.ai/` is no
@@ -80,13 +80,13 @@ What has to be done before the repo is public:
       rewritten history").
 - [x] Review `docs/DECISIONS.md`, the decision records in `docs/decisions/`
       and the fixtures for anything internal.
-- [ ] **Publish the first version to npm,** so that the command in the README
+- [x] **Publish the first version to npm,** so that the command in the README
       is ours.
 
 And right after:
 
-- [ ] **Turn on private vulnerability reporting,** which `SECURITY.md` points to.
-- [ ] **Let CI run on a pull request from a fork only after a maintainer's yes.**
+- [x] **Turn on private vulnerability reporting,** which `SECURITY.md` points to.
+- [x] **Let CI run on a pull request from a fork only after a maintainer's yes.**
 
 ## Later add-ons
 

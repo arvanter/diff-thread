@@ -320,14 +320,32 @@ pnpm -r publish --access public
 Use `pnpm`: `npm publish` leaves `workspace:*` in the package, which then
 can't be installed. Start the Release workflow after it, which adds the tags.
 
+The workflow can publish a package only after npm trusts it, which is set once
+per package. Do it right before the workflow first publishes a new version of
+the package, once the version PR is merged: npm drops the setting when nothing
+is published with it within two days
+([npm's guide](https://docs.npmjs.com/trusted-publishers)). On
+`https://www.npmjs.com/package/<name>/access`, add a trusted publisher for
+GitHub Actions with these values:
+
+- **Organization or user:** `arvanter`
+- **Repository:** `diff-thread`
+- **Workflow filename:** `release.yml`
+- **Environment name:** `npm`
+- **Allowed actions:** turn on `npm publish`, which the workflow uses and which
+  npm leaves off otherwise
+
+npm doesn't check the values when you save them, so a typo shows only when the
+workflow fails.
+
 ## Branching
 
 Open a PR against `main` for every change. GitHub refuses a direct push, a
 force-push and a deletion of `main`, and blocks a merge until these checks
 pass: `lint` and `typecheck` on both systems, every shard of `test`, and
 `browser`. No approval is required, and the branch may be behind `main`. An
-admin can override the checks on a PR. On a PR from a fork, CI may wait until a
-maintainer lets it run.
+admin can override the checks on a PR. On a PR from outside the project, every
+CI run waits until a maintainer has looked at the change and lets it run.
 
 The rule knows the checks by the names of the jobs in
 `.github/workflows/ci.yml`. When you rename, split, add or remove a job or a
