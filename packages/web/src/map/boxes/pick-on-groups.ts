@@ -1,5 +1,5 @@
 import type { FileGroup, GroupFile, GroupSpot } from '../../model/file-groups.js';
-import { linkCount, type GroupLink } from '../../model/group-links.js';
+import { linkCount, type GroupLink, type LinkBetween } from '../../model/group-links.js';
 import {
   PickedKind,
   hasLinks,
@@ -10,24 +10,36 @@ import {
   type PickedLinks,
   type PickedPieces,
 } from '../../model/paths.js';
+import type { PlacedCode } from '../../model/placed-code.js';
 import { pickCounts } from '../../model/pick-counts.js';
-import type { ReachedTogether } from '../../model/reach.js';
+import type { Reached } from '../../model/reach.js';
 import type { Review } from '../../model/review.js';
 import { visible } from '../../text/visible.js';
 import { FrameState, PLAIN, type FrameLook } from '../../ui/frame.js';
+import { STROKE } from '../../ui/values.js';
 import { cardOf, type FileSpot } from '../map-state.js';
 import {
+  MOST_PLACES,
   wordsOnLines,
+  type LinesOnMap,
   type LitLine,
   type OtherLine,
   type PlacedWords,
 } from '../pick/line-words.js';
 import { endsText, linksLabel, piecesText, type PickText } from '../pick/pick-text.js';
+import type { Box } from '../layout.js';
 import { LineState, LineStrength, type LineLook } from './box-line.js';
+import { titleStripHeight } from './box-sizes.js';
 import type { FileNameOf } from './file-names.js';
-import type { GroupLayout, GroupLine } from './group-layout.js';
+import {
+  isOpened,
+  type FileLine,
+  type GroupLayout,
+  type GroupLine,
+  type PlacedGroup,
+} from './group-layout.js';
 import type { GroupLook } from './group-text.js';
-import { widthFor, type DrawnLine } from './line-shape.js';
+import { widthFor, type DrawnLine, type Point } from './line-shape.js';
 import type { LineStanding } from './line-text.js';
 import { litGroups, pickedEnds, type LitGroups } from './lit-groups.js';
 
@@ -40,6 +52,11 @@ export interface LineOnMap extends Omit<DrawnLine, 'points'> {
 interface LooksOfGroup {
   look: GroupLook;
   lookOfFile: (file: GroupFile) => FrameLook;
+  /** Asked only in an opened box, as is `lookOfLine`. */
+  lookOfCard: (card: PlacedCode) => FrameLook;
+  lookOfLine: (line: FileLine) => LineOnMap;
+  /** On those lines, counted from the corner of the box. */
+  words: readonly PlacedWords[];
 }
 
 export interface PickOnGroups extends PickText {
@@ -53,8 +70,9 @@ export interface PickOnGroups extends PickText {
   lookOfLine: (line: GroupLine) => LineOnMap;
   /** None for a line that has nothing to do with it. */
   standingOf: (line: GroupLink) => LineStanding | undefined;
+  /** On the lines between the boxes. */
   words: readonly PlacedWords[];
-  /** Whether a line that is lit in full is without its words. */
+  /** Whether a line that is lit in full is without its words, also in an opened box. */
   isWithoutSomeWords: boolean;
 }
 
@@ -63,7 +81,7 @@ export interface PickSources extends Pick<Review, 'trees' | 'groupedFiles' | 're
 }
 
 /** As it is when nothing is picked. */
-export function plainLine({ link }: GroupLine): LineOnMap {
+export function plainLine({ link }: GroupLine | FileLine): LineOnMap {
   return {
     strength: LineStrength.full,
     width: widthFor(linkCount(link)),
@@ -72,7 +90,7 @@ export function plainLine({ link }: GroupLine): LineOnMap {
   };
 }
 
-function dimmedLine(line: GroupLine): LineOnMap {
+function dimmedLine(line: GroupLine | FileLine): LineOnMap {
   return {
     ...plainLine(line),
     strength: LineStrength.faint,
@@ -80,7 +98,7 @@ function dimmedLine(line: GroupLine): LineOnMap {
   };
 }
 
-function litLine(line: GroupLine, lit: LitGroups): LineOnMap {
+function litLine(line: GroupLine | FileLine, lit: LitGroups): LineOnMap {
   const reached = lit.ofLine(line.link);
 
   if (reached === undefined) {
@@ -110,10 +128,57 @@ function standingIn(line: GroupLink, lit: LitGroups): LineStanding | undefined {
   return { look: { state: FrameState.lit, way, steps }, users, used };
 }
 
-function lookOf(reached: ReachedTogether | undefined): GroupLook {
+function lookOf<Found extends Reached>(
+  reached: Found | undefined,
+): (Found & { state: typeof FrameState.lit }) | { state: typeof FrameState.dimmed } {
   return reached === undefined
     ? { state: FrameState.dimmed }
     : { ...reached, state: FrameState.lit };
+}
+
+/** In a picked box all is as before, but no line has the color of one that only the old code has. */
+const IN_PICKED_BOX: LooksOfGroup = {
+  look: { state: FrameState.picked },
+  lookOfFile: () => PLAIN,
+  lookOfCard: () => PLAIN,
+  lookOfLine: (line) => ({ ...plainLine(line), look: { state: LineState.dimmed } }),
+  words: [],
+};
+
+function eachForItself(
+  group: FileGroup,
+  lit: LitGroups,
+  words: readonly PlacedWords[] = [],
+): LooksOfGroup {
+  return {
+    look: lookOf(lit.ofBox(group)),
+    lookOfFile: (file) => lookOf(lit.ofFile(file)),
+    lookOfCard: (card) => lookOf(lit.ofCard(card)),
+    lookOfLine: (line) => litLine(line, lit),
+    words,
+  };
+}
+
+/** The card is picked where it can be seen, and else its file. */
+function aroundPick(
+  { file, card }: Pick<GroupSpot, 'file'> & Partial<GroupSpot>,
+  others: LooksOfGroup,
+): LooksOfGroup {
+  return {
+    ...others,
+    look: { state: FrameState.around },
+    lookOfFile: (one) =>
+      one === file
+        ? { state: card === undefined ? FrameState.picked : FrameState.around }
+        : others.lookOfFile(one),
+    lookOfCard: (one) => {
+      if (one === card) {
+        return { state: FrameState.picked };
+      }
+
+      return card === undefined && file.cards.includes(one) ? PLAIN : others.lookOfCard(one);
+    },
+  };
 }
 
 function spotOfFile(ofItsCard: GroupSpot | undefined): FileSpot | undefined {
@@ -140,8 +205,12 @@ function namesIn({ groups }: GroupLayout): FileNameOf {
 }
 
 /** The words count what the line shows of its links: “ins” use the pick, and it uses the “outs”. */
-function wordsFor({ groups, lines }: GroupLayout, lit: LitGroups): (PlacedWords | undefined)[] {
-  const numberOf = new Map(groups.map(({ group }, index) => [group, index]));
+function linesToName<Thing>(
+  things: readonly Thing[],
+  lines: readonly { link: LinkBetween<Thing>; points: readonly Point[] }[],
+  lit: LitGroups,
+): Pick<LinesOnMap, 'lit' | 'others'> {
+  const numberOf = new Map(things.map((thing, index) => [thing, index]));
   const inFull: LitLine[] = [];
   const others: OtherLine[] = [];
 
@@ -156,7 +225,51 @@ function wordsFor({ groups, lines }: GroupLayout, lit: LitGroups): (PlacedWords 
     }
   }
 
-  return wordsOnLines({ lit: inFull, others, boxes: groups });
+  return { lit: inFull, others };
+}
+
+/** What words in an opened box stay off: its files, its title, its frame, and all that is outside. */
+function areasIn({ group, files, width, height }: PlacedGroup): Box[] {
+  return [
+    ...files,
+    { x: 0, y: -height, width, height: height + titleStripHeight(group) },
+    { x: 0, y: height - STROKE.lit, width, height },
+    { x: STROKE.lit - width, y: -height, width, height: 3 * height },
+    { x: width - STROKE.lit, y: -height, width, height: 3 * height },
+  ];
+}
+
+function withPlace(words: readonly (PlacedWords | undefined)[]): PlacedWords[] {
+  return words.filter((each) => each !== undefined);
+}
+
+interface WordsOnGroups extends Pick<PickOnGroups, 'words' | 'isWithoutSomeWords'> {
+  /** Counted from the corner of the box. */
+  wordsInBox: ReadonlyMap<FileGroup, readonly PlacedWords[]>;
+}
+
+/** One search for the lines of the map, and one for each opened box with a line that is lit in full. */
+function wordsFor({ groups, lines }: GroupLayout, lit: LitGroups): WordsOnGroups {
+  const onMap = linesToName(
+    groups.map(({ group }) => group),
+    lines,
+    lit,
+  );
+  const inBoxes = groups
+    .map((box) => ({ box, named: linesToName(box.group.files, box.lines ?? [], lit) }))
+    .filter(({ named }) => named.lit.length > 0);
+  const limit = Math.floor(MOST_PLACES / (1 + inBoxes.length));
+  const words = wordsOnLines({ ...onMap, boxes: groups, limit });
+  const inside = inBoxes.map(({ box, named }) => ({
+    group: box.group,
+    words: wordsOnLines({ ...named, boxes: areasIn(box), limit }),
+  }));
+
+  return {
+    words: withPlace(words),
+    wordsInBox: new Map(inside.map((box) => [box.group, withPlace(box.words)])),
+    isWithoutSomeWords: [words, ...inside.map((box) => box.words)].flat().includes(undefined),
+  };
 }
 
 function piecesOnGroups(
@@ -167,8 +280,7 @@ function piecesOnGroups(
   const reach = sources.reachOf(pickedCode(picked));
   const spot = spotOf(sources, picked);
   const lit = litGroups(reach, spot);
-  const words = wordsFor(layout, lit);
-  const placed = words.flatMap((each) => each ?? []);
+  const { words, wordsInBox, isWithoutSomeWords } = wordsFor(layout, lit);
 
   return {
     isLink: false,
@@ -180,22 +292,24 @@ function piecesOnGroups(
     ...(spot === undefined ? {} : { spot }),
     places: spot === undefined ? [] : [spot],
     looksOf: (group) => {
+      const each = eachForItself(group, lit, wordsInBox.get(group));
+
       if (group !== spot?.group) {
-        return { look: lookOf(lit.ofBox(group)), lookOfFile: (file) => lookOf(lit.ofFile(file)) };
+        return each;
       }
 
-      return spot.file === undefined
-        ? { look: { state: FrameState.picked }, lookOfFile: () => PLAIN }
-        : {
-            look: { state: FrameState.around },
-            lookOfFile: (file) =>
-              file === spot.file ? { state: FrameState.picked } : lookOf(lit.ofFile(file)),
-          };
+      const { file } = spot;
+
+      if (file === undefined) {
+        return IN_PICKED_BOX;
+      }
+
+      return aroundPick('card' in spot && isOpened(layout, group) ? spot : { file }, each);
     },
     lookOfLine: (line) => litLine(line, lit),
     standingOf: (line) => standingIn(line, lit),
-    words: placed,
-    isWithoutSomeWords: placed.length < words.length,
+    words,
+    isWithoutSomeWords,
   };
 }
 
@@ -206,20 +320,27 @@ function linksOnGroups(
   const ends = linkedCode(picked).flatMap((code) => cardOf(trees, code) ?? []);
   const after = picked.kind === PickedKind.link ? endsText(ends.length) : undefined;
   const { isEnd, isPicked } = pickedEnds(picked);
-  const lookAt = (place: FileGroup | GroupFile): GroupLook & FrameLook => ({
+  const lookAt = (place: Pick<GroupFile, 'cards'>): GroupLook & FrameLook => ({
     state: isEnd(place) ? FrameState.end : FrameState.dimmed,
   });
+  const lookOfLine = (line: GroupLine | FileLine): LineOnMap =>
+    isPicked(line.link)
+      ? { ...plainLine(line), look: { state: LineState.picked } }
+      : dimmedLine(line);
 
   return {
     isLink: true,
     places: ends.flatMap(({ card }) => groupedFiles.spotOf(card) ?? []),
     label: linksLabel(picked, ({ from, to }) => details.connection(from, to)?.isOldUse === true),
     ...(after === undefined ? {} : { after }),
-    looksOf: (group) => ({ look: lookAt(group), lookOfFile: lookAt }),
-    lookOfLine: (line) =>
-      isPicked(line.link)
-        ? { ...plainLine(line), look: { state: LineState.picked } }
-        : dimmedLine(line),
+    looksOf: (group) => ({
+      look: lookAt(group),
+      lookOfFile: lookAt,
+      lookOfCard: (card) => lookAt({ cards: [card] }),
+      lookOfLine,
+      words: [],
+    }),
+    lookOfLine,
     standingOf: (line) => (isPicked(line) ? { look: { state: FrameState.picked } } : undefined),
     words: [],
     isWithoutSomeWords: false,

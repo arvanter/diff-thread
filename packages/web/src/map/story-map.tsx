@@ -2,7 +2,7 @@ import { memo, useId, type ComponentProps, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
 import { useMapActions, type MapActions } from '../code/panel-actions.js';
 import { PanelLayout, lineBeside, openStep, type PanelState } from '../code/panel-state.js';
-import type { GroupLink } from '../model/group-links.js';
+import type { PickedLine } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { OnMapProps } from './both-maps.js';
 import { GroupLegend } from './boxes/group-legend.js';
@@ -26,7 +26,7 @@ interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'> {
   /** The card of what is open beside the map: its code, or a link or a circle there. */
   openedSpot: MapSpot | undefined;
   /** Whose links are listed beside the map, or whose only link is open there. */
-  openedLine: GroupLink | undefined;
+  openedLine: PickedLine['line'] | undefined;
   isCodeOpened: boolean;
   onOpenFile: MapActions['onOpenFile'];
   onOpenGroupLine: MapActions['onOpenGroupLine'];

@@ -7,7 +7,6 @@ import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
 import type { GroupFile } from '../model/file-groups.js';
-import type { GroupLink } from '../model/group-links.js';
 import { PickedKind, type Picked, type PickedLine } from '../model/paths.js';
 import type { RowRun } from '../model/row-runs.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
@@ -66,7 +65,7 @@ export interface OpenList {
 
 /** A line of the map whose links are listed. */
 export interface OpenLine extends OpenList {
-  line: GroupLink;
+  line: PickedLine['line'];
   /** Where the keyboard opened it. */
   lineEnd?: LineSpot;
 }
@@ -98,7 +97,7 @@ export const FIRST_PANEL_STATE: PanelState = {
 };
 
 /** The line of the map whose links are listed, or whose only link is open. */
-export function lineBeside(state: PanelState): GroupLink | undefined {
+export function lineBeside(state: PanelState): PickedLine['line'] | undefined {
   const step = openStep(state);
 
   return step === undefined || state.openLine === undefined
@@ -197,7 +196,11 @@ export function openList(state: PanelState): PanelState {
 }
 
 /** Lists its links. The list that is there already stays where it was scrolled to. */
-export function openLine(state: PanelState, line: GroupLink, lineEnd?: LineSpot): PanelState {
+export function openLine(
+  state: PanelState,
+  line: PickedLine['line'],
+  lineEnd?: LineSpot,
+): PanelState {
   const { openLine: before } = state;
   const placeRef = before?.line === line ? before.placeRef : { current: undefined };
 

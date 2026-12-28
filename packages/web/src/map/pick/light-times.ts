@@ -1,13 +1,15 @@
+import type { FileGroup } from '../../model/file-groups.js';
 import { LinkWay } from '../../model/link-way.js';
 import type { LineWidth, Point } from '../boxes/line-shape.js';
+import type { Box } from '../layout.js';
 import type { Frame } from './frame.js';
 import { BAND, DASHES, SPEED, SPOT, TIMES, type LineColor } from './light-values.js';
 
-/** All places and points count from the same corner. */
+/** All places and points count from the corner of the map. */
 export interface LineOfLight {
   /** In the order in which the map draws them. Between two of them the light goes straight. */
   points: readonly Point[];
-  /** As the map draws it. */
+  /** As the map draws it, from the corner of `inBox` if it is in one. */
   path: string;
   width: LineWidth;
   color: LineColor;
@@ -16,6 +18,8 @@ export interface LineOfLight {
   isPickAtEnd: boolean;
   /** What stands where the line ends: at the pick this is the box around it, if it has one. */
   ends: { atPick: Frame; far: Frame };
+  /** The opened box that it is in. */
+  inBox?: FileGroup;
 }
 
 export interface Picked {
@@ -134,10 +138,19 @@ function bandOn(frame: Frame, clock: Clock): NonNullable<Light['band']> {
   };
 }
 
-function spotsOf({ first, second }: Waves, doesPickCatchFirst: boolean): Light['spots'] {
+function isSamePlace(one: Box, other: Box): boolean {
+  return (['x', 'y', 'width', 'height'] as const).every((side) => one[side] === other[side]);
+}
+
+/** A line that begins at the frame of the pick itself has nothing there that could catch it. */
+function doesPickCatch({ thing }: Picked, { ends: { atPick } }: LineOfLight): boolean {
+  return thing === undefined || (thing.isInBox && !isSamePlace(thing.frame.place, atPick.place));
+}
+
+function spotsOf({ first, second }: Waves, picked: Picked): Light['spots'] {
   return [
     ...first.flatMap(({ line, leaves, arrives }) => [
-      ...(doesPickCatchFirst ? [spotAt(line, 'atPick', leaves)] : []),
+      ...(doesPickCatch(picked, line) ? [spotAt(line, 'atPick', leaves)] : []),
       spotAt(line, 'far', arrives),
     ]),
     ...second.flatMap(({ line, leaves, arrives }) => [
@@ -164,7 +177,7 @@ export function lightOf(picked: Picked, zoom: number): Light {
 
   const band = thing && bandOn(thing.frame, clock);
   const lines = [...first, ...second].map((run) => lineOf(run, clock));
-  const spots = spotsOf({ first, second }, thing === undefined || thing.isInBox);
+  const spots = spotsOf({ first, second }, picked);
   const parts = [...(band ? [band] : []), ...lines, ...spots];
 
   return {

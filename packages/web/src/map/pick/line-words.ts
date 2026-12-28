@@ -21,6 +21,8 @@ export interface LinesOnMap {
   lit: readonly LitLine[];
   others: readonly OtherLine[];
   boxes: readonly Box[];
+  /** How many places are tried for all of them together, `MOST_PLACES` by default. */
+  limit?: number;
 }
 
 export interface WordsPart {
@@ -79,7 +81,8 @@ const LINE_INSIDE_WORDS = 9;
 const ABOVE_LINE = 6;
 const BESIDE_LINE = 1;
 const STEP = 2;
-const MOST_PLACES = 1 << 20;
+
+export const MOST_PLACES = 1 << 20;
 
 const COST = {
   onFurtherLine: 6000,
@@ -309,7 +312,12 @@ function byBoxesThenPoints(one: LitLine, other: LitLine): number {
  * For each lit line, in the order they are given. Undefined where the words find no place,
  * and for a line that comes after so many places were tried for the others.
  */
-export function wordsOnLines({ lit, others, boxes }: LinesOnMap): (PlacedWords | undefined)[] {
+export function wordsOnLines({
+  lit,
+  others,
+  boxes,
+  limit = MOST_PLACES,
+}: LinesOnMap): (PlacedWords | undefined)[] {
   const placed = new Map<LitLine, PlacedWords>();
   const underneath = others.flatMap((line) =>
     areasOf(line).map((area) => ({
@@ -317,7 +325,7 @@ export function wordsOnLines({ lit, others, boxes }: LinesOnMap): (PlacedWords |
       cost: line.isFurther ? COST.onFurtherLine : COST.onFaintLine,
     })),
   );
-  let placesLeft = MOST_PLACES;
+  let placesLeft = limit;
 
   for (const line of [...lit].sort(byBoxesThenPoints)) {
     if (placesLeft === 0) {

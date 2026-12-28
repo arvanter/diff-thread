@@ -1,12 +1,17 @@
 import type { Connection } from '../../model/connections.js';
-import type { FileGroup } from '../../model/file-groups.js';
-import { linkCount, type GroupLink } from '../../model/group-links.js';
-import { PickedKind, endsOf, type PickedLinks, type PickedPieces } from '../../model/paths.js';
+import { linkCount } from '../../model/group-links.js';
+import {
+  PickedKind,
+  endsOf,
+  type PickedLine,
+  type PickedLinks,
+  type PickedPieces,
+} from '../../model/paths.js';
 import type { DirectCount, PickCount, PickCounts } from '../../model/pick-counts.js';
 import { amount, capitalized, numberInWords } from '../../text/amounts.js';
-import { linkInWords, type WordsNamesAndPaths } from '../../text/code-words.js';
+import { linkInWords, plainWords, type WordsNamesAndPaths } from '../../text/code-words.js';
 import type { FileNameOf } from '../boxes/file-names.js';
-import { groupName, wholeTitle } from '../boxes/group-text.js';
+import { endName, groupName } from '../boxes/group-text.js';
 
 export interface PickText {
   /** What is picked, and how many pieces of code are linked with it directly. */
@@ -85,19 +90,18 @@ export function endsText(endsWithCard: number): string | undefined {
 export function boxNames({
   first,
   second,
-}: GroupLink): Record<'first' | 'second', WordsNamesAndPaths> {
-  const isShared = wholeTitle(first) === wholeTitle(second);
+}: PickedLine['line']): Record<'first' | 'second', WordsNamesAndPaths> {
+  const names = { first: endName(first), second: endName(second) };
+  const isShared = plainWords([names.first]) === plainWords([names.second]);
+  const withFile = (name: WordsNamesAndPaths[number]): WordsNamesAndPaths =>
+    isShared && typeof name !== 'string' && 'filePath' in name
+      ? [name, ' in ', { path: name.filePath }]
+      : [name];
 
-  const nameOfBox = (group: FileGroup): WordsNamesAndPaths => {
-    const name = groupName(group);
-
-    return !isShared || typeof name === 'string' ? [name] : [name, ' in ', { path: name.filePath }];
-  };
-
-  return { first: nameOfBox(first), second: nameOfBox(second) };
+  return { first: withFile(names.first), second: withFile(names.second) };
 }
 
-export function groupLineInWords(line: GroupLink): WordsNamesAndPaths {
+export function groupLineInWords(line: PickedLine['line']): WordsNamesAndPaths {
   const { first, second } = boxNames(line);
 
   return [...first, ' and ', ...second, `, ${amount(linkCount(line), 'link')}`];

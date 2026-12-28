@@ -3,7 +3,12 @@ import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import { LinkWay } from '../../model/link-way.js';
 import { isDirect, type ReachedTogether } from '../../model/reach.js';
 import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
-import { nameWords, plainWords, type NameWords } from '../../text/code-words.js';
+import {
+  nameWords,
+  plainWords,
+  type NameWords,
+  type WordsNamesAndPaths,
+} from '../../text/code-words.js';
 import { visible } from '../../text/visible.js';
 import { CHANGE_WORDS } from '../../text/words.js';
 import { CardKind, FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
@@ -48,6 +53,11 @@ export function titleInWords({ part, name }: GroupTitle): string {
 /** Words of the page, or the name of code, which it has to set off from them. */
 export function groupName({ namedAfter }: Pick<FileGroup, 'namedAfter'>): string | SymbolId {
   return namedAfter === undefined ? ON_THEIR_OWN : namedAfter.node.code.symbol;
+}
+
+/** Of what a line ends at: a box, or a file, which goes by its whole path. */
+export function endName(end: FileGroup | GroupFile): WordsNamesAndPaths[number] {
+  return 'path' in end ? { path: end.path } : groupName(end);
 }
 
 /** Without its end cut off. */

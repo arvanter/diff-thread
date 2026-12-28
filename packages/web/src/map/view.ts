@@ -224,7 +224,7 @@ interface MapBox<Kind extends Spot = Spot> extends PlacedSpot<Kind> {
   inside: PartOfBox<Kind>[];
 }
 
-function movedInto(corner: Box, { x, y, width, height }: Box): Box {
+export function movedInto(corner: Box, { x, y, width, height }: Box): Box {
   return { x: corner.x + x, y: corner.y + y, width, height };
 }
 

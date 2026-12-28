@@ -22,10 +22,10 @@ export type GroupLink = LinkBetween<FileGroup>;
 /** Between two files of one group. */
 export type FileLink = LinkBetween<GroupFile>;
 
-export function linkCount({
-  toFirst,
-  toSecond,
-}: Pick<LinkBetween<unknown>, 'toFirst' | 'toSecond'>): number {
+/** What a line between boxes, or one between files, stands for. */
+export type LineLinks = Pick<LinkBetween<unknown>, 'toFirst' | 'toSecond'>;
+
+export function linkCount({ toFirst, toSecond }: LineLinks): number {
   return toFirst.length + toSecond.length;
 }
 

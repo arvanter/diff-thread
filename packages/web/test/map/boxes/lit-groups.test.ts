@@ -13,7 +13,12 @@ import {
   type GroupFile,
   type GroupSpot,
 } from '../../../src/model/file-groups.js';
-import { groupLinks, type GroupLink } from '../../../src/model/group-links.js';
+import {
+  fileLinks,
+  groupLinks,
+  type FileLink,
+  type GroupLink,
+} from '../../../src/model/group-links.js';
 import { LinkWay } from '../../../src/model/link-way.js';
 import { PickedKind, type PickedLinks } from '../../../src/model/paths.js';
 import type { PlacedCode } from '../../../src/model/placed-code.js';
@@ -28,6 +33,8 @@ interface Boxes {
   boxOf: (name: string) => FileGroup;
   fileOf: (name: string) => GroupFile;
   lineOf: (first: string, second: string) => GroupLink;
+  /** Between two files of one box. */
+  lineInBox: (first: string, second: string) => FileLink;
   /** `a` for a file, `ab` for a box, `a/one` for a card. */
   pick: (name: string) => LitGroups;
   /** Code without a card. */
@@ -79,6 +86,12 @@ function boxesOf(boxes: readonly string[], cards: readonly string[], ...links: s
     fileOf,
     lineOf: (first, second) =>
       found(lines.find((line) => line.first === boxOf(first) && line.second === boxOf(second))),
+    lineInBox: (first, second) =>
+      found(
+        [...groups.values()]
+          .flatMap((group) => fileLinks(group, change.links))
+          .find((line) => line.first === fileOf(first) && line.second === fileOf(second)),
+      ),
     pick: (name) => {
       const [file = '', card] = name.split('/');
       const isBox = groups.has(name) && name.length > 1;
@@ -326,6 +339,80 @@ describe('a line beside a pick', () => {
     );
 
     expect(pick('a').ofLine(lineOf('b', 'c'))).toBeUndefined();
+  });
+});
+
+describe('a card beside a pick', () => {
+  it('is reached directly, further on, both ways, or not at all, each for itself', () => {
+    const { pick, fileOf } = boxesOf(
+      ['ab'],
+      ['a/pick', 'a/user', 'a/far', 'a/both', 'b/used', 'b/other'],
+      'a/user > a/pick',
+      'a/far > a/user',
+      'a/both > a/pick',
+      'a/pick > a/both',
+      'a/pick > b/used',
+    );
+    const { ofCard } = pick('a/pick');
+    const reached = ['a', 'b']
+      .flatMap((name) => fileOf(name).cards)
+      .map((card) => [nameOf(card), ofCard(card)?.way, ofCard(card)?.steps]);
+
+    expect(reached).toEqual([
+      ['pick', undefined, undefined],
+      ['user', 'in', 1],
+      ['far', 'in', 2],
+      ['both', 'both', 1],
+      ['used', 'out', 1],
+      ['other', undefined, undefined],
+    ]);
+  });
+});
+
+describe('a line between two files of a box', () => {
+  it('counts its links in both directions, as one between two boxes', () => {
+    const { pick, lineInBox } = boxesOf(
+      ['abc'],
+      ['a/one', 'a/two', 'b/user', 'b/used', 'c/far'],
+      'b/user > a/one',
+      'b/user > a/two',
+      'a/one > b/used',
+      'c/far > b/user',
+    );
+    const lit = pick('a');
+
+    expect(lit.ofLine(lineInBox('a', 'b'))).toEqual<LitLine>({
+      way: 'both',
+      isFurther: false,
+      links: 3,
+      isFirstUsed: true,
+      isSecondUsed: true,
+      users: 1,
+      used: 1,
+    });
+    expect([lineInBox('a', 'b'), lineInBox('b', 'c')].map(lit.stepsTo)).toEqual([1, 2]);
+    expect(lit.ofLine(lineInBox('b', 'c'))).toMatchObject({ way: 'in', isFurther: true });
+  });
+
+  it('is picked only for a link of its own, also when both files hold an end of others', () => {
+    const { lineOf, lineInBox, linkOf } = boxesOf(
+      ['ab', 'c'],
+      ['a/one', 'b/two', 'b/three', 'c/four'],
+      'a/one > c/four',
+      'b/two > c/four',
+      'a/one > b/two',
+      'b/three > a/one',
+    );
+    const [between, inside] = [lineOf('ab', 'c'), lineInBox('a', 'b')];
+    const pickedBy = (picked: PickedLinks): boolean[] =>
+      [between, inside].map(pickedEnds(picked).isPicked);
+
+    expect(pickedBy({ kind: PickedKind.groups, line: between })).toEqual([true, false]);
+    expect(pickedBy({ kind: PickedKind.groups, line: inside })).toEqual([false, true]);
+    expect(pickedBy(linkOf('one > two'))).toEqual([false, true]);
+    expect(
+      pickedBy({ kind: PickedKind.groups, line: inside, only: found(inside.toFirst[0]) }),
+    ).toEqual([false, true]);
   });
 });
 
