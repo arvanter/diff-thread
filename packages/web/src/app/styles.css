@@ -772,6 +772,10 @@ button[data-kind] .source {
   stroke-width: 32;
 }
 
+.map-view[data-is-tiny='true'] .lines-to-press .pressable-line {
+  stroke-width: 22;
+}
+
 .pressable-line:hover {
   stroke: var(--path);
   stroke-opacity: var(--strength-faint);
@@ -1117,7 +1121,7 @@ button[data-kind] + button:not([data-kind]) {
   margin-top: var(--space-apart);
 }
 
-.order-of-story + .order-of-story {
+.part-of-list + .part-of-list {
   margin-top: var(--space-part);
 }
 

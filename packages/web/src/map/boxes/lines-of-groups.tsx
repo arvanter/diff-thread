@@ -1,10 +1,14 @@
-import { useMemo, type JSX } from 'react';
+import { memo, useMemo, type JSX } from 'react';
+import type { GroupLineOpener } from '../../code/panel-actions.js';
+import type { Box } from '../layout.js';
 import { elementIdOf } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
 import { Glow } from '../pick/glow.js';
 import { LightOnGlow, LightOnLines, type MovingLight } from '../pick/moving-light.js';
+import { PressableLine } from '../story-lines.js';
 import { BoxLine, LineLayer, LineStrength } from './box-line.js';
 import type { GroupLayout, GroupLine } from './group-layout.js';
+import { shapeOf } from './line-shape.js';
 import { plainLine, type PickOnGroups } from './pick-on-groups.js';
 
 const FROM_THE_BOTTOM = [LineStrength.faint, LineStrength.further, LineStrength.full];
@@ -12,17 +16,54 @@ const FROM_THE_BOTTOM = [LineStrength.faint, LineStrength.further, LineStrength.
 const keyOf = ({ link: { first, second } }: GroupLine): string =>
   [first, second].map((group) => elementIdOf({ group })).join(' ');
 
-interface LinesOfGroupsProps {
+const BESIDE_BOXES = 'beside-boxes';
+
+function rectangle({ x, y, width, height }: Box): string {
+  return `M${String(x)} ${String(y)}h${String(width)}v${String(height)}h${String(-width)}z`;
+}
+
+interface LinesToPressProps {
+  layout: GroupLayout;
+  onOpenLine: GroupLineOpener;
+}
+
+const LinesToPress = memo(
+  ({ layout: { groups, lines, width, height }, onOpenLine }: LinesToPressProps): JSX.Element => (
+    <>
+      <clipPath id={BESIDE_BOXES}>
+        <path
+          clipRule="evenodd"
+          d={[{ x: 0, y: 0, width, height }, ...groups].map(rectangle).join('')}
+        />
+      </clipPath>
+      <g className="lines-to-press" clipPath={`url(#${BESIDE_BOXES})`}>
+        {lines.map((line) => (
+          <PressableLine
+            key={keyOf(line)}
+            line={shapeOf({ ...plainLine(line), points: line.points }).line}
+            onPress={() => {
+              onOpenLine(line.link);
+            }}
+          />
+        ))}
+      </g>
+    </>
+  ),
+);
+
+interface LinesOfGroupsProps extends Pick<LinesToPressProps, 'onOpenLine'> {
   layout: GroupLayout;
   pick: PickOnGroups | undefined;
   moving: MovingLight | undefined;
 }
 
 export const LinesOfGroups = ({
-  layout: { groups, lines, width, height },
+  layout,
   pick,
   moving,
+  onOpenLine,
 }: LinesOfGroupsProps): JSX.Element => {
+  const { groups, lines, width, height } = layout;
   const { spot } = pick ?? {};
   const pickedBox = spot?.file === undefined && groups.find(({ group }) => group === spot?.group);
   const frame = useMemo(
@@ -52,6 +93,7 @@ export const LinesOfGroups = ({
           </LineLayer>
         ))}
         {moving ? <LightOnLines {...moving} /> : null}
+        <LinesToPress layout={layout} onOpenLine={onOpenLine} />
       </svg>
     </>
   );

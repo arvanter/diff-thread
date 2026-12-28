@@ -5,12 +5,20 @@ import type { Review } from '../model/review.js';
 import { CircleBar } from './circle-bar.js';
 import { keepPlace, type CodePlace } from './code-place.js';
 import { LinkBar } from './link-bar.js';
+import { linksOfLineList } from './links-of-line.js';
 import { OpenedCircle } from './opened-circle.js';
 import { OpenedCode, type OpenedCodeProps } from './opened-code.js';
-import { panelActions } from './panel-actions.js';
+import { panelActions, type PanelActions } from './panel-actions.js';
 import { useOwnClicks, usePanelFocus } from './panel-focus.js';
 import { PanelHead, type PanelList } from './panel-head.js';
-import { PanelLayout, openStep, showWholeLine, type PanelStep } from './panel-state.js';
+import {
+  PanelLayout,
+  openStep,
+  showWholeLine,
+  type OpenList,
+  type PanelState,
+  type PanelStep,
+} from './panel-state.js';
 import { PiecesOfFile } from './pieces-of-file.js';
 import { ReadingOrder } from './reading-order.js';
 import { openedParts, withLink, type OpenedPart } from './shown-rows.js';
@@ -149,24 +157,44 @@ const OpenedFile = ({
   );
 };
 
+interface ShownList extends Partial<OpenList> {
+  list?: PanelList;
+}
+
+function listIn(
+  panel: PanelState,
+  { openInLine }: PanelActions,
+  listOfMap: PanelList | undefined,
+): ShownList {
+  const { openLine, list } = panel;
+
+  if (openLine !== undefined) {
+    return openStep(panel) === undefined
+      ? { list: linksOfLineList(openLine.line, openInLine), placeRef: openLine.placeRef }
+      : {};
+  }
+
+  return listOfMap === undefined ? {} : { list: listOfMap, ...list };
+}
+
 interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> {
   review: Review;
   /** Which map stands beside it. */
   mapKind: MapKind;
-  /** While it is open. Another value has the panel drawn again. */
+  /** Of what is on the map, while it is open. Another value has the panel drawn again. */
   list: PanelList | undefined;
 }
 
 /** The code, the circle or the list that is open, or else the reading order. */
 export const CodePanel = memo(
-  ({ review, mapKind, list, orderPlaceRef, ...memory }: CodePanelProps): JSX.Element => {
+  ({ review, mapKind, list: listOfMap, orderPlaceRef, ...memory }: CodePanelProps): JSX.Element => {
     const { panel } = memory;
     const step = openStep(panel);
     const parts = useParts(review.details, step);
     const actions = panelActions(review, memory);
     const { panelRef, titleRef } = usePanelFocus(memory);
-    const listPlaceRef = list === undefined ? undefined : panel.list?.placeRef;
-    const contentRef = useKeptPlace(step?.placeRef ?? listPlaceRef ?? orderPlaceRef);
+    const { list, placeRef } = listIn(panel, actions, listOfMap);
+    const contentRef = useKeptPlace(step?.placeRef ?? placeRef ?? orderPlaceRef);
     const onClickCapture = useOwnClicks();
 
     return (

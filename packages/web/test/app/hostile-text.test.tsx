@@ -225,6 +225,11 @@ function* viewsOfBoxes(): Generator<string> {
     fireEvent.click(file);
     yield `Code of ${file.id}`;
   }
+
+  for (const line of document.body.querySelectorAll('.pressable-line')) {
+    fireEvent.click(line);
+    yield 'A line between boxes';
+  }
 }
 
 /** Each section as it opens, then the map with all there is to say on its cards, and all code. */
@@ -407,5 +412,6 @@ describe('hostile text on the page', () => {
       ),
     ).toEqual([]);
     expect(seen).toContain('The links to another folder');
+    expect(seen).toContain('A line between boxes');
   });
 });

@@ -520,6 +520,15 @@ describe('the bar above the boxes of files', () => {
     expect(status()).toBe('');
   });
 
+  it('explains the lines only where there is one', () => {
+    showGroups(linkedFiles(['a', 'b']));
+
+    const page = textOf(screen.getByRole('main'));
+
+    expect(page).toContain('Pick a file to read its code.');
+    expect(page).not.toContain('A line shows');
+  });
+
   it('says nothing about a path or a warning that another map shows', () => {
     showMap(changeInFolders());
     press(tool('Show only', /^Gap/));

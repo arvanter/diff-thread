@@ -171,7 +171,8 @@ DECISIONS.md, "The map of the stories".
 The map stays where it is for what is all in sight already. When it has to move,
 `view.ts` has two ways. What the reader goes to, with Tab, an arrow key or from
 another section, gets free room around it (`bringIntoView`). What the map only
-follows, such as the card or the file whose code is open, comes just into sight
+follows, such as the card or the file whose code is open, or the box further to the
+right of a line whose links are listed, comes just into sight
 (`moveIntoView`). So it goes along evenly with the edge of the code panel, where
 free room would make it jump. It gets free room too when more than 48 pixels of it
 are cut off at once, which is more than a step of an arrow key on that edge.
@@ -242,10 +243,14 @@ because its files fill the rest. Of two as near it is the first in the order of 
 where there is none, the key moves the map.
 `app/page-memory.ts` keeps the two maps that were worked out, so another section or
 another way to group doesn't work them out again. A press on the title of a box picks
-the box, and a press on a file picks the file and opens its code; Escape or a press on
-the ground lets go. `group-legend.tsx` explains the marks of this map. `lines-behind.tsx`
-makes the list of the lines without a free way, which the code panel shows without
-knowing what is in it. See
+the box, and a press on a file picks the file and opens its code. A press on a line
+picks the line and lists its links, or opens the only one; what takes that press lies
+above the lines, and stays there when a pick puts a line in another layer. It is
+narrow enough that a press right on a line is never for the one beside it, and it is cut
+out where a box lies, so that no line is pressed through a box. Escape or a
+press on the ground lets go. `group-legend.tsx` explains the marks of this map.
+`lines-behind.tsx` makes the list of the lines without a free way, which the code panel
+shows without knowing what is in it. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the map with boxes of files goes from card to card.
@@ -332,8 +337,10 @@ line is split and what is written out. The panel's state (`panel-state.ts`)
 holds the trail of opened code, with the file that it was opened with, whose
 pieces `pieces-of-file.tsx` lists, or that the list of the map is open, and
 which button gets the focus when it closes; it is kept next to the map's.
+Below the trail can lie a line between two boxes, whose links
+`links-of-line.tsx` lists, so that the way back from their code leads there.
 The two meet in `panel-actions.ts`, where opening code also picks it, or the
-file that was pressed, and moves the map to its card, and in
+file or the line that was pressed, and moves the map to its card, and in
 `map/map-and-panel.tsx`, which gives each its room. `code-place.ts` keeps
 what is read where it is on the screen. See
 DECISIONS.md, "The code panel".
@@ -798,7 +805,9 @@ folder. Each file then builds fixtures as repositories, runs
 - `view-pick.e2e.ts` picks a box and a file there: that nothing on the map moves and
   the blue frame stays the same from the press to the pick, that only the keyboard
   shows a thin line in it, that the bar keeps its height, that a drag picks nothing,
-  that a line of the old code is red again afterwards, that the words on the lines lie
+  that a line of the old code is red again afterwards, that a press on a line is for that
+  line and never goes through a box, that the panel covers neither box of it, that the
+  words on the lines lie
   on nothing, forced colors, and axe.
 - `view-pieces.e2e.ts` opens the list of the pieces of a file in wide, narrow and low
   windows: that a press in it moves neither the list nor the map, that nothing above the

@@ -319,7 +319,8 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
         you scroll, to zoom. On the keyboard, the arrow keys move the map. From a box or a file they
         go to the nearest one in that direction, if there is one. Press + and − to zoom, and 0 to
         see it at full size. Pick a box by its name, or a file, to see what uses it and what it
-        uses. Escape, or a press beside the boxes, lets go. From the code, Escape closes that first.
+        uses. Escape, or a press beside the boxes, lets go. Press a line to read the links behind
+        it. From the code, Escape closes that first.
       </p>
       <p id={titleId}>
         <b>What the marks mean</b>

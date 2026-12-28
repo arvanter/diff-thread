@@ -8,7 +8,13 @@ import {
   type PlacedGroup,
 } from '../../src/map/boxes/group-layout.js';
 import { CardMode, type Size } from '../../src/map/card-text.js';
-import { keyOf, spotOnMap, useDrawnMap, type ShownMap } from '../../src/map/drawn-map.js';
+import {
+  boxFurtherRight,
+  keyOf,
+  spotOnMap,
+  useDrawnMap,
+  type ShownMap,
+} from '../../src/map/drawn-map.js';
 import type { Box } from '../../src/map/layout.js';
 import {
   MapKind,
@@ -33,6 +39,7 @@ import { fileGroups, type FileGroup } from '../../src/model/file-groups.js';
 import { groupLinks } from '../../src/model/group-links.js';
 import { PickedKind } from '../../src/model/paths.js';
 import { reviewOf } from '../../src/model/review.js';
+import { found } from '../helpers/found.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
 import { madeUpChange, type CardsAndLinks } from '../helpers/made-up-change.js';
 import { fullStep, modified, packageOf, story, symbolIn } from '../helpers/review-package.js';
@@ -53,6 +60,33 @@ const [COMPACT, DETAILED] = [big(CardMode.compact), big(CardMode.detailed)];
 function fitsIn(map: Size, { x, y, zoom }: MapPlace, window: Size): boolean {
   return x + map.width * zoom <= window.width && y + map.height * zoom <= window.height;
 }
+
+describe('the box of a line that the code panel would cover first', () => {
+  const [first, second] = DETAILED.groups;
+  const line = found(COMPACT.lines.find(({ link }) => link.first !== link.second)).link;
+
+  const rightWith = (
+    firstRight: number,
+    secondRight: number,
+    isTurned = false,
+  ): Spot | undefined => {
+    const groups = [
+      { ...found(first), group: line.first, x: 0, width: firstRight },
+      { ...found(second), group: line.second, x: 0, width: secondRight },
+    ];
+    const layout = { ...COMPACT, groups: isTurned ? groups.reverse() : groups };
+
+    return boxFurtherRight({ kind: MapKind.group, layout }, line);
+  };
+
+  it('is the one further to the right, or else the first, in whatever order the boxes are', () => {
+    for (const isTurned of [false, true]) {
+      expect(rightWith(300, 200, isTurned)).toEqual({ group: line.first });
+      expect(rightWith(200, 300, isTurned)).toEqual({ group: line.second });
+      expect(rightWith(200, 200, isTurned)).toEqual({ group: line.first });
+    }
+  });
+});
 
 describe('the first view of the map with boxes of files', () => {
   it('is all of a small change, never larger than full size', () => {

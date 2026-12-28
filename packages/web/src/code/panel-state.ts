@@ -7,7 +7,8 @@ import type { CodeSpot } from '../model/code-spots.js';
 import { itemAfter } from '../model/collections.js';
 import type { Connection } from '../model/connections.js';
 import type { GroupFile } from '../model/file-groups.js';
-import { PickedKind, type Picked } from '../model/paths.js';
+import type { GroupLink } from '../model/group-links.js';
+import { PickedKind, type Picked, type PickedLine } from '../model/paths.js';
 import type { RowRun } from '../model/row-runs.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
 import type { CodePlace } from './code-place.js';
@@ -44,6 +45,8 @@ export interface CodeGoal {
   card?: MapSpot;
   /** The file it was opened with, whose pieces are listed beside it. */
   file?: GroupFile;
+  /** The line of the map that `link` was opened from, which stands out there in its place. */
+  picked?: PickedLine;
 }
 
 export interface PanelStep extends CodeGoal {
@@ -59,6 +62,11 @@ export interface OpenList {
   placeRef: RefObject<CodePlace | undefined>;
 }
 
+/** A line of the map whose links are listed. */
+export interface OpenLine extends OpenList {
+  line: GroupLink;
+}
+
 export interface PanelState {
   layout: PanelLayout;
   columns: Readonly<Record<OpenLayout, Columns>>;
@@ -66,6 +74,8 @@ export interface PanelState {
   trail: readonly PanelStep[];
   /** What the button beside “Code panel” opens; absent while that isn’t open. */
   list?: OpenList;
+  /** Lies below the code that is opened from its list, so that the way back leads there. */
+  openLine?: OpenLine;
   /** The last changed piece that was opened, which may be open still. */
   lastPiece?: Piece;
   /** Whether what is there now still has to get the focus: the code, the reading order, or the button for it. */
@@ -83,12 +93,25 @@ export const FIRST_PANEL_STATE: PanelState = {
   isFocusDue: false,
 };
 
+/** The line of the map whose links are listed, or whose only link is open. */
+export function lineBeside(state: PanelState): GroupLink | undefined {
+  const step = openStep(state);
+
+  return step === undefined || state.openLine === undefined
+    ? (step?.picked?.line ?? state.openLine?.line)
+    : undefined;
+}
+
 export function openStep({ trail }: PanelState): PanelStep | undefined {
   return trail.at(-1);
 }
 
 /** What stands out on the map while it is open. */
-export function pickedIn({ code, link, circle }: CodeGoal): Picked {
+export function pickedIn({ code, link, circle, picked }: CodeGoal): Picked {
+  if (picked !== undefined) {
+    return picked;
+  }
+
   if (circle !== undefined) {
     return { kind: PickedKind.circle, circle };
   }
@@ -115,6 +138,10 @@ function withoutList({
   return state;
 }
 
+function withoutLine({ openLine: _openLine, ...state }: PanelState): PanelState {
+  return state;
+}
+
 function withTrail(state: PanelState, trail: readonly PanelStep[]): PanelState {
   const piece = trail.at(-1)?.code.piece;
 
@@ -133,7 +160,7 @@ export function openCode(
   goal: CodeGoal,
   layout = openLayout(state),
 ): PanelState {
-  return withTrail({ ...state, layout }, [firstStep(goal)]);
+  return withTrail({ ...withoutLine(state), layout }, [firstStep(goal)]);
 }
 
 /** Opens another piece from the list of a file, which stays. */
@@ -150,16 +177,26 @@ export function goBack(state: PanelState): PanelState {
 }
 
 export function openReadingOrder(state: PanelState): PanelState {
-  return withTrail(state, []);
+  return withTrail(withoutLine(state), []);
 }
 
 export function openList(state: PanelState): PanelState {
-  return { ...withTrail(state, []), list: { placeRef: { current: undefined } } };
+  return { ...openReadingOrder(state), list: { placeRef: { current: undefined } } };
+}
+
+/** Lists its links. The list that is there already stays where it was scrolled to. */
+export function openLine(state: PanelState, line: GroupLink): PanelState {
+  const isSame = state.openLine?.line === line;
+
+  return {
+    ...withTrail(state, []),
+    ...(isSame ? {} : { openLine: { line, placeRef: { current: undefined } } }),
+  };
 }
 
 export function closePanel(state: PanelState): PanelState {
   return {
-    ...withoutList(state),
+    ...withoutList(withoutLine(state)),
     layout: PanelLayout.closed,
     trail: [],
     isFocusDue: openStep(state)?.card === undefined,

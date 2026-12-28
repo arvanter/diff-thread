@@ -1,11 +1,12 @@
 import type { Connection } from '../../model/connections.js';
-import { linkCount } from '../../model/group-links.js';
+import type { FileGroup } from '../../model/file-groups.js';
+import { linkCount, type GroupLink } from '../../model/group-links.js';
 import { PickedKind, endsOf, type PickedLinks, type PickedPieces } from '../../model/paths.js';
 import type { DirectCount, PickCount, PickCounts } from '../../model/pick-counts.js';
 import { amount, capitalized, numberInWords } from '../../text/amounts.js';
 import { linkInWords, type WordsNamesAndPaths } from '../../text/code-words.js';
 import type { FileNameOf } from '../boxes/file-names.js';
-import { groupName } from '../boxes/group-text.js';
+import { groupName, wholeTitle } from '../boxes/group-text.js';
 
 export interface PickText {
   /** What is picked, and how many pieces of code are linked with it directly. */
@@ -80,6 +81,28 @@ export function endsText(endsWithCard: number): string | undefined {
   return ['Neither end has a card on the map', 'Only one end has a card on the map'][endsWithCard];
 }
 
+/** With its file, where both boxes of the line have the same name. */
+export function boxNames({
+  first,
+  second,
+}: GroupLink): Record<'first' | 'second', WordsNamesAndPaths> {
+  const isShared = wholeTitle(first) === wholeTitle(second);
+
+  const nameOfBox = (group: FileGroup): WordsNamesAndPaths => {
+    const name = groupName(group);
+
+    return !isShared || typeof name === 'string' ? [name] : [name, ' in ', { path: name.filePath }];
+  };
+
+  return { first: nameOfBox(first), second: nameOfBox(second) };
+}
+
+export function groupLineInWords(line: GroupLink): WordsNamesAndPaths {
+  const { first, second } = boxNames(line);
+
+  return [...first, ' and ', ...second, `, ${amount(linkCount(line), 'link')}`];
+}
+
 type IsOldUse = (link: Pick<Connection, 'from' | 'to'>) => boolean;
 
 /** `isOldUse` is asked only about a link that is picked by itself. */
@@ -91,11 +114,6 @@ export function linksLabel(picked: PickedLinks, isOldUse: IsOldUse): WordsNamesA
   const { line, only } = picked;
 
   return only === undefined
-    ? [
-        groupName(line.first),
-        ' and ',
-        groupName(line.second),
-        `, ${amount(linkCount(line), 'link')}`,
-      ]
+    ? groupLineInWords(line)
     : linkInWords({ ...endsOf(only), isOldUse: only.isOldUse });
 }
