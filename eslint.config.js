@@ -6,29 +6,29 @@ import tseslint from 'typescript-eslint';
 const determinismSyntax = [
   {
     selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-    message: 'No wall-clock time in core: the Walkthrough must not depend on when it ran.',
+    message: 'No wall-clock time here: the same input gives the same output, whenever it runs.',
   },
   {
     selector: "NewExpression[callee.name='Date']",
-    message: 'No wall-clock time in core: the Walkthrough must not depend on when it ran.',
+    message: 'No wall-clock time here: the same input gives the same output, whenever it runs.',
   },
   {
     selector: "CallExpression[callee.name='Date']",
-    message: 'No wall-clock time in core: the Walkthrough must not depend on when it ran.',
+    message: 'No wall-clock time here: the same input gives the same output, whenever it runs.',
   },
   {
     selector: "MemberExpression[object.name='performance']",
     message:
-      'No clock in core: a caller that wants timings reads the clock itself (see AnalyzeOptions.onStage).',
+      'No clock here: a caller that wants timings reads it itself, as with AnalyzeOptions.onStage.',
   },
   {
     selector: "MemberExpression[object.name='process'][property.name='hrtime']",
     message:
-      'No clock in core: a caller that wants timings reads the clock itself (see AnalyzeOptions.onStage).',
+      'No clock here: a caller that wants timings reads it itself, as with AnalyzeOptions.onStage.',
   },
   {
     selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
-    message: 'No randomness in core: same input, same output.',
+    message: 'No randomness here: same input, same output.',
   },
   {
     selector: "CallExpression[callee.property.name='localeCompare']",
@@ -36,6 +36,24 @@ const determinismSyntax = [
       'localeCompare depends on the runtime locale; compare by code point with an explicit tie-break.',
   },
 ];
+
+const sameInEveryBrowser = '/^(abs|ceil|floor|max|min|round|sign|trunc)$/';
+
+const roundingSyntax = [
+  `:not(MemberExpression[computed=false][property.name=${sameInEveryBrowser}]) > Identifier[name='Math']`,
+  "BinaryExpression[operator='**']",
+  "AssignmentExpression[operator='**=']",
+].map((selector) => ({
+  selector,
+  message:
+    'Browsers may round this differently, and then the same change gets another map. Places and lines may use only Math.abs, ceil, floor, max, min, round, sign and trunc.',
+}));
+
+const notTheSameEverywhere = {
+  selector: 'Identifier[name=/^(Date|performance|crypto|Intl|localeCompare|toLocale.*)$/]',
+  message:
+    'Places and lines may not depend on a clock, on chance or on the language of the browser.',
+};
 
 const coreBoundarySyntax = [
   {
@@ -219,6 +237,24 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    files: [
+      'packages/web/src/map/boxes/**',
+      'packages/web/src/map/{fit-text,layout}.ts',
+      'packages/web/src/model/{card-links,file-groups,group-links,links-past,placed-code}.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...rawHtmlSyntax,
+        ...pageCoreSyntax,
+        ...determinismSyntax,
+        ...roundingSyntax,
+        notTheSameEverywhere,
+      ],
+      '@typescript-eslint/require-array-sort-compare': ['error', { ignoreStringArrays: false }],
     },
   },
   {

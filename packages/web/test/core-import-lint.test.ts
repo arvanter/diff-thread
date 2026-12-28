@@ -1,11 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { pageLint } from './helpers/page-lint.js';
-
-let ruleHits: (code: string) => number;
-
-beforeAll(async () => {
-  ruleHits = await pageLint('no-restricted-imports', 'no-restricted-syntax');
-}, 120_000);
+import { PAGE_FILES, pageLint } from './helpers/page-lint.js';
 
 const BANNED = [
   "import { analyze } from '@diffthread/core';",
@@ -37,7 +31,13 @@ const ALLOWED = [
   "const score = await import('./score.js');",
 ];
 
-describe('core import lint in packages/web', () => {
+describe.each(PAGE_FILES)('core import lint, in %s', (file) => {
+  let ruleHits: (code: string) => number;
+
+  beforeAll(async () => {
+    ruleHits = await pageLint(file, 'no-restricted-imports', 'no-restricted-syntax');
+  }, 120_000);
+
   it('reports every import of core except its types', () => {
     expect(BANNED.filter((code) => ruleHits(code) === 0)).toEqual([]);
   });
