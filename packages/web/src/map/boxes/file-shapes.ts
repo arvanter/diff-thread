@@ -1,0 +1,74 @@
+import { SPACE, TEXT } from '../../ui/values.js';
+import type { CardMode, Size } from '../card-text.js';
+import { widthOf } from '../fit-text.js';
+import type { Box } from '../layout.js';
+import { ROW_HEIGHTS } from './box-sizes.js';
+import { cardWidth, type CardInBox } from './card-in-box.js';
+
+export interface FileContent {
+  name: string;
+  /** In reading order. */
+  cards: readonly CardInBox[];
+}
+
+export interface FileShape extends Size {
+  /** How many columns its cards are in. */
+  columns: number;
+}
+
+/** Counts from the corner of its file. */
+export interface PlacedCardInBox extends Readonly<Box> {
+  readonly content: CardInBox;
+}
+
+const MOST_COLUMNS = 8;
+const MOST_SHAPES = 5;
+const BETWEEN_CARDS = SPACE.tight;
+const BETWEEN_COLUMNS = SPACE.near;
+const FILE_SIDE = SPACE.near;
+const TITLE_HEIGHT = TEXT.label.line + 2 * SPACE.near;
+
+/** For the number of its cards and for its check box. */
+const ROOM_BESIDE_NAME = 90;
+
+const rowsIn = ({ cards }: FileContent, columns: number): number =>
+  Math.ceil(cards.length / columns);
+
+/** With its cards in one column, and in more as long as that makes it lower. */
+export function fileShapes(file: FileContent, mode: CardMode): FileShape[] {
+  const { name, cards } = file;
+  const title = Math.ceil(widthOf(name, TEXT.label.size)) + 2 * FILE_SIDE + ROOM_BESIDE_NAME;
+  const widest = Math.ceil(Math.max(...cards.map((card) => cardWidth(card, mode))));
+
+  return Array.from({ length: Math.min(MOST_COLUMNS, cards.length) }, (_, index) => index + 1)
+    .filter((columns) => columns === 1 || rowsIn(file, columns) < rowsIn(file, columns - 1))
+    .slice(0, MOST_SHAPES)
+    .map((columns) => ({
+      columns,
+      width: Math.max(title, columns * widest + (columns - 1) * BETWEEN_COLUMNS + 2 * FILE_SIDE),
+      height:
+        TITLE_HEIGHT +
+        rowsIn(file, columns) * (ROW_HEIGHTS[mode] + BETWEEN_CARDS) -
+        BETWEEN_CARDS +
+        FILE_SIDE,
+    }));
+}
+
+/** Down one column and then the next; together they fill the width of the file. */
+export function cardPlaces(
+  file: FileContent,
+  { width, columns }: Pick<FileShape, 'width' | 'columns'>,
+  mode: CardMode,
+): PlacedCardInBox[] {
+  const rows = rowsIn(file, columns);
+  const cardsWidth = (width - 2 * FILE_SIDE - (columns - 1) * BETWEEN_COLUMNS) / columns;
+  const height = ROW_HEIGHTS[mode];
+
+  return file.cards.map((content, index) => ({
+    content,
+    x: FILE_SIDE + Math.floor(index / rows) * (cardsWidth + BETWEEN_COLUMNS),
+    y: TITLE_HEIGHT + (index % rows) * (height + BETWEEN_CARDS),
+    width: cardsWidth,
+    height,
+  }));
+}

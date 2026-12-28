@@ -1,3 +1,4 @@
+import type { ChangedLines } from '../../model/changed-lines.js';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import { SPACE, TEXT } from '../../ui/values.js';
 import { CardMode, type Size } from '../card-text.js';
@@ -18,15 +19,21 @@ const MOST_COLUMNS = 3;
 const BETWEEN_FILES = SPACE.near;
 const BOX_SIDE = SPACE.inside;
 
-const FILE_HEIGHTS: Readonly<Record<CardMode, number>> = {
+/** Of a file, and of a card in an opened one. */
+export const ROW_HEIGHTS: Readonly<Record<CardMode, number>> = {
   [CardMode.compact]: TEXT.label.line + 2 * SPACE.tight,
   [CardMode.detailed]: TEXT.label.line + TEXT.caption.line + 2 * SPACE.tight,
 };
 
-const ROOM_FOR_RING = RING + SPACE.tight;
+export const ROOM_FOR_RING = RING + SPACE.tight;
 const ROOM_FOR_WARNINGS = SPACE.near + widthOf('99', TEXT.caption.size) + ROOM_FOR_RING;
 const ROOM_FOR_CARDS = widthOfWords('999 cards', TEXT.caption.size);
 const ROOM_FOR_WORDS_OF_BOX = 84;
+
+/** Those added and removed, such as `+31 −0`. */
+export function widthOfLines({ added, removed }: ChangedLines): number {
+  return widthOf(`+${String(added)} −${String(removed)}`, TEXT.caption.size);
+}
 
 function compactWidth(name: string, { cardsWithWarning }: GroupFile): number {
   return (
@@ -38,11 +45,12 @@ function compactWidth(name: string, { cardsWithWarning }: GroupFile): number {
 }
 
 function detailedWidth(name: string, { lines, cardsWithWarning }: GroupFile): number {
-  const changed = widthOf(`+${String(lines.added)} −${String(lines.removed)}`, TEXT.caption.size);
-
   return Math.max(
     widthOf(name, TEXT.label.size) + 2 * SPACE.near,
-    ROOM_FOR_CARDS + changed + 3 * SPACE.near + (cardsWithWarning === 0 ? 0 : ROOM_FOR_WARNINGS),
+    ROOM_FOR_CARDS +
+      widthOfLines(lines) +
+      3 * SPACE.near +
+      (cardsWithWarning === 0 ? 0 : ROOM_FOR_WARNINGS),
   );
 }
 
@@ -93,7 +101,7 @@ export function boxSizes(group: FileGroup, nameOf: FileNameOf, mode: CardMode): 
       ),
       height:
         titleStripHeight(group) +
-        rows * FILE_HEIGHTS[mode] +
+        rows * ROW_HEIGHTS[mode] +
         (rows - 1) * BETWEEN_FILES +
         SPACE.inside,
     };
@@ -108,7 +116,7 @@ export function filePlaces(
 ): Box[] {
   const { rows, filled } = gridOf(group.files.length, columns);
   const fileWidth = (width - 2 * BOX_SIDE - (filled - 1) * BETWEEN_FILES) / filled;
-  const height = FILE_HEIGHTS[mode];
+  const height = ROW_HEIGHTS[mode];
 
   return group.files.map((_, index) => ({
     x: BOX_SIDE + Math.floor(index / rows) * (fileWidth + BETWEEN_FILES),

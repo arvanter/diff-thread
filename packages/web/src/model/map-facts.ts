@@ -1,6 +1,6 @@
 import type { FactKind } from '@diffthread/core/types';
 import { codeKey } from './code-refs.js';
-import type { FactGroup } from './facts.js';
+import { WARNING_KINDS, type FactGroup } from './facts.js';
 import type { MapNode, StoryTree } from './story-tree.js';
 
 export interface MapFact {
@@ -12,6 +12,10 @@ export interface MapFact {
 
 export function hasFact({ notes }: MapNode, kind: FactKind): boolean {
   return notes.facts.some((fact) => fact.kind === kind);
+}
+
+export function hasWarning(node: MapNode): boolean {
+  return WARNING_KINDS.some((kind) => hasFact(node, kind));
 }
 
 export function countWithFact(nodes: readonly MapNode[], kind: FactKind): number {

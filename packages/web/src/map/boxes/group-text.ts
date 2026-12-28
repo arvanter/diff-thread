@@ -26,16 +26,23 @@ export type GroupLook = Exclude<FrameLook, { state: typeof FrameState.lit }> | L
 
 const ON_THEIR_OWN = 'Files on their own';
 
-export function groupTitle({ namedAfter }: Pick<FileGroup, 'namedAfter'>): GroupTitle {
-  if (namedAfter === undefined) {
-    return { name: { shown: ON_THEIR_OWN, whole: ON_THEIR_OWN } };
-  }
-
-  const { part, name: whole } = nameWords(namedAfter.node.code.symbol);
+/** The name of code, on a box or on a card in one. */
+export function codeTitle(symbol: SymbolId): GroupTitle {
+  const { part, name: whole } = nameWords(symbol);
 
   return part === undefined
     ? { name: { shown: cutName(whole, LONGEST_NAME), whole } }
     : { part, name: { shown: cutName(whole, LONGEST_NAME - `${part} `.length), whole } };
+}
+
+export function groupTitle({ namedAfter }: Pick<FileGroup, 'namedAfter'>): GroupTitle {
+  return namedAfter === undefined
+    ? { name: { shown: ON_THEIR_OWN, whole: ON_THEIR_OWN } }
+    : codeTitle(namedAfter.node.code.symbol);
+}
+
+export function titleInWords({ part, name }: GroupTitle): string {
+  return part === undefined ? name.shown : `${part} ${name.shown}`;
 }
 
 /** Words of the page, or the name of code, which it has to set off from them. */

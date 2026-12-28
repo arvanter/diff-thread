@@ -1,6 +1,9 @@
 import { ChangeKind } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
-import { cardLinks, type LinkedCards } from '../../src/model/card-links.js';
+import { cardLinks, userCounts, type LinkedCards } from '../../src/model/card-links.js';
+import { pickCounts } from '../../src/model/pick-counts.js';
+import { reviewOf } from '../../src/model/review.js';
+import { aroundAPick } from '../helpers/around-a-pick.js';
 import { changeOf, codeAt, linked, madeUpChange } from '../helpers/made-up-change.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
 import { added, fullStep, modified, removed, story, unchanged } from '../helpers/review-package.js';
@@ -141,6 +144,26 @@ describe('the link that opens for two cards', () => {
 
     expect(opensAt(20, 3)).toEqual(always('y'));
     expect(opensAt(3, 20)).toEqual(always('x'));
+  });
+});
+
+describe('how many other cards use a card', () => {
+  const { cards, linkedCards, reachOf, details } = reviewOf(aroundAPick());
+  const usersOf = userCounts(linkedCards);
+
+  it('is the number that a pick of it says', () => {
+    const inPicks = cards.map(
+      ({ node }) => pickCounts(reachOf([node.code]), details.notesOn).usedBy.pieces,
+    );
+
+    expect(cards.map(usersOf)).toEqual(inPicks);
+  });
+
+  it('counts links that only the old code had, and those through code without a card', () => {
+    const usersIn = (name: string): number[] =>
+      cards.filter(({ node }) => node.code.symbol.qualifiedName === name).map(usersOf);
+
+    expect(['o1', 't1', 't2', 'n1'].map(usersIn)).toEqual([[4], [2], [1], [0]]);
   });
 });
 
