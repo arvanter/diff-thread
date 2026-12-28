@@ -212,8 +212,9 @@ by its file, its line and its name.
 `model/file-groups.ts` starts with each file alone and joins the two groups that gain
 most by it, until none gains. It names a group after its most used code, and files
 without a link to another one on the map come last. `model/group-links.ts` has the links
-between each two groups. All of them count in whole numbers, and every order of
-groups, files and links ends with the reading order, so the order in which cards and links come in changes nothing. See
+between each two groups, and between each two files of one group. All of them count in
+whole numbers, and every order of groups, files and links ends with the reading order, so
+the order in which cards and links come in changes nothing. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "Groups".
 
 `map/boxes/` places these groups as boxes of files. `group-layout.ts` puts it together:
@@ -232,9 +233,11 @@ straight when there is no free way (`straight-line.ts`). `boxes-without-line.ts`
 the other boxes in rows, below or beside. The limits count what was looked at and not
 time, and nothing is measured in the browser. Weights come from halving and adding 1,
 and places are whole numbers, so no sum depends on the order of the links.
-For a box with its files opened, `card-in-box.ts` says what each card shows and how wide
-that is, and `file-shapes.ts` how large a file is with its cards in one column or in
-more. The page doesn't show an opened box yet.
+`opened-box.ts` places the inside of a box with its files opened, by the same search
+with less room between two files, and the detailed files take the columns of the
+compact ones too. `card-in-box.ts` says what each card shows and how wide that is, and
+`file-shapes.ts` how large a file is with its cards in one column or in more. The page
+doesn't show an opened box yet.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines.

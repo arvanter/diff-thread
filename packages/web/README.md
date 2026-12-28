@@ -51,8 +51,8 @@ of what it belongs to:
   `group-text.ts` say how a file and a box are named, and `box-sizes.ts` how
   large a box is and where its files are in it (see
   `docs/designs/design-system.md`, "Sizes on the new map"). For an opened box,
-  `file-shapes.ts` places the cards in a file, and `card-in-box.ts` says what a
-  card shows.
+  `opened-box.ts` places its files and the lines between them, `file-shapes.ts`
+  the cards in a file, and `card-in-box.ts` says what a card shows.
   Lint helps to keep the map the same on every computer. In this folder, in
   `map/fit-text.ts` and `map/layout.ts`, and in five files of `model/` that groups
   and lines come from, it allows no clock, no chance, nothing that depends on a
