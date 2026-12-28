@@ -213,6 +213,11 @@ and the PR opened, with the ticket `In Review`. After the PR merges,
     them.
   - **Determinism in core:** no `Date`, `Math.random()` or
     `localeCompare`, and no `sort()` without a comparator.
+  - **Determinism in places and lines:** the same, and nothing that
+    depends on a language, in `packages/web/src/map/boxes/`,
+    `map/fit-text.ts`, `map/layout.ts` and the files of `model/` that
+    groups and lines come from. Of `Math` only `abs`, `ceil`, `floor`,
+    `max`, `min`, `round`, `sign` and `trunc`.
   - **Text only in the page:** no raw HTML rendering in
     `packages/web/src` (`dangerouslySetInnerHTML`, `innerHTML`,
     `document.write` and the like; DECISIONS.md, "Local server for
