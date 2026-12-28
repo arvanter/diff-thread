@@ -57,6 +57,14 @@
   fill: var(--wire);
 }
 
+[data-is-pointed='true']:where([data-old-use='false'], [data-is-dimmed='true']) > .line {
+  stroke: var(--ink);
+}
+
+[data-is-pointed='true']:where([data-old-use='false'], [data-is-dimmed='true']) > .end {
+  fill: var(--ink);
+}
+
 [data-lit='in'] > .line {
   stroke: var(--in);
 }
@@ -95,4 +103,14 @@
 
 .layer[data-strength='faint'] {
   opacity: var(--strength-faint);
+}
+
+@media (forced-colors: active) {
+  [data-is-pointed='true'][data-width] > .line {
+    stroke: Highlight;
+  }
+
+  [data-is-pointed='true'][data-width] > .end {
+    fill: Highlight;
+  }
 }

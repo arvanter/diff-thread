@@ -2,10 +2,12 @@ import {
   DOCUMENT,
   LIST,
   LIST_FILE,
+  isAt,
   isInSameRule,
   measuredColors,
   placeOf,
   valuesOfTheList,
+  withoutUse,
   type StyleDeclaration,
 } from './page-styles.js';
 
@@ -143,6 +145,12 @@ const EXCEPTIONS = [
     why: 'The area to press of a line on a map that is zoomed far out.',
   },
   {
+    selector: ".map-view[data-is-tiny='true'] .lines-to-press .pressable-line",
+    property: 'stroke-width',
+    value: '22',
+    why: 'Less than twice the 12 between two lines that run side by side.',
+  },
+  {
     selector: '.map-title .note',
     property: 'line-height',
     value: '1',
@@ -183,6 +191,34 @@ const EXCEPTIONS = [
     why: 'A shape 3 larger than the pick, which nothing else has.',
   },
   {
+    file: 'map/pick/pointed-line.module.css',
+    selector: '.band',
+    property: 'stroke-width',
+    value: '14',
+    why: 'As wide as the area to press.',
+  },
+  {
+    file: 'map/pick/pointed-line.module.css',
+    selector: "[data-is-tiny='true'] .band",
+    property: 'stroke-width',
+    value: '22',
+    why: 'As wide as the area to press on a map that is zoomed far out.',
+  },
+  {
+    file: 'map/pick/pointed-line.module.css',
+    selector: '.sides',
+    property: 'stroke-width',
+    value: 'calc(var(--line-width) + 2 * var(--space-hair) + 2 * var(--stroke-strong))',
+    why: 'The line, and at each of its sides the gap and the line of the focus.',
+  },
+  {
+    file: 'map/pick/pointed-line.module.css',
+    selector: '.gap',
+    property: 'stroke-width',
+    value: 'calc(var(--line-width) + 2 * var(--space-hair))',
+    why: 'The line, and the gap at each of its sides.',
+  },
+  {
     file: 'map/pick/moving-light.module.css',
     selector: '.line',
     property: 'stroke-width',
@@ -211,20 +247,6 @@ const EXCEPTIONS = [
     why: 'Keeps the room of a button that isn’t there, so that nothing moves for it.',
   },
 ];
-
-type Exception = (typeof EXCEPTIONS)[number];
-
-function isAt(
-  { file, selector, property, value }: StyleDeclaration,
-  exception: Exception,
-): boolean {
-  return (
-    (exception.file === undefined || file === exception.file) &&
-    selector === exception.selector &&
-    property === exception.property &&
-    value === exception.value
-  );
-}
 
 /** At its spaces, commas and slashes, but not at those inside parentheses. */
 function partsOf(value: string): string[] {
@@ -507,7 +529,7 @@ export function namesTheCheckDoesNotKnow(styles: readonly StyleDeclaration[]): s
 }
 
 export function exceptionsWithoutUse(styles: readonly StyleDeclaration[]): string[] {
-  return EXCEPTIONS.filter((exception) => !styles.some((style) => isAt(style, exception))).map(
+  return withoutUse(EXCEPTIONS, styles).map(
     ({ selector, property, value }) =>
       `No style has ${selector} { ${property}: ${value} } any more. Take the exception out of ${THIS_FILE}.`,
   );

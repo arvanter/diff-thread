@@ -12,7 +12,7 @@ import '@xyflow/react/dist/base.css';
 interface MapViewProps extends Pick<PageMemory, 'placesRef'> {
   mapKey: MapKey;
   layout: AnyLayout;
-  /** The card of what is open beside the map, which stays in sight. */
+  /** What stays in sight beside the panel: the card of what is open there, or a box of the line. */
   openedSpot: Spot | undefined;
   /** The id of the text that says how to move and zoom. */
   helpId: string;

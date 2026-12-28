@@ -25,9 +25,19 @@ interface BoxLineProps extends DrawnLine {
   isThrough: boolean;
   /** None while nothing is picked. */
   look?: LineLook;
+  /** Whether it is the one with the mouse or with the focus, which stands out. */
+  isPointed?: boolean;
 }
 
-export function drawnWidth(width: LineWidth, look: LineLook | undefined): LineWidth {
+export function drawnWidth(
+  width: LineWidth,
+  look: LineLook | undefined,
+  isPointed = false,
+): LineWidth {
+  if (isPointed) {
+    return nextWider(width);
+  }
+
   switch (look?.state) {
     case LineState.lit:
     case LineState.picked:
@@ -39,8 +49,14 @@ export function drawnWidth(width: LineWidth, look: LineLook | undefined): LineWi
   }
 }
 
-export const BoxLine = ({ isOldUse, isThrough, look, ...links }: BoxLineProps): JSX.Element => {
-  const width = drawnWidth(links.width, look);
+export const BoxLine = ({
+  isOldUse,
+  isThrough,
+  look,
+  isPointed,
+  ...links
+}: BoxLineProps): JSX.Element => {
+  const width = drawnWidth(links.width, look, isPointed);
   const { line, heads, dots } = shapeOf({ ...links, width });
 
   return (
@@ -52,6 +68,7 @@ export const BoxLine = ({ isOldUse, isThrough, look, ...links }: BoxLineProps): 
       data-is-further={look?.state === LineState.further}
       data-is-dimmed={look?.state === LineState.dimmed}
       data-is-picked={look?.state === LineState.picked}
+      data-is-pointed={isPointed}
     >
       <path className={styles.line} d={line} />
       {heads === '' ? null : <path className={styles.end} d={heads} />}

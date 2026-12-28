@@ -106,6 +106,8 @@ interface GroupBoxProps extends FileActions {
   title?: TitleActions;
   /** Such as the glow of a picked file. It is cut off at the edge of the box. */
   behind?: ReactNode;
+  /** For the keyboard, after its files. */
+  lineStops?: ReactNode;
 }
 
 export const GroupBox = ({
@@ -118,6 +120,7 @@ export const GroupBox = ({
   lookOfFile = () => PLAIN,
   title,
   behind,
+  lineStops,
   onPress,
   onFocus,
 }: GroupBoxProps): JSX.Element => (
@@ -155,5 +158,6 @@ export const GroupBox = ({
         onFocus={onFocus}
       />
     ))}
+    {lineStops}
   </GroupFrame>
 );

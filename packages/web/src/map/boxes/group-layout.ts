@@ -46,6 +46,11 @@ export interface GroupLayout extends Readonly<Size> {
   readonly lines: readonly GroupLine[];
 }
 
+/** Where a line meets one of its two boxes. */
+export function endAt({ points, link }: GroupLine, group: FileGroup): Readonly<Point> {
+  return (link.first === group ? points[0] : points.at(-1)) ?? { x: 0, y: 0 };
+}
+
 export type GroupedBoxes = Pick<GroupedFiles, 'groups' | 'links'>;
 
 interface GroupsToPlace extends GroupedBoxes {

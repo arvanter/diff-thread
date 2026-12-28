@@ -1,7 +1,7 @@
 import { useMemo, type JSX } from 'react';
 import type { PanelList } from '../../code/panel-head.js';
 import type { FileGroup } from '../../model/file-groups.js';
-import { linkCount } from '../../model/group-links.js';
+import { linkCount, type GroupLink } from '../../model/group-links.js';
 import { amount } from '../../text/amounts.js';
 import { CodeName } from '../../text/code-text.js';
 import { SourceText } from '../../text/source-text.js';
@@ -47,14 +47,26 @@ const BoxName = ({ group, sharedNames }: EntryProps & { group: FileGroup }): JSX
 
 interface EntriesProps extends EntryProps {
   lines: readonly GroupLine[];
+  onOpenLine: (line: GroupLink) => void;
 }
 
-const Entries = ({ lines, sharedNames }: EntriesProps): JSX.Element => (
-  <ul className="code-list">
+const Entries = ({ lines, sharedNames, onOpenLine }: EntriesProps): JSX.Element => (
+  <ul>
     {lines.map(({ link }, index) => (
       <li key={index}>
-        <BoxName group={link.first} sharedNames={sharedNames} /> and{' '}
-        <BoxName group={link.second} sharedNames={sharedNames} />, {amount(linkCount(link), 'link')}
+        <button
+          type="button"
+          className="row"
+          onClick={() => {
+            onOpenLine(link);
+          }}
+        >
+          <span className="row-title">
+            <BoxName group={link.first} sharedNames={sharedNames} /> and{' '}
+            <BoxName group={link.second} sharedNames={sharedNames} />,{' '}
+            {amount(linkCount(link), 'link')}
+          </span>
+        </button>
       </li>
     ))}
   </ul>
@@ -72,7 +84,10 @@ export interface LinesBehind {
 }
 
 /** Undefined while each line of the map has a free way. The same value for as long as the places are. */
-export function useLinesBehind(map: ShownMap): LinesBehind | undefined {
+export function useLinesBehind(
+  map: ShownMap,
+  onOpenLine: (line: GroupLink) => void,
+): LinesBehind | undefined {
   const layout = map.kind === MapKind.group ? map.layout : undefined;
 
   return useMemo(() => {
@@ -88,8 +103,14 @@ export function useLinesBehind(map: ShownMap): LinesBehind | undefined {
         title: 'Lines behind boxes',
         about: lines.length === 1 ? ABOUT_ONE : ABOUT_SEVERAL,
         contentName: 'Lines and their boxes',
-        content: <Entries lines={lines} sharedNames={namesOfSeveral(layout.groups)} />,
+        content: (
+          <Entries
+            lines={lines}
+            sharedNames={namesOfSeveral(layout.groups)}
+            onOpenLine={onOpenLine}
+          />
+        ),
       },
     };
-  }, [layout]);
+  }, [layout, onOpenLine]);
 }

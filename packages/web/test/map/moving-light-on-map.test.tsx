@@ -10,6 +10,7 @@ import {
   inPanel,
   movingMap,
   press,
+  pressLine,
   showMap,
   status,
   stopNamed,
@@ -313,6 +314,16 @@ describe('the light on the map', () => {
     expect(litFrames().sort()).toEqual([boxPlace('p'), boxPlace('b')].sort());
   });
 
+  it('runs along a line that is pressed, over the frames of its two boxes and nothing else', () => {
+    showGroups();
+    pressLine(0);
+
+    expect(all('[data-light="glow"]')).toEqual([]);
+    expect(pathsOf('[data-light="lines"] path')).toEqual(linesIn('full'));
+    expect(linesIn('full').size).toBe(1);
+    expect(litFrames().sort()).toEqual([boxPlace('p'), boxPlace('b')].sort());
+  });
+
   it('keeps its speed on the screen once the map rests at another zoom, and is out until then', async () => {
     showGroups();
     press(boxStop('p1'));
@@ -339,7 +350,7 @@ describe('the light on the map', () => {
     expect(seenFor(running())).toBeGreaterThan(seenFor(before));
   });
 
-  it.each<[string, () => void]>([
+  it.each([
     [
       'the wheel with Ctrl, as for a pinch',
       () => {

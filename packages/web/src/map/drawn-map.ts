@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { storyWarnings } from '../model/facts.js';
 import type { PageMemory } from '../app/page-memory.js';
+import type { FileGroup } from '../model/file-groups.js';
 import type { FolderLevel } from '../model/folders.js';
+import type { GroupLink } from '../model/group-links.js';
 import type { CodePath, Picked } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { MapNode } from '../model/story-tree.js';
@@ -70,6 +72,19 @@ export function spotOnMap(
     case MapKind.group:
       return groupedFiles.spotOf(spot?.card);
   }
+}
+
+/** Of the two boxes at the ends of a line, the one that the code panel would cover first, or else the first. */
+export function boxFurtherRight(map: ShownMap, line: GroupLink | undefined): Spot | undefined {
+  if (map.kind !== MapKind.group || line === undefined) {
+    return undefined;
+  }
+
+  const { groups } = map.layout;
+  const rightOf = (group: FileGroup): number =>
+    groups.reduce((right, place) => (place.group === group ? place.x + place.width : right), 0);
+
+  return { group: rightOf(line.second) > rightOf(line.first) ? line.second : line.first };
 }
 
 type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'> | MapByGroup;

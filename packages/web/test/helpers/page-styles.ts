@@ -147,6 +147,33 @@ export function isOfModule({ file }: Pick<StyleDeclaration, 'file'>): boolean {
   return file.endsWith(MODULE);
 }
 
+export interface StyleException {
+  /** Absent where it holds for each file. */
+  file?: string | undefined;
+  selector: string;
+  property: string;
+  value: string;
+}
+
+export function isAt(
+  { file, selector, property, value }: StyleDeclaration,
+  exception: StyleException,
+): boolean {
+  return (
+    (exception.file === undefined || file === exception.file) &&
+    selector === exception.selector &&
+    property === exception.property &&
+    value === exception.value
+  );
+}
+
+export function withoutUse<Each extends StyleException>(
+  exceptions: readonly Each[],
+  styles: readonly StyleDeclaration[],
+): Each[] {
+  return exceptions.filter((exception) => !styles.some((style) => isAt(style, exception)));
+}
+
 export function isInSameRule(one: StyleDeclaration, other: StyleDeclaration): boolean {
   return (
     one.file === other.file &&

@@ -1,8 +1,7 @@
 import type { JSX } from 'react';
 import { amount } from '../text/amounts.js';
 import { TextWithNames } from '../text/code-text.js';
-import { nameInWords, type WordsNamesAndPaths } from '../text/code-words.js';
-import { visible } from '../text/visible.js';
+import { nameOrPath } from '../text/code-words.js';
 import type { FolderLevel } from '../model/folders.js';
 import type { MapFact } from '../model/map-facts.js';
 import type { Review } from '../model/review.js';
@@ -46,12 +45,6 @@ const PathStatus = ({ shownPath }: { shownPath: ShownPath }): JSX.Element => {
   );
 };
 
-type Name = Exclude<WordsNamesAndPaths[number], string>;
-
-function wholeName(name: Name): string {
-  return 'path' in name ? visible(name.whole ?? name.path) : nameInWords(name);
-}
-
 /** Where there is little room only the names are cut off, and never the numbers. */
 const PickStatus = ({ label, after }: PickText): JSX.Element => (
   <>
@@ -62,7 +55,7 @@ const PickStatus = ({ label, after }: PickText): JSX.Element => (
             {part}
           </span>
         ) : (
-          <span key={index} className={styles.name} title={wholeName(part)}>
+          <span key={index} className={styles.name} title={nameOrPath(part)}>
             <TextWithNames words={[part]} />
           </span>
         ),
@@ -81,7 +74,9 @@ const STORIES_HINT =
   'Pick a card, or “Path” in a story, to see what it leads to and what leads to it.';
 
 const GROUPS_HINT =
-  'Pick a box or a file to see what uses it, and what it uses. Pick a file to read its code. A line shows which box uses which.';
+  'Pick a box or a file to see what uses it, and what it uses. Pick a file to read its code.';
+
+const LINES_HINT = ' A line shows which box uses which.';
 
 function foldersHint({ folders }: FolderLevel): string {
   const hasUses = folders.some(({ uses }) => uses.length > 0);
@@ -90,14 +85,18 @@ function foldersHint({ folders }: FolderLevel): string {
   return `Pick a card to see its path${orLinks}. ${COVERS_CHANGE}`;
 }
 
-function hintFor(state: MapState): string {
+function hintFor({ groupedFiles }: Review, state: MapState): string {
   const level = shownLevel(state);
 
   if (level !== undefined) {
     return foldersHint(level);
   }
 
-  return shownMap(state) === MapKind.group ? GROUPS_HINT : STORIES_HINT;
+  if (shownMap(state) !== MapKind.group) {
+    return STORIES_HINT;
+  }
+
+  return groupedFiles.links.length === 0 ? GROUPS_HINT : `${GROUPS_HINT}${LINES_HINT}`;
 }
 
 function shownFactOf(review: Review, state: MapState): MapFact | undefined {
@@ -135,7 +134,7 @@ export const MapStatus = ({ review, memory, shownPath, pick }: MapStatusProps): 
 
   return (
     <div className="map-status note" data-has-pick={pick !== undefined}>
-      {shown === undefined && !isPicked ? <p>{hintFor(state)}</p> : null}
+      {shown === undefined && !isPicked ? <p>{hintFor(review, state)}</p> : null}
       <p id={STATUS_ID} role="status">
         {pick === undefined ? (
           <FactAndPath shown={shown} shownPath={shownPath} />

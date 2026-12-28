@@ -8,6 +8,7 @@ import { CardMode } from '../../../src/map/card-text.js';
 import { FrameKind } from '../../../src/map/pick/frame.js';
 import type { LineOfLight, Picked as LitPick } from '../../../src/map/pick/light-times.js';
 import type { FileGroup, GroupFile } from '../../../src/model/file-groups.js';
+import { LinkWay } from '../../../src/model/link-way.js';
 import { PickedKind, type Picked } from '../../../src/model/paths.js';
 import { reviewOf } from '../../../src/model/review.js';
 import { aroundAPick } from '../../helpers/around-a-pick.js';
@@ -65,6 +66,27 @@ describe('what the light passes over', () => {
 
     expect(new Set(lines.map(({ isPickAtEnd }) => isPickAtEnd))).toEqual(new Set([true, false]));
     expect(lines.filter((line) => !endsWhereItSays(line))).toEqual([]);
+  });
+
+  it('goes the way of its links on a line that is picked by itself', () => {
+    const waysOn = (...ends: string[]): string[] =>
+      REVIEW.groupedFiles.links
+        .filter(({ first, second }) =>
+          ends.every((name) => [first, second].includes(groupOf(name))),
+        )
+        .flatMap((line) => lightFor({ kind: PickedKind.groups, line }).lines)
+        .map(({ way, ends: { atPick, far } }) => {
+          const names = [nameOf(atPick.place), nameOf(far.place)];
+
+          return way === LinkWay.both
+            ? way
+            : (way === LinkWay.out ? names : names.reverse()).join(' to ');
+        });
+
+    expect(waysOn('u', 'p')).toEqual(['u to p']);
+    expect(waysOn('p', 't')).toEqual(['p to t']);
+    expect(waysOn('w', 'u')).toEqual(['w to u']);
+    expect(waysOn('b', 'p')).toEqual([LinkWay.both]);
   });
 
   it('has the color of the line, and the width in which the map draws it', () => {

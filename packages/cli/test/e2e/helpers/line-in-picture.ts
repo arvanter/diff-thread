@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import type { Locator, Page } from '@playwright/test';
+import { pixelsOf } from './picture.js';
 
 /** The longest straight piece of a line, in pixels of the page, and its color. */
 export interface StraightPiece {
@@ -57,34 +58,19 @@ export async function longestPiece(line: Locator): Promise<StraightPiece> {
 }
 
 /**
- * For each piece how wide its line is at each pixel along it, in pixels of the picture: 0 in a gap. `reader`
- * is an empty page, because the page of a review refuses pictures from elsewhere.
+ * For each piece how wide its line is at each pixel along it, in pixels of the picture: 0 in a gap.
  */
 export async function widthsAlong(
   reader: Page,
   picture: Buffer,
   { pieces, scale }: PiecesInPicture,
 ): Promise<number[][]> {
-  return reader.evaluate(
-    async ({ data, found, perPixel }) => {
-      const image = new Image();
+  const drawn = await pixelsOf(reader, picture);
 
-      image.src = `data:image/png;base64,${data}`;
-      await image.decode();
-
-      const canvas = new OffscreenCanvas(image.width, image.height);
-      const context = canvas.getContext('2d');
-
-      if (context === null) {
-        throw new Error('No canvas to read the picture with');
-      }
-
-      context.drawImage(image, 0, 0);
-
-      const pixels = context.getImageData(0, 0, image.width, image.height).data;
-
+  return drawn.evaluate(
+    ({ data: pixels, width }, { found, perPixel }) => {
       const colorAt = (x: number, y: number): number[] => {
-        const at = 4 * (y * image.width + x);
+        const at = 4 * (y * width + x);
 
         return [...pixels.slice(at, at + 3)];
       };
@@ -120,6 +106,6 @@ export async function widthsAlong(
         );
       });
     },
-    { data: picture.toString('base64'), found: pieces, perPixel: scale },
+    { found: pieces, perPixel: scale },
   );
 }

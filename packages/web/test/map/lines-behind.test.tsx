@@ -3,8 +3,20 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as linkedBoxes from '../../src/map/boxes/linked-boxes.js';
 import { linkedFiles } from '../helpers/linked-files.js';
-import { inPanel, isOpen, panel, press, showMap, stopNamed, tool } from '../helpers/map-page.js';
+import {
+  inPanel,
+  isOpen,
+  movingMap,
+  panel,
+  press,
+  showMap,
+  status,
+  stopNamed,
+  tool,
+  viewNow,
+} from '../helpers/map-page.js';
 import { textOf } from '../helpers/page-text.js';
+import { renamed } from '../helpers/renamed.js';
 import { usedByMany } from '../helpers/used-by-many.js';
 
 /** The numbers of the lines that find no free way, with compact and with detailed cards. */
@@ -24,12 +36,6 @@ const SENTENCE =
 
 const threeBoxes = (): ReviewPackage =>
   linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'a/a1 > c/c1', 'c/c2 > a/a1');
-
-/** With another name for one piece of code. */
-const renamed = (reviewPackage: ReviewPackage, from: string, to: string): ReviewPackage =>
-  JSON.parse(
-    JSON.stringify(reviewPackage).replaceAll(JSON.stringify(from), () => JSON.stringify(to)),
-  ) as ReviewPackage;
 
 function showBoxes(reviewPackage = threeBoxes()): void {
   showMap(reviewPackage);
@@ -193,6 +199,41 @@ describe('the list of lines behind boxes', () => {
     press(tool('Cards', 'Detailed'));
 
     expect(entries()).toEqual(['a1 and c1, 2 links']);
+  });
+
+  it('has entries that pick their line and list its links', () => {
+    showBoxes();
+    openList();
+    press(inPanel('a1 and c1, 2 links'));
+
+    expect(textOf(title())).toBe('a1 and c1, 2 links');
+    expect(document.activeElement).toBe(title());
+    expect(status()).toBe('a1 and c1, 2 links');
+    expect(isOn(listButton())).toBe(false);
+
+    press(listButton());
+    press(inPanel('a1 and b1, 1 link'));
+
+    expect(textOf(title())).toBe('a1');
+    expect(status()).toBe('a1 uses b1');
+  });
+
+  it('has entries that bring their line into sight', () => {
+    showBoxes();
+
+    const before = viewNow();
+
+    for (let step = 0; step < 50; step += 1) {
+      fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
+    }
+
+    expect(viewNow().x).toBeLessThan(before.x - 2000);
+
+    openList();
+    press(inPanel('a1 and c1, 2 links'));
+
+    expect(viewNow().x).toBeGreaterThan(before.x - 1000);
+    expect(document.activeElement).toBe(title());
   });
 
   it('gets the focus on its title', () => {

@@ -1,9 +1,16 @@
 /// <reference lib="dom" />
 import { AxeBuilder } from '@axe-core/playwright';
+import type { ReviewPackage } from '@diffthread/core/types';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
+import { codeAt, linked } from '../../../web/test/helpers/made-up-change.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
+import { fullStep, modified, packageOf, story } from '../../../web/test/helpers/review-package.js';
+import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
+import { nearestTo } from './helpers/colors-in-picture.js';
+import { colorNamed, strengthOf } from './helpers/computed.js';
+import { middleOfLine } from './helpers/middle-of-line.js';
 import {
   HIGH,
   boxOf,
@@ -17,6 +24,8 @@ import {
   statusOf,
   type OpenChange,
 } from './helpers/open-change.js';
+import { isFocusInSight } from './helpers/focus-in-sight.js';
+import { moveOf } from './helpers/move-of.js';
 import { tabTo } from './helpers/tab-to.js';
 
 /** What the command serves; the tests give the page the data of a made-up change. */
@@ -28,7 +37,18 @@ test.beforeAll(async () => {
 
 test.afterAll(closeChanges);
 
-const { file, glow, group, light, lineOfBoxes, viewport, wordsOnLine } = SHARED_PARTS;
+const {
+  file,
+  frameOfLine,
+  glow,
+  group,
+  light,
+  lineOfBoxes,
+  lineThatStandsOut,
+  lineWithFocus,
+  viewport,
+  wordsOnLine,
+} = SHARED_PARTS;
 
 const OLD_LINE = `${lineOfBoxes}[data-old-use="true"] > path`;
 
@@ -714,4 +734,687 @@ test('a box and a file that are picked are accessible, in light and dark', async
 
     await expect(panelOf(page)).toBeVisible();
   }
+});
+
+/** Between `src/b.ts` and `src/p.ts`, with five links. */
+const lineToPress = (page: Page): Locator => page.locator('.pressable-line').first();
+
+/** The nearest place to the right of a line, or below it, that isn't for the line any more. */
+function placeBeside(
+  page: Page,
+  from: { x: number; y: number },
+): Promise<{ x: number; y: number; distance: number }> {
+  return page.evaluate(({ x, y }) => {
+    const line = document.elementFromPoint(x, y);
+
+    for (let distance = 1; distance < 100; distance += 1) {
+      for (const place of [
+        { x: x + distance, y },
+        { x, y: y + distance },
+      ]) {
+        if (document.elementFromPoint(place.x, place.y) !== line) {
+          return { ...place, distance };
+        }
+      }
+    }
+
+    throw new Error('The line has no place beside it.');
+  }, from);
+}
+
+async function zoomFarOut(page: Page): Promise<void> {
+  while ((await page.locator('[data-is-tiny="true"]').count()) === 0) {
+    await button(page, 'Zoom out').click();
+    await nextFrames(page);
+  }
+}
+
+test('a press right on a line lists its links, and one beside it does not', async ({ page }) => {
+  for (const isFarOut of [false, true]) {
+    await showBoxes(page);
+
+    if (isFarOut) {
+      await zoomFarOut(page);
+    }
+
+    const map = await boxOf(mapOf(page));
+    const { x, y } = await middleOfLine(lineToPress(page));
+    const beside = await placeBeside(page, { x, y });
+
+    expect(beside.distance).toBeGreaterThanOrEqual(3);
+    expect(beside.distance).toBeLessThanOrEqual(17);
+
+    await page.mouse.click(beside.x, beside.y);
+    await expect(panelOf(page)).toBeHidden();
+    await expect(statusOf(page)).toBeEmpty();
+
+    await page.mouse.click(x, y);
+
+    await expect(panelOf(page).getByRole('heading', { level: 2 })).toHaveText('b3 and p1, 5 links');
+    await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
+    await expect(statusOf(page)).toHaveText('b3 and p1, 5 links');
+    expect((await boxOf(mapOf(page))).y).toBe(map.y);
+  }
+});
+
+test('where a line runs behind a box, a press is for the box', async ({ page }) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, usedByMany());
+  await button(page, 'Boxes of files').click();
+  await expect(page.locator(group).first()).toBeVisible();
+  await nextFrames(page);
+
+  const found = await page.locator('.pressable-line').evaluateAll((lines, boxesOnMap) => {
+    const boxes = Array.from(document.querySelectorAll(boxesOnMap), (box) =>
+      box.getBoundingClientRect(),
+    );
+    const counts = { behind: 0, pressed: 0 };
+
+    for (const line of lines as SVGPathElement[]) {
+      const matrix = line.getScreenCTM() ?? new DOMMatrix();
+
+      for (let at = 0; at < line.getTotalLength(); at += 2) {
+        const { x, y } = DOMPoint.fromPoint(line.getPointAtLength(at)).matrixTransform(matrix);
+        const isBehind = boxes.some(
+          ({ left, right, top, bottom }) =>
+            x > left + 1 && x < right - 1 && y > top + 1 && y < bottom - 1,
+        );
+        const there = document.elementFromPoint(x, y);
+
+        if (isBehind && there !== null) {
+          counts.behind += 1;
+          counts.pressed += there.matches('.pressable-line') ? 1 : 0;
+        }
+      }
+    }
+
+    return counts;
+  }, group);
+
+  expect(found.behind).toBeGreaterThan(100);
+  expect(found.pressed).toBe(0);
+});
+
+test('a press right on a line of a small map is not for the one beside it', async ({ page }) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, usedByMany(24));
+  await button(page, 'Boxes of files').click();
+  await expect(page.locator(group).first()).toBeVisible();
+  await zoomFarOut(page);
+
+  const found = await page.locator('.pressable-line').evaluateAll((all) => {
+    const lines = all as SVGPathElement[];
+    const counts = { sideBySide: 0, wrong: 0 };
+
+    const isWithin = (line: SVGPathElement, distance: number, place: DOMPoint): boolean => {
+      line.style.strokeWidth = `${String(2 * distance)}px`;
+
+      const isThere = line.isPointInStroke(place);
+
+      line.style.removeProperty('stroke-width');
+
+      return isThere;
+    };
+
+    for (const line of lines) {
+      const matrix = line.getScreenCTM() ?? new DOMMatrix();
+
+      for (let at = 0; at < line.getTotalLength(); at += 6) {
+        const place = DOMPoint.fromPoint(line.getPointAtLength(at));
+        const { x, y } = place.matrixTransform(matrix);
+        const pressed = document.elementFromPoint(x, y);
+        const beside = lines.filter(
+          (other) => isWithin(other, 12.5, place) && !isWithin(other, 11.5, place),
+        );
+
+        counts.sideBySide += beside.length;
+        counts.wrong += beside.some((other) => other === pressed) ? 1 : 0;
+      }
+    }
+
+    return counts;
+  });
+
+  expect(found.sideBySide).toBeGreaterThan(50);
+  expect(found.wrong).toBe(0);
+});
+
+test('a second press of a double one on a line leaves the focus in the panel', async ({ page }) => {
+  await showBoxes(page);
+
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.dblclick(x, y);
+  await nextFrames(page);
+
+  await expect(panelOf(page).getByRole('heading', { level: 2 })).toHaveText('b3 and p1, 5 links');
+  await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
+});
+
+test('a drag that starts on a line moves the map, and picks nothing', async ({ page }) => {
+  await showBoxes(page);
+
+  const box = page.locator(group).first();
+  const before = await boxOf(box);
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 30, { steps: 5 });
+  await page.mouse.up();
+  await nextFrames(page);
+
+  expect((await boxOf(box)).x).toBeGreaterThan(before.x + 30);
+  await expect(panelOf(page)).toBeHidden();
+  await expect(statusOf(page)).toBeEmpty();
+});
+
+/** Of the line under the mouse, as it is drawn above the others. */
+const standing = (page: Page): Locator =>
+  page.locator(`${lineThatStandsOut} ${lineOfBoxes} > path`).first();
+
+const lineWith = (page: Page, kind: string): Locator =>
+  page.locator(`g[data-strength] > ${lineOfBoxes}${kind} > path:first-child`).first();
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the mouse makes the faintest line the strongest one, in ${colorScheme} colors`, async ({
+    page,
+    context,
+  }) => {
+    const reader = await context.newPage();
+
+    await page.emulateMedia({ colorScheme });
+    await showBoxes(page);
+    await button(page, /^src\/n\.ts, /).click();
+    await expect(panelOf(page)).toBeVisible();
+    await nextFrames(page);
+
+    for (const kind of [
+      '[data-old-use="false"][data-is-through="false"]',
+      '[data-is-through="true"]',
+      '[data-old-use="true"]',
+    ]) {
+      const line = lineWith(page, `${kind}[data-is-dimmed="true"]`);
+      const { x, y } = await middleOfLine(line);
+      const around = { x: x - 12, y: y - 12, width: 24, height: 24 };
+
+      await page.mouse.move(2, 2);
+      await expect(standing(page)).toHaveCount(0);
+
+      const before = await page.screenshot({ clip: around });
+
+      await page.mouse.move(x, y);
+      await expect(standing(page)).toHaveAttribute('d', (await line.getAttribute('d')) ?? '');
+
+      const ink = await colorNamed(page, 'var(--ink)');
+
+      await expect(standing(page), kind).toHaveCSS('stroke', ink);
+      expect(await strengthOf(standing(page)), kind).toBe(1);
+      expect(await nearestTo(reader, before, ink), kind).toBeGreaterThan(100);
+      expect(
+        await nearestTo(reader, await page.screenshot({ clip: around }), ink),
+        kind,
+      ).toBeLessThan(30);
+    }
+  });
+}
+
+test('what stands out with a line lets a press through, to the line and to its boxes', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const places = await placesOn(page);
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.move(x, y);
+  await expect(page.locator(frameOfLine)).toHaveCount(2);
+  expect(await placesOn(page)).toEqual(places);
+
+  const taking = await page
+    .locator(`${lineThatStandsOut}, ${lineThatStandsOut} *, ${frameOfLine}`)
+    .evaluateAll((all) => all.map((each) => getComputedStyle(each).pointerEvents));
+
+  expect(new Set(taking)).toEqual(new Set(['none']));
+
+  const box = page.locator(`${group}[aria-label^="Group p1, "]`);
+  const { x: left, y: top, width, height } = await boxOf(box);
+  const takesTheMouse = await page.evaluate(
+    ({ at, frame }) => document.elementFromPoint(at.x, at.y)?.matches(frame),
+    { at: { x: left + 1, y: top + height / 2 }, frame: frameOfLine },
+  );
+
+  expect(takesTheMouse).toBe(false);
+
+  for (const each of await page.locator(frameOfLine).all()) {
+    await expect(each).toHaveCSS('border', `2px solid ${await colorNamed(page, 'var(--ink)')}`);
+  }
+
+  await page.mouse.down();
+  await expect(standing(page)).toHaveCount(1);
+  await page.mouse.up();
+  await expect(statusOf(page)).toHaveText('b3 and p1, 5 links');
+
+  await page.mouse.move(x, y);
+  await expect(standing(page)).toHaveCount(1);
+  await page.mouse.click(left + width / 2, top + 14);
+  await expect(box).toHaveAttribute('data-is-picked', 'true');
+  await expect(standing(page)).toHaveCount(0);
+});
+
+test('a pick keeps its frame when the mouse is on a line that ends there', async ({ page }) => {
+  await showBoxes(page);
+
+  const [{ press, framed } = {}] = picksOn(page);
+
+  if (press === undefined || framed === undefined) {
+    throw new Error('There is nothing to pick.');
+  }
+
+  await press.click();
+  await expect(framed).toHaveAttribute('data-is-picked', 'true');
+
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.move(2, 2);
+
+  const before = await framesOf(framed);
+
+  await page.mouse.move(x, y);
+  await expect(page.locator(frameOfLine)).toHaveCount(1);
+  expect(await framesOf(framed)).toEqual(before);
+});
+
+test('a box with the focus keeps its blue frame when the mouse is on its line', async ({
+  page,
+  context,
+}) => {
+  const reader = await context.newPage();
+
+  await showBoxes(page);
+  await button(page, /^p1$/).click();
+  await page.keyboard.press('Escape');
+  await expect(statusOf(page)).toBeEmpty();
+  await expect(button(page, /^p1$/)).toBeFocused();
+
+  const box = await boxOf(page.locator(`${group}[aria-label^="Group p1, "]`));
+  const edge = { x: box.x, y: box.y + box.height - 20, width: 3, height: 6 };
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.move(2, 2);
+
+  const before = await page.screenshot({ clip: edge });
+
+  await page.mouse.move(x, y);
+  await expect(page.locator(frameOfLine)).toHaveCount(2);
+
+  const after = await page.screenshot({ clip: edge });
+  const [ink, path] = [await colorNamed(page, 'var(--ink)'), await colorNamed(page, 'var(--path)')];
+
+  expect(await nearestTo(reader, before, path)).toBeLessThan(30);
+  expect(await nearestTo(reader, after, path)).toBeLessThan(30);
+  expect(await nearestTo(reader, after, ink)).toBeGreaterThan(60);
+});
+
+test('in high contrast colors a line under the mouse and its two frames have the color of a selection', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await showBoxes(page);
+
+  for (const kind of ['[data-old-use="false"]', '[data-old-use="true"]']) {
+    const line = lineWith(page, kind);
+    const { x, y } = await middleOfLine(line);
+
+    await page.mouse.move(x, y);
+    await expect(standing(page)).toHaveAttribute('d', (await line.getAttribute('d')) ?? '');
+    await expect(page.locator(frameOfLine)).toHaveCount(2);
+
+    const found = await page.evaluate(
+      ([line = '', frame = '']) => {
+        const colors = [
+          ...Array.from(document.querySelectorAll(line), (path) => {
+            const { fill, stroke } = getComputedStyle(path);
+
+            return stroke === 'none' ? fill : stroke;
+          }),
+          ...Array.from(
+            document.querySelectorAll(frame),
+            (each) => getComputedStyle(each).borderTopColor,
+          ),
+        ];
+
+        return [...new Set(colors)];
+      },
+      [`${lineThatStandsOut} ${lineOfBoxes} > path`, frameOfLine],
+    );
+
+    expect({ kind, colors: found }).toEqual({
+      kind,
+      colors: [await colorNamed(page, 'Highlight')],
+    });
+  }
+});
+
+/** For the keyboard, one for each line of the box with this name. */
+const linesOfBox = (page: Page, name: string): Locator =>
+  page.getByRole('toolbar', { name: `Lines of ${name}` }).getByRole('button');
+
+test('the keyboard alone goes from a box to its lines, opens one and comes back to it', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const lines = linesOfBox(page, 'p1');
+  const last = lines.last();
+
+  await tabTo(page, button(page, /^p1$/));
+  await page.keyboard.press('Tab');
+  await expect(button(page, /^src\/p\.ts, /)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(lines.first()).toBeFocused();
+
+  for (let line = 1; line < (await lines.count()); line += 1) {
+    await page.keyboard.press('ArrowDown');
+    await expect(lines.nth(line)).toBeFocused();
+    await expect.poll(() => isFocusInSight(page)).toBe(true);
+  }
+
+  await expect(last).toBeFocused();
+
+  const { zoom } = await moveOf(page);
+
+  await page.keyboard.press('Enter');
+  await expect(panelOf(page)).toBeVisible();
+  await expect(last).not.toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panelOf(page)).toBeHidden();
+  await expect(last).toBeFocused();
+  await expect.poll(() => isFocusInSight(page)).toBe(true);
+
+  await page.keyboard.press('Enter');
+  await tabTo(page, button(page, 'Full screen'), 'Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(mapOf(page)).toBeHidden();
+  await tabTo(page, button(page, 'Close'), 'Tab');
+  await page.keyboard.press('Enter');
+  await expect(last).toBeFocused();
+  await expect.poll(() => isFocusInSight(page)).toBe(true);
+  expect((await moveOf(page)).zoom).toBeCloseTo(zoom, 5);
+});
+
+test('the map goes to the end of a line with the focus, where that is out of sight', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const lines = linesOfBox(page, 'p1');
+
+  await tabTo(page, lines.first());
+
+  for (let press = 0; press < 6; press += 1) {
+    await page.keyboard.press('+');
+    await nextFrames(page);
+  }
+
+  const places = new Set<string>();
+
+  for (let line = 1; line < (await lines.count()); line += 1) {
+    await page.keyboard.press('ArrowDown');
+    await expect(lines.nth(line)).toBeFocused();
+    await expect.poll(() => isFocusInSight(page)).toBe(true);
+    places.add(JSON.stringify(await moveOf(page)));
+  }
+
+  expect(places.size, 'the map has moved').toBeGreaterThan(1);
+});
+
+test('the way back to a line leaves a small map as small as it is', async ({ page }) => {
+  const ways = [() => button(page, 'Close').click(), () => page.keyboard.press('Escape')];
+
+  for (const goBack of ways) {
+    await showBoxes(page);
+
+    const line = linesOfBox(page, 'p1').first();
+
+    await tabTo(page, line);
+    await page.keyboard.press('Enter');
+    await expect(panelOf(page)).toBeVisible();
+    await zoomFarOut(page);
+
+    const { zoom } = await moveOf(page);
+
+    await panelOf(page).getByRole('heading', { level: 2 }).click();
+    await goBack();
+    await expect(line).toBeFocused();
+    await nextFrames(page);
+    expect((await moveOf(page)).zoom).toBeCloseTo(zoom, 5);
+  }
+});
+
+test('a line whose focus is not shown after a press of the mouse shows it with the next key', async ({
+  page,
+}) => {
+  await showBoxes(page);
+
+  const line = linesOfBox(page, 't1');
+
+  await tabTo(page, line);
+  await page.keyboard.press('Enter');
+  await button(page, 'Close').click();
+  await expect(line).toBeFocused();
+  await expect(page.locator(lineWithFocus)).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await expect(line).toBeFocused();
+  await expect(page.locator(lineWithFocus)).toHaveCount(1);
+});
+
+test('the focus makes a very faint line the strongest one, with a line along both its sides', async ({
+  page,
+  context,
+}) => {
+  const reader = await context.newPage();
+
+  await showBoxes(page);
+  await button(page, /^src\/n\.ts, /).click();
+  await expect(panelOf(page)).toBeVisible();
+
+  const lines = linesOfBox(page, 'p1');
+  const line = page.locator(`${lineWithFocus} > ${lineOfBoxes} > path`).first();
+
+  await page.mouse.move(2, 2);
+  await tabTo(page, lines.first(), 'Shift+Tab');
+
+  for (let index = 0; index < (await lines.count()); index += 1) {
+    await expect(lines.nth(index)).toBeFocused();
+    await nextFrames(page);
+
+    const [ink, path] = [
+      await colorNamed(page, 'var(--ink)'),
+      await colorNamed(page, 'var(--path)'),
+    ];
+
+    await expect(line).toHaveCSS('stroke', ink);
+    expect(await strengthOf(line)).toBe(1);
+
+    const { x, y } = await middleOfLine(line);
+    const map = await boxOf(mapOf(page));
+
+    expect(x - 12, 'it is in sight').toBeGreaterThan(map.x);
+    expect(x + 12, 'it is in sight').toBeLessThan(map.x + map.width);
+    expect(y - 12, 'it is in sight').toBeGreaterThan(map.y);
+    expect(y + 12, 'it is in sight').toBeLessThan(map.y + map.height);
+
+    const picture = await page.screenshot({
+      clip: { x: x - 12, y: y - 12, width: 24, height: 24 },
+    });
+
+    expect(await nearestTo(reader, picture, ink), 'small dots are not full ink').toBeLessThan(60);
+    expect(await nearestTo(reader, picture, path)).toBeLessThan(30);
+    await page.keyboard.press('ArrowDown');
+  }
+});
+
+test('a press of the mouse on a line leaves no look of the focus behind', async ({ page }) => {
+  await showBoxes(page);
+
+  const { x, y } = await middleOfLine(lineToPress(page));
+
+  await page.mouse.click(x, y);
+  await expect(panelOf(page)).toBeVisible();
+  await expect(page.locator(lineWithFocus)).toHaveCount(0);
+  await button(page, 'Close').click();
+  await expect(panelOf(page)).toBeHidden();
+  await expect(page.locator(lineWithFocus)).toHaveCount(0);
+  await expect(button(page, 'Code panel')).toBeFocused();
+});
+
+test('a line with the focus has the color of a selection in high contrast colors', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await showBoxes(page);
+  await tabTo(page, linesOfBox(page, 'p1').first());
+
+  const selection = await colorNamed(page, 'Highlight');
+  const strokes = await page
+    .locator(lineThatStandsOut)
+    .evaluate((element) =>
+      Array.from(
+        element.querySelectorAll(':scope > path:first-child, :scope > g > path:first-child'),
+        (path) => getComputedStyle(path).stroke,
+      ),
+    );
+
+  expect(strokes).toEqual([selection, selection]);
+});
+
+test('the lines of a box are accessible with the focus on one, and picked', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await showBoxes(page);
+    await tabTo(page, linesOfBox(page, 'p1').first());
+
+    for (const step of ['focus', 'picked'] as const) {
+      const { violations } = await new AxeBuilder({ page }).analyze();
+
+      expect({ colorScheme, step, violations: violations.map(({ id }) => id) }).toEqual({
+        colorScheme,
+        step,
+        violations: [],
+      });
+
+      await page.keyboard.press('Enter');
+      await expect(panelOf(page)).toBeVisible();
+    }
+  }
+});
+
+for (const { links, names } of [
+  { links: 'several links', names: ['b3', 'p1'] },
+  { links: 'one link', names: ['u1', 'p1'] },
+]) {
+  test(`of the two boxes of a line with ${links}, the panel does not cover the one further to the right`, async ({
+    page,
+  }) => {
+    await showBoxes(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await nextFrames(page);
+
+    const boxes = names.map((name) => page.locator(`${group}[aria-label^="Group ${name}, "]`));
+    const map = await boxOf(mapOf(page));
+
+    const rightOf = async (box: Locator): Promise<number> => {
+      const { x, width } = await boxOf(box);
+
+      return x + width;
+    };
+
+    const rights = await Promise.all(boxes.map(rightOf));
+    const further = boxes[rights.indexOf(Math.max(...rights))] ?? page.locator(group);
+    const zoomed = (await boxOf(further)).width;
+
+    await page.mouse.move(map.x + map.width / 2, map.y + map.height - 8);
+    await page.mouse.wheel(Math.max(...rights) - (map.x + map.width - 30), 0);
+    await expect.poll(async () => map.x + map.width - (await rightOf(further))).toBeCloseTo(30, 0);
+
+    const { x, y } = await middleOfLine(
+      page.locator('.pressable-line').nth(names[0] === 'b3' ? 0 : 1),
+    );
+
+    await page.mouse.click(x, y);
+    await expect(panelOf(page)).toBeVisible();
+
+    const beside = await boxOf(mapOf(page));
+
+    expect(beside.width).toBeLessThan(map.width - 100);
+    await expect(async () => {
+      expect(await rightOf(further)).toBeLessThanOrEqual(beside.x + beside.width);
+    }).toPass();
+    expect((await boxOf(further)).x).toBeGreaterThanOrEqual(beside.x);
+    expect((await boxOf(further)).width).toBeCloseTo(zoomed, 1);
+  });
+}
+
+/** One line with 14 links between two files, whose pieces all use each other. */
+function manyLinks(): ReviewPackage {
+  const [left, right] = ['a', 'b'].map((file) =>
+    Array.from({ length: 14 }, (_, index) => `${file}/${file}${String(index + 1)}`),
+  );
+  const insideOf = (names: string[] = []): string[] =>
+    names.flatMap((from) => names.filter((to) => to !== from).map((to) => `${from} > ${to}`));
+  const between = (left ?? []).map((from, index) => `${from} > ${String(right?.[index])}`);
+  const [first = '', ...others] = [...(left ?? []), ...(right ?? [])];
+
+  return packageOf({
+    stories: [
+      story(modified(codeAt(first)), ...others.map((name) => fullStep(modified(codeAt(name)), 1))),
+    ],
+    edgeUses: linked(...insideOf(left), ...insideOf(right), ...between),
+  });
+}
+
+test('the links of a line and the reading order are each scrolled as they were', async ({
+  page,
+}) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, manyLinks());
+  await button(page, 'Boxes of files').click();
+
+  const pressLine = (): Promise<void> =>
+    lineToPress(page).evaluate((line) => {
+      line.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    });
+
+  const links = page.getByRole('group', { name: 'Links behind the line' });
+  const order = page.getByRole('group', { name: 'Pieces in reading order' });
+  const scrolled = (list: Locator): Promise<number> => list.evaluate(({ scrollTop }) => scrollTop);
+
+  const scroll = async (list: Locator, distance: number): Promise<void> => {
+    await list.evaluate((element, top) => {
+      element.scrollTop = top;
+    }, distance);
+    await nextFrames(page);
+    expect(await scrolled(list)).toBe(distance);
+  };
+
+  await button(page, 'Code panel').click();
+  await scroll(order, 40);
+
+  await pressLine();
+  await expect(links).toBeVisible();
+  expect(await scrolled(links)).toBe(0);
+  await scroll(links, 20);
+
+  await links.getByRole('button', { name: 'a7 uses b7' }).click();
+  await expect(links).toBeHidden();
+  await button(page, 'Back to the links').click();
+  await expect.poll(() => scrolled(links)).toBe(20);
+
+  await pressLine();
+  await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
+  await expect.poll(() => scrolled(links)).toBe(20);
+
+  await button(page, 'Reading order').click();
+  await expect.poll(() => scrolled(order)).toBe(40);
 });
