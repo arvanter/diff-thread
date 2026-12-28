@@ -6,6 +6,8 @@ import { RoomForTool, Tool, Tools } from '../ui/tool.js';
 import { FACT_WORDS } from '../text/words.js';
 import { CardMode } from './card-text.js';
 import type { PageMemory } from '../app/page-memory.js';
+import { LinesBehindButton } from './boxes/lines-behind-button.js';
+import type { LinesBehind } from './boxes/lines-behind.js';
 import { FolderTools } from './folder-tools.js';
 import {
   closeAll,
@@ -33,7 +35,7 @@ const MOVING_LIGHT = 'Moving light';
 
 interface MapToolbarProps extends MapStatusProps {
   memory: PageMemory;
-  hasListButton: boolean;
+  linesBehind: LinesBehind | undefined;
 }
 
 const ShowOnly = (props: MapToolbarProps): JSX.Element => {
@@ -137,7 +139,7 @@ const LightTool = ({ memory: { state, change } }: Pick<MapToolbarProps, 'memory'
   );
 
 export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
-  const { review, memory, hasListButton } = props;
+  const { review, memory, linesBehind } = props;
   const { state, change, panel, placesRef } = memory;
   const shown = shownMap(state);
 
@@ -173,10 +175,13 @@ export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
           </Tools>
           {shown === MapKind.folder ? <FolderTools review={review} memory={memory} /> : null}
           {shown === MapKind.story ? <StoryTools review={review} memory={memory} /> : null}
+          {linesBehind && (
+            <LinesBehindButton memory={memory} count={linesBehind.count} isOnMap={false} />
+          )}
         </div>
         <div className="map-tools">
           <MoreTools review={review} memory={memory} />
-          <PanelButton memory={memory} hasListButton={hasListButton} />
+          <PanelButton memory={memory} hasListButton={linesBehind !== undefined} />
           {shown === MapKind.group ? <LightTool memory={memory} /> : null}
         </div>
       </div>

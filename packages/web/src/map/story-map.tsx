@@ -156,7 +156,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
           memory={memory}
           shownPath={shownPath}
           pick={map.pick}
-          hasListButton={linesBehind !== undefined}
+          linesBehind={linesBehind}
         />
       )}
       <MapAndPanel
@@ -177,7 +177,9 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
             />
           )
         }
-        buttonOnMap={linesBehind && <LinesBehindButton memory={memory} count={linesBehind.count} />}
+        buttonOnMap={
+          linesBehind && <LinesBehindButton memory={memory} count={linesBehind.count} isOnMap />
+        }
         panel={
           panel.layout === PanelLayout.closed ? null : (
             <OpenedPanel review={review} memory={memory} linesBehind={linesBehind} />

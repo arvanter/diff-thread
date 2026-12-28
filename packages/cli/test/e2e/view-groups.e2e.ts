@@ -920,6 +920,33 @@ test('each line of the list runs from one of its boxes to the other, below the b
   expect((await page.screenshot({ clip: around })).equals(aroundWithLines)).toBe(false);
 });
 
+test('a file at the lower left moves up only in a window where the button stands on the map', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 880, height: 900 });
+  await showBoxes(page, usedByMany());
+  await button(page, /^Zoom to 100%/).click();
+
+  const [one, other] = [button(page, /^src\/page5\.ts, /), button(page, /^src\/parts5\.ts, /)];
+
+  for (const { width, isMoved } of [
+    { width: 880, isMoved: true },
+    { width: 879, isMoved: false },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await nextFrames(page);
+    await one.focus();
+    await giveRoom(page, other, { left: 20, bottom: 64 });
+
+    const { y } = await boxOf(other);
+
+    await page.keyboard.press('ArrowDown');
+    await expect(other).toBeFocused();
+    await nextFrames(page);
+    expect((await boxOf(other)).y < y, String(width)).toBe(isMoved);
+  }
+});
+
 test('the list of lines behind boxes is not cut off, also in a low and in a narrow window', async ({
   page,
 }) => {

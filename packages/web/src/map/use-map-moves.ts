@@ -31,6 +31,7 @@ import {
   type MapTarget,
   type Spot,
 } from './map-state.js';
+import { useIsPanelBelow } from './panel-below.js';
 import {
   FULL_SIZE,
   boxInFocus,
@@ -178,6 +179,7 @@ export function useShowBox(
 ): (box: Box | undefined, move?: typeof bringIntoView) => void {
   const { getViewport, setViewport } = useReactFlow();
   const measure = useMeasure();
+  const isPanelBelow = useIsPanelBelow();
 
   return (box, move = bringIntoView) => {
     if (box !== undefined) {
@@ -186,7 +188,7 @@ export function useShowBox(
       const window = {
         width,
         height: height - ZOOM_TOOLS_HEIGHT,
-        hasListButton: linesWithoutWay(layout).length > 0,
+        hasListButton: !isPanelBelow && linesWithoutWay(layout).length > 0,
       };
 
       void setViewport(move(getViewport(), box, window));

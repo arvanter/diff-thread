@@ -49,7 +49,8 @@ of what it belongs to:
   the lines of a box for the keyboard, and `line-text.ts` beside it their names.
   `group-legend.tsx` explains this map alone, and `lines-behind.tsx` lists
   the lines without a free way for the code panel. `lines-behind-button.tsx`
-  is the button on the map that opens this list. `file-names.ts` and
+  is the button that opens this list: on the map, or among the tools where the
+  panel opens below the map (`map/panel-below.ts`). `file-names.ts` and
   `group-text.ts` say how a file and a box are named, and `box-sizes.ts` how
   large a box is and where its files are in it (see
   `docs/designs/design-system.md`, "Sizes on the new map"). For an opened box,

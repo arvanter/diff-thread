@@ -16,6 +16,7 @@ import {
   viewNow,
 } from '../helpers/map-page.js';
 import { textOf } from '../helpers/page-text.js';
+import { narrowWindow } from '../helpers/reader-wishes.js';
 import { renamed } from '../helpers/renamed.js';
 import { usedByMany } from '../helpers/used-by-many.js';
 
@@ -171,6 +172,56 @@ describe('the place of the button for lines behind boxes', () => {
     press(inPanel('Back to the map'));
 
     expect(around().slice(1)).toEqual(['2 lines behind boxes', '−']);
+  });
+
+  describe('in a window under 880 pixels', () => {
+    beforeEach(() => {
+      narrowWindow(true);
+    });
+
+    afterEach(() => {
+      narrowWindow(false);
+    });
+
+    const isOnMap = (): boolean => listButton().closest('[data-map]') !== null;
+
+    it('is among the tools, at the end of their first row, where it moves none of them', () => {
+      withoutWay.compact = [];
+      showBoxes();
+
+      const before = buttons();
+
+      press(tool('Cards', 'Detailed'));
+
+      expect(around()).toEqual(['By folder', '1 line behind boxes', 'Compact']);
+      expect(isOnMap()).toBe(false);
+      expect(buttons().filter((name) => !BEHIND.test(name))).toEqual(before);
+    });
+
+    it('opens and closes the list, and has the focus again', () => {
+      showBoxes();
+      openList();
+
+      expect(textOf(title())).toBe('Lines behind boxes');
+      expect([isOn(listButton()), isOn(orderButton())]).toEqual([true, false]);
+
+      escape();
+
+      expect(isOpen()).toBe(false);
+      expect(document.activeElement).toBe(listButton());
+    });
+
+    it('goes to the map when the window gets wider, and back, with its list open', () => {
+      showBoxes();
+      openList();
+      narrowWindow(false);
+
+      expect([isOnMap(), isOn(listButton()), isOpen()]).toEqual([true, true, true]);
+
+      narrowWindow(true);
+
+      expect([isOnMap(), isOn(listButton()), isOpen()]).toEqual([false, true, true]);
+    });
   });
 });
 

@@ -76,7 +76,7 @@ export interface PanelState {
   columns: Readonly<Record<OpenLayout, Columns>>;
   /** How the reviewer came to the open code, which is the last; empty while the reading order or a list is open. */
   trail: readonly PanelStep[];
-  /** What the button on the map opens; absent while that isn’t open. */
+  /** What the button for a list of the map opens; absent while that isn’t open. */
   list?: OpenList;
   /** Lies below the code that is opened from its list, so that the way back leads there. */
   openLine?: OpenLine;

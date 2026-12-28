@@ -275,7 +275,10 @@ press on the ground lets go. `group-legend.tsx` explains the marks of this map.
 shows without knowing what is in it. Its button, `lines-behind-button.tsx`, stands on
 the map: `map-and-panel.tsx` gives it a place there, and what `view.ts` brings
 into sight ends above it. What stays where it is when the cards change may lie under it.
-See
+In a window under 880 pixels it is among the tools of `map-toolbar.tsx`: the panel
+opens below the map there, and the lower edge of the map moves up for it.
+`panel-below.ts` says which of the two it is. At any width its list opens without a
+scroll of the page, unless its title would be out of sight. See
 [DS-001-map-layout](designs/DS-001-map-layout.md), "The numbers".
 
 What a pick shows on the map with boxes of files goes from card to card.
@@ -855,8 +858,9 @@ folder. Each file then builds fixtures as repositories, runs
   no heading is covered. Where the panel stands beside the map, the map ends
   just above the edge of the window, or one row of tools higher in a narrow
   one. The tools above the boxes of files have one row down to 880 pixels, and the
-  button for lines behind boxes has its place on the map. It also presses beside the thin grip, and measures a link on a line of
-  its own.
+  button for lines behind boxes has its place on the map, and among the tools in a
+  narrower window. It stays where it is when it is pressed. The test also presses
+  beside the thin grip, and measures a link on a line of its own.
 - `view-colors.e2e.ts` measures the colors that are drawn: that the frame of
   what can be pressed can be seen in light and dark, what a frame says about a
   path and "Show only", that only the main button is blue, and with forced

@@ -39,6 +39,11 @@ const EXCEPTIONS = [
     why: 'As wide as the longest line number and the room beside it.',
   },
   {
+    file: 'map/panel-below.ts',
+    code: "'(max-width: 879px)'",
+    why: 'A width of the window and no look. The styles can’t give it a name, because @media takes none.',
+  },
+  {
     file: 'map/pick/moving-light.tsx',
     code: "'--light-mask': BAND_MASK",
     why: 'The soft band that moves over the pick.',

@@ -23,7 +23,7 @@ export interface MapMove {
   after: AnyLayout;
 }
 
-/** What is brought into sight ends above the button, which is there with `linesWithoutWay` alone. */
+/** What is brought into sight ends above the button for lines behind boxes, where that stands on the map. */
 export interface RoomOnMap extends Size {
   hasListButton?: boolean;
 }
@@ -253,7 +253,7 @@ function boxesOn(layout: AnyLayout): MapBox[] {
       );
 }
 
-/** The lines that found no free way. The button for their list stands on the map. */
+/** The lines that found no free way. A button opens their list. */
 export function linesWithoutWay(layout: AnyLayout | undefined): GroupLine[] {
   return layout && 'groups' in layout ? layout.lines.filter(({ hasFreeWay }) => !hasFreeWay) : [];
 }
