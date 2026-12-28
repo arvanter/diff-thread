@@ -291,6 +291,32 @@ describe('more room between the boxes', () => {
   });
 });
 
+describe('a smaller room between the boxes', () => {
+  const gaps = { across: 84, down: 72 };
+
+  it('brings the same boxes closer together, in the same columns', () => {
+    const links = [link(0, 1), link(0, 2)];
+    const columns = [[0], [1, 2]];
+    const map = placeLinkedBoxes([low, low, low], links, { columns });
+    const closer = placeLinkedBoxes([low, low, low], links, { columns, gaps });
+
+    expect(closer.columns).toEqual(columns);
+    expect(closer.boxes.map(({ x }) => x)).toEqual([0, 300, 300]);
+    expect(map.boxes.map(({ x }) => x)).toEqual([0, 348, 348]);
+    expect((closer.boxes[2]?.y ?? 0) - (closer.boxes[1]?.y ?? 0)).toBe(96 + 72);
+  });
+
+  it('gets wider from there when a line finds no way', () => {
+    const { sizes, links, columns } = usedByAll(low, 27, inThirdOfFive);
+    const map = placeLinkedBoxes(sizes, links, { columns, gaps });
+    const { across, down } = roomIn(map);
+
+    expect((across - gaps.across) / 72).toBe((down - gaps.down) / 48);
+    expect(across).toBeGreaterThan(gaps.across);
+    expect(withoutWay(map)).toBe(0);
+  });
+});
+
 describe('the choice among the places that were found', () => {
   it('is that of the cheapest drawing, also when it is the third', () => {
     const links = [link(0, 1), link(0, 2), link(1, 2, back)];
