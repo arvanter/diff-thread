@@ -7,14 +7,13 @@
 ## Context and Problem Statement
 
 **Why:** 21.2.27 is the newest release that runs on the Node versions in
-use (DiffThread's CI on Node 20, local Node 22.19, another project on
-Node 22); 22.x needs Node 22.22 or later. Re-run of the
-DT-002 template check with this release on an Angular 14.3 app: 125 of
-125 component templates parse with no error, and the 12 whose text holds
+use (DiffThread's CI on Node 20, local Node 22.19); 22.x needs Node 22.22
+or later. Re-run of the DT-002 template check with this release on an older Angular app: all
+component templates parse with no error, and those whose text holds
 `@`, `{` or `}` outside interpolations give no control-flow block or
 `@let`, so the older syntax is not misread with blocks on; their member
-reads (2,333) and template-local reads (509) are told apart by the
-compiler's own binder. The compiler has no peer dependency, so it
+reads and template-local reads are told apart by the compiler's own
+binder. The compiler has no peer dependency, so it
 installs without `@angular/core`.
 
 ## Considered Options

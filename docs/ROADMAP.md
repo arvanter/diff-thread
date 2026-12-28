@@ -65,21 +65,28 @@ marks — itself a deterministic expansion, not an LLM-chosen one.
 
 ## Before going public
 
-The repo is private while a small team builds it. Before changing its
-visibility:
+What has to be done before the repo is public:
 
 - [x] **Move planning to a public board.** The epics, tickets and plans
       are GitHub issues on the DiffThread Project board, `.ai/` is no
       longer tracked, and CONTRIBUTING.md points contributors at the board
       (see DECISIONS.md, "Planning lives in GitHub Issues"; it replaces the
       earlier Trello plan).
-- [ ] **Make the Project board public** when the repo goes public.
+- [x] **Make the Project board public.** Its issues show once the repo is
+      public too.
 - [x] **Decide what happens to git history.** The history was rewritten
       once, and the repo moved to a new one that starts from it (see
       DECISIONS.md, "The repo moved to `arvanter/diff-thread` with a
       rewritten history").
-- [ ] Review `docs/DECISIONS.md`, the decision records in `docs/decisions/`
+- [x] Review `docs/DECISIONS.md`, the decision records in `docs/decisions/`
       and the fixtures for anything internal.
+- [ ] **Publish the first version to npm,** so that the command in the README
+      is ours.
+
+And right after:
+
+- [ ] **Turn on private vulnerability reporting,** which `SECURITY.md` points to.
+- [ ] **Let CI run on a pull request from a fork only after a maintainer's yes.**
 
 ## Later add-ons
 
@@ -87,7 +94,7 @@ visibility:
   `docs/DECISIONS.md`, "C# as the second language"). A Roslyn-based
   analyser behind the language seam, producing the same Walkthrough. Its
   feasibility and cost were measured in the DT-002 spike (Q8): feasible
-  on a legacy .NET Framework repo, approach decided (see DECISIONS.md, "C#
+  on an older C# repo, approach decided (see DECISIONS.md, "C#
   analyser: Roslyn from static project files"); SDK-style projects not yet
   measured; milestone not yet set. Its epic starts by drawing the
   language seam as a package boundary: the ts-morph code in core

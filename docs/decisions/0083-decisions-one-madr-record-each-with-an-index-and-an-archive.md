@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-21 (DT-011).
 - Partly superseded by [0085 The repo moved to `arvanter/diff-thread` with a rewritten history](0085-the-repo-moved-to-arvanter-diff-thread-with-a-rewritten-history.md): an accepted record may also be edited to remove a private name, or to correct an issue number or link that a repository move changed
+- Partly superseded by [0105 The workflow needs no particular tool](0105-the-workflow-needs-no-particular-tool.md): when the index, a record and the archive are read is not tied to the commands of a tool
 
 ## Context and Problem Statement
 

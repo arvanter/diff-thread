@@ -1,6 +1,6 @@
 ---
 name: determinism-auditor
-description: Extra reviewer in the DiffThread /review gate. Audits a completed change for anything that could make the same input produce different output. Invoked by /review with the ticket, project rules, pre-run check results and code snapshot in the prompt.
+description: Extra reviewer in the DiffThread review gate. Audits a completed change for anything that could make the same input produce different output. Invoked with the ticket, project rules, pre-run check results and code snapshot in the prompt.
 tools: Read, Grep, Glob
 model: inherit
 ---

@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { inspect } from 'node:util';
 import { Command, CommanderError } from 'commander';
 import type { AnalysisStage } from '@diffthread/core';
@@ -7,6 +8,8 @@ import { formatAsJson } from './format-json.js';
 import { formatAsText } from './format-text.js';
 import { runAnalysis } from './run-analysis.js';
 import { addViewCommand } from './view-command.js';
+
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
 
 interface AnalyzeFlags extends AnalysisFlags {
   json: boolean;
@@ -89,7 +92,7 @@ export function createProgram(deps: CliDeps): Command {
   program
     .name('diffthread')
     .description('Deterministic, guided walkthroughs of code changes')
-    .version('0.1.0')
+    .version(version)
     .exitOverride();
 
   addAnalyzeCommand(program, deps);

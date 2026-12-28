@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-05.
+- Partly superseded by [0105 The workflow needs no particular tool](0105-the-workflow-needs-no-particular-tool.md): the bookkeeping on the board is not tied to a tool
 
 ## Context and Problem Statement
 
@@ -20,7 +21,7 @@ Not recorded.
 
 **Decision:** designs, epics, tickets and plans are GitHub issues on the
 `Stones-Projects` "DiffThread" Project board, managed through the
-dev-workflow plugin's GitHub tracker mode. Titles keep the project IDs
+workflow plugin's GitHub tracker mode. Titles keep the project IDs
 (`[DT-012] …`, `[EP-001] Epic: …`), a plan is a sub-issue of its ticket,
 and a ticket a sub-issue of its epic. Type and priority are labels, and
 status is the issue's open or closed state plus the board's Status

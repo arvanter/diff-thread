@@ -12,9 +12,8 @@ rely on (`types` defaults to `[]`, `target`, `module` and
 `moduleResolution` default to the latest standard and `bundler`, and
 `baseUrl` and `moduleResolution: node10` are deprecation errors).
 Measured on the same machine, old and new runs alternating: repo A
-(`backend/tsconfig.json`) 4.6 s → 5.0 s (+9%), repo B
-(`tsconfig.app.json`) 4.6 s → 4.8 s (+4%) (medians of
-three warm runs), with the same files and no warnings before or after.
+4.6 s → 5.0 s (+9%), repo B 4.6 s → 4.8 s (+4%) (medians of three warm
+runs), with the same files and no warnings before or after.
 The extra time is TypeScript 5.9's own: in an earlier run, the old
 resolution code on 5.9 took the same time.
 
