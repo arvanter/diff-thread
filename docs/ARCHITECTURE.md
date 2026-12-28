@@ -237,8 +237,15 @@ and places are whole numbers, so no sum depends on the order of the links.
 `opened-box.ts` places the inside of a box with its files opened, by the same search
 with less room between two files, and the detailed files take the columns of the
 compact ones too. `card-in-box.ts` says what each card shows and how wide that is, and
-`file-shapes.ts` how large a file is with its cards in one column or in more. The page
-doesn't show an opened box yet.
+`file-shapes.ts` how large a file is with its cards in one column or in more.
+`open-layouts.ts` gives the map for any set of open boxes. A search of its own for each
+set could put every box elsewhere, so all of them keep what the closed map has: the
+columns and the order in them, and for each kind of cards the shape of each closed box,
+and the side and the rows of the boxes without a line. The places are worked out again
+from these, and the lines are drawn anew. The file keeps the closed maps, the inside of
+each box that was opened, and the last map for each kind of cards, so the same question
+brings the same object. The map never depends on what was open before. The page doesn't
+show an opened box yet.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
