@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { zoomInRoom } from '../../../src/map/boxes/arrangement-cost.js';
-import { placeWithoutLine } from '../../../src/map/boxes/boxes-without-line.js';
+import {
+  placeInRows,
+  placeWithoutLine,
+  rowsToKeep,
+} from '../../../src/map/boxes/boxes-without-line.js';
 import { areaOf, type BoxesAndLines } from '../../../src/map/boxes/map-area.js';
 import type { Size } from '../../../src/map/card-text.js';
 import { boxAt } from '../../helpers/box-at.js';
@@ -171,6 +175,68 @@ describe('the sizes of the boxes without a line', () => {
     expect(placeWithoutLine([ofSize(211.04, 102)], none)).toEqual([
       { x: 0, y: 0, width: 216, height: 120, shape: 0 },
     ]);
+  });
+});
+
+describe('the boxes without a line, placed again', () => {
+  const lows = [low, low, low, low, low];
+  const opened = ofSize(600, 480);
+
+  it.each([
+    ['below', others(500, 96), { isBelow: true, rows: [[0, 1], [2, 3], [4]] }],
+    ['beside', others(216, 1200), { isBelow: false, rows: [[0], [1], [2], [3], [4]] }],
+  ])('keep their places %s the others when nothing changes', (_, linked, expected) => {
+    const before = placeWithoutLine(lows, linked);
+    const rows = rowsToKeep(before, linked);
+
+    expect(rows).toEqual(expected);
+    expect(placeInRows(lows, linked, rows)).toEqual(before);
+  });
+
+  it('stay below in their rows when the others get tall and one of them large', () => {
+    const rows = { isBelow: true, rows: [[0, 1], [2]] };
+
+    expect(
+      placeInRows([opened, low, low], others(216, 2016), rows).map(({ x, y }) => [x, y]),
+    ).toEqual([
+      [0, 2112],
+      [648, 2112],
+      [0, 2640],
+    ]);
+  });
+
+  it('stay beside when the others get wide', () => {
+    const rows = { isBelow: false, rows: [[0], [1]] };
+
+    expect(placeInRows([low, low], others(3000, 96), rows).map(({ x, y }) => [x, y])).toEqual([
+      [3132, 0],
+      [3132, 144],
+    ]);
+  });
+
+  it('have the room that they are given', () => {
+    const rows = { isBelow: true, rows: [[0, 1]], gaps: { across: 84, down: 72 } };
+
+    expect(placeInRows([low, low], others(500, 96), rows).map(({ x, y }) => [x, y])).toEqual([
+      [0, 168],
+      [252, 168],
+    ]);
+  });
+
+  it.each([
+    ['one is missing', [[0]]],
+    ['one is there twice', [[0], [0, 1]]],
+    ['they are in another order', [[1, 0]]],
+  ])('are refused when %s', (_, rows) => {
+    expect(() => placeInRows([low, low], others(500, 96), { isBelow: true, rows })).toThrow(
+      'each of 2 boxes in their order',
+    );
+  });
+
+  it('are none when there were none', () => {
+    const linked = others(216, 96);
+
+    expect(placeInRows([], linked, rowsToKeep([], linked))).toEqual([]);
   });
 });
 
