@@ -270,8 +270,8 @@ large together. A small change starts with every box open, and its columns come 
 map. The round button on a box (`box-button.tsx`) opens and closes it, and so does Enter on
 a box that is picked. On a closed file that is picked, Enter opens its box
 (`keys-on-groups.ts`). The button stays where it is on the screen, so a box grows to the
-left and down. The map slides only for the keyboard, when what has the focus would be out of
-sight.
+left and down. After Enter on a file it is the file that stays, and the box grows around it.
+The map slides only for the keyboard, when what has the focus was out of sight.
 `groups-on-map.tsx` draws the map: the lines below (`lines-of-groups.tsx`, each a
 `box-line.tsx`), above them each box where it was placed (`group-box.tsx`) with its
 files (`file-button.tsx`), and on top the words on the lines and the frames at the ends of
@@ -895,12 +895,12 @@ folder. Each file then builds fixtures as repositories, runs
   faintest line stands out under the mouse and with the focus, that the keyboard alone
   opens a line and comes back to it, that the words on the lines lie on nothing, forced
   colors, and axe.
-- `view-pieces.e2e.ts` opens the list of the pieces of a file in wide, narrow and low
 - `view-open-boxes.e2e.ts` opens and closes boxes there: that the button stays where it
-  is, by mouse and by keyboard, that what has the focus is in sight and the page doesn't
-  scroll, that a drag opens nothing, that all words of a card are there, that a small
-  change starts with every card in sight, that a press on a line between two files lists
-  its links, forced colors, and axe.
+  is, by mouse and by keyboard, and a picked file after Enter, that what has the focus is
+  in sight and the page doesn't scroll, that a drag opens nothing, that all words of a card
+  are there, that a small change starts with every card in sight, that a press on a line
+  between two files lists its links, forced colors, and axe.
+- `view-pieces.e2e.ts` opens the list of the pieces of a file in wide, narrow and low
   windows: that a press in it moves neither the list nor the map, that nothing above the
   code moves when the list comes or goes, how high it is, that it covers nothing, the keyboard, forced colors, and axe.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted

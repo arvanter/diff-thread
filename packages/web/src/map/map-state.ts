@@ -112,6 +112,8 @@ export const Arrival = {
   visit: 'visit',
   /** With the focus, at the zoom it has. */
   comeBack: 'come-back',
+  /** With the focus, on a map that stays where it is. */
+  stay: 'stay',
   /** Without the focus, at the zoom it has. */
   follow: 'follow',
 } as const;
@@ -502,6 +504,11 @@ export function keepInSight(state: MapState, card: MapSpot | undefined): MapStat
 /** To a card, or to its file or the title of its box if that was closed. */
 export function comeBack(state: MapState, target: MapTarget): MapState {
   return { ...state, target, arrival: Arrival.comeBack };
+}
+
+/** Gives the focus to what takes the place of what had it, and leaves the map as it is. */
+export function stayAt(state: MapState, target: MapTarget): MapState {
+  return { ...state, target, arrival: Arrival.stay };
 }
 
 export function arrive({ target: _target, arrival: _arrival, ...state }: MapState): MapState {

@@ -23,6 +23,7 @@ import type { PageMemory } from '../app/page-memory.js';
 import { PRESS, SPACE } from '../ui/values.js';
 import {
   Arrival,
+  MapKind,
   arrive,
   elementIdOf,
   spotsFrom,
@@ -220,7 +221,8 @@ function firstInSight(spots: readonly Spot[], move: MapMove): Spot | undefined {
 
 /**
  * Keeps the map steady on the screen when `layout` changes, as `placeAfter` says. The spot in the
- * ref it returns is kept once, and comes into view when it was out of sight.
+ * ref it returns is kept once, and comes into view when it was out of sight, with boxes of files at
+ * the zoom that the map has.
  */
 export function useSteadyMap<Kept extends Spot>(
   layout: AnyLayout,
@@ -252,7 +254,7 @@ export function useSteadyMap<Kept extends Spot>(
     void setViewport(place);
 
     if (asked && title && isOutOfSight(title, getViewport(), window)) {
-      show(boxInFocus(layout, asked));
+      show(boxInFocus(layout, asked), key === MapKind.group ? moveIntoView : bringIntoView);
     }
 
     isDrawnRef.current = true;
@@ -297,7 +299,10 @@ export function useShowFocused(
       focusedWhenAwayRef.current = target === document.activeElement ? target : undefined;
     },
     showFocused: (element, box) => {
-      const isBack = element === focusedWhenAwayRef.current || arrival === Arrival.comeBack;
+      const isBack =
+        element === focusedWhenAwayRef.current ||
+        arrival === Arrival.comeBack ||
+        arrival === Arrival.stay;
 
       if (!isBack && element.matches(':focus-visible')) {
         show(box);
@@ -350,7 +355,7 @@ export function useTarget(
     if (spot !== undefined) {
       if (arrival === Arrival.visit) {
         show(boxToShow(layout, spot));
-      } else {
+      } else if (arrival !== Arrival.stay) {
         show(boxInFocus(layout, spot), moveIntoView);
       }
 

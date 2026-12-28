@@ -223,6 +223,58 @@ test(
   opensUnderItsButton(NORMAL),
 );
 
+const opensAroundItsFile =
+  (size: typeof WIDE) =>
+  async ({ page }: { page: Page }): Promise<void> => {
+    test.slow();
+    await page.setViewportSize(size);
+    await showBoxes(page, mapByFolderReview());
+
+    const ids = await page.locator(file).evaluateAll((files) => files.map(({ id }) => id));
+    let tried = 0;
+
+    expect(ids.length).toBeGreaterThan(30);
+
+    for (const id of ids) {
+      const target = page.locator(`[id="${id}"]`);
+
+      await button(page, 'Whole map').click();
+      await target.focus();
+      await page.keyboard.press('Enter');
+      await panelOf(page).getByRole('button', { name: 'Close', exact: true }).press('Enter');
+      await expect(target).toBeFocused();
+
+      const before = await heldBy(page, target);
+
+      if (!(await isWholeInMap(page, target))) {
+        continue;
+      }
+
+      tried += 1;
+      await page.keyboard.press('Enter');
+
+      const opened = page.locator(`${openedFile}:has([id="${id}"])`);
+
+      await expect(opened).toBeVisible();
+      expectSame(await heldBy(page, opened), before, `file ${id}`);
+      await expect(target).toBeFocused();
+      await page.locator(`${group}:has([id="${id}"]) ${roundButton}`).press('Enter');
+      await expect(opened).toBeHidden();
+      await page.keyboard.press('Escape');
+    }
+
+    expect(tried).toBeGreaterThan(30);
+  };
+
+test(
+  'the box of a picked file opens around it by Enter, and the file stays in its place, at 1440',
+  opensAroundItsFile(WIDE),
+);
+test(
+  'the box of a picked file opens around it by Enter, and the file stays in its place, at 1000',
+  opensAroundItsFile(NORMAL),
+);
+
 test('a picked file opens with its box by Enter, and the page doesn’t scroll', async ({ page }) => {
   await page.setViewportSize({ width: 1320, height: 400 });
   await showBoxes(page, mapByFolderReview());

@@ -6,10 +6,11 @@ import { STROKE } from '../../ui/values.js';
 import {
   comeBack,
   elementIdOf,
+  stayAt,
   toggleGroup,
   type ButtonSpot,
   type FileSpot,
-  type MapState,
+  type MapTarget,
 } from '../map-state.js';
 import { useIsInSight } from '../use-map-moves.js';
 import { boxInFocus } from '../view.js';
@@ -20,13 +21,10 @@ import { wholeTitle } from './group-text.js';
 /** What can be used to open or close a box. */
 export type BoxOpener = ButtonSpot | FileSpot;
 
-function comeBackTo(state: MapState, opener: BoxOpener): MapState {
-  const { cards } = 'file' in opener ? opener.file : opener.group;
-  const [first] = cards;
+function targetOf(opener: BoxOpener): MapTarget | undefined {
+  const [first] = ('file' in opener ? opener.file : opener.group).cards;
 
-  return first === undefined
-    ? state
-    : comeBack(state, { story: first.story, card: first.node.id, inBoxes: opener });
+  return first && { story: first.story, card: first.node.id, inBoxes: opener };
 }
 
 interface ToToggle extends Pick<PageMemory, 'change'> {
@@ -36,8 +34,9 @@ interface ToToggle extends Pick<PageMemory, 'change'> {
 }
 
 /**
- * Opens a box, or closes it. Its button stays in its place, or else what was used, whichever is in
- * sight. A file that was used gives the focus to the title that comes in its place.
+ * Opens a box, or closes it. What stays in its place is the file that was used, or else the button,
+ * or else the title that was used: the first in sight. A file gives the focus to the title that
+ * comes in its place.
  */
 export function useToggleBox({ layout, keptRef, change }: ToToggle): (opener: BoxOpener) => void {
   const isInSight = useIsInSight(layout);
@@ -45,15 +44,17 @@ export function useToggleBox({ layout, keptRef, change }: ToToggle): (opener: Bo
   return (opener) => {
     const { group } = opener;
     const button: ButtonSpot = { group, isButton: true };
-    const kept = [button, opener].find(isInSight);
     const isFile = 'file' in opener;
+    const kept = (isFile ? [opener, button] : [button, opener]).find(isInSight);
+    const target = isFile || kept === undefined ? targetOf(opener) : undefined;
+    const giveFocus = kept === opener ? stayAt : comeBack;
     const shownOpen = layout.groups.filter(isOpenBox).map((box) => box.group);
 
     keptRef.current = kept;
     change((state) => {
       const next = toggleGroup(state, group, shownOpen);
 
-      return kept === undefined || isFile ? comeBackTo(next, opener) : next;
+      return target ? giveFocus(next, target) : next;
     });
   };
 }

@@ -1170,6 +1170,7 @@ test('the keyboard alone goes from a box to its lines, opens one and comes back 
 
   await tabTo(page, button(page, /^p1$/));
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect(button(page, /^src\/p\.ts, /)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(lines.first()).toBeFocused();

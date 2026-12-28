@@ -378,14 +378,16 @@ describe('Enter on what is picked', () => {
     focusOn(fileOnMap('a'));
     moveMap('-');
 
-    const [before, { zoom }] = [buttonPlace('abch'), viewNow()];
+    const [before, { zoom }] = [onScreen('abch', fileOnMap('a')), viewNow()];
 
     expect(zoom).toBeLessThan(READABLE_ZOOM);
     expect(enter(fileOnMap('a'))).toBe(true);
     expect(openNow()).toEqual(['abch']);
     expect(document.activeElement).toBe(fileOnMap('a'));
-    expect(fileOnMap('a').closest(openedFile)).not.toBeNull();
-    expectSamePlace(buttonPlace('abch'), before);
+
+    const frame = found(fileOnMap('a').closest<HTMLElement>(openedFile) ?? undefined);
+
+    expectSamePlace(onScreen('abch', frame), before);
     expect(viewNow().zoom).toBe(zoom);
   });
 
@@ -438,6 +440,82 @@ describe('Enter on what is picked', () => {
     const frame = found(fileOnMap('d').closest<HTMLElement>(openedFile) ?? undefined);
 
     expectSamePlace(onScreen('dei', frame), before);
+  });
+
+  it('keeps such a file in its place also when an edge of the map cuts it off', () => {
+    showOpenBoxes(NONE);
+    pickNow(FILE_PICKED);
+    focusOn(fileOnMap('a'));
+
+    const leftNow = (): number => onScreen('abch', fileOnMap('a')).left;
+
+    while (leftNow() >= 0) {
+      moveMap('ArrowRight');
+    }
+
+    const [before, { zoom }] = [onScreen('abch', fileOnMap('a')), viewNow()];
+
+    expect(before.left + Number.parseFloat(fileOnMap('a').style.width) * zoom).toBeGreaterThan(0);
+    enter(fileOnMap('a'));
+
+    expect(openNow()).toEqual(['abch']);
+    expect(document.activeElement).toBe(fileOnMap('a'));
+
+    const frame = found(fileOnMap('a').closest<HTMLElement>(openedFile) ?? undefined);
+
+    expectSamePlace(onScreen('abch', frame), before);
+    expect(viewNow().zoom).toBe(zoom);
+  });
+
+  it('leaves the zoom as it is for a file whose lower edge alone is in sight', () => {
+    showOpenBoxes(NONE);
+    press(tool('Cards', 'Detailed'));
+    pickNow({ kind: PickedKind.file, file: fileOf('h') });
+    focusOn(fileOnMap('h'));
+
+    moveMap('-', 4);
+    moveMap('ArrowDown');
+
+    const { zoom } = viewNow();
+    const lowerEdge =
+      onScreen('abch', fileOnMap('h')).top + Number.parseFloat(fileOnMap('h').style.height) * zoom;
+
+    expect(zoom).toBeLessThan(READABLE_ZOOM);
+    expect(lowerEdge).toBeGreaterThan(0);
+    expect(lowerEdge).toBeLessThan(3);
+    enter(fileOnMap('h'));
+
+    const frame = found(fileOnMap('h').closest<HTMLElement>(openedFile) ?? undefined);
+
+    expect(openNow()).toEqual(['abch']);
+    expect(document.activeElement).toBe(fileOnMap('h'));
+    expect(viewNow().zoom).toBe(zoom);
+    expect(onScreen('abch', frame).top).toBeGreaterThanOrEqual(0);
+    expect(onScreen('abch', frame).top).toBeLessThan(WINDOW);
+  });
+
+  it('brings the title of a file that is out of sight into it, also when the button is in sight', () => {
+    showOpenBoxes(NONE);
+    pickNow({ kind: PickedKind.file, file: fileOf('h') });
+    focusOn(fileOnMap('h'));
+    moveMap('ArrowUp', 5);
+
+    const { zoom } = viewNow();
+
+    expect(onScreen('abch', fileOnMap('h')).top).toBeGreaterThan(WINDOW);
+    expect(isButtonInSight('abch')).toBe(true);
+    enter(fileOnMap('h'));
+
+    const frame = found(fileOnMap('h').closest<HTMLElement>(openedFile) ?? undefined);
+    const { left, top } = onScreen('abch', frame);
+
+    expect(openNow()).toEqual(['abch']);
+    expect(document.activeElement).toBe(fileOnMap('h'));
+    expect(viewNow().zoom).toBe(zoom);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThan(WINDOW);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(left).toBeLessThan(WINDOW);
   });
 
   it('is a press like any other on a file that is open, is not picked, or ends a picked line', () => {
