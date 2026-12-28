@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
 import { storyWarnings } from '../model/facts.js';
 import type { PageMemory } from '../app/page-memory.js';
-import type { FileGroup } from '../model/file-groups.js';
 import type { FolderLevel } from '../model/folders.js';
-import type { GroupLink } from '../model/group-links.js';
-import type { CodePath, Picked } from '../model/paths.js';
+import type { CodePath, Picked, PickedLine } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { MapNode } from '../model/story-tree.js';
-import type { GroupLayout } from './boxes/group-layout.js';
+import type { GroupLayout, PlacedGroup } from './boxes/group-layout.js';
 import { pickOnGroups, type PickOnGroups } from './boxes/pick-on-groups.js';
 import { closedSize } from './box-text.js';
 import { cardSize, cardText, type Size } from './card-text.js';
@@ -75,16 +73,22 @@ export function spotOnMap(
 }
 
 /** Of the two boxes at the ends of a line, the one that the code panel would cover first, or else the first. */
-export function boxFurtherRight(map: ShownMap, line: GroupLink | undefined): Spot | undefined {
+export function boxFurtherRight(
+  map: ShownMap,
+  line: PickedLine['line'] | undefined,
+): Spot | undefined {
   if (map.kind !== MapKind.group || line === undefined) {
     return undefined;
   }
 
-  const { groups } = map.layout;
-  const rightOf = (group: FileGroup): number =>
-    groups.reduce((right, place) => (place.group === group ? place.x + place.width : right), 0);
+  const [first, second = first] = [line.first, line.second].flatMap((end) =>
+    map.layout.groups.filter(
+      ({ group }) => group === end || group.files.some((file) => file === end),
+    ),
+  );
+  const rightOf = ({ x, width }: PlacedGroup): number => x + width;
 
-  return { group: rightOf(line.second) > rightOf(line.first) ? line.second : line.first };
+  return first && second && { group: (rightOf(second) > rightOf(first) ? second : first).group };
 }
 
 type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'> | MapByGroup;

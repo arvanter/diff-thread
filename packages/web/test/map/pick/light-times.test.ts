@@ -201,6 +201,16 @@ describe('the times of the light on a pick', () => {
     ]);
   });
 
+  it('leave an opened file without a catch at its own frame, but not at the box around it', () => {
+    const own = { place: { ...PICK.place }, kind: FrameKind.box };
+    const thing = { frame: { place: PICK.place, kind: FrameKind.box }, isInBox: true };
+    const inBox = { ...OUT, ends: { atPick: own, far: RIGHT } };
+    const between = { ...OUT, ends: { atPick: AROUND, far: LEFT } };
+    const caughtAt = lightOf({ thing, lines: [inBox, between] }, 1).spots.map(({ frame }) => frame);
+
+    expect(caughtAt).toEqual([RIGHT, AROUND, LEFT]);
+  });
+
   it('have no length for a line that has none', () => {
     const point = { x: 290, y: 20 };
     const light = lightOf(pick(line([point, point], {})), 1);

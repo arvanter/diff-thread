@@ -301,11 +301,15 @@ what it uses and what that uses, through code without a card. It says for each c
 which direction it is linked and how many steps away, and what a link between two cards
 and several pieces together show of that. `model/pick-counts.ts` counts the pieces, and
 says of each number whether there may be more. `map/boxes/lit-groups.ts` says what each
-box, file and line of the map with boxes shows, and how many steps away a line is. For a
-picked line, or a link that the panel leads to, it says which box, file and line that is.
+box, file, card and line of the map with boxes shows, and how many steps away a line is. For
+a picked line, or a link that the panel leads to, it says which box, file, card and line that
+is: a line by the links it stands for, because two files of one box can both hold an end of
+the picked links without a line of them between.
 `map/boxes/pick-on-groups.ts` puts these together, and is the one place that decides what
 this map shows of a pick: the look of each box, file and line, the words on the lines, and
-what the bar says. A story, a circle or the links between two folders show nothing here.
+what the bar says. For an opened box it also has the looks of its cards and of the lines
+between its files, and their words, all of which the page doesn't draw yet. A story, a
+circle or the links between two folders show nothing here.
 `lines-of-groups.tsx` draws the glow of a picked box and then the lines, in one layer for
 each strength, with the light on both. It draws the line under the mouse, and the one with
 the focus, a second time above the others (`map/pick/pointed-line.tsx`), because a line
@@ -321,7 +325,7 @@ direction or distance. See
 
 What the reviewer follows (a story, a piece of code, a link, a circle, the
 links from one folder to another, a file, a box of files, or the links between
-two boxes, all or one of them) is one value in the map's state. On today's two
+two boxes or two files of one, all or one of them) is one value in the map's state. On today's two
 maps a file or a box has the path of all its pieces, and a link between two boxes
 through code without a card its whole way. In `model/`, `code-links.ts` and
 `connections.ts` make the one list of links, each with its places, that the
@@ -356,12 +360,17 @@ because its speed is one of the screen. `useRestingZoom` in `use-map-moves.ts` t
 two apart by the zoom of each step. React Flow says 150 ms late that a move is over, so
 the end of an earlier move doesn't count while a zoom goes on.
 `map/boxes/light-on-groups.ts` tells the light which box or file
-is picked and which lines are lit in full, from what `pick-on-groups.ts` decided.
+is picked and which lines are lit in full, from what `pick-on-groups.ts` decided. In an
+opened box that is the card or the whole frame of the file, and the lines there run from
+file to file. All places count from the corner of the map, so that the times are right, and
+only the path of a line in a box from the corner of that box, as the line itself does.
 
 On the map with boxes of files, words stand on the lines that are lit in full.
 `map/pick/line-words.ts` says where. It uses plain
 arithmetic, without a root or an angle, and stops after a number of tries and
-never after a time, so every computer finds the same places.
+never after a time, so every computer finds the same places. An opened box with such a
+line has a search of its own, inside its frame, and all searches for a pick share that
+number equally.
 
 What is reviewed is a set of pieces in `app/page-memory.ts`, so it lasts until
 the page is loaded again; `model/reviewed.ts` marks and counts them.
@@ -384,7 +393,7 @@ line is split and what is written out. The panel's state (`panel-state.ts`)
 holds the trail of opened code, with the file that it was opened with, whose
 pieces `pieces-of-file.tsx` lists, or that the list of the map is open, and
 which button gets the focus when it closes; it is kept next to the map's.
-Below the trail can lie a line between two boxes, whose links
+Below the trail can lie a line between two boxes, or two files of one, whose links
 `links-of-line.tsx` lists, so that the way back from their code leads there.
 A line that the keyboard opened keeps the box where that was, and gets the focus
 there when the panel closes.

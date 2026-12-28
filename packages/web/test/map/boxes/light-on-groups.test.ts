@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Box } from '../../../src/map/layout.js';
 import { groupLayouts } from '../../../src/map/boxes/group-layout.js';
 import { lightOnGroups } from '../../../src/map/boxes/light-on-groups.js';
-import { LineWidth, type Point } from '../../../src/map/boxes/line-shape.js';
+import { LineWidth, shapeOf, type Point } from '../../../src/map/boxes/line-shape.js';
 import { pickOnGroups } from '../../../src/map/boxes/pick-on-groups.js';
 import { CardMode } from '../../../src/map/card-text.js';
 import { FrameKind } from '../../../src/map/pick/frame.js';
@@ -13,6 +13,7 @@ import { PickedKind, type Picked } from '../../../src/model/paths.js';
 import { reviewOf } from '../../../src/model/review.js';
 import { aroundAPick } from '../../helpers/around-a-pick.js';
 import { found } from '../../helpers/found.js';
+import * as inBoxes from '../../helpers/opened-boxes.js';
 
 const REVIEW = reviewOf(aroundAPick());
 const LAYOUT = groupLayouts(REVIEW.groupedFiles)(CardMode.compact);
@@ -117,5 +118,132 @@ describe('what the light passes over', () => {
     });
     expect(file.lines.map(({ ends }) => ends)).toEqual(box.lines.map(({ ends }) => ends));
     expect(file.lines.every(({ ends }) => ends.atPick.kind === FrameKind.box)).toBe(true);
+  });
+});
+
+describe('what the light passes over with boxes opened', () => {
+  const { CLOSED, LAYOUT: OPENED, SOURCES, boxOf, codeOf, letterOf, lineIn, placed } = inBoxes;
+
+  const lightOf = (picked: Picked, layout = OPENED): LitPick =>
+    found(lightOnGroups(layout, found(pickOnGroups(SOURCES, layout, picked))));
+  const ofCard = (name: string, layout = OPENED): LitPick =>
+    lightOf({ kind: PickedKind.code, code: codeOf(name) }, layout);
+
+  const movedInto = (corner: Point, { x, y, width, height }: Box): Box => ({
+    x: corner.x + x,
+    y: corner.y + y,
+    width,
+    height,
+  });
+
+  /** `abch` for a box, and `abch: a` for the frame of a file in it. */
+  const placesOn = (layout: typeof OPENED): [name: string, place: Box][] =>
+    layout.groups.flatMap((box) => {
+      const name = box.group.files.map(letterOf).join('');
+      const files = box.files.map((file): [string, Box] => [
+        `${name}: ${letterOf(file.file)}`,
+        movedInto(box, file),
+      ]);
+
+      return [[name, box], ...files];
+    });
+  const nameAt = ({ x, y, width, height }: Box, layout = OPENED): string =>
+    found(
+      placesOn(layout).find(
+        ([, place]) =>
+          place.x === x && place.y === y && place.width === width && place.height === height,
+      ),
+    )[0];
+  const linesOf = ({ lines }: LitPick, layout = OPENED): string[] =>
+    lines.map(({ ends, way, inBox }) =>
+      [
+        `${nameAt(ends.atPick.place, layout)} – ${nameAt(ends.far.place, layout)}`,
+        way,
+        ...(inBox === undefined ? [] : [`in ${inBox.files.map(letterOf).join('')}`]),
+      ].join(', '),
+    );
+
+  it('goes from a card to the files and boxes that are linked with it directly, both ways', () => {
+    const light = ofCard('a/pick');
+    const box = placed('abch');
+    const file = found(box.files[0]);
+    const card = found(
+      file.cards?.find(({ content }) => content.card.node.code === codeOf('a/pick')),
+    );
+
+    expect(light.thing).toEqual({
+      frame: { place: movedInto(box, movedInto(file, card)), kind: FrameKind.card },
+      isInBox: true,
+    });
+    expect(linesOf(light)).toEqual([
+      'abch – dei, out',
+      'abch – fg, in',
+      'abch: a – abch: b, in, in abch',
+    ]);
+    expect(light.lines.filter((line) => !endsWhereItSays(line))).toEqual([]);
+    expect(light.lines.map(({ ends }) => [ends.atPick.kind, ends.far.kind])).toEqual(
+      light.lines.map(() => [FrameKind.box, FrameKind.box]),
+    );
+  });
+
+  it('knows at which end of a line in a box the pick is', () => {
+    const light = ofCard('b/user');
+
+    expect(linesOf(light)).toEqual([
+      'abch: b – abch: a, out, in abch',
+      'abch: b – abch: c, in, in abch',
+    ]);
+    expect(light.lines.map(({ isPickAtEnd }) => isPickAtEnd)).toEqual([true, false]);
+    expect(light.lines.filter((line) => !endsWhereItSays(line))).toEqual([]);
+  });
+
+  it('counts the points of a line in a box from the corner of the map, and its path from the box', () => {
+    const inside = found(ofCard('a/pick').lines.find(({ inBox }) => inBox !== undefined));
+    const { points, path, width } = inside;
+    const [box, { points: fromBox }] = [placed('abch'), lineIn('abch', 'ab')];
+
+    expect([box.x, box.y]).not.toEqual([0, 0]);
+    expect(points).toEqual(fromBox.map(({ x, y }) => ({ x: box.x + x, y: box.y + y })));
+    expect(path).toBe(
+      shapeOf({ points: fromBox, width, isStartUsed: true, isEndUsed: false }).line,
+    );
+  });
+
+  it('has the whole frame of an opened file that is picked, with the corners of a box', () => {
+    const light = lightOf({ kind: PickedKind.file, file: inBoxes.fileOf('a') });
+
+    expect(nameAt(found(light.thing).frame.place)).toBe('abch: a');
+    expect(light.thing).toMatchObject({ frame: { kind: FrameKind.box }, isInBox: true });
+    expect(linesOf(light)).toEqual(linesOf(ofCard('a/pick')));
+  });
+
+  it('is the box alone when an opened one is picked, with none of the lines in it', () => {
+    const light = lightOf({ kind: PickedKind.group, group: boxOf('abch') });
+
+    expect(light.thing).toEqual({
+      frame: { place: placed('abch'), kind: FrameKind.box },
+      isInBox: false,
+    });
+    expect(linesOf(light)).toEqual(['abch – dei, out', 'abch – fg, in']);
+  });
+
+  it('is a picked line alone, between boxes or between two files of one', () => {
+    const between = lightOf({ kind: PickedKind.groups, line: found(OPENED.lines[0]).link });
+    const toClosed = lightOf({ kind: PickedKind.groups, line: found(OPENED.lines[1]).link });
+    const inside = lightOf({ kind: PickedKind.groups, line: lineIn('abch', 'ab').link });
+
+    expect([between.thing, inside.thing]).toEqual([undefined, undefined]);
+    expect(linesOf(between)).toEqual(['abch – dei, out']);
+    expect(linesOf(toClosed)).toEqual(['abch – fg, in']);
+    expect(linesOf(inside)).toEqual(['abch: a – abch: b, in, in abch']);
+    expect(inside.lines.map(({ color }) => color)).toEqual(between.lines.map(({ color }) => color));
+  });
+
+  it('is the file of a card in a closed box, as before', () => {
+    const light = ofCard('a/pick', CLOSED);
+
+    expect(nameAt(found(light.thing).frame.place, CLOSED)).toBe('abch: a');
+    expect(light.thing).toMatchObject({ frame: { kind: FrameKind.card }, isInBox: true });
+    expect(linesOf(light, CLOSED)).toEqual(['abch – dei, out', 'abch – fg, in']);
   });
 });

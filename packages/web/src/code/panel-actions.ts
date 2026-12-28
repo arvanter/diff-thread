@@ -72,12 +72,12 @@ function goalInFile(file: GroupFile, { node: { code, id }, story }: PlacedCode):
   return { code, card: { story, card: id }, file };
 }
 
-function pickedLine(line: GroupLink): PickedLine {
+function pickedLine(line: PickedLine['line']): PickedLine {
   return { kind: PickedKind.groups, line };
 }
 
 /** Where a link runs through unchanged code, its first step is what opens. */
-function goalInLine(trees: Trees, line: GroupLink, link: LinkedCards): CodeGoal {
+function goalInLine(trees: Trees, line: PickedLine['line'], link: LinkedCards): CodeGoal {
   return {
     ...goalOfLink(trees, link.toOpen, { nearStory: link.from.story }),
     picked: { ...pickedLine(line), only: link },
@@ -85,7 +85,7 @@ function goalInLine(trees: Trees, line: GroupLink, link: LinkedCards): CodeGoal 
 }
 
 /** The one with the code of its first link. */
-function firstCardOf(trees: Trees, line: GroupLink): MapSpot | undefined {
+function firstCardOf(trees: Trees, line: PickedLine['line']): MapSpot | undefined {
   const [link] = linksOfLine(pickedLine(line));
 
   return link && goalInLine(trees, line, link).card;

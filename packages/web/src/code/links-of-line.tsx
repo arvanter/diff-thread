@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
 import { boxNames, groupLineInWords } from '../map/pick/pick-text.js';
 import type { LinkedCards } from '../model/card-links.js';
-import type { GroupLink } from '../model/group-links.js';
-import { endsOf } from '../model/paths.js';
+import type { LineLinks } from '../model/group-links.js';
+import { endsOf, type PickedLine } from '../model/paths.js';
 import { TextWithNames } from '../text/code-text.js';
 import { linkInWords, nameInWords, type WordsNamesAndPaths } from '../text/code-words.js';
 import { isSecondPress } from '../ui/second-press.js';
@@ -11,7 +11,7 @@ import type { PanelList } from './panel-head.js';
 type LinkOpener = (link: LinkedCards) => void;
 
 /** The names that several pieces of code have, each in a file of its own. */
-function sharedNames({ toFirst, toSecond }: GroupLink): ReadonlySet<string> {
+function sharedNames({ toFirst, toSecond }: LineLinks): ReadonlySet<string> {
   const pieces = new Set([...toFirst, ...toSecond].flatMap(({ from, to }) => [from, to]));
   const names = [...pieces].map(({ node }) => nameInWords(node.code.symbol));
 
@@ -70,7 +70,7 @@ const OneWay = ({ title, links, shared, onOpen }: OneWayProps): JSX.Element | nu
   );
 
 /** What the panel shows of a line of the map with several links. */
-export function linksOfLineList(line: GroupLink, onOpen: LinkOpener): PanelList {
+export function linksOfLineList(line: PickedLine['line'], onOpen: LinkOpener): PanelList {
   const { first, second } = boxNames(line);
   const each = { shared: sharedNames(line), onOpen };
 

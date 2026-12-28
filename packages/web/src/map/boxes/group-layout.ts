@@ -54,6 +54,10 @@ export interface GroupLayout extends Readonly<Size> {
   readonly lines: readonly GroupLine[];
 }
 
+export function isOpened({ groups }: GroupLayout, group: FileGroup): boolean {
+  return groups.some((placed) => placed.group === group && placed.lines !== undefined);
+}
+
 /** Where a line meets one of its two boxes. */
 export function endAt({ points, link }: GroupLine, group: FileGroup): Readonly<Point> {
   return (link.first === group ? points[0] : points.at(-1)) ?? { x: 0, y: 0 };

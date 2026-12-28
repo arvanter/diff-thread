@@ -5,7 +5,7 @@ import { lookupBy, uniqueBy } from './collections.js';
 import { connectionKey, type Connection } from './connections.js';
 import type { FileGroup, GroupFile } from './file-groups.js';
 import { otherEnd, type IsFollowed, type LinkEnd } from './followed-code.js';
-import type { GroupLink } from './group-links.js';
+import type { FileLink, GroupLink } from './group-links.js';
 import type { ReviewStory } from './stories.js';
 import type { StoryTree } from './story-tree.js';
 
@@ -19,7 +19,7 @@ export const PickedKind = {
   file: 'file',
   /** A box of files. */
   group: 'group',
-  /** The links between two boxes of files. */
+  /** The links between two boxes of files, or between two files of one box. */
   groups: 'groups',
 } as const;
 
@@ -42,7 +42,7 @@ export type Picked =
   | { kind: typeof PickedKind.group; group: FileGroup }
   | {
       kind: typeof PickedKind.groups;
-      line: GroupLink;
+      line: GroupLink | FileLink;
       /** The one of its links that is meant; absent while all are. */
       only?: LinkedCards;
     };
@@ -103,11 +103,13 @@ export function linksOfLine({ line, only }: PickedLine): LinkedCards[] {
   return only === undefined ? [...line.toSecond, ...line.toFirst] : [only];
 }
 
+export function endsMeant(picked: PickedLinks): LinkEnds[] {
+  return picked.kind === PickedKind.link ? [picked] : linksOfLine(picked).map(endsOf);
+}
+
 /** At the ends of each link that is meant; one piece can come more than once. */
 export function linkedCode(picked: PickedLinks): CodeRef[] {
-  const links = picked.kind === PickedKind.link ? [picked] : linksOfLine(picked).map(endsOf);
-
-  return links.flatMap(({ from, to }) => [from, to]);
+  return endsMeant(picked).flatMap(({ from, to }) => [from, to]);
 }
 
 export interface CodePath {

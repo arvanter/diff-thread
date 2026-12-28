@@ -401,6 +401,19 @@ describe('the words on very many lit lines', () => {
       [true, false, false, false],
     ]);
   });
+
+  it('are left out sooner with a smaller limit, for the lines that come last', () => {
+    const lines = [2, 1].map((box) =>
+      lit(lineOf([0, 100 * box], [400, 100 * box]), { boxes: [0, box] }),
+    );
+
+    expect(
+      [1, 2].map((limit) => placesOn(lines, { limit }).map((place) => place !== undefined)),
+    ).toEqual([
+      [false, true],
+      [true, true],
+    ]);
+  });
 });
 
 interface RecordedPick {

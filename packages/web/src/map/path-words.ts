@@ -24,7 +24,7 @@ import {
   type Picked,
   type PickedLine,
 } from '../model/paths.js';
-import { groupName } from './boxes/group-text.js';
+import { endName, groupName } from './boxes/group-text.js';
 import { FILES_IN, folderName } from './folder-text.js';
 import type { ShownPath } from './shown-path.js';
 
@@ -63,9 +63,9 @@ function lineTitle({ line, only }: PickedLine): WordsNamesAndPaths {
   return only === undefined
     ? [
         `${amount(linkCount(line), 'link')} between `,
-        groupName(line.first),
+        endName(line.first),
         ' and ',
-        groupName(line.second),
+        endName(line.second),
       ]
     : linkTitle({ ...endsOf(only), isOldUse: only.isOldUse });
 }
