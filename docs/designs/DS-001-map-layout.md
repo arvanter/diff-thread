@@ -657,7 +657,7 @@ Still open: whether lines in "Symbols" have words. Jj sees pictures of both befo
 | Nothing on jumps                                                                                             | R17 is new: what is pressed stays in place, and what has to move is seen moving                                                                    |
 | R8 and R9: a card names what couldn't be followed, and writes a circle out                                   | A small card has short words, "2 gaps" and "circular", and the full story is one press away                                                        |
 
-These lines of DS-001 changed on 2026-12-24, after Jj had read their new wording, and R8 and R9 on 2026-12-25, together with decision record [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md). R2, R6, R10, R13, R16, D6 and D8 changed, and R17 came, with [0104 Two views of the map, and boxes that open](../decisions/0104-two-views-of-the-map-and-boxes-that-open.md) on 2026-12-27, and Jj signed off their new wording that day.
+These lines of DS-001 changed on 2026-12-24, after Jj had read their new wording, and R8 and R9 on 2026-12-25, together with decision record [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md). R2, R6, R10, R13, R16, D6 and D8 changed, and R17 came, with [0104 Two views of the map, and boxes that open](../decisions/0104-two-views-of-the-map-and-boxes-that-open.md) on 2026-12-27, and Jj signed off their new wording that day. R17 got its sentence on a box that opens or closes on 2026-12-28, with [0110 A box that opens keeps its title in place](../decisions/0110-a-box-that-opens-keeps-its-title-in-place.md).
 
 ## Change Log
 
