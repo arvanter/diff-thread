@@ -100,7 +100,7 @@ const placeOfWords = (locator: Locator): Promise<Box> =>
   });
 
 interface Held {
-  button: Box;
+  shown: Box;
   map: Box;
   zoom: number;
   scrolled: number;
@@ -110,7 +110,7 @@ async function heldBy(page: Page, shown: Locator): Promise<Held> {
   await nextFrames(page);
 
   return {
-    button: await placeOf(shown),
+    shown: await placeOf(shown),
     map: await placeOf(mapOf(page)),
     zoom: (await moveOf(page)).zoom,
     scrolled: await page.evaluate(() => window.scrollY),
@@ -118,8 +118,8 @@ async function heldBy(page: Page, shown: Locator): Promise<Held> {
 }
 
 function expectSame(now: Held, before: Held, what: string): void {
-  expect(now.button.x, what).toBeCloseTo(before.button.x, EXACT);
-  expect(now.button.y, what).toBeCloseTo(before.button.y, EXACT);
+  expect(now.shown.x, what).toBeCloseTo(before.shown.x, EXACT);
+  expect(now.shown.y, what).toBeCloseTo(before.shown.y, EXACT);
   expect(now.map, what).toEqual(before.map);
   expect(now.zoom, what).toBe(before.zoom);
   expect(now.scrolled, what).toBe(before.scrolled);
@@ -136,7 +136,7 @@ async function isWholeInMap(page: Page, shown: Locator): Promise<boolean> {
   );
 }
 
-const opensUnderItsButton =
+const opensFromItsTitle =
   (size: typeof WIDE) =>
   async ({ page }: { page: Page }): Promise<void> => {
     test.slow();
@@ -144,8 +144,8 @@ const opensUnderItsButton =
     await showBoxes(page, mapByFolderReview());
 
     const count = await page.locator(roundButton).count();
-    let tried = 0;
     let triedByTitle = 0;
+    let buttonsCutOff = 0;
 
     expect(count).toBeGreaterThan(5);
 
@@ -155,73 +155,106 @@ const opensUnderItsButton =
 
       const round = page.locator(roundButton).nth(index);
       const id = (await round.getAttribute('id')) ?? '';
+      const box = page.locator(`${group}:has([id="${id}"])`);
       const title = page.locator(`${group}:has([id="${id}"]) ${boxTitle}`);
-
-      if ((await title.count()) === 0 || !(await isWholeInMap(page, round))) {
-        continue;
-      }
-
       const name = `box ${String(index)}`;
+
       const isOpen = async (): Promise<boolean> =>
         ((await round.getAttribute('aria-label')) ?? '').startsWith('Close ');
-      const before = await heldBy(page, round);
 
-      tried += 1;
+      let [before, view] = [await heldBy(page, box), await moveOf(page)];
 
-      for (const [step, expected] of [true, false].entries()) {
-        await page.mouse.click(
-          before.button.x + before.button.width / 2,
-          before.button.y + before.button.height / 2,
-        );
-        expect(await isOpen(), name).toBe(expected);
-        expectSame(await heldBy(page, round), before, `${name}, mouse ${String(step)}`);
-        await page.waitForTimeout(600);
+      const expectHeld = async (what: string, isOpenNow: boolean): Promise<void> => {
+        expect(await isOpen(), `${name}, ${what}`).toBe(isOpenNow);
+        expectSame(await heldBy(page, box), before, `${name}, ${what}`);
+
+        const { x, y } = await moveOf(page);
+
+        if (!isOpenNow) {
+          expect(x, `${name}, ${what}`).toBeCloseTo(view.x, EXACT);
+          expect(y, `${name}, ${what}`).toBeCloseTo(view.y, EXACT);
+        }
+      };
+
+      expect(await isWholeInMap(page, round), name).toBe(true);
+      await round.click();
+      await expectHeld('opened by mouse', true);
+      await page.waitForTimeout(600);
+
+      if (await isWholeInMap(page, round)) {
+        const { x, y, width, height } = await placeOf(round);
+
+        await page.mouse.click(x + width / 2, y + height / 2);
+      } else {
+        buttonsCutOff += 1;
+        await page.keyboard.press('Enter');
       }
 
+      await expectHeld('closed again', false);
       await round.focus();
-
-      const focused = await heldBy(page, round);
 
       for (const expected of [true, false]) {
         await page.keyboard.press('Enter');
-        expect(await isOpen(), name).toBe(expected);
-        expectSame(await heldBy(page, round), focused, `${name}, Enter on the button`);
+        await expectHeld('Enter on the button', expected);
         await expect(round).toBeFocused();
       }
 
-      await title.focus();
-      await page.keyboard.press('Enter');
-
-      const picked = await heldBy(page, round);
-
-      expect(await isOpen(), name).toBe(false);
-
-      if (await isWholeInMap(page, round)) {
+      if ((await title.count()) > 0) {
         triedByTitle += 1;
+        await title.focus();
+        await page.keyboard.press('Enter');
+        expect(await isOpen(), name).toBe(false);
+        [before, view] = [await heldBy(page, box), await moveOf(page)];
 
         for (const expected of [true, false]) {
           await page.keyboard.press('Enter');
-          expect(await isOpen(), name).toBe(expected);
-          expectSame(await heldBy(page, round), picked, `${name}, Enter on the title`);
+          await expectHeld('Enter on the title', expected);
           await expect(title).toBeFocused();
         }
-      }
 
-      await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+      }
     }
 
-    expect(tried).toBeGreaterThan(3);
-    expect(triedByTitle).toBeGreaterThan(3);
+    expect(triedByTitle).toBeGreaterThan(5);
+    expect(buttonsCutOff).toBeGreaterThan(0);
   };
 
 test(
-  'a box opens and closes under its button, by mouse and keyboard, at 1440',
-  opensUnderItsButton(WIDE),
+  'a box opens and closes with its title in place, by mouse and keyboard, at 1440',
+  opensFromItsTitle(WIDE),
 );
 test(
-  'a box opens and closes under its button, by mouse and keyboard, at 1000',
-  opensUnderItsButton(NORMAL),
+  'a box opens and closes with its title in place, by mouse and keyboard, at 1000',
+  opensFromItsTitle(NORMAL),
 );
+
+test('a box that is closed far from its title is in sight afterwards', async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await showBoxes(page, mapByFolderReview());
+  await openFolder(page);
+
+  const round = inFolder(page, roundButton);
+  const map = await placeOf(mapOf(page));
+  const place = await placeOf(round);
+
+  await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
+  await page.mouse.wheel(place.x - map.x - 60, 0);
+  await expect.poll(async () => (await placeOf(round)).x).toBeCloseTo(map.x + 60, 0);
+
+  const name = await placeOf(inFolder(page, `${boxTitle} > :first-child`));
+
+  expect(name.x + name.width).toBeLessThan(map.x);
+
+  const before = await heldBy(page, round);
+
+  await page.mouse.click(
+    before.shown.x + before.shown.width / 2,
+    before.shown.y + before.shown.height / 2,
+  );
+  await expect(button(page, 'Open Folder')).toBeVisible();
+  expectSame(await heldBy(page, round), before, 'the button');
+});
 
 const opensAroundItsFile =
   (size: typeof WIDE) =>
@@ -504,15 +537,16 @@ for (const width of [WIDE.width, 860, 480, 360]) {
     await expect(page.locator(lineOfBoxes)).toHaveCount(0);
     await expect(button(page, LIST_BUTTON)).toHaveCount(0);
 
-    const before = await heldBy(page, round);
+    const box = page.locator(group);
+    const before = await heldBy(page, box);
 
     await round.click();
     await expect(button(page, LIST_BUTTON)).toBeVisible();
-    expectSame(await heldBy(page, round), before, 'open');
+    expectSame(await heldBy(page, box), before, 'open');
 
     await round.press('Enter');
     await expect(button(page, LIST_BUTTON)).toHaveCount(0);
-    expectSame(await heldBy(page, round), before, 'closed');
+    expectSame(await heldBy(page, box), before, 'closed');
   });
 }
 

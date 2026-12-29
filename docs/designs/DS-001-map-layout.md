@@ -3,7 +3,7 @@
 **Design:** [DS-001 (#42)](https://github.com/arvanter/diff-thread/issues/42)
 **Epic:** [EP-002 (#44)](https://github.com/arvanter/diff-thread/issues/44)
 **Tickets:** [DT-035 (#83)](https://github.com/arvanter/diff-thread/issues/83), the trial, and [DT-053 (#104)](https://github.com/arvanter/diff-thread/issues/104), the Feature that builds it
-**Decision:** [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md), and [0104 Two views of the map, and boxes that open](../decisions/0104-two-views-of-the-map-and-boxes-that-open.md), which replaces parts of it
+**Decision:** [0098 The map, laid out by what uses what](../decisions/0098-the-map-laid-out-by-what-uses-what.md), and [0104 Two views of the map, and boxes that open](../decisions/0104-two-views-of-the-map-and-boxes-that-open.md), which replaces parts of it, and [0110 A box that opens keeps its title in place](../decisions/0110-a-box-that-opens-keeps-its-title-in-place.md), which replaces a part of 0104
 **Status:** `Agreed, partly built` (the boxes of files are a choice beside the map by story and by folder, where a box or a file can be picked): picked by Jj from pictures on 2026-12-24, tried on seven real changes and changed on four points the same day, then agreed with the new wording for DS-001. Its sizes, strengths and colors, and the look and words of a pick, changed with the design system on 2026-12-26. On 2026-12-27 Jj tried three more rounds on a page to press, chose two views, "Files" and "Symbols", boxes that open in two ways, how they move, and no map by folder, and signed off the new wording for DS-001. Until all its stories are built, the rest of the page works as the older records say
 **Mockups:** <https://claude.ai/artifact/52fZoZNZ9y9HewwADMpMBG> (private to Jj; the pictures that count are in this file)
 **Author:** Jj Van Stone (jjvanstone)
@@ -63,7 +63,7 @@ _Second trial, with detailed cards, and the card `Folder` picked._
 - **`+`** at the corner of a box opens it, and `−` closes it. More than one can be open.
 - Its files are boxes now, with their cards inside and lines between the files. That is all a card needs to be picked, followed and marked as reviewed.
 - **The other boxes make room.** Each stays in its column, above and below the same boxes, and keeps its own shape. Lines still run around the boxes. One sees all of it [move](#opening-and-closing-a-box).
-- **The button that was pressed never moves,** and the map doesn't slide. The box grows from that corner to the left and down, so part of it is often out of sight. The reviewer gets to the rest by dragging or scrolling the map, with "Whole map", which makes all of it smaller, or by keyboard: what gets the focus comes into sight. After Enter on a picked file it is the file that stays, and the box grows around it.
+- **The view stays, and so does the title of the box.** The box grows from its upper left corner to the right and down, so part of it is often out of sight, and its button too. The map doesn't slide after it. The reviewer gets to the rest by dragging or scrolling the map, with "Whole map", which makes all of it smaller, or by keyboard: what gets the focus comes into sight. After Enter on a picked file it is the file that stays, and the box grows around it. When a box is closed far from its title, the button stays, so that the closed box is in sight.
 - The zoom stays as it was. The rest of the map is mostly out of sight then: with one box opened the whole big change fits at 52 % in the middle case.
 
 ### 3. A box in a view of its own
@@ -313,7 +313,7 @@ The boxes may stand elsewhere than in the pictures. In the trial they stood in t
 
 Four rules, for all of the map and what stands around it:
 
-1. **What is pressed stays under the pointer,** as far as the map allows. That goes for a box that opens or closes, a pick, and a switch. **There is one exception,** agreed by Jj on 2026-12-27: when the code panel would cover what was pressed, the map slides until it is in sight.
+1. **What is pressed stays under the pointer,** as far as the map allows. That goes for a pick and a switch. **There are two exceptions:** when the code panel would cover what was pressed, the map slides until it is in sight, agreed by Jj on 2026-12-27. And when a box opens or closes, its title stays and not its button, by Jj's choice of 2026-12-28.
 2. **Nothing around the map moves it.** What comes and goes in the bar and in the tools has its room from the start, so the frame of the map never shifts and never changes its height.
 3. **What has to move is seen moving,** from its old place to its new one, and all of it together. Nothing vanishes in one place and shows up in another. The zoom stays, except where the next table says so.
 4. **Who asked their system for less motion** sees everything at its new place at once. Rules 1 and 2 hold all the same.
@@ -325,9 +325,9 @@ In a window under 880 pixels the code panel opens below the map, and the map get
 | What the reviewer does                                             | What stays exactly where it is                                                                                                                                                                                                                                     | What is seen moving, and the zoom                                                                                               |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | Picks something, lets go, marks, "Show only"                       | Everything                                                                                                                                                                                                                                                         | Nothing                                                                                                                         |
-| Opens a box with `+`                                               | The button that was pressed, always. The map doesn't slide, also when part of the box is out of sight then                                                                                                                                                         | The box, the others and the files. The zoom stays                                                                               |
+| Opens a box with `+`, or with Enter on its title                   | The upper left corner of the box, with its title. The map doesn't slide, also when the button or part of the box is out of sight then. When the name in the title is out of sight, the button                                                                      | The box, the others and the files. The zoom stays                                                                               |
 | Opens a box with Enter on a picked file in it                      | The upper left corner of that file, when any of it is in sight. Else the button, when that is                                                                                                                                                                      | The same as with `+`. A file that was out of sight comes into sight                                                             |
-| Closes it with `−`                                                 | The button, always                                                                                                                                                                                                                                                 | The same                                                                                                                        |
+| Closes it with `−`, or with Enter on its title                     | The upper left corner of the box, with its title. When the name in the title is out of sight, the button                                                                                                                                                           | The same. Right after the box was opened, that gives back the view from before, but not always after Enter on a file            |
 | Opens a box in its own view, or goes from one such view to another | The button, as near as the view allows. All of the box has to be in sight, or its edge at that corner                                                                                                                                                              | Everything. The zoom becomes that at which the box fits, and at least 60 %                                                      |
 | Goes back to the map                                               | The map, as it was left                                                                                                                                                                                                                                            | Everything, back to the zoom of before                                                                                          |
 | Switches compact and detailed                                      | What is picked, when it is in sight, or of a high box whose title is out of sight its file nearest to the middle. Without that, the file or card with a line that is nearest to the middle of the window; it slides when the map would else end beside empty space | The boxes, files and cards. The zoom stays                                                                                      |
@@ -338,31 +338,31 @@ In a window under 880 pixels the code panel opens below the map, and the map get
 
 So the two views don't each remember their own place. What the reviewer looks at stays in sight from one to the other.
 
-**A box that opens is up to four times as wide.** Held at its button, it often doesn't fit in the window. Of the two ways Jj chose this one on 2026-12-27: the button never moves, and the map doesn't slide. The keyboard keeps its focus on the button. After Enter on a picked file that file stays in place of the button, as Jj chose on 2026-12-28. How much of the box is in sight then, worked out on the trial page for each box whose button is in the window:
+**A box that opens is up to four times as wide.** So it often doesn't fit in the window. First its button stayed in place, as Jj chose on 2026-12-27. On the page that made the box and all that stood left of it jump by up to about 700 pixels. So since 2026-12-28 its title stays: "I think when opening and closing the view should stay where it is, and allow the close to move beyond the view port." The map doesn't slide, and the keyboard keeps its focus on the button, also when that leaves the window. After Enter on a picked file that file stays, as Jj chose on the same day. How much of the box is in sight then, measured on the page for each of the nine boxes, from the whole map:
 
 | Of the opened box in sight | Window 1,440 wide                    | Window 1,000 wide |
 | -------------------------- | ------------------------------------ | ----------------- |
-| The big change, compact    | 39 to 100 %, 59 % in the middle case | 17 to 100 %, 63 % |
-| The big change, detailed   | 19 to 100 %, 41 %                    | 20 to 97 %, 47 %  |
+| The big change, compact    | 28 to 100 %, 52 % in the middle case | 25 to 100 %, 72 % |
+| The big change, detailed   | 10 to 95 %, 60 %                     | 15 to 100 %, 73 % |
 
-_A thought for the plan, not a promise:_ if the box could grow the other way, to the right or up, more of it would be in sight while the button keeps its place. But title and buttons stay on the same corners of the box, as Jj asked for, and that speaks against it.
+The least is in sight of a box near the right edge. The button is out of the window then for three of the nine boxes, compact at 1,440, and for up to seven with detailed cards.
 
 **Two more cases in which the rules and the size of a box pull in two directions:**
 
 - **A box in its own view has to be in sight as a whole.** So its button can only be near to where it was pressed, and on the way back the arrows aren't under the pointer either.
-- **After closing a box or a switch the whole map might fit,** but part of it is out of sight. It stays so, because the zoom and the button stay. "Whole map" shows all of it.
+- **After closing a box or a switch the whole map might fit,** but part of it is out of sight. It stays so, because the zoom and what is held stay. "Whole map" shows all of it.
 
 **Measured in the third round,** in Chrome, for each box and with three picks, on two changes of this repo in windows 1,440 and 1,000 pixels wide, and on two of repo A at 1,440:
 
-| How far it moves, in pixels                                                 |                                                                                                   |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| The frame of the map, in all 282 actions                                    | 0                                                                                                 |
-| A card or file that is pressed, "Clear", "Previous card" and "Next card"    | 0                                                                                                 |
-| What is picked, after each of the switches                                  | 0                                                                                                 |
-| The button that closes a box                                                | 0                                                                                                 |
-| The button that opens a box in its place                                    | 0 to 594, because the trial let the box slide into sight. **A build has to reach 0**              |
-| The button that opens a box in its own view, against the one that goes back | 0 to 919. On the big change about 450 in the middle case                                          |
-| Without a pick, what is nearest to the middle, after compact or detailed    | 0 to 30, but 322 on the largest change of repo A, where the map would else end beside empty space |
+| How far it moves, in pixels                                                 |                                                                                                                         |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| The frame of the map, in all 282 actions                                    | 0                                                                                                                       |
+| A card or file that is pressed, "Clear", "Previous card" and "Next card"    | 0                                                                                                                       |
+| What is picked, after each of the switches                                  | 0                                                                                                                       |
+| The button that closes a box                                                | 0. Since 2026-12-28 its title has to reach 0, and not the button                                                        |
+| The button that opens a box in its place                                    | 0 to 594, because the trial let the box slide into sight. Since 2026-12-28 its title has to reach 0, and not the button |
+| The button that opens a box in its own view, against the one that goes back | 0 to 919. On the big change about 450 in the middle case                                                                |
+| Without a pick, what is nearest to the middle, after compact or detailed    | 0 to 30, but 322 on the largest change of repo A, where the map would else end beside empty space                       |
 
 With less motion the numbers are the same.
 
@@ -518,7 +518,7 @@ And in short:
 
 - **Links inside one file aren't drawn** in "Files", and only a pick shows them. "Symbols" has a line for each: 48 % of the links of the map-by-folder change, and 76 % of the older one, where five of the seven boxes hold one file. Such a box is a list of up to 46 cards when it is opened.
 - **The largest boxes with detailed cards** are too small to read in their own view: on the big change four of nine fit at 54 to 58 %, and on the largest one of repo A one of six at 58 %. So they start at 60 %, and the reviewer drags to see the rest ([A box in a view of its own](#3-a-box-in-a-view-of-its-own)). Compact, every box fits at 71 % or more.
-- **An opened box in its place** leaves little of the map in sight. With one box of the big change open the map fits at 46 to 56 %, and with detailed cards at 37 to 53 %. The other boxes move by about 310 pixels on average, and one by 950. Of the opened box itself about 60 % is in sight in the middle case, and with detailed cards less than half, because its button doesn't move ([Nothing jumps](#what-stays-and-what-moves)).
+- **An opened box in its place** leaves little of the map in sight. With one box of the big change open the map fits at 46 to 56 %, and with detailed cards at 37 to 53 %. In a window 1,440 wide the other boxes move by about 200 pixels in the middle case, and one by 730. Of the opened box itself about half is in sight in the middle case, because the map doesn't slide ([Nothing jumps](#what-stays-and-what-moves)).
 - **Finding out if a change is small** takes up to 80 milliseconds on the change with 78 cards, once, before the map is first shown. That comes on top of the places and lines.
 - **"Symbols" on the largest change** only fits at 9 %, with a line for each of its 757 links, so following a link there takes dragging. That is why nothing opens with it.
 - **The row of story buttons** takes about 50 pixels that the fixed room doesn't count. With it the largest map fits at about 63 % and 54 %. With the sizes of the design system the row takes 44, and the map fits at 66.1 % and 64.2 %. Of many stories only seven to nine buttons fit.
@@ -599,7 +599,7 @@ Proposed after the trial and agreed by Jj on 2026-12-24, together with the wordi
 
 - Tab goes through the stories, the bar and the boxes in the order of their groups. Each box is followed by its two buttons, then by its files, each opened file by its check box and its cards, and each card by its check box, and last by its lines. All lines of a box are one stop, and the arrow keys go from line to line (Jj, 2026-12-27). In "Symbols", Tab goes through the cards in reading order. The arrow keys go to the nearest box, file or card in that direction, and where there is none, they move the map.
 - Enter picks. Enter on a box that is picked opens it in its place, and closes it when it is open. On a closed file that is picked it opens the box too, around that file, and on a card that is picked it does what "Focus" does. Escape goes back one step: it lets go of the pick, and with nothing picked it leaves a view of its own. From the code beside the map it closes that first.
-- When a box is opened in its place, the focus stays on its button, which is "Close" then. In a view of its own it goes to the button that goes back, which stands where the arrows were, and on the way back to those arrows. When a box closes around the focus, after "Next card" or a switch, it goes to the file of the card that had it.
+- When a box is opened in its place, the focus stays on its button, which is "Close" then, also when that leaves the window. The map doesn't slide after it. In a view of its own it goes to the button that goes back, which stands where the arrows were, and on the way back to those arrows. When a box closes around the focus, after "Next card" or a switch, it goes to the file of the card that had it.
 - The buttons are heard as "Open Folder", "Close Folder", "Open Folder in a view of its own" and "Back to the map", and a check box as "Reviewed: FolderCard", marked, not marked, or in part.
 - A line can be reached from either of its boxes. It is heard as "Folder and MapState, 15 links: MapState uses Folder 11 times, Folder uses MapState 4 times".
 - What is lit says so: "incoming", "outgoing", "both ways", or "step 7 of the story".
@@ -627,7 +627,7 @@ And on the second round, later that day:
 And on the third round, still on that day, asked six questions: "1. A 2. B 3. A 4. A 5. A 6. A, except use "Files" and "Symbols" on the first point."
 
 1. **How a box opens:** with zoom and fly, in 0.3 seconds.
-2. **When an opened box doesn't fit in the window:** its button never moves and the map doesn't slide, although part of the box is often out of sight then. The other answer was to slide it into sight.
+2. **When an opened box doesn't fit in the window:** its button never moves and the map doesn't slide, although part of the box is often out of sight then. The other answer was to slide it into sight. Changed on 2026-12-28, after Jj tried it: its title stays, and the button may leave the window.
 3. **DT-056 (#107) becomes four tickets:** a box opened in its place, DT-056 itself; marks on the map and "Next card", DT-066 (#210); the movement, DT-067 (#211); and a box in a view of its own, DT-068 (#212).
 4. **The map by folder goes early,** with DT-058 (#109), right before "Symbols" is built.
 5. **The switch is built once,** with DT-058 (#109).
@@ -637,7 +637,7 @@ And asked about six small details of the new views, still on that day: "I think 
 
 - **"Next card" closes a box again** that it opened itself.
 - **A zoom below 60 % is raised** when the reviewer switches between the two views, to 60 % or to that at which the whole map fits.
-- **The map slides when the code panel would cover what was pressed.** That is the one exception to "nothing jumps".
+- **The map slides when the code panel would cover what was pressed.** That is the one exception to "nothing jumps". Since 2026-12-28 there is a second: a box that opens or closes keeps its title in place, and not its button.
 - **Without a pick,** what is nearest to the middle stays in place when the cards change between compact and detailed.
 - **The button for lines behind boxes** stands on the map, in its lower left corner. Changed afterwards, with DT-056 (#107): in a window under 880 pixels, where the code panel opens below the map, it is among the tools. Its place there is kept free while there is no such line, so that nothing moves when it comes with a box.
 - **"0 of 278 reviewed"** stands in the bar from the start.

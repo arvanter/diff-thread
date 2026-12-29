@@ -5,6 +5,7 @@
 - Supersedes part of [0095 Reviewed marks and opening the editor](0095-reviewed-marks-and-opening-the-editor.md): a card and an opened file on the map have a check box that marks them, in place of a sign that only shows the mark, and the count of the marks stands in the bar from the start
 - Supersedes part of [0097 The map by folder](0097-the-map-by-folder.md): the map by folder goes, before the second view of the new map is built
 - Supersedes part of [0098 The map, laid out by what uses what](0098-the-map-laid-out-by-what-uses-what.md): every change opens as boxes of files, a small one with every box opened, a box opens in its place or in a view of its own with two buttons on it, Focus opens only a card, what counts as small, and the switch has two choices
+- Partly superseded by [0110 A box that opens keeps its title in place](0110-a-box-that-opens-keeps-its-title-in-place.md): what stays where it is in the window when a box opens or closes in its place
 
 ## Context and Problem Statement
 

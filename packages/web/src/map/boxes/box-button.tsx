@@ -34,9 +34,9 @@ interface ToToggle extends Pick<PageMemory, 'change'> {
 }
 
 /**
- * Opens a box, or closes it. What stays in its place is the file that was used, or else the button,
- * or else the title that was used: the first in sight. A file gives the focus to the title that
- * comes in its place.
+ * Opens a box, or closes it. What stays in its place is the title, or after a file was used that
+ * file. When that is out of sight, it is the button. A file gives the focus to the title that comes
+ * in its place.
  */
 export function useToggleBox({ layout, keptRef, change }: ToToggle): (opener: BoxOpener) => void {
   const isInSight = useIsInSight(layout);
@@ -45,7 +45,7 @@ export function useToggleBox({ layout, keptRef, change }: ToToggle): (opener: Bo
     const { group } = opener;
     const button: ButtonSpot = { group, isButton: true };
     const isFile = 'file' in opener;
-    const kept = (isFile ? [opener, button] : [button, opener]).find(isInSight);
+    const kept = [isFile ? opener : { group }, button].find(isInSight);
     const target = isFile || kept === undefined ? targetOf(opener) : undefined;
     const giveFocus = kept === opener ? stayAt : comeBack;
     const shownOpen = layout.groups.filter(isOpenBox).map((box) => box.group);

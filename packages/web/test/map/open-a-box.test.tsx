@@ -1,6 +1,7 @@
 import { act, cleanup, createEvent, fireEvent, screen, within } from '@testing-library/react';
 import { FactKind } from '@diffthread/core/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { boxNameWidth, titleStripHeight } from '../../src/map/boxes/box-sizes.js';
 import { MapKind, pick } from '../../src/map/map-state.js';
 import type { FileGroup } from '../../src/model/file-groups.js';
 import { PickedKind, type Picked } from '../../src/model/paths.js';
@@ -83,15 +84,24 @@ const isButtonInSight = (name: BoxName): boolean => {
   return right > 0 && bottom > 0 && left < WINDOW && top < WINDOW;
 };
 
-const isButtonCut = (name: BoxName): boolean => {
-  const { left, top, right, bottom } = buttonPlace(name);
+const isNameInSight = (name: BoxName): boolean => {
+  const { left, top } = onScreen(name);
+  const { zoom } = viewNow();
+  const right = left + boxNameWidth(boxOf(name)) * zoom;
+  const bottom = top + titleStripHeight(boxOf(name)) * zoom;
 
-  return isButtonInSight(name) && (left < 0 || top < 0 || right > WINDOW || bottom > WINDOW);
+  return right > 0 && bottom > 0 && left < WINDOW && top < WINDOW;
 };
 
 function expectSamePlace(after: OnScreen, before: OnScreen): void {
   expect(after.left).toBeCloseTo(before.left, DIGITS);
   expect(after.top).toBeCloseTo(before.top, DIGITS);
+}
+
+function expectSameView(after: ReturnType<typeof viewNow>, before: typeof after): void {
+  expect(after.x).toBeCloseTo(before.x, DIGITS);
+  expect(after.y).toBeCloseTo(before.y, DIGITS);
+  expect(after.zoom).toBe(before.zoom);
 }
 
 const pickNow = (picked: Picked): void => {
@@ -169,38 +179,41 @@ describe('the round button of a box', () => {
     ['a box', BOX_PICKED],
     ['a file', FILE_PICKED],
     ['a card', CARD_PICKED],
-  ])('stays exactly in its place with %s picked, at each zoom', (_, picked) => {
-    showOpenBoxes(NONE);
+  ])(
+    'leaves the title of its box exactly in its place with %s picked, at each zoom',
+    (_, picked) => {
+      showOpenBoxes(NONE);
 
-    if (picked !== undefined) {
-      pickNow(picked);
-    }
-
-    for (const key of [undefined, '0', '-']) {
-      if (key !== undefined) {
-        moveMap(key);
+      if (picked !== undefined) {
+        pickNow(picked);
       }
 
-      const { zoom } = viewNow();
+      for (const key of [undefined, '0', '-']) {
+        if (key !== undefined) {
+          moveMap(key);
+        }
 
-      const shown = NAMES.filter(isButtonInSight);
+        const { zoom } = viewNow();
 
-      expect(shown).not.toEqual([]);
+        const shown = NAMES.filter(isNameInSight);
 
-      for (const name of shown.flatMap((each) => [each, each])) {
-        const before = buttonPlace(name);
+        expect(shown).not.toEqual([]);
 
-        press(buttonOf(name));
-        expectSamePlace(buttonPlace(name), before);
-        expect(viewNow().zoom).toBe(zoom);
+        for (const name of shown.flatMap((each) => [each, each])) {
+          const before = onScreen(name);
+
+          press(buttonOf(name));
+          expectSamePlace(onScreen(name), before);
+          expect(viewNow().zoom).toBe(zoom);
+        }
       }
-    }
-  });
+    },
+  );
 
-  it('stays there also when the edge of the map cuts it off', () => {
+  it('leaves the title there as long as any of its name is in sight, and else stays there itself', () => {
     showOpenBoxes(NONE);
 
-    let cut = 0;
+    let [byTitle, byPartOfName, byButton] = [0, 0, 0];
 
     const slides = ['ArrowRight', 'ArrowLeft'].flatMap((key) =>
       Array.from({ length: 12 }, () => key),
@@ -209,19 +222,64 @@ describe('the round button of a box', () => {
     for (const key of ['0', '+', '+', '-', '-', '-', '-'].flatMap((zoom) => [zoom, ...slides])) {
       moveMap(key);
 
-      for (const name of NAMES.filter(isButtonCut)) {
-        const [before, { zoom }] = [buttonPlace(name), viewNow()];
+      for (const name of NAMES.filter(isButtonInSight)) {
+        const placeNow = isNameInSight(name) ? onScreen : buttonPlace;
+        const [before, view] = [placeNow(name), viewNow()];
 
-        cut += 1;
+        byTitle += placeNow === onScreen ? 1 : 0;
+        byPartOfName += placeNow === onScreen && before.left < 0 ? 1 : 0;
+        byButton += placeNow === buttonPlace ? 1 : 0;
         press(buttonOf(name));
-        expectSamePlace(buttonPlace(name), before);
-        expect(viewNow().zoom).toBe(zoom);
+        expect(openNow()).toEqual([name]);
+        expectSamePlace(placeNow(name), before);
+        expect(viewNow().zoom).toBe(view.zoom);
         press(buttonOf(name));
-        expectSamePlace(buttonPlace(name), before);
+        expectSameView(viewNow(), view);
       }
     }
 
-    expect(cut).toBeGreaterThan(1);
+    expect(byTitle).toBeGreaterThan(20);
+    expect(byPartOfName).toBeGreaterThan(1);
+    expect(byButton).toBeGreaterThan(1);
+  });
+
+  it('keeps the closed box in sight when the map was moved away from its title', () => {
+    showOpenBoxes([boxOf('abch')]);
+    moveMap('0');
+
+    while (isNameInSight('abch')) {
+      moveMap('ArrowRight');
+    }
+
+    const before = buttonPlace('abch');
+
+    expect(isButtonInSight('abch')).toBe(true);
+    press(buttonOf('abch'));
+
+    expect(openNow()).toEqual([]);
+    expectSamePlace(buttonPlace('abch'), before);
+  });
+
+  it('keeps the focus when it leaves the window, and the map does not go after it', () => {
+    showOpenBoxes(NONE);
+    moveMap('0');
+
+    while (onScreen('abch').left < WINDOW / 2) {
+      moveMap('ArrowLeft');
+    }
+
+    const [before, view] = [onScreen('abch'), viewNow()];
+
+    focusOn(buttonOf('abch'));
+    press(buttonOf('abch'));
+
+    expect(isButtonInSight('abch')).toBe(false);
+    expect(document.activeElement).toBe(buttonOf('abch'));
+    expectSamePlace(onScreen('abch'), before);
+
+    press(buttonOf('abch'));
+
+    expectSameView(viewNow(), view);
   });
 
   it('brings back the map from before when it closes the box', () => {
@@ -311,7 +369,7 @@ describe('Enter on what is picked', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens and closes a box by its title, whose button stays in its place', () => {
+  it('opens and closes a box by its title, which stays in its place', () => {
     showOpenBoxes(NONE);
     focusOn(titleOf('abch'));
 
@@ -320,13 +378,13 @@ describe('Enter on what is picked', () => {
 
     pickNow(BOX_PICKED);
 
-    const [before, { zoom }] = [buttonPlace('abch'), viewNow()];
+    const [before, { zoom }] = [onScreen('abch'), viewNow()];
 
     for (const open of [['abch'], []]) {
       expect(enter(titleOf('abch'))).toBe(true);
       expect(openNow()).toEqual(open);
       expect(document.activeElement).toBe(titleOf('abch'));
-      expectSamePlace(buttonPlace('abch'), before);
+      expectSamePlace(onScreen('abch'), before);
       expect(viewNow().zoom).toBe(zoom);
     }
   });
@@ -367,6 +425,27 @@ describe('Enter on what is picked', () => {
     expect(viewNow().zoom).toBe(zoom);
     expect(onScreen('abch').top).toBeLessThan(500);
     expect(document.activeElement).toBe(titleOf('abch'));
+  });
+
+  it('brings the name of the box into sight when only the middle of its title was', () => {
+    showOpenBoxes([boxOf('abch')]);
+    press(tool('Cards', 'Detailed'));
+    pickNow(BOX_PICKED);
+    focusOn(titleOf('abch'));
+    moveMap('0');
+
+    while (isNameInSight('abch')) {
+      moveMap('ArrowRight');
+    }
+
+    const { zoom } = viewNow();
+
+    expect(isButtonInSight('abch')).toBe(false);
+    enter(titleOf('abch'));
+
+    expect(openNow()).toEqual([]);
+    expect(viewNow().zoom).toBe(zoom);
+    expect(isNameInSight('abch')).toBe(true);
   });
 
   it.each([

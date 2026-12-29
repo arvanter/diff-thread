@@ -349,6 +349,14 @@ export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
   return found && (partAt(found, spot)?.box ?? found.title);
 }
 
+/** The same, but of the title of a box of files its name: the rest can reach far past the window. */
+export function placeToSee(layout: AnyLayout, spot: Spot): Box | undefined {
+  const box = boxOfSpot(layout, spot);
+  const isTitle = 'group' in spot && !('isButton' in spot) && partOf(spot) === undefined;
+
+  return box && isTitle ? { ...box, width: boxNameWidth(spot.group) } : box;
+}
+
 /** All of a spot: what is in a box, or the box. */
 export function boxToShow(layout: AnyLayout, spot: Spot): Box | undefined {
   const found = boxWith(layout, spot);

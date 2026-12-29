@@ -44,6 +44,7 @@ import {
   linesWithoutWay,
   moveIntoView,
   partInSight,
+  placeToSee,
   placeAfter,
   type MapMove,
 } from './view.js';
@@ -197,13 +198,13 @@ export function useShowBox(
   };
 }
 
-/** Says whether any of a spot can be seen now. */
+/** Says whether any of a spot can be seen now, or of the title of a box of files any of its name. */
 export function useIsInSight(layout: AnyLayout): (spot: Spot) => boolean {
   const { getViewport } = useReactFlow();
   const measure = useMeasure();
 
   return (spot) => {
-    const box = boxOfSpot(layout, spot);
+    const box = placeToSee(layout, spot);
 
     return box !== undefined && !isOutOfSight(box, getViewport(), measure());
   };
