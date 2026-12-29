@@ -54,13 +54,25 @@ export interface GroupLayout extends Readonly<Size> {
   readonly lines: readonly GroupLine[];
 }
 
-export function isOpened({ groups }: GroupLayout, group: FileGroup): boolean {
-  return groups.some((placed) => placed.group === group && placed.lines !== undefined);
+export function isOpenBox({ lines }: PlacedGroup): boolean {
+  return lines !== undefined;
 }
 
-/** Where a line meets one of its two boxes. */
-export function endAt({ points, link }: GroupLine, group: FileGroup): Readonly<Point> {
-  return (link.first === group ? points[0] : points.at(-1)) ?? { x: 0, y: 0 };
+export function isOpened({ groups }: GroupLayout, group: FileGroup): boolean {
+  return groups.some((placed) => placed.group === group && isOpenBox(placed));
+}
+
+/** Those between its boxes, and then those in each opened box. */
+export function linesOn({ groups, lines }: GroupLayout): (GroupLine | FileLine)[] {
+  return [...lines, ...groups.flatMap((placed) => placed.lines ?? [])];
+}
+
+/** Where a line meets one of its two boxes, or of its two files. */
+export function endAt(
+  { points, link }: GroupLine | FileLine,
+  end: FileGroup | GroupFile,
+): Readonly<Point> {
+  return (link.first === end ? points[0] : points.at(-1)) ?? { x: 0, y: 0 };
 }
 
 export type GroupedBoxes = Pick<GroupedFiles, 'groups' | 'links'>;
@@ -166,12 +178,12 @@ export function layoutOfGroups(
 function place(
   { groups, links, nameOf }: GroupsToPlace,
   mode: CardMode,
-  columns?: Columns,
+  kept: Partial<Arranged>,
 ): ClosedMap {
   const placed = placeThings(
     { things: groups, links },
     (group) => boxSizes(group, nameOf, mode),
-    columns === undefined ? {} : { columns },
+    kept,
   );
 
   const placedGroup = (group: FileGroup, index: number): PlacedGroup => {
@@ -201,11 +213,11 @@ function place(
  * Works out each of the two when it is first asked for, and keeps it. What has a line stands in the
  * same columns with both kinds of cards.
  */
-export function forBothCards<Placed extends InColumns<unknown>>(
-  placeWith: (mode: CardMode, columns?: Columns) => Placed,
+export function forBothCards<Placed extends Pick<Arranged, 'columns'>>(
+  placeWith: (mode: CardMode, kept: Partial<Arranged>) => Placed,
 ): (mode: CardMode) => Placed {
-  const compact = once(() => placeWith(CardMode.compact));
-  const detailed = once(() => placeWith(CardMode.detailed, compact().columns));
+  const compact = once(() => placeWith(CardMode.compact, {}));
+  const detailed = once(() => placeWith(CardMode.detailed, { columns: compact().columns }));
 
   return (mode) => (mode === CardMode.compact ? compact() : detailed());
 }
@@ -214,9 +226,12 @@ export function namesIn(groups: readonly FileGroup[]): FileNameOf {
   return fileNames(groups.flatMap(({ files }) => files.map(({ path }) => path)));
 }
 
-/** The boxes without a line stand wherever each of the two maps fits larger. */
-export function closedMaps(toPlace: GroupsToPlace): (mode: CardMode) => ClosedMap {
-  return forBothCards((mode, columns) => place(toPlace, mode, columns));
+/** The boxes without a line stand wherever each of the two maps fits larger, unless that is given. */
+export function closedMaps(
+  toPlace: GroupsToPlace,
+  keptOf?: (mode: CardMode) => Arranged,
+): (mode: CardMode) => ClosedMap {
+  return forBothCards((mode, kept) => place(toPlace, mode, keptOf?.(mode) ?? kept));
 }
 
 export function groupLayouts({ groups, links }: GroupedBoxes): (mode: CardMode) => GroupLayout {

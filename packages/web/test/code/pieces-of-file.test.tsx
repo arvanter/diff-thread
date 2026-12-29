@@ -1,6 +1,6 @@
 import type { ReviewPackage } from '@diffthread/core/types';
 import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import { linkedFiles } from '../helpers/linked-files.js';
 import { codeAt, linked } from '../helpers/made-up-change.js';
@@ -25,6 +25,8 @@ import {
   story,
   unchanged,
 } from '../helpers/review-package.js';
+
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 
 /** In `src/a.ts`: changed code of two stories, removed code, and unchanged code between them. */
 function filesOfTwoStories(): ReviewPackage {

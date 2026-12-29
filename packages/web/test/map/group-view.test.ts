@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { usePageMemory } from '../../src/app/page-memory.js';
 import {
   groupLayouts,
@@ -52,6 +52,8 @@ import { found } from '../helpers/found.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
 import { madeUpChange, type CardsAndLinks } from '../helpers/made-up-change.js';
 import { fullStep, modified, packageOf, story, symbolIn } from '../helpers/review-package.js';
+
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 
 const WINDOW = { width: 1048, height: 648 };
 

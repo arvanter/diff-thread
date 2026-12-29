@@ -24,7 +24,7 @@ import {
   type Picked,
   type PickedLine,
 } from '../model/paths.js';
-import { endName, groupName } from './boxes/group-text.js';
+import { endNames, groupName } from './boxes/group-text.js';
 import { FILES_IN, folderName } from './folder-text.js';
 import type { ShownPath } from './shown-path.js';
 
@@ -60,13 +60,10 @@ function groupPathTitle(group: FileGroup): WordsNamesAndPaths {
 }
 
 function lineTitle({ line, only }: PickedLine): WordsNamesAndPaths {
+  const { first, second } = endNames(line);
+
   return only === undefined
-    ? [
-        `${amount(linkCount(line), 'link')} between `,
-        endName(line.first),
-        ' and ',
-        endName(line.second),
-      ]
+    ? [`${amount(linkCount(line), 'link')} between `, first, ' and ', second]
     : linkTitle({ ...endsOf(only), isOldUse: only.isOldUse });
 }
 

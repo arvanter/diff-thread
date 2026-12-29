@@ -1,5 +1,5 @@
 import type { ReviewPackage } from '@diffthread/core/types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { boxSizes } from '../../../src/map/boxes/box-sizes.js';
 import {
   groupLayouts,
@@ -29,6 +29,8 @@ import { everyFile } from '../../helpers/every-file.js';
 import { asTheyAre, mixed, turnedAround, type InOrder } from '../../helpers/in-order.js';
 import { madeUpChange } from '../../helpers/made-up-change.js';
 import { mapByFolderChange } from '../../helpers/map-by-folder-change.js';
+
+vi.mock('../../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 
 const BOTH = [CardMode.compact, CardMode.detailed] as const;
 

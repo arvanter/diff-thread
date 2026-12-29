@@ -57,6 +57,10 @@
   visibility: hidden;
 }
 
+.button[data-is-place-kept='true'] {
+  visibility: hidden;
+}
+
 .button:hover {
   border-color: var(--ink);
 }

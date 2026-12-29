@@ -8,10 +8,14 @@ import { spotsFrom, type FileSpot, type LineSpot, type MapSpot, type Spot } from
 import type { FileGroup, GroupFile } from '../model/file-groups.js';
 import type { Folder, FolderSpot } from '../model/folders.js';
 import type { PlacedCode } from '../model/placed-code.js';
-import { boxNameWidth, titleStripHeight } from './boxes/box-sizes.js';
+import { boxNameWidth, cornerButton, titleStripHeight } from './boxes/box-sizes.js';
 import { fileNameWidth } from './boxes/file-shapes.js';
+import { MARGIN, READABLE_ZOOM } from './boxes/readable-size.js';
 import {
   endAt,
+  linesOn,
+  type FileLine,
+  isOpenBox,
   type GroupLayout,
   type GroupLine,
   type PlacedFile,
@@ -40,9 +44,7 @@ export interface RoomOnMap extends Size {
 export const FULL_SIZE = 1;
 export const HIGHEST_ZOOM = 2;
 
-const READABLE_ZOOM = 0.6;
 const LOWEST_ZOOM = 0.1;
-const MARGIN = SPACE.part;
 const SMALL_CUT = 2 * MARGIN;
 /** As wide as the frame of the map. */
 const TOLERANCE = 1;
@@ -268,8 +270,8 @@ function partsOfFile(
 }
 
 export function boxOfFiles(placed: PlacedGroup): MapBox<FileSpot> {
-  const { group, files, lines, x, y, width, height } = placed;
-  const isOpened = lines !== undefined;
+  const { group, files, x, y, width, height } = placed;
+  const isOpened = isOpenBox(placed);
   const titleHeight = isOpened ? titleStripHeight(group) : (files[0]?.y ?? height);
   const title = { x, y, width, height: titleHeight };
 
@@ -301,9 +303,11 @@ function boxesOn(layout: AnyLayout): MapBox[] {
       );
 }
 
-/** The lines that found no free way. A button opens their list. */
-export function linesWithoutWay(layout: AnyLayout | undefined): GroupLine[] {
-  return layout && 'groups' in layout ? layout.lines.filter(({ hasFreeWay }) => !hasFreeWay) : [];
+/** The lines that found no free way, first those between boxes. A button opens their list. */
+export function linesWithoutWay(layout: AnyLayout | undefined): (GroupLine | FileLine)[] {
+  return layout && 'groups' in layout
+    ? linesOn(layout).filter(({ hasFreeWay }) => !hasFreeWay)
+    : [];
 }
 
 function ownerOf(spot: Spot): FileGroup | Folder | number {
@@ -334,11 +338,23 @@ function partAt({ inside }: MapBox, spot: Spot): PartOfBox | undefined {
   )[0];
 }
 
-/** Where a spot is on the map: a card, or else its file, or else the title of its box. */
+/** Where a spot is on the map: a card, or else its file, or else the title of its box, or its button. */
 export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
   const found = boxWith(layout, spot);
 
+  if ('isButton' in spot) {
+    return found && cornerButton(found.box);
+  }
+
   return found && (partAt(found, spot)?.box ?? found.title);
+}
+
+/** The same, but of the title of a box of files its name: the rest can reach far past the window. */
+export function placeToSee(layout: AnyLayout, spot: Spot): Box | undefined {
+  const box = boxOfSpot(layout, spot);
+  const isTitle = 'group' in spot && !('isButton' in spot) && partOf(spot) === undefined;
+
+  return box && isTitle ? { ...box, width: boxNameWidth(spot.group) } : box;
 }
 
 /** All of a spot: what is in a box, or the box. */
@@ -355,18 +371,29 @@ export function boxToShow(layout: AnyLayout, spot: Spot): Box | undefined {
 }
 
 /** With so much around it that its arrow is in sight. */
-function endOfLine({ lines }: GroupLayout, { group, line }: LineSpot): Box | undefined {
-  const placed = lines.find(({ link }) => link === line);
-  const end = placed && endAt(placed, group);
+function endOfLine(
+  { groups, lines }: GroupLayout,
+  { group, file, line }: LineSpot,
+): Box | undefined {
+  const box = file && groups.find((placed) => placed.group === group);
+  const placed = [...lines, ...(box?.lines ?? [])].find(({ link }) => link === line);
+  const end = placed && endAt(placed, file ?? group);
+  const { x, y } = box ?? { x: 0, y: 0 };
 
   return (
     end && {
-      x: end.x - SPACE.inside,
-      y: end.y - SPACE.inside,
+      x: x + end.x - SPACE.inside,
+      y: y + end.y - SPACE.inside,
       width: 2 * SPACE.inside,
       height: 2 * SPACE.inside,
     }
   );
+}
+
+function nameInFocus(found: MapBox, spot: Spot): Box {
+  const part = partAt(found, spot);
+
+  return part === undefined ? (found.name ?? found.title) : (part.name ?? part.box);
 }
 
 /**
@@ -374,19 +401,14 @@ function endOfLine({ lines }: GroupLayout, { group, line }: LineSpot): Box | und
  * Of a title that can be wider than the window it is the name, so that one in sight doesn't move.
  */
 export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
-  if ('line' in spot) {
-    return 'groups' in layout ? endOfLine(layout, spot) : undefined;
+  if ('isButton' in spot) {
+    return boxOfSpot(layout, spot);
   }
 
+  const end = 'line' in spot && 'groups' in layout ? endOfLine(layout, spot) : undefined;
   const found = boxWith(layout, spot);
 
-  if (found?.isOpen !== true) {
-    return found?.box;
-  }
-
-  const part = partAt(found, spot);
-
-  return part === undefined ? (found.name ?? found.title) : (part.name ?? part.box);
+  return end ?? (found?.isOpen === true ? nameInFocus(found, spot) : found?.box);
 }
 
 /** What to show when the button for a story's path has the focus. */

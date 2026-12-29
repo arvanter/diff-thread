@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 import { CARD_SIDE } from '../../../../web/src/map/card-text.js';
+import { SPACE } from '../../../../web/src/ui/values.js';
 import { COUNTED, SHARED_PARTS } from '../../../../web/test/helpers/parts.js';
 import { mapOf } from './open-change.js';
 
@@ -10,7 +11,7 @@ export const PARTS = {
   titleLine: `h2 ${COUNTED}`,
   openTitle: `${SHARED_PARTS.box}[data-open="true"] > h2 > button > b + span`,
   boxSize: `${SHARED_PARTS.box} > div > p`,
-  cardWords: `${SHARED_PARTS.card} > span`,
+  cardWords: `${SHARED_PARTS.card} > span:not(${SHARED_PARTS.lineEnd})`,
   nameLine: `${SHARED_PARTS.card} > span > span ${COUNTED}`,
   wordsAboveName: `:is(${SHARED_PARTS.card} > span > span, h2) ${COUNTED}:not(:last-child, :has(bdi))`,
   row: `${SHARED_PARTS.card} > span > ${COUNTED}`,
@@ -41,6 +42,8 @@ const THINGS: Part[] = [
   'circleButton',
   'strip',
   'file',
+  'openedFile',
+  'roundButton',
 ];
 
 const PLACES = {
@@ -53,6 +56,9 @@ const PLACES = {
   end: 'the end of a closed story below its last line',
   box: 'a box of files where it was counted to be',
   file: 'a file where it was counted to be',
+  opened: 'an opened file where it was counted to be',
+  inFile: 'a card in a file where it was counted to be',
+  corner: 'the round button of a box where it was counted to be',
   whole: 'all the words of a box of files and of a file',
 };
 
@@ -60,6 +66,8 @@ const PLACES = {
 const ON_PURPOSE = {
   'card + circleButton': 'The button writes out the circles of the row it lies on.',
   'reviewedCount and the edge of its box': 'It lies on the edge, where no words are.',
+  'strip + roundButton': 'The name of the box ends before the button.',
+  'roundButton and the edge of its box': 'It lies on the corner, where the frame says whose it is.',
 };
 
 export const KINDS_OF_FILE = ['changed', 'unchanged', 'removed'].map(
@@ -109,14 +117,14 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     })),
     things: THINGS.map((thing) => ({ thing, isWords: WORDS.includes(thing) })),
     places: PLACES,
-    cardSide: CARD_SIDE,
+    sides: { card: CARD_SIDE, cardInFile: SPACE.near },
     onPurpose: Object.keys(ON_PURPOSE),
     files: FILES,
     apart: APART,
   };
 
   return mapOf(page).evaluate((map, rules) => {
-    const { parts, lines, things, places, cardSide, onPurpose, files, apart } = rules;
+    const { parts, lines, things, places, sides, onPurpose, files, apart } = rules;
     const seen = new Set<string>();
     const wrong: string[] = [];
 
@@ -239,14 +247,14 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       );
     };
 
-    const compareCards = (box: HTMLElement): void => {
+    const compareCards = (box: HTMLElement, side: number): void => {
       for (const words of all(box, parts.cardWords)) {
         const card = placeOf(words.parentElement ?? box);
         const { left, right } = placeOf(words);
 
         meet(places.words, words, [
-          [left - card.left, cardSide],
-          [card.right - right, cardSide],
+          [left - card.left, side],
+          [card.right - right, side],
         ]);
       }
 
@@ -314,6 +322,17 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       ]);
     };
 
+    const compareCorner = (shown: HTMLElement): void => {
+      const around = shown.offsetParent ?? map;
+      const { left, top } = placeOf(around);
+      const drawn = placeOf(shown);
+
+      meet(places.corner, shown, [
+        [drawn.left - left - pixels(around, 'border-left-width'), parseFloat(shown.style.left)],
+        [drawn.top - top - pixels(around, 'border-top-width'), parseFloat(shown.style.top)],
+      ]);
+    };
+
     const sharedBy = (one: Place, other: Place): number =>
       Math.min(
         Math.min(one.right, other.right) - Math.max(one.left, other.left),
@@ -323,9 +342,18 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     const compareGroup = (box: HTMLElement): void => {
       compareWithStyle(places.box, box);
 
-      for (const file of all(box, parts.file)) {
-        compareWithStyle(places.file, file);
+      for (const [what, part] of [
+        [places.file, parts.file],
+        [places.opened, parts.openedFile],
+        [places.inFile, parts.cardInFile],
+      ] as const) {
+        for (const shown of all(box, part)) {
+          compareWithStyle(what, shown);
+        }
       }
+
+      compareCorner(one(box, parts.roundButton));
+      compareCards(box, sides.cardInFile);
 
       for (const words of all(box, 'span, p')) {
         if (getComputedStyle(words).textOverflow === 'ellipsis') {
@@ -383,7 +411,7 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     }
 
     for (const box of all(map, parts.box)) {
-      compareCards(box);
+      compareCards(box, sides.card);
       comparePlaces(box);
       compareThings(box);
     }

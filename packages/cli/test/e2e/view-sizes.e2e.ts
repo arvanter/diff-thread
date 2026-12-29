@@ -6,6 +6,7 @@ import { bigChange } from '../../../web/test/helpers/big-change.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
 import { PRESS, SPACE } from '../../../web/src/ui/values.js';
+import { closeBoxes, closeBoxesAfter } from './helpers/close-boxes.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
 import { PARTS, TO_BE_SEEN, drawnMap } from './helpers/drawn-as-counted.js';
 import {
@@ -103,6 +104,18 @@ const MAPS = [
     change: aroundAPick,
     presses: ['Boxes of files', /^p1$/, 'Detailed', /^src\/p\.ts, /, 'Clear'],
   },
+  {
+    change: everyKind,
+    presses: [
+      'Boxes of files',
+      'Open oldRefund',
+      'Open OrdersAfterDeliveryPage.refund',
+      'Detailed',
+      /^settle, /,
+      'Compact',
+      'Clear',
+    ],
+  },
 ];
 
 /** What the presses above lead to, by story and by folder: the looks that have frames of their own. */
@@ -149,6 +162,9 @@ async function pressEverything(page: Page): Promise<{ wrong: string[]; neverSeen
 
     for (const press of presses) {
       await button(page, press).first().press('Enter');
+
+      await closeBoxesAfter(page, press);
+
       await nextFrames(page);
 
       const { seen, wrong } = await drawnMap(page);
@@ -258,6 +274,9 @@ test('no words are cut off and nothing is covered, in a wide, a normal and a nar
 
     for (const press of presses) {
       await button(page, press).first().press('Enter');
+
+      await closeBoxesAfter(page, press);
+
       await expect(mapOf(page)).toBeVisible();
       wrong.push(...(await outOfPlace(page, `after “${String(press)}”`)));
     }
@@ -281,6 +300,9 @@ test('the map ends at the edge of the window with a wider font too', async ({ pa
 
     for (const press of presses) {
       await button(page, press).first().press('Enter');
+
+      await closeBoxesAfter(page, press);
+
       wrong.push(...(await outOfPlace(page, `after “${press}”`)));
     }
   }
@@ -293,6 +315,7 @@ test('the map ends at the edge of the window with the button for lines behind bo
 }) => {
   await showMapOf(page, served, usedByMany());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
   await button(page, /lines behind boxes$/).click();
 
   const bottoms: number[] = [];
@@ -320,6 +343,7 @@ async function showBoxesInWideFont(page: Page, change: ReviewPackage): Promise<v
   await page.unrouteAll();
   await showMapOf(page, served, change);
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
   await page.evaluate(() => {
     document.documentElement.style.setProperty('--font-words', "Verdana, 'DejaVu Sans'");
   });
@@ -345,6 +369,7 @@ test('the button “Moving light” moves no other tool and no map, whatever com
 
   await showMapOf(page, served, aroundAPick());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
 
   const light = button(page, 'Moving light');
 
@@ -384,6 +409,7 @@ test('the button “Moving light” moves no other tool and no map, whatever com
     await expectBefore('let go');
     await button(page, 'By folder').click();
     await button(page, 'Boxes of files').click();
+    await closeBoxes(page);
     await expectBefore('another map and back');
     expect(await boxOf(light), String(width)).toEqual(place);
   }
@@ -447,6 +473,7 @@ test('the button for lines behind boxes stands on the map, and lies on nothing e
 }) => {
   await showMapOf(page, served, usedByMany());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
 
   const others = [
     page.getByRole('group', { name: 'Zoom' }),
@@ -494,6 +521,7 @@ test('the button for lines behind boxes stays under the pointer when it is press
 }) => {
   await showMapOf(page, served, usedByMany());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
 
   const places = async (): Promise<unknown[]> => [
     await boxOf(button(page, BEHIND)),
@@ -566,6 +594,7 @@ test('the button for lines behind boxes stays under the pointer on a page that i
 }) => {
   await showMapOf(page, served, usedByMany());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
 
   for (const width of [1440, 880, 860]) {
     await page.setViewportSize({ width, height: 700 });
@@ -602,6 +631,7 @@ test('the list of lines behind boxes comes into sight in a window too low for it
 }) => {
   await showMapOf(page, served, usedByMany());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
 
   for (const { width, height } of [
     { width: 640, height: 400 },

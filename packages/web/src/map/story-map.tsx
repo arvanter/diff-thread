@@ -10,7 +10,7 @@ import { GroupsOnMap } from './boxes/groups-on-map.js';
 import { useLinesBehind, type LinesBehind } from './boxes/lines-behind.js';
 import { LinesBehindButton } from './boxes/lines-behind-button.js';
 import type { CardMode } from './card-text.js';
-import { boxFurtherRight, keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
+import { endFurtherRight, keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
 import { FoldersOnMap } from './folders-on-map.js';
 import { MapAndPanel } from './map-and-panel.js';
 import { MapLegend } from './map-legend.js';
@@ -29,6 +29,7 @@ interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'> {
   openedLine: PickedLine['line'] | undefined;
   isCodeOpened: boolean;
   onOpenFile: MapActions['onOpenFile'];
+  onOpenCardInBox: MapActions['onOpenCardInBox'];
   onOpenGroupLine: MapActions['onOpenGroupLine'];
   helpId: string;
 }
@@ -43,6 +44,7 @@ const DrawnMap = memo(
     openedLine,
     isCodeOpened,
     onOpenFile,
+    onOpenCardInBox,
     onOpenGroupLine,
     ...props
   }: DrawnMapProps): JSX.Element => {
@@ -55,7 +57,7 @@ const DrawnMap = memo(
         mapKey={keyOf(map)}
         layout={layout}
         placesRef={props.placesRef}
-        openedSpot={boxFurtherRight(map, openedLine) ?? spotOnMap(review, map, openedSpot)}
+        openedSpot={endFurtherRight(map, openedLine) ?? spotOnMap(review, map, openedSpot)}
         helpId={helpId}
         onClear={
           map.kind === MapKind.group && map.pick === undefined
@@ -73,6 +75,7 @@ const DrawnMap = memo(
             map={map}
             spotOf={review.groupedFiles.spotOf}
             onOpenFile={onOpenFile}
+            onOpenCardInBox={onOpenCardInBox}
             onOpenLine={onOpenGroupLine}
           />
         ) : null}
@@ -154,8 +157,8 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
         <MapToolbar
           review={review}
           memory={memory}
+          map={map}
           shownPath={shownPath}
-          pick={map.pick}
           linesBehind={linesBehind}
         />
       )}

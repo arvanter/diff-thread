@@ -1,11 +1,10 @@
 import type { FactKind } from '@diffthread/core/types';
 import { codeKey, type CodeRef } from '../model/code-refs.js';
-import type { FileGroup, GroupOrFile, GroupSpot } from '../model/file-groups.js';
-import type { GroupLink } from '../model/group-links.js';
+import { isFile, type FileGroup, type GroupOrFile, type GroupSpot } from '../model/file-groups.js';
 import type { Folder, FolderLevel, FolderSpot, FolderUse } from '../model/folders.js';
 import { LINK_ENDS } from '../model/followed-code.js';
 import type { MapFact } from '../model/map-facts.js';
-import { PickedKind, type Picked } from '../model/paths.js';
+import { PickedKind, type Picked, type PickedLine } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
 import { MapNodeKind, type StoryTree } from '../model/story-tree.js';
@@ -21,16 +20,21 @@ export interface MapSpot {
 /** The title of a box of files, a file in it, or a card in that file. */
 export type FileSpot = GroupSpot | GroupOrFile;
 
-/** Where a line ends at one of its two boxes of files. */
-export interface LineSpot extends Pick<GroupSpot, 'group'> {
-  line: GroupLink;
+/** Where a line ends at one of its two boxes of files, or in an opened box at one of its two files. */
+export interface LineSpot extends GroupOrFile {
+  line: PickedLine['line'];
 }
 
-export type Spot = MapSpot | FolderSpot | FileSpot | LineSpot;
+/** The round button of a box of files, which opens and closes it. */
+export interface ButtonSpot extends Pick<GroupSpot, 'group'> {
+  isButton: true;
+}
+
+export type Spot = MapSpot | FolderSpot | FileSpot | LineSpot | ButtonSpot;
 
 export interface MapTarget extends MapSpot {
   /** To go to in its place on the map with boxes of files. */
-  lineEnd?: LineSpot;
+  inBoxes?: LineSpot | FileSpot | ButtonSpot;
 }
 
 /** The title of the box that a spot is in. */
@@ -42,12 +46,14 @@ export function titleSpot(spot: Spot): Spot {
   return 'folder' in spot ? { folder: spot.folder } : { story: spot.story };
 }
 
-/** The spot, and then all that it is in: the file of a card, and last the title of the box. */
+/** The spot, and then all that it is in: the file of a card or a line, and last the title of the box. */
 export function spotsFrom(spot: Spot): Spot[] {
-  const fileOfCard =
-    'file' in spot && 'card' in spot ? [{ group: spot.group, file: spot.file }] : [];
+  const fileAround =
+    'file' in spot && ('card' in spot || 'line' in spot)
+      ? [{ group: spot.group, file: spot.file }]
+      : [];
 
-  return [spot, ...fileOfCard, titleSpot(spot)];
+  return [spot, ...fileAround, titleSpot(spot)];
 }
 
 /** The id of the text that says how much of the map is lit. */
@@ -77,11 +83,18 @@ function fileElementId(spot: FileSpot): string {
   return 'card' in spot ? `${inBox}-${String(file.cards.indexOf(spot.card))}` : inBox;
 }
 
-function lineElementId({ group, line: { first, second } }: LineSpot): string {
-  return `${boxElementId(group)}-to-${boxElementId(first === group ? second : first)}`;
+function lineElementId({ group, file, line: { first, second } }: LineSpot): string {
+  const other = first === (file ?? group) ? second : first;
+  const otherEnd = isFile(other) ? { group, file: other } : { group: other };
+
+  return `${fileElementId({ group, ...(file && { file }) })}-to-${fileElementId(otherEnd)}`;
 }
 
 export function elementIdOf(spot: Spot): string {
+  if ('isButton' in spot) {
+    return `${boxElementId(spot.group)}-button`;
+  }
+
   if ('line' in spot) {
     return lineElementId(spot);
   }
@@ -99,6 +112,8 @@ export const Arrival = {
   visit: 'visit',
   /** With the focus, at the zoom it has. */
   comeBack: 'come-back',
+  /** With the focus, on a map that stays where it is. */
+  stay: 'stay',
   /** Without the focus, at the zoom it has. */
   follow: 'follow',
 } as const;
@@ -137,6 +152,8 @@ export interface MapState {
   isLightOff?: true;
   /** Absent until the map was by folder once. */
   byFolder?: FolderView;
+  /** The boxes of files that show their cards; absent as long as they are as the change starts. */
+  openGroups?: ReadonlySet<FileGroup>;
   /** Where the map still has to go. */
   target?: MapTarget;
   arrival?: Arrival;
@@ -222,6 +239,21 @@ export function toggleGroups(state: MapState): MapState {
   return shownMap(state) === MapKind.group
     ? showStories(state)
     : { ...state, shown: MapKind.group };
+}
+
+/** Opens a box of files, or closes it, on the map that shows these open. */
+export function toggleGroup(
+  state: MapState,
+  group: FileGroup,
+  shownOpen: readonly FileGroup[],
+): MapState {
+  const openGroups = new Set(state.openGroups ?? shownOpen);
+
+  if (!openGroups.delete(group)) {
+    openGroups.add(group);
+  }
+
+  return { ...state, openGroups };
 }
 
 /** By story in place of the boxes of files, for what these can't show; no other map is left. */
@@ -472,6 +504,11 @@ export function keepInSight(state: MapState, card: MapSpot | undefined): MapStat
 /** To a card, or to its file or the title of its box if that was closed. */
 export function comeBack(state: MapState, target: MapTarget): MapState {
   return { ...state, target, arrival: Arrival.comeBack };
+}
+
+/** Gives the focus to what takes the place of what had it, and leaves the map as it is. */
+export function stayAt(state: MapState, target: MapTarget): MapState {
+  return { ...state, target, arrival: Arrival.stay };
 }
 
 export function arrive({ target: _target, arrival: _arrival, ...state }: MapState): MapState {

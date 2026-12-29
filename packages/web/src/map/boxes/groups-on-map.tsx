@@ -1,18 +1,19 @@
-import { useMemo, type JSX, type KeyboardEvent } from 'react';
-import type { GroupLineOpener } from '../../code/panel-actions.js';
-import type { GroupLink } from '../../model/group-links.js';
-import { PickedKind } from '../../model/paths.js';
+import { useMemo, useState, type JSX } from 'react';
+import type { MapActions } from '../../code/panel-actions.js';
+import type { GroupSpot } from '../../model/file-groups.js';
+import { PickedKind, type PickedLine } from '../../model/paths.js';
+import type { PlacedCode } from '../../model/placed-code.js';
 import type { GroupedFiles } from '../../model/review.js';
 import { BoxesOnMap, type OnMapProps } from '../both-maps.js';
-import type { MapByGroup } from '../drawn-map.js';
-import { MapKind, elementIdOf, pick } from '../map-state.js';
+import { spotOfOpened, type MapByGroup } from '../drawn-map.js';
+import { Arrival, MapKind, elementIdOf, pick, type ButtonSpot } from '../map-state.js';
 import { FrameKind } from '../pick/frame.js';
-import { Glow } from '../pick/glow.js';
+import { GlowOfPick } from '../pick/glow-of-pick.js';
 import { useLightOfPick } from '../pick/light-of-pick.js';
 import { LineLabel } from '../pick/line-label.js';
-import { LightOnFrames, LightOnGlow, type MovingLight } from '../pick/moving-light.js';
+import { LightOnFrames, type MovingLight } from '../pick/moving-light.js';
 import {
-  isPressedAlone,
+  useSameFunction,
   useShowFocused,
   useSteadyMap,
   useTarget,
@@ -20,55 +21,23 @@ import {
 } from '../use-map-moves.js';
 import { boxInFocus } from '../view.js';
 import type { FileActions } from './file-button.js';
+import { BoxButton, useToggleBox, type BoxOpener } from './box-button.js';
+import { FilesInBox } from './files-in-box.js';
 import { GroupBox } from './group-box.js';
-import type { GroupLayout, PlacedFile, PlacedGroup } from './group-layout.js';
+import { isOpenBox, type PlacedFile, type PlacedGroup } from './group-layout.js';
+import { goToNearest, openPicked } from './keys-on-groups.js';
 import { lightOnGroups } from './light-on-groups.js';
-import { LineStops } from './line-stops.js';
+import { LineStops, type LineStopsProps } from './line-stops.js';
+import { LinesInBox, type LinesInBoxProps } from './lines-in-box.js';
 import { LinesOfGroups } from './lines-of-groups.js';
-import { Direction, nearestSpot, placesOn } from './nearest-spot.js';
-import type { PickOnGroups } from './pick-on-groups.js';
+import type { LooksOfGroup, PickOnGroups } from './pick-on-groups.js';
 
-const DIRECTIONS: ReadonlyMap<string, Direction> = new Map([
-  ['ArrowLeft', Direction.left],
-  ['ArrowRight', Direction.right],
-  ['ArrowUp', Direction.up],
-  ['ArrowDown', Direction.down],
-]);
+/** A card stands for itself only while its box is open. */
+function pickedPart(pick: PickOnGroups | undefined, isOpen: boolean): Partial<GroupSpot> {
+  const { file, card }: Partial<GroupSpot> = pick?.spot ?? {};
 
-/** Gives the focus to the nearest box, file or card. Where there is none, the key goes on to the map. */
-function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
-  const { key, target } = event;
-  const direction = DIRECTIONS.get(key);
-
-  if (direction === undefined || !isPressedAlone(event) || !(target instanceof Element)) {
-    return;
-  }
-
-  const from = placesOn(layout).find(({ spot }) => elementIdOf(spot) === target.id);
-  const next = from && nearestSpot(layout, from.spot, direction);
-
-  if (next !== undefined) {
-    event.preventDefault();
-    event.stopPropagation();
-    document.getElementById(elementIdOf(next))?.focus();
-  }
+  return { ...(file && { file }), ...(isOpen && card && { card }) };
 }
-
-interface BehindFileProps {
-  file: PlacedFile;
-  moving: MovingLight | undefined;
-}
-
-const BehindFile = ({ file, moving }: BehindFileProps): JSX.Element => {
-  const frame = useMemo(() => ({ place: file, kind: FrameKind.card }), [file]);
-
-  return (
-    <>
-      <Glow frame={frame} />
-      {moving ? <LightOnGlow {...moving} frame={frame} /> : null}
-    </>
-  );
-};
 
 const WordsOnLines = ({ words }: Pick<PickOnGroups, 'words'>): JSX.Element => (
   <>
@@ -81,35 +50,121 @@ const WordsOnLines = ({ words }: Pick<PickOnGroups, 'words'>): JSX.Element => (
 interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpen' | 'onOpenLine'> {
   map: MapByGroup;
   spotOf: GroupedFiles['spotOf'];
-  onOpenFile: FileActions['onPress'];
-  onOpenLine: GroupLineOpener;
+  onOpenFile: MapActions['onOpenFile'];
+  onOpenCardInBox: MapActions['onOpenCardInBox'];
+  onOpenLine: MapActions['onOpenGroupLine'];
 }
 
 interface BoxOnMapProps extends Pick<
   GroupsOnMapProps,
-  'map' | 'state' | 'change' | 'onOpenFile' | 'onOpenLine'
+  'map' | 'state' | 'change' | 'onOpenFile' | 'onOpenCardInBox' | 'onOpenLine'
 > {
   box: PlacedGroup;
-  openFile: string | undefined;
+  /** Whose code the panel shows. */
+  opened: GroupSpot | undefined;
   moving: MovingLight | undefined;
   showFocused: ShownFocus['showFocused'];
-  onFocusLine: (line: GroupLink | undefined) => void;
+  onFocusCard: (card: PlacedCode, button: Element) => void;
+  onToggle: (button: ButtonSpot) => void;
+  onFocusLine: (line: PickedLine['line'] | undefined) => void;
 }
 
-const BoxOnMap = ({
-  box,
+interface BehindFilesProps extends LinesInBoxProps {
+  /** The file that is picked, or in a closed box the file of the card that is. */
+  pickedFile: PlacedFile | undefined;
+}
+
+const BehindFiles = ({ pickedFile, ...ofLines }: BehindFilesProps): JSX.Element => {
+  const { box, looks, moving } = ofLines;
+  const isOpen = isOpenBox(box);
+
+  return (
+    <>
+      {pickedFile === undefined ? null : (
+        <GlowOfPick
+          place={pickedFile}
+          kind={isOpen ? FrameKind.box : FrameKind.card}
+          moving={moving}
+        />
+      )}
+      {isOpen ? <LinesInBox {...ofLines} /> : null}
+      {looks === undefined ? null : <WordsOnLines words={looks.words} />}
+    </>
+  );
+};
+
+type StopsProps = Pick<BoxOnMapProps, 'map' | 'showFocused' | 'onOpenLine' | 'onFocusLine'> &
+  Pick<LineStopsProps, 'of' | 'corner' | 'lines'>;
+
+const Stops = ({
   map: { layout, pick: shownPick },
-  state,
-  change,
-  openFile,
-  moving,
   showFocused,
-  onOpenFile,
   onOpenLine,
   onFocusLine,
-}: BoxOnMapProps): JSX.Element => {
+  ...ofLines
+}: StopsProps): JSX.Element => (
+  <LineStops
+    {...ofLines}
+    standingOf={shownPick?.standingOf}
+    onPress={onOpenLine}
+    onFocus={(end, button) => {
+      onFocusLine(button.matches(':focus-visible') ? end.line : undefined);
+      showFocused(button, boxInFocus(layout, end));
+    }}
+    onKey={onFocusLine}
+    onBlur={() => {
+      onFocusLine(undefined);
+    }}
+  />
+);
+
+interface OpenedFilesProps extends FileActions {
+  ofBox: BoxOnMapProps;
+  looks: LooksOfGroup | undefined;
+  pickedCard: PlacedCode | undefined;
+  onFocusLine: BoxOnMapProps['onFocusLine'];
+}
+
+const OpenedFiles = ({ ofBox, onFocusLine, ...ofFiles }: OpenedFilesProps): JSX.Element => {
+  const { box, state, opened, moving } = ofBox;
+  const { group, lines = [] } = box;
+
+  return (
+    <FilesInBox
+      box={box}
+      openCard={opened?.card}
+      mode={state.mode}
+      moving={moving}
+      ofCards={{ onPress: ofBox.onOpenCardInBox, onFocus: ofBox.onFocusCard }}
+      lineStopsOf={(placed) => (
+        <Stops
+          {...ofBox}
+          of={{ group, file: placed.file }}
+          corner={placed}
+          lines={lines}
+          onFocusLine={onFocusLine}
+        />
+      )}
+      {...ofFiles}
+    />
+  );
+};
+
+const BoxOnMap = (props: BoxOnMapProps): JSX.Element => {
+  const { box, map, state, change, opened, moving, showFocused } = props;
+  const [focusedInside, setFocusedInside] = useState<PickedLine['line']>();
+  const { layout, pick: shownPick } = map;
   const { group, files } = box;
-  const pickedFile = files.find(({ file }) => file === shownPick?.spot?.file);
+  const isOpen = isOpenBox(box);
+  const looks = useMemo(() => shownPick?.looksOf(group), [shownPick, group]);
+  const { file: fileOfPick, card: pickedCard } = pickedPart(shownPick, isOpen);
+  const pickedFile = pickedCard ? undefined : files.find(({ file }) => file === fileOfPick);
+  const ofFiles: FileActions = {
+    onPress: props.onOpenFile,
+    onFocus: (file, button) => {
+      showFocused(button, boxInFocus(layout, { group, file }));
+    },
+  };
 
   return (
     <GroupBox
@@ -117,7 +172,7 @@ const BoxOnMap = ({
       fileIdOf={(file) => elementIdOf({ group, file })}
       group={box}
       mode={state.mode}
-      openFile={openFile}
+      openFile={opened?.file.path}
       title={{
         onPress: () => {
           change((before) => pick(before, { kind: PickedKind.group, group }));
@@ -126,29 +181,32 @@ const BoxOnMap = ({
           showFocused(button, boxInFocus(layout, { group }));
         },
       }}
-      onPress={onOpenFile}
-      onFocus={(file, button) => {
-        showFocused(button, boxInFocus(layout, { group, file }));
-      }}
-      {...shownPick?.looksOf(group)}
-      behind={pickedFile && <BehindFile file={pickedFile} moving={moving} />}
-      lineStops={
-        <LineStops
-          box={box}
-          lines={layout.lines}
-          standingOf={shownPick?.standingOf}
-          onPress={onOpenLine}
-          onFocus={(end, button) => {
-            onFocusLine(button.matches(':focus-visible') ? end.line : undefined);
-            showFocused(button, boxInFocus(layout, end));
-          }}
-          onKey={onFocusLine}
-          onBlur={() => {
-            onFocusLine(undefined);
-          }}
-        />
+      button={
+        <BoxButton box={box} layout={layout} onToggle={props.onToggle} showFocused={showFocused} />
       }
-    />
+      {...ofFiles}
+      {...looks}
+      behind={
+        isOpen || pickedFile ? (
+          <BehindFiles
+            {...{ box, looks, pickedFile, moving }}
+            focused={focusedInside}
+            onOpenLine={props.onOpenLine}
+          />
+        ) : undefined
+      }
+      lineStops={<Stops {...props} of={{ group }} corner={box} lines={layout.lines} />}
+    >
+      {isOpen ? (
+        <OpenedFiles
+          ofBox={props}
+          looks={looks}
+          pickedCard={pickedCard}
+          onFocusLine={setFocusedInside}
+          {...ofFiles}
+        />
+      ) : undefined}
+    </GroupBox>
   );
 };
 
@@ -164,16 +222,33 @@ export const GroupsOnMap = ({
   const { onBlur, showFocused } = useShowFocused(state, layout);
   const lit = useMemo(() => shownPick && lightOnGroups(layout, shownPick), [layout, shownPick]);
 
-  useSteadyMap(layout, placesRef, { key: MapKind.group, picked: shownPick?.places ?? [] });
-  useTarget(layout, { state, change }, ({ card, lineEnd }) => lineEnd ?? spotOf(card));
+  const onFocusCard = useSameFunction((card: PlacedCode, button: Element) => {
+    const spot = spotOf(card.node.id);
+
+    showFocused(button, spot && boxInFocus(layout, spot));
+  });
+
+  const keptRef = useSteadyMap<BoxOpener>(layout, placesRef, {
+    key: MapKind.group,
+    picked: shownPick?.places ?? [],
+  });
+
+  useTarget(layout, { state, change }, ({ card, inBoxes }) => {
+    const spot = spotOf(card);
+
+    return inBoxes ?? (state.arrival === Arrival.comeBack ? spotOfOpened(map, spot) : spot);
+  });
 
   const moving = useLightOfPick(lit, state);
+  const onToggle = useToggleBox({ layout, keptRef, change });
+  const ofBoxes = { ...actions, map, moving, showFocused, onFocusCard, onToggle };
 
   return (
     <BoxesOnMap
       picked={undefined}
       onBlur={onBlur}
       onKeyDown={(event) => {
+        openPicked(map, event, onToggle);
         goToNearest(layout, event);
       }}
     >
@@ -183,12 +258,9 @@ export const GroupsOnMap = ({
             {layout.groups.map((box) => (
               <BoxOnMap
                 key={elementIdOf({ group: box.group })}
-                {...actions}
-                map={map}
+                {...ofBoxes}
                 box={box}
-                openFile={spotOf(openedCard?.card)?.file.path}
-                moving={moving}
-                showFocused={showFocused}
+                opened={spotOf(openedCard?.card)}
                 onFocusLine={onFocusLine}
               />
             ))}

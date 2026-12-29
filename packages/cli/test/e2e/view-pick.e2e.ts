@@ -9,6 +9,7 @@ import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { renamed } from '../../../web/test/helpers/renamed.js';
 import { fullStep, modified, packageOf, story } from '../../../web/test/helpers/review-package.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
+import { closeBoxes } from './helpers/close-boxes.js';
 import { nearestTo } from './helpers/colors-in-picture.js';
 import { colorNamed, strengthOf } from './helpers/computed.js';
 import { middleOfLine } from './helpers/middle-of-line.js';
@@ -27,6 +28,7 @@ import {
 } from './helpers/open-change.js';
 import { isFocusInSight } from './helpers/focus-in-sight.js';
 import { moveOf } from './helpers/move-of.js';
+import { startsClosed } from './helpers/starts-closed.js';
 import { tabTo } from './helpers/tab-to.js';
 
 /** What the command serves; the tests give the page the data of a made-up change. */
@@ -56,7 +58,7 @@ const OLD_LINE = `${lineOfBoxes}[data-old-use="true"] > path`;
 async function showBoxes(page: Page): Promise<void> {
   await page.setViewportSize(HIGH);
   await page.goto('about:blank');
-  await showMapOf(page, served, aroundAPick());
+  await showMapOf(page, served, startsClosed(aroundAPick(), 'src/b.ts'));
   await button(page, 'Boxes of files').click();
   await expect(page.locator(group).first()).toBeVisible();
 }
@@ -377,6 +379,7 @@ test('the name of a pick is whole where there is room for it', async ({ page }) 
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, everyKind());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
   await button(page, /^src\/settle\.ts, /).click();
 
   const name = statusOf(page).locator('[title]');
@@ -815,6 +818,7 @@ test('a line and a link between two long names leave the bar and the map as they
     ),
   );
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
 
   const heights = async (): Promise<number[][]> => {
     const all: number[][] = [];
@@ -855,6 +859,7 @@ test('where a line runs behind a box, a press is for the box', async ({ page }) 
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, usedByMany());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
   await expect(page.locator(group).first()).toBeVisible();
   await nextFrames(page);
 
@@ -893,6 +898,7 @@ test('a press right on a line of a small map is not for the one beside it', asyn
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, usedByMany(24));
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
   await expect(page.locator(group).first()).toBeVisible();
   await zoomFarOut(page);
 
@@ -1164,6 +1170,7 @@ test('the keyboard alone goes from a box to its lines, opens one and comes back 
 
   await tabTo(page, button(page, /^p1$/));
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect(button(page, /^src\/p\.ts, /)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(lines.first()).toBeFocused();
@@ -1434,6 +1441,7 @@ test('the links of a line and the reading order are each scrolled as they were',
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, manyLinks());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
 
   const pressLine = (): Promise<void> =>
     lineToPress(page).evaluate((line) => {

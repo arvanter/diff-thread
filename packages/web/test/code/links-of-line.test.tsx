@@ -20,6 +20,7 @@ import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { renamed } from '../helpers/renamed.js';
 
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 vi.mock('../../src/map/boxes/linked-boxes.js', { spy: true });
 
 const { placeLinkedBoxes: original } = await vi.importActual<typeof linkedBoxes>(

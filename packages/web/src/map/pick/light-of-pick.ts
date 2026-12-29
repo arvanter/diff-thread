@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { FileGroup } from '../../model/file-groups.js';
 import { useWantsLight } from './reader-wishes.js';
 import type { MapState } from '../map-state.js';
 import { useRestingZoom } from '../use-map-moves.js';
@@ -24,4 +25,16 @@ export function useLightOfPick(
         : undefined,
     [picked, zoom, isOn],
   );
+}
+
+/** The whole light, but of its lines only those between the boxes, or those in one. */
+export function useLightOnLines(
+  moving: MovingLight | undefined,
+  box?: FileGroup,
+): MovingLight | undefined {
+  return useMemo(() => {
+    const lines = moving?.light.lines.filter(({ line }) => line.inBox === box);
+
+    return moving && lines && { ...moving, light: { ...moving.light, lines } };
+  }, [moving, box]);
 }

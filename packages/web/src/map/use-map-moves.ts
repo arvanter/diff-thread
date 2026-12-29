@@ -23,6 +23,7 @@ import type { PageMemory } from '../app/page-memory.js';
 import { PRESS, SPACE } from '../ui/values.js';
 import {
   Arrival,
+  MapKind,
   arrive,
   elementIdOf,
   spotsFrom,
@@ -43,6 +44,7 @@ import {
   linesWithoutWay,
   moveIntoView,
   partInSight,
+  placeToSee,
   placeAfter,
   type MapMove,
 } from './view.js';
@@ -196,6 +198,18 @@ export function useShowBox(
   };
 }
 
+/** Says whether any of a spot can be seen now, or of the title of a box of files any of its name. */
+export function useIsInSight(layout: AnyLayout): (spot: Spot) => boolean {
+  const { getViewport } = useReactFlow();
+  const measure = useMeasure();
+
+  return (spot) => {
+    const box = placeToSee(layout, spot);
+
+    return box !== undefined && !isOutOfSight(box, getViewport(), measure());
+  };
+}
+
 interface MapToKeep {
   key?: MapKey;
   /** The first of them that is in sight stays where it is too. */
@@ -208,7 +222,8 @@ function firstInSight(spots: readonly Spot[], move: MapMove): Spot | undefined {
 
 /**
  * Keeps the map steady on the screen when `layout` changes, as `placeAfter` says. The spot in the
- * ref it returns is kept once, and comes into view when it was out of sight.
+ * ref it returns is kept once, and comes into view when it was out of sight, with boxes of files at
+ * the zoom that the map has.
  */
 export function useSteadyMap<Kept extends Spot>(
   layout: AnyLayout,
@@ -240,7 +255,7 @@ export function useSteadyMap<Kept extends Spot>(
     void setViewport(place);
 
     if (asked && title && isOutOfSight(title, getViewport(), window)) {
-      show(boxInFocus(layout, asked));
+      show(boxInFocus(layout, asked), key === MapKind.group ? moveIntoView : bringIntoView);
     }
 
     isDrawnRef.current = true;
@@ -285,7 +300,10 @@ export function useShowFocused(
       focusedWhenAwayRef.current = target === document.activeElement ? target : undefined;
     },
     showFocused: (element, box) => {
-      const isBack = element === focusedWhenAwayRef.current || arrival === Arrival.comeBack;
+      const isBack =
+        element === focusedWhenAwayRef.current ||
+        arrival === Arrival.comeBack ||
+        arrival === Arrival.stay;
 
       if (!isBack && element.matches(':focus-visible')) {
         show(box);
@@ -294,12 +312,31 @@ export function useShowFocused(
   };
 }
 
+/** Always the same function, which does what the last `act` does. Call it before `useTarget`. */
+export function useSameFunction<Given extends unknown[]>(
+  act: (...given: Given) => void,
+): (...given: Given) => void {
+  const actRef = useRef(act);
+
+  useLayoutEffect(() => {
+    actRef.current = act;
+  });
+
+  return useCallback((...given) => {
+    actRef.current(...given);
+  }, []);
+}
+
 /** The card, or else its file or the title of its box: the first that is on the map. */
-function focusOn(spot: Spot): void {
+function focusOn(spot: Spot, options?: FocusOptions): void {
   spotsFrom(spot)
     .flatMap((each) => document.getElementById(elementIdOf(each)) ?? [])[0]
-    ?.focus();
+    ?.focus(options);
 }
+
+/** What opened or closed a box may still be drawn at its place from before, where the page would scroll to it. */
+const isOpener = (inBoxes: MapTarget['inBoxes']): boolean =>
+  inBoxes !== undefined && !('line' in inBoxes);
 
 /** Goes to the spot the map still has to go to, once that is drawn. */
 export function useTarget(
@@ -319,12 +356,12 @@ export function useTarget(
     if (spot !== undefined) {
       if (arrival === Arrival.visit) {
         show(boxToShow(layout, spot));
-      } else {
+      } else if (arrival !== Arrival.stay) {
         show(boxInFocus(layout, spot), moveIntoView);
       }
 
       if (arrival !== Arrival.follow) {
-        focusOn(spot);
+        focusOn(spot, { preventScroll: isOpener(target.inBoxes) });
       }
     }
 

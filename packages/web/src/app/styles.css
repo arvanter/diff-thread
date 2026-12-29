@@ -1456,7 +1456,13 @@ mark[data-place][data-gap] {
   }
 
   [data-kind][data-is-dimmed='true']
-    :not([data-is-on-corner='true'], [aria-pressed='true'], [aria-pressed='true'] *) {
+    :not(
+      [data-is-on-corner='true'],
+      [aria-pressed='true'],
+      [aria-pressed='true'] *,
+      :has(> [data-sign]),
+      [data-sign]
+    ) {
     color: GrayText;
   }
 

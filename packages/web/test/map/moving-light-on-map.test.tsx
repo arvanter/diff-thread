@@ -21,6 +21,8 @@ import { goToSection, openMap, waitForMap } from '../helpers/map-of-app.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { ReaderWish, readerWishes } from '../helpers/reader-wishes.js';
 
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
+
 const NAME = 'Moving light';
 const { glow, group, layerOfLines, light, lineOfBoxes } = SHARED_PARTS;
 

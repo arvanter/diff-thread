@@ -7,10 +7,12 @@ import {
   UnresolvedReason,
   type ReviewPackage,
 } from '@diffthread/core/types';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/app.js';
 import { OpenAnswer } from '../../src/host/review-host.js';
+import { reviewOf } from '../../src/model/review.js';
 import { hostOf } from '../helpers/host.js';
+import { showOpenBoxes } from '../helpers/open-boxes-page.js';
 import { markedFile } from '../helpers/marked-file.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { standInForResizeObserver } from '../helpers/resize-observer.js';
@@ -29,6 +31,8 @@ import {
   unchanged,
   useAt,
 } from '../helpers/review-package.js';
+
+vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 
 const PAYLOAD = '<img src=x onerror=alert(1)>"\' onfocus=x \u202e\u0007\u2028\u200b&lt;b&gt;';
 const SHOWN =
@@ -336,6 +340,33 @@ describe('hostile text on the page', () => {
         ({ textContent }) => textContent.includes('<img src=x'),
       ),
     ).toBe(true);
+  });
+
+  it('is shown as the characters it is in the names of an opened file and its cards', () => {
+    const review = reviewOf(hostilePackage());
+
+    showOpenBoxes(review.groupedFiles.groups, review);
+
+    const { cardInFile, fileTitle } = SHARED_PARTS;
+
+    for (const [part, name] of [
+      [cardInFile, 'piece name'],
+      [fileTitle, 'piece path'],
+    ] as const) {
+      const buttons = [...document.body.querySelectorAll(part)];
+      const labels = buttons.map((button) => button.getAttribute('aria-label') ?? '');
+
+      expect(labels.some((label) => label.includes(`${name}: ${SHOWN}`))).toBe(true);
+      expect(labels.filter((label) => HIDDEN.test(label))).toEqual([]);
+      expect(buttons.some(({ textContent }) => /<img src=x|&lt;b&gt;/u.test(textContent))).toBe(
+        true,
+      );
+      expect(buttons.filter((button) => /[\p{Cf}\p{Zl}\p{Zp}]/u.test(button.textContent))).toEqual(
+        [],
+      );
+    }
+
+    expect(document.body.querySelector('img')).toBeNull();
   });
 
   it('is shown as the characters it is in the names of the lines between boxes', async () => {

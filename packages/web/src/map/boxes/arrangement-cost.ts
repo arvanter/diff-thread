@@ -4,7 +4,7 @@ import type { PlacedColumns } from './columns.js';
 import { ofBox } from './lane-grid.js';
 
 /** Every map is worked out for this room, whatever the size of the window. */
-const ROOM = { width: 1390, height: 631, margin: SPACE.part } as const;
+export const ROOM = { width: 1390, height: 631, margin: SPACE.part } as const;
 
 const COST = { bend: 60, zoom: 60 } as const;
 

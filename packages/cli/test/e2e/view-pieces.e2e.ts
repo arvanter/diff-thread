@@ -13,6 +13,7 @@ import {
   symbolAt,
   useAt,
 } from '../../../web/test/helpers/review-package.js';
+import { closeBoxes } from './helpers/close-boxes.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
 import {
   boxOf,
@@ -90,6 +91,7 @@ async function showBoxes(page: Page): Promise<void> {
   await page.goto('about:blank');
   await showMapOf(page, served, manyPieces());
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
   await expect(page.locator(SHARED_PARTS.group).first()).toBeVisible();
 }
 

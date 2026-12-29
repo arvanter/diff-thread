@@ -3,7 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
 import { bigChange } from '../../../web/test/helpers/big-change.js';
-import { changeInFolders } from '../../../web/test/helpers/change-in-folders.js';
+import { changeInFolders as smallChangeInFolders } from '../../../web/test/helpers/change-in-folders.js';
 import { everyFile } from '../../../web/test/helpers/every-file.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { linkedFiles } from '../../../web/test/helpers/linked-files.js';
@@ -16,6 +16,7 @@ import {
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';
 import { usedByMany } from '../../../web/test/helpers/used-by-many.js';
+import { closeBoxes, closeBoxesAfter } from './helpers/close-boxes.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
 import { isFocusInSight } from './helpers/focus-in-sight.js';
 import { longestPiece, widthsAlong } from './helpers/line-in-picture.js';
@@ -34,6 +35,7 @@ import {
   type OpenChange,
 } from './helpers/open-change.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
+import { startsClosed } from './helpers/starts-closed.js';
 import { tabTo } from './helpers/tab-to.js';
 import { moveOf } from './helpers/move-of.js';
 
@@ -48,12 +50,16 @@ test.afterAll(closeChanges);
 
 const { boxTitle, card, group, groupName, file, lineOfBoxes, viewport } = SHARED_PARTS;
 
+const changeInFolders = (): ReviewPackage =>
+  startsClosed(smallChangeInFolders(), 'src/pay/refund.ts');
+
 async function showBoxes(page: Page, reviewPackage?: ReviewPackage): Promise<void> {
   await page.goto('about:blank');
   await (reviewPackage === undefined
     ? showMap(page, served)
     : showMapOf(page, served, reviewPackage));
   await button(page, 'Boxes of files').click();
+  await closeBoxes(page);
   await expect(page.locator(group).first()).toBeVisible();
 }
 
@@ -305,6 +311,7 @@ test('the boxes of files are used with the keyboard alone', async ({ page }) => 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(page.locator(`${group}[aria-label^="Group b1, "] ${boxTitle}`)).toBeFocused();
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(button(page, /^src\/b\.ts, /)).toBeFocused();
   await page.keyboard.press('Enter');
@@ -778,6 +785,8 @@ test('the boxes of files are accessible and offline, in light and dark', async (
 
     for (const press of ['Boxes of files', 'Detailed', /^src\/legacy\.ts, /]) {
       await button(page, press).click();
+
+      await closeBoxesAfter(page, press);
 
       const { violations } = await new AxeBuilder({ page }).analyze();
 

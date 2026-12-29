@@ -1,0 +1,33 @@
+/* Above the frame around it, which a pick makes thicker. It keeps its colors in a dimmed box. */
+.round {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--press-small) + var(--space-tight));
+  height: calc(var(--press-small) + var(--space-tight));
+  padding: 0;
+  border: var(--stroke-frame) solid var(--wire);
+  border-radius: var(--corner-round);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.round:hover {
+  border-color: var(--ink);
+}
+
+.round:active {
+  background: var(--lane);
+}
+
+.sign {
+  width: var(--space-inside);
+  height: var(--space-inside);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--stroke-lit);
+}

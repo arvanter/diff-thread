@@ -96,6 +96,13 @@ export const RoomForTool = ({ children }: Pick<ToolProps, 'children'>): JSX.Elem
   </span>
 );
 
+/** As much room as a tool with the longest words that it can have. */
+export const RoomForWords = ({ children }: Pick<ToolProps, 'children'>): JSX.Element => (
+  <span aria-hidden="true" className={styles.button} data-is-place-kept>
+    {children}
+  </span>
+);
+
 interface MainLinkProps {
   children: ReactNode;
   href: string;
