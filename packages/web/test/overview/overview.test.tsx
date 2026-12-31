@@ -120,6 +120,22 @@ describe('overview: the change', () => {
     );
   });
 
+  it('names a pull request, what it is compared with and the project as the command does', () => {
+    const { metadata } = packageOf().walkthrough;
+    const page = show({
+      metadata: {
+        ...metadata,
+        headRef: 'pull request #192',
+        baseRef: 'origin/main',
+        project: 'packages/web/tsconfig.json',
+      },
+    });
+
+    expect(textOf(screen.getByRole('heading', { level: 1 }))).toBe('pull request #192');
+    expect(textOf(page)).toContain('Compared with origin/main as it was at commit');
+    expect(textOf(page)).toContain('analysed with packages/web/tsconfig.json.');
+  });
+
   it('says one piece in one story, and one line, in the singular', () => {
     const page = show({ stories: [story(modified(refund, hunkOf('src/refund.ts', 1, 1)))] });
 

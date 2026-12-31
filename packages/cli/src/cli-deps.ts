@@ -1,6 +1,7 @@
 import type { analyze, buildReviewPackage } from '@diffthread/core';
 import type { EditorOutcome, EditorPlace } from './open-in-editor.js';
 import type { AdapterWithRoot } from './remember-root.js';
+import type { TerminalHost } from './terminal-host.js';
 
 export const HandledSignal = { interrupt: 'SIGINT', terminate: 'SIGTERM' } as const;
 export type HandledSignal = (typeof HandledSignal)[keyof typeof HandledSignal];
@@ -19,6 +20,7 @@ export interface CliDeps extends AdapterWithRoot {
   now: () => number;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
+  terminal: TerminalHost;
   signals: SignalHost;
   setExitCode: (code: number) => void;
   pageFolder: string;

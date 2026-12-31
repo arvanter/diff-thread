@@ -2,10 +2,16 @@ import { createRequire } from 'node:module';
 import { inspect } from 'node:util';
 import { Command, CommanderError } from 'commander';
 import type { AnalysisStage } from '@diffthread/core';
-import { addAnalysisFlags, analysisOptions, type AnalysisFlags } from './analysis-options.js';
+import {
+  addAnalysisFlags,
+  analysisOptions,
+  analysisRequest,
+  type AnalysisFlags,
+} from './analysis-options.js';
 import type { CliDeps } from './cli-deps.js';
 import { formatAsJson } from './format-json.js';
 import { formatAsText } from './format-text.js';
+import { printable } from './printable.js';
 import { runAnalysis } from './run-analysis.js';
 import { addViewCommand } from './view-command.js';
 
@@ -66,10 +72,15 @@ function addAnalyzeCommand(program: Command, deps: CliDeps): void {
   addAnalysisFlags(command)
     .option('--json', 'output as JSON instead of readable text', false)
     .option('--timings', 'print how long each analysis stage took to stderr', false)
-    .action(async (flags: AnalyzeFlags) => {
+    .action(async (what: string | undefined, flags: AnalyzeFlags, given: Command) => {
       const timer = flags.timings ? stageTimer(deps.now) : undefined;
-      const walkthrough = await runAnalysis(deps, async (signal) =>
-        deps.analyze(analysisOptions(flags, deps, { signal, onStage: timer?.onStage })),
+      const walkthrough = await runAnalysis(deps, async (control) =>
+        deps.analyze(
+          await analysisOptions(analysisRequest(what, given), deps, {
+            ...control,
+            onStage: timer?.onStage,
+          }),
+        ),
       );
 
       if (walkthrough === undefined) {
@@ -111,7 +122,7 @@ export async function run(argv: string[], deps: CliDeps): Promise<void> {
       return;
     }
 
-    deps.stderr(`diffthread: ${describeError(error)}\n`);
+    deps.stderr(`diffthread: ${describeError(error).split('\n').map(printable).join('\n')}\n`);
     deps.setExitCode(1);
   }
 }

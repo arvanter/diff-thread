@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-21 (DT-001a review gate).
+- Partly superseded by [0118 VcsAdapter types have to fit, not be identical](0118-vcsadapter-types-have-to-fit-not-be-identical.md): how closely the types of `@diffthread/vcs-git` have to match core's
 
 ## Context and Problem Statement
 

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-02 (DT-002).
+- Partly superseded by [0116 The project is chosen from the changed files](0116-the-project-is-chosen-from-the-changed-files.md): which tsconfig is used without `--project`
 
 ## Context and Problem Statement
 

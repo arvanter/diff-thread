@@ -20,6 +20,9 @@ import {
   findFacts,
   bucketMechanical,
   collectCode,
+  chooseProject,
+  type CandidateProject,
+  type ProjectChoice,
   loadProjects,
   type LoadedProjects,
   type BucketMechanicalResult,
@@ -31,6 +34,7 @@ export const AnalysisStage = {
   resolveRevisions: 'resolve-revisions',
   getUnifiedDiff: 'get-unified-diff',
   parseDiff: 'parse-diff',
+  chooseProject: 'choose-project',
   loadProjects: 'load-projects',
   mapHunksToSymbols: 'map-hunks-to-symbols',
   bucketMechanical: 'bucket-mechanical',
@@ -44,6 +48,15 @@ export const AnalysisStage = {
 
 export type AnalysisStage = (typeof AnalysisStage)[keyof typeof AnalysisStage];
 
+export interface ChosenProject {
+  /** The tsconfig, repo-relative with forward slashes. */
+  project: string;
+  /** How many of the changed code files are in it. */
+  changedFiles: number;
+  /** How many are not. */
+  otherChangedFiles: number;
+}
+
 export interface AnalyzeOptions {
   vcs: VcsAdapter;
   /** Any directory inside the repository. */
@@ -53,15 +66,24 @@ export interface AnalyzeOptions {
   headRef?: string;
   /** Overrides the derived `RepoRef.id`. */
   repoId?: string;
-  /** Repo-relative path of the tsconfig to analyse. Defaults to `tsconfig.json`. */
+  /** Repo-relative path of the tsconfig to analyse. Defaults to the nearest one that holds the changed files. */
   project?: string;
+  /**
+   * Asked when no single project holds the changed files, with those they are
+   * in, and answers with the `project` of one. It should reject when `signal`
+   * aborts. Without it, such a change is refused with a list of the projects.
+   */
+  pickProject?: (projects: readonly CandidateProject[], signal?: AbortSignal) => Promise<string>;
+  /** Called before the code is loaded, when `project` was not given. */
+  onProject?: (chosen: ChosenProject) => void;
   signal?: AbortSignal;
   /** Run-dependent messages (e.g. a dirty checkout) that must not go into the Walkthrough. */
   onDiagnostic?: (message: string) => void;
   /**
    * Called synchronously as each stage starts, in `AnalysisStage` order,
-   * and never for a stage an abort stops before it starts. `collect-code`
-   * is a stage of `buildReviewPackage()` only. `cleanup` is reported
+   * and never for a stage an abort stops before it starts. `choose-project`
+   * runs only without a `project`, and `collect-code` is a stage of
+   * `buildReviewPackage()` only. `cleanup` is reported
    * whenever revisions were resolved, also after a failure; if the callback
    * throws there, the checkouts are still removed, the run's outcome is
    * kept and the error goes to `onDiagnostic`. A throw on any other stage
@@ -214,7 +236,8 @@ async function runStages(
 
   enter(AnalysisStage.parseDiff, options);
   const files = parseDiff({ repoId, rawDiff });
-  const projects = await load(revisions, options);
+  const project = options.project ?? (await findProject(files, revisions, options));
+  const projects = await load(revisions, project, options);
 
   enter(AnalysisStage.mapHunksToSymbols, options);
   const { changes, formattingOnly, unattributedHunks, linkedResources, warnings } =
@@ -296,17 +319,75 @@ function assemble(
   };
 }
 
-async function load(
+async function pick(
+  { projects }: ProjectChoice,
+  options: AnalyzeOptions,
+): Promise<CandidateProject> {
+  const [first, ...others] = projects;
+
+  if (first !== undefined && others.length === 0) {
+    return first;
+  }
+
+  if (options.pickProject === undefined) {
+    const list = projects.map(
+      ({ project, changedFiles }) =>
+        `${project} (${String(changedFiles)} changed ${changedFiles === 1 ? 'file' : 'files'})`,
+    );
+
+    throw new Error(
+      `the changed code is in several projects: ${list.join(', ')}; pass --project <path> to say which one to use`,
+    );
+  }
+
+  const answer = await options.pickProject(projects, options.signal);
+  const picked = projects.find(({ project }) => project === answer);
+
+  if (picked === undefined) {
+    throw new Error(`'${answer}' is not one of the projects to pick from (a bug)`);
+  }
+
+  return picked;
+}
+
+async function findProject(
+  files: readonly FileDiff[],
   revisions: ResolvedRevisions,
   options: AnalyzeOptions,
+): Promise<string> {
+  const { signal } = options;
+
+  enter(AnalysisStage.chooseProject, options);
+
+  const choice = await chooseProject({
+    files,
+    revisions,
+    ...(signal !== undefined ? { signal } : {}),
+  });
+  const { project, heldFiles } = await pick(choice, options);
+
+  throwIfAborted(signal);
+  options.onProject?.({
+    project,
+    changedFiles: heldFiles,
+    otherChangedFiles: choice.totalFiles - heldFiles,
+  });
+
+  return project;
+}
+
+async function load(
+  revisions: ResolvedRevisions,
+  project: string,
+  options: AnalyzeOptions,
 ): Promise<LoadedProjects> {
-  const { signal, project } = options;
+  const { signal } = options;
 
   enter(AnalysisStage.loadProjects, options);
 
   return loadProjects({
     revisions,
-    ...(project !== undefined ? { project } : {}),
+    project,
     ...(signal !== undefined ? { signal } : {}),
   });
 }

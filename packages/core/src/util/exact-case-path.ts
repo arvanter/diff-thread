@@ -1,9 +1,7 @@
 import { compareCodePoints } from './compare-code-points.js';
-import { errorCode } from './error-code.js';
+import { isMissing } from './is-missing.js';
 
 export type ListDirectory = (dir: string) => readonly string[];
-
-const MISSING_CODES: readonly (string | undefined)[] = ['ENOENT', 'ENOTDIR'];
 
 function storedName(listed: readonly string[], wanted: string): string | undefined {
   const forms = listed.filter((name) => name.normalize('NFC') === wanted.normalize('NFC'));
@@ -15,7 +13,7 @@ function listOrMissing(dir: string, listDirectory: ListDirectory): readonly stri
   try {
     return listDirectory(dir);
   } catch (error) {
-    if (MISSING_CODES.includes(errorCode(error))) {
+    if (isMissing(error)) {
       return undefined;
     }
 

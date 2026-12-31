@@ -1,4 +1,4 @@
-import { GitError } from './errors.js';
+import { GitError, GitErrorCode } from './errors.js';
 import { runGit } from './run-git.js';
 
 const MINIMUM_GIT_VERSION = { major: 2, minor: 33 } as const;
@@ -28,7 +28,7 @@ async function readVersion(signal?: AbortSignal): Promise<void> {
     const { major, minor } = MINIMUM_GIT_VERSION;
 
     throw new GitError(
-      'git-too-old',
+      GitErrorCode.gitTooOld,
       `${output} is too old. DiffThread needs git ${String(major)}.${String(minor)} or later.`,
     );
   }

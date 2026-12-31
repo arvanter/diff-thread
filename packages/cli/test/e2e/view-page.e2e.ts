@@ -95,6 +95,7 @@ test('the command says what it is doing, and prints nothing but the address', as
     .poll(() => view?.output.stderr.split('\n'))
     .toEqual([
       'diffthread: getting the code before and after the change',
+      'diffthread: using the project tsconfig.json',
       'diffthread: reading the code',
       'diffthread: following what references what',
       'diffthread: collecting the code to show',

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -8,6 +8,7 @@ import {
   isProcessAlive,
   isStale,
   parseWorktreeList,
+  sweepStaleFolders,
   sweepStaleWorktrees,
 } from '../src/stale-sweep.js';
 import { lockReason } from '../src/worktrees.js';
@@ -172,6 +173,51 @@ describe('sweepStaleWorktrees', { timeout: 60_000 }, () => {
       expect(existsSync(stale)).toBe(true);
     } finally {
       await sweepStaleWorktrees(repo.dir);
+    }
+  });
+});
+
+describe('sweepStaleFolders', () => {
+  it('removes only a folder that names this computer and a process that is gone', async () => {
+    const dead = await deadPid();
+    const elsewhere = await mkdtemp(join(tmpdir(), 'dt-elsewhere-'));
+
+    const folder = async (owner?: string, prefix = 'diffthread-'): Promise<string> => {
+      const path = await mkdtemp(join(tmpdir(), prefix));
+
+      if (owner !== undefined) {
+        await writeFile(join(path, 'owner'), owner);
+      }
+
+      return path;
+    };
+
+    const stale = await folder(lockReason('a', dead));
+
+    await mkdir(join(stale, 'base'));
+
+    const link = `${stale}-link`;
+    const kept = [
+      await folder(lockReason('a')),
+      await folder(lockReason('a', dead, 'other-host')),
+      await folder(),
+      await folder(lockReason('a', dead), 'dt-other-'),
+    ];
+
+    await writeFile(join(elsewhere, 'owner'), lockReason('a', dead));
+    await symlink(elsewhere, link, 'junction');
+
+    try {
+      await sweepStaleFolders();
+
+      expect(existsSync(stale)).toBe(false);
+      expect(kept.map((path) => existsSync(path))).toEqual(kept.map(() => true));
+      expect(existsSync(link)).toBe(true);
+      expect(existsSync(join(elsewhere, 'owner'))).toBe(true);
+    } finally {
+      for (const path of [stale, link, elsewhere, ...kept]) {
+        await rm(path, { recursive: true, force: true });
+      }
     }
   });
 });

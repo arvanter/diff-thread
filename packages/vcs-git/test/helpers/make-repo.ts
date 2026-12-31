@@ -37,8 +37,15 @@ export async function makeTempDir(label: string): Promise<string> {
 }
 
 export async function makeRepo(): Promise<TestRepo> {
-  const dir = await makeTempDir('repo');
+  const repo = repoAt(await makeTempDir('repo'));
 
+  await repo.git('init', '--initial-branch=main');
+
+  return repo;
+}
+
+/** A folder that is a git repository, or will be one. */
+export function repoAt(dir: string): TestRepo {
   const git = async (...args: string[]): Promise<string> => {
     const { stdout } = await exec('git', [...PINNED, ...args], {
       cwd: dir,
@@ -47,8 +54,6 @@ export async function makeRepo(): Promise<TestRepo> {
 
     return stdout.trim();
   };
-
-  await git('init', '--initial-branch=main');
 
   return {
     dir,

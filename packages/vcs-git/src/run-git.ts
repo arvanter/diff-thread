@@ -1,11 +1,13 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { GitError } from './errors.js';
+import { endProcessTree } from './end-process-tree.js';
+import { GitError, GitErrorCode } from './errors.js';
 
 export interface GitRunOptions {
   cwd?: string | undefined;
   signal?: AbortSignal | undefined;
   env?: Record<string, string>;
+  endsWholeTree?: boolean;
 }
 
 export interface GitResult {
@@ -69,17 +71,20 @@ function toSpawnError(error: Error, cwd: string | undefined): Error {
   }
 
   if (cwd !== undefined && !existsSync(cwd)) {
-    return new GitError('git-failed', `Cannot run git in ${cwd}: the folder does not exist.`);
+    return new GitError(
+      GitErrorCode.gitFailed,
+      `Cannot run git in ${cwd}: the folder does not exist.`,
+    );
   }
 
   if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
     return new GitError(
-      'git-not-found',
+      GitErrorCode.gitNotFound,
       'git was not found on PATH. DiffThread needs git 2.33 or later.',
     );
   }
 
-  return new GitError('git-failed', 'git could not be started.', error.message);
+  return new GitError(GitErrorCode.gitFailed, 'git could not be started.', error.message);
 }
 
 function collect(stdout: Buffer[], stderr: Buffer[], code: number | null): GitResult | GitError {
@@ -94,7 +99,7 @@ function collect(stdout: Buffer[], stderr: Buffer[], code: number | null): GitRe
     };
   } catch (error) {
     return new GitError(
-      'git-failed',
+      GitErrorCode.gitFailed,
       'git produced more output than DiffThread can hold.',
       error instanceof Error ? error.message : undefined,
     );
@@ -123,6 +128,33 @@ function abortError(signal: AbortSignal): Error {
   return error;
 }
 
+const STUCK_AFTER_MS = 3000;
+
+function start(args: readonly string[], options: GitRunOptions): ChildProcess {
+  const { cwd, signal, env, endsWholeTree = false } = options;
+
+  return spawn('git', args, {
+    env: gitEnvironment(env),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+    detached: endsWholeTree && process.platform !== 'win32',
+    ...(cwd === undefined ? {} : { cwd }),
+    ...(signal === undefined || endsWholeTree ? {} : { signal }),
+  });
+}
+
+function onStop(signal: AbortSignal | undefined, stop: (error: Error) => void): () => void {
+  if (signal === undefined) {
+    return () => undefined;
+  }
+
+  const listener = (): void => stop(abortError(signal));
+
+  signal.addEventListener('abort', listener, { once: true });
+
+  return () => signal.removeEventListener('abort', listener);
+}
+
 export function runGitRaw(
   args: readonly string[],
   options: GitRunOptions = {},
@@ -132,27 +164,33 @@ export function runGitRaw(
   }
 
   return new Promise((resolve, reject) => {
-    const child = spawn('git', args, {
-      env: gitEnvironment(options.env),
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
-      ...(options.signal === undefined ? {} : { signal: options.signal }),
-    });
+    const child = start(args, options);
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
     let failure: Error | undefined;
 
-    child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk));
-    child.stderr.on('data', (chunk: Buffer) => stderr.push(chunk));
+    const stopListening = onStop(
+      options.endsWholeTree === true ? options.signal : undefined,
+      (error) => {
+        failure = error;
+        endProcessTree(child);
+        setTimeout(() => reject(error), STUCK_AFTER_MS).unref();
+      },
+    );
+
+    child.stdout?.on('data', (chunk: Buffer) => stdout.push(chunk));
+    child.stderr?.on('data', (chunk: Buffer) => stderr.push(chunk));
     child.once('error', (error) => {
       failure = toSpawnError(error, options.cwd);
 
       if (child.pid === undefined) {
+        stopListening();
         reject(failure);
       }
     });
     child.once('close', (code) => {
+      stopListening();
+
       if (failure !== undefined) {
         reject(failure);
 
@@ -178,7 +216,7 @@ export async function runGitChecked(
 
   if (result.exitCode !== 0) {
     throw new GitError(
-      'git-failed',
+      GitErrorCode.gitFailed,
       `git ${subcommand(args)} failed with exit code ${String(result.exitCode)}.`,
       result.stderr.trim(),
     );

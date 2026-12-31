@@ -11,6 +11,7 @@ export interface ChunkOptions {
   chunkSize: number;
   signal?: AbortSignal;
   onChunk?: (parsed: number) => void;
+  isDone?: () => boolean;
 }
 
 export async function loadInChunks(
@@ -41,5 +42,9 @@ export async function loadInChunks(
     options.onChunk?.(cursor);
     await nextTurn();
     options.signal?.throwIfAborted();
+
+    if (options.isDone?.() === true) {
+      return;
+    }
   }
 }

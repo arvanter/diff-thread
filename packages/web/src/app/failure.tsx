@@ -11,8 +11,8 @@ export function failureTitle(error: unknown): string {
 const NoAnswer = (): JSX.Element => (
   <p>
     The <code>diffthread view</code> command that opened this page has probably stopped. Run{' '}
-    <code>diffthread view</code> again and open the address it prints. Give it the same{' '}
-    <code>--base</code> as before.
+    <code>diffthread view</code> again and open the address it prints. Give it the same words and
+    options as before.
   </p>
 );
 

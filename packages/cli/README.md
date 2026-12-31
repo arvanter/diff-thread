@@ -12,9 +12,13 @@ This is an early version: options and output may still change.
 
 ```bash
 cd /path/to/your-typescript-repo
-npx diffthread analyze --base main   # print the walkthrough, or --json
-npx diffthread view --base main      # open it as a page in your browser
+npx diffthread view               # open the branch you are on as a page in your browser
+npx diffthread view my-branch     # another branch
+npx diffthread view 192           # a pull request on GitHub, by its number
+npx diffthread analyze my-branch  # print it as text, or as JSON with --json
 ```
+
+It is compared with the main branch, or with what `--base` names.
 
 It needs git 2.33 or later, Node 20.19+, 22.12+ or 24+, and the dependencies
 of your repository installed. It never changes the repository it reads, and

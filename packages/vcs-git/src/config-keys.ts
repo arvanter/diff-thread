@@ -1,4 +1,4 @@
-import { GitError } from './errors.js';
+import { GitError, GitErrorCode } from './errors.js';
 import { compareCodePoints } from './compare-code-points.js';
 import { runGitRaw } from './run-git.js';
 
@@ -13,7 +13,7 @@ export async function listConfigKeys(
   });
 
   if (result.exitCode !== 0 && result.exitCode !== 1) {
-    throw new GitError('git-failed', 'git config failed.', result.stderr.trim());
+    throw new GitError(GitErrorCode.gitFailed, 'git config failed.', result.stderr.trim());
   }
 
   return [...new Set(result.stdout.split('\n').map((key) => key.trim()))]
@@ -32,4 +32,5 @@ export async function listConfigSubsections(
   return [...new Set(names)];
 }
 
+export const PARTIAL_CLONE_KEYS = String.raw`^(extensions\.partialclone|remote\..+\.promisor)$`;
 export const FILTER_KEYS = String.raw`^filter\..+\.[a-z]+$`;

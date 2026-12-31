@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { GitError } from './errors.js';
+import { GitError, GitErrorCode } from './errors.js';
 import { runGitRaw } from './run-git.js';
 
 async function isDirectory(path: string): Promise<boolean> {
@@ -14,7 +14,7 @@ async function isDirectory(path: string): Promise<boolean> {
 
 function notARepo(directory: string, detail?: string): GitError {
   return new GitError(
-    'not-a-repo',
+    GitErrorCode.notARepo,
     `${directory} is not inside a git working tree.`,
     ...(detail === undefined ? [] : [detail.trim()]),
   );
@@ -24,7 +24,7 @@ export async function findRepoRoot(directory: string, signal?: AbortSignal): Pro
   const cwd = resolve(directory);
 
   if (!(await isDirectory(cwd))) {
-    throw new GitError('not-a-repo', `${cwd} is not a directory.`);
+    throw new GitError(GitErrorCode.notARepo, `${cwd} is not a directory.`);
   }
 
   const bare = await runGitRaw(['rev-parse', '--is-bare-repository'], { cwd, signal });
@@ -35,7 +35,7 @@ export async function findRepoRoot(directory: string, signal?: AbortSignal): Pro
 
   if (bare.stdout.trim() === 'true') {
     throw new GitError(
-      'not-a-repo',
+      GitErrorCode.notARepo,
       `${cwd} is a bare repository. DiffThread needs a repository with a working tree.`,
     );
   }

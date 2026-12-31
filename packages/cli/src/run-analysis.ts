@@ -6,7 +6,13 @@ const SIGNAL_EXIT_CODES: Readonly<Record<HandledSignal, number>> = {
   [HandledSignal.terminate]: 143,
 };
 
+export interface RunControl {
+  signal: AbortSignal;
+  interrupt: () => void;
+}
+
 interface SignalHandlers {
+  interrupt: () => void;
   received: () => HandledSignal | undefined;
   dispose: () => void;
 }
@@ -34,6 +40,7 @@ function installSignalHandlers(controller: AbortController, deps: CliDeps): Sign
   host.on(HandledSignal.terminate, onTerm);
 
   return {
+    interrupt: onInt,
     received: () => received,
     dispose: () => {
       host.off(HandledSignal.interrupt, onInt);
@@ -45,13 +52,16 @@ function installSignalHandlers(controller: AbortController, deps: CliDeps): Sign
 /** Gives `undefined`, with the exit code set, when Ctrl-C or SIGTERM stopped it. */
 export async function runAnalysis<Result>(
   deps: CliDeps,
-  analysis: (signal: AbortSignal) => Promise<Result>,
+  analysis: (control: RunControl) => Promise<Result>,
 ): Promise<Result | undefined> {
   const controller = new AbortController();
   const handlers = installSignalHandlers(controller, deps);
 
   try {
-    const result = await analysis(controller.signal);
+    const result = await analysis({
+      signal: controller.signal,
+      interrupt: handlers.interrupt,
+    });
 
     if (controller.signal.aborted) {
       throw new AnalysisAbortedError();

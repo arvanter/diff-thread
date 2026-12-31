@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AnalysisAbortedError, type AnalyzeOptions } from '@diffthread/core';
+import type { FindRevisionsOptions, FoundRevisions, RevisionsAdapter } from '@diffthread/vcs-git';
 import { HandledSignal } from '../src/cli-deps.js';
 import { run } from '../src/program.js';
 import { harness } from './helpers/cli-harness.js';
@@ -28,7 +29,20 @@ afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
+type Find = (options: FindRevisionsOptions) => Promise<FoundRevisions>;
+
+interface Answers {
+  analysis: Analysis;
+  findRevisions: Find;
+}
+
+const findsNothing: Find = async () => Promise.reject(new Error('unused'));
+
 function start(command: string, flags: string[], analysis: Analysis) {
+  return startFinding(command, flags, { analysis, findRevisions: findsNothing });
+}
+
+function startFinding(command: string, flags: string[], { analysis, findRevisions }: Answers) {
   const cli = harness(
     async (options) => {
       await analysis(options);
@@ -38,6 +52,7 @@ function start(command: string, flags: string[], analysis: Analysis) {
     [],
     {
       pageFolder: folder,
+      findRevisions,
       buildReviewPackage: async (options) => {
         await analysis(options);
 
@@ -103,17 +118,6 @@ describe.each(COMMANDS)('diffthread $command: its analysis', ({ command }) => {
       },
       { repoRoot: '/work/my-repo', baseRef: 'main' },
     ]);
-  });
-
-  it('does not start without a base ref', async () => {
-    const { cli, done } = start(command, [], async () => undefined);
-
-    await done;
-
-    expect(cli.analyze).not.toHaveBeenCalled();
-    expect(cli.buildReviewPackage).not.toHaveBeenCalled();
-    expect(cli.out.stdout).toBe('');
-    expect(cli.out.exitCode).toBe(1);
   });
 
   it('prints why it failed, with the causes, and exits 1 with no result and no browser', async () => {
@@ -208,5 +212,184 @@ describe.each(COMMANDS)('diffthread $command: its analysis', ({ command }) => {
     expect(cli.out.stdout).toBe('');
     expect(cli.openBrowser).not.toHaveBeenCalled();
     expect(cli.listeners()).toBe(0);
+  });
+});
+
+const FOUND_ADAPTER: RevisionsAdapter = {
+  resolveRevisions: async () => Promise.reject(new Error('unused')),
+  getUnifiedDiff: async () => Promise.reject(new Error('unused')),
+};
+
+const foundAs =
+  (headRef: string): Find =>
+  async () =>
+    Promise.resolve({
+      repoRoot: '/work/my-repo',
+      baseRef: 'origin/main',
+      headRef,
+      adapter: FOUND_ADAPTER,
+    });
+
+const FORMS = [
+  { form: 'a word', flags: ['feat/x'], asked: { what: 'feat/x' } },
+  {
+    form: 'a word and --base',
+    flags: ['7', '--base', 'dev'],
+    asked: { what: '7', baseRef: 'dev' },
+  },
+  { form: '--head alone', flags: ['--head', 'feat/x'], asked: { headRef: 'feat/x' } },
+  { form: 'nothing', flags: [], asked: {} },
+];
+
+const stopHere = async (): Promise<never> => Promise.reject(new Error('stop here'));
+
+describe.each(COMMANDS)('diffthread $command: one word', ({ command }) => {
+  it.each(FORMS)(
+    'with $form it finds what to compare, says it, and only then analyses it',
+    async ({ flags, asked }) => {
+      const seen: { options: AnalyzeOptions; stderr: string }[] = [];
+      const { cli, done } = startFinding(command, flags, {
+        analysis: async (options) => {
+          seen.push({ options, stderr: cli.out.stderr });
+
+          return stopHere();
+        },
+        findRevisions: foundAs('feat/x'),
+      });
+
+      await done;
+
+      const { signal, ...question } = cli.findRevisions.mock.calls[0]?.[0] ?? { repoRoot: '' };
+
+      expect(question).toStrictEqual({ repoRoot: '/work/my-repo', ...asked });
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(seen[0]?.stderr).toBe('diffthread: opening feat/x, compared with origin/main\n');
+      expect(seen[0]?.options.vcs).toBe(FOUND_ADAPTER);
+      expect(seen[0]?.options).toMatchObject({ baseRef: 'origin/main', headRef: 'feat/x' });
+      expect(cli.out.stdout).toBe('');
+    },
+  );
+
+  it('with --base and no word it looks nothing up and says nothing new', async () => {
+    const { cli, done } = start(command, ['--base', 'main', '--head', 'feat/x'], stopHere);
+
+    await done;
+
+    expect(cli.findRevisions).not.toHaveBeenCalled();
+    expect(cli.out.stderr).toBe('diffthread: stop here\n');
+  });
+
+  it('writes control characters in a name so that the terminal does not follow them', async () => {
+    const { cli, done } = startFinding(command, ['x'], {
+      analysis: stopHere,
+      findRevisions: foundAs('feat/\u001b[2Jx'),
+    });
+
+    await done;
+
+    expect(cli.out.stderr).toContain('opening feat/\\x1b[2Jx, compared');
+  });
+
+  it.each([
+    { what: 'a word together with --head', flags: ['feat/x', '--head', 'feat/y'] },
+    { what: 'a second word', flags: ['feat/x', 'feat/y'] },
+  ])('refuses $what', async ({ flags }) => {
+    const { cli, done } = startFinding(command, flags, {
+      analysis: async () => undefined,
+      findRevisions: foundAs('feat/x'),
+    });
+
+    await done;
+
+    expect(cli.findRevisions).not.toHaveBeenCalled();
+    expect(cli.analyze).not.toHaveBeenCalled();
+    expect(cli.buildReviewPackage).not.toHaveBeenCalled();
+    expect(cli.out.exitCode).toBe(1);
+  });
+
+  it('is stopped by Ctrl-C also when git fails because of it', async () => {
+    let fail!: () => void;
+    const begun = new Promise<void>((begin) => {
+      fail = begin;
+    });
+    const { cli, done } = startFinding(command, ['feat/x'], {
+      analysis: async () => undefined,
+      findRevisions: async ({ signal }) =>
+        new Promise((_resolve, reject) => {
+          signal?.addEventListener('abort', () => reject(new Error('git rev-list failed')));
+          fail();
+        }),
+    });
+
+    await begun;
+    cli.send(HandledSignal.interrupt);
+    await done;
+
+    expect(cli.out.exitCode).toBe(130);
+    expect(cli.out.stderr).not.toContain('git rev-list failed');
+  });
+
+  it('is stopped by Ctrl-C while it looks up what to compare', async () => {
+    let begin!: () => void;
+    const begun = new Promise<void>((resolve) => (begin = resolve));
+    const { cli, done } = startFinding(command, ['feat/x'], {
+      analysis: async () => undefined,
+      findRevisions: async ({ signal }) =>
+        new Promise((_resolve, reject) => {
+          signal?.addEventListener('abort', () =>
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+          );
+          begin();
+        }),
+    });
+
+    await begun;
+    cli.send(HandledSignal.interrupt);
+    await done;
+
+    expect(cli.out.exitCode).toBe(130);
+    expect(cli.out.stdout).toBe('');
+    expect(cli.out.stderr).not.toContain('opening');
+    expect(cli.analyze).not.toHaveBeenCalled();
+    expect(cli.buildReviewPackage).not.toHaveBeenCalled();
+    expect(cli.listeners()).toBe(0);
+  });
+
+  it('says which project it chose and how many changed files are not in it', async () => {
+    const tellsOf = (otherChangedFiles: number) =>
+      startFinding(command, ['feat/x'], {
+        analysis: async ({ onProject }) => {
+          onProject?.({ project: 'web/\u001b[2Jt.json', changedFiles: 3, otherChangedFiles });
+
+          return stopHere();
+        },
+        findRevisions: foundAs('feat/x'),
+      });
+    const [all, one, more] = [tellsOf(0), tellsOf(1), tellsOf(8)];
+
+    await Promise.all([all.done, one.done, more.done]);
+
+    expect(all.cli.out.stderr).toContain('diffthread: using the project web/\\x1b[2Jt.json\n');
+    expect(one.cli.out.stderr).toContain('t.json; 1 other changed code file is not in it\n');
+    expect(more.cli.out.stderr).toContain('t.json; 8 other changed code files are not in it\n');
+    expect(all.cli.out.stdout).toBe('');
+  });
+
+  it('says the project that was given next to what it compares', async () => {
+    const { cli, done } = startFinding(command, ['feat/x', '--project', 'web/tsconfig.json'], {
+      analysis: stopHere,
+      findRevisions: foundAs('feat/x'),
+    });
+
+    await done;
+
+    expect(cli.out.stderr).toBe(
+      [
+        'diffthread: opening feat/x, compared with origin/main',
+        'diffthread: using the project web/tsconfig.json',
+        'diffthread: stop here',
+        '',
+      ].join('\n'),
+    );
   });
 });

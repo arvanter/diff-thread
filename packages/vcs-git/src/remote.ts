@@ -62,16 +62,58 @@ export function parseRemoteUrl(configured: string): RemoteRef | undefined {
   return parts === undefined || id === undefined ? undefined : { url: parts.url, id };
 }
 
-export async function readRemote(
-  repoRoot: string,
-  signal?: AbortSignal,
-): Promise<RemoteRef | undefined> {
-  const names = (await runGit(['remote'], { cwd: repoRoot, signal }))
+async function remoteNames(repoRoot: string, signal?: AbortSignal): Promise<string[]> {
+  return (await runGit(['remote'], { cwd: repoRoot, signal }))
     .split('\n')
     .map((name) => name.trim())
     .filter((name) => name !== '')
     .sort(compareCodePoints);
-  const name = names.includes('origin') ? 'origin' : names[0];
+}
+
+export interface Remote {
+  name: string;
+  addresses: readonly RemoteRef[];
+}
+
+export async function readAddresses(
+  repoRoot: string,
+  name: string,
+  signal?: AbortSignal,
+): Promise<Remote> {
+  const options = { cwd: repoRoot, signal };
+  const used = await runGitRaw(['remote', 'get-url', '--end-of-options', name], options);
+  const written = await runGitRaw(['config', '-z', '--get-all', `remote.${name}.url`], options);
+  const addresses = [used.stdout, written.stdout.split('\0')[0] ?? '']
+    .map(parseRemoteUrl)
+    .filter((address) => address !== undefined);
+
+  return { name, addresses };
+}
+
+export async function readRemotes(repoRoot: string, signal?: AbortSignal): Promise<Remote[]> {
+  const remotes: Remote[] = [];
+
+  for (const name of await remoteNames(repoRoot, signal)) {
+    remotes.push(await readAddresses(repoRoot, name, signal));
+  }
+
+  return remotes;
+}
+
+export async function firstRemote(
+  repoRoot: string,
+  signal?: AbortSignal,
+): Promise<string | undefined> {
+  const names = await remoteNames(repoRoot, signal);
+
+  return names.includes('origin') ? 'origin' : names[0];
+}
+
+export async function readRemote(
+  repoRoot: string,
+  signal?: AbortSignal,
+): Promise<RemoteRef | undefined> {
+  const name = await firstRemote(repoRoot, signal);
 
   if (name === undefined) {
     return undefined;
