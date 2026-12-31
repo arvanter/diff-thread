@@ -69,17 +69,6 @@ time.
   order between packages (`vcs-git` before `core` before `cli`) so
   `tsc -b` at the root builds everything in dependency order.
 
-Reviewed code is only ever shown as text: lint bans every way of
-rendering raw HTML in `packages/web/src`.
-
-How such a component is written is in
-`packages/web/README.md`.
-
-Text from the reviewed change (names, paths, refs, messages) is shown
-through `SourceText`, or `visible()` in a label, and a line of code through
-`segmentsOf` (`code/line-text.ts`). See DECISIONS.md, "How the page shows
-reviewed text" and "The code panel".
-
 ## What the packages hand each other
 
 Defined in `packages/core/src/types/`, one file per concept

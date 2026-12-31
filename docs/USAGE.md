@@ -16,7 +16,7 @@ have no `node_modules` and are not supported.
 - `--base <ref>`: required. Any git ref — branch, tag, or commit SHA.
   DiffThread compares from the merge-base of this ref and head, matching
   a PR's "Files changed" view.
-- `--head <ref>`: optional, defaults to `HEAD`. M1 compares commits only:
+- `--head <ref>`: optional, defaults to `HEAD`. DiffThread compares commits only:
   uncommitted changes are not included (you'll get a warning if tracked
   files have any; untracked files are never included and never warned
   about).

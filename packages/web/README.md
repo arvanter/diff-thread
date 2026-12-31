@@ -12,9 +12,6 @@ set aside. A path can be followed through the map and the code, and code can be 
 and opened in the reviewer's editor. More comes with the later stories of the
 M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
 
-- `src/ui/values.ts` is the same for the TypeScript: those of the sizes that it
-  counts with, by the same names. `test/values.test.ts` compares the two files.
-
 ## Build and test
 
 From the repository root:
