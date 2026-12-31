@@ -104,57 +104,25 @@ About the command:
 
 ### What is on the page
 
-The page has four sections, and a panel for the code beside the map:
-
-- **Overview:** how much changed, the warnings (callers not updated,
-  circular dependencies and gaps) with where each one is, and the stories
-  in reading order. Warnings are facts from the code, not a verdict: code
-  without one can still have bugs. Apart from the warnings it lists widely
-  used code, and code that no added or modified test file imports. Older
-  tests may still cover that. If an import in such a test can't be
-  followed, this mark is not given, and the page says which import it is.
-- **Map:** each story as a box, with a card for each changed piece of code
-  in reading order and lines between them. Unchanged code on the way has a
-  dashed card. Buttons open and close stories, switch between compact and
-  detailed cards, pick out the cards with one kind of fact, such as callers
-  not updated or widely used code, and draw the links that are not part of
-  the reading order. A card lights up what it leads to and what leads to it,
-  the "Path" button of a story the story and what it leads to, and a line the
-  link it stands for. The rest is dimmed, and a line of text says how much is
-  lit and where it may go on. A circular dependency is written out on the card
-  where it closes, and can be followed by itself. A change of more than 20
-  pieces starts with its stories closed.
-- **Map by folder:** "By folder" puts the same cards in a box for each folder,
-  with each piece of code once. A folder says which folders it uses and with
-  how many links, and each of those can be followed. "Level up" and "Level
-  down" make the folders larger or smaller. It covers the change and the code
-  near it, not the whole repository.
-- **Map in boxes of files:** "Boxes of files" puts files that mostly use each
-  other in one box, and draws one line for all the links between two boxes. A
-  line is thicker with more links, and its arrowhead points at the box that is
-  used. When a line finds no free way and runs behind boxes, a button says how
-  many there are and lists the two boxes or files of each. Press "+" on a box to
-  see each piece of code in its files, and the lines between the files, and "−"
-  to close it. A small change starts with every box open. Pick a box by its name,
-  a file or a card, to see what uses it, what it uses, and, softer, what is
-  further on. A file or a card opens its code too. Stories, circles and facts can't be picked out on
-  this map yet.
-- **Code, beside the map:** a card opens its code before and after the
-  change, in one column or side by side, with each gap labeled where it is.
-  From there you can open more of the file, go to what the code uses and what
-  uses it, or step through the change in reading order. A link opens at the
-  exact place where the one uses the other, with every other place a press
-  away. The panel can be made wider and opened full screen.
-- **Marks:** "Mark as reviewed" in the panel puts a check mark on the card.
-  From the first mark on, each story and the whole change say how much is
-  reviewed. Marks last until you close the page or load it again; nothing is
-  saved.
-- **Gaps:** the calls and uses DiffThread couldn't follow and why, the
-  limits on this run, and any change that fits nowhere. A gap opens the code
-  at its line.
-- **Set aside:** the changed files and lines that no story shows, such as
-  tests, imports, configuration and formatting. Each opens its changed lines,
-  or says why there are none to show, such as for a binary file.
+- **Overview:** how large the change is, the warnings, and the stories in reading order. A
+  good place to start. Warnings are facts from the code, not a verdict: code without one
+  can still have bugs.
+- **Map:** how the changed code hangs together. Pick something to see what uses it and what
+  it uses. It covers the change and the code near it, not the whole repository, and you
+  can look at it in three ways:
+  - **By story,** which you see first: to follow the change in reading order.
+  - **By folder:** to see which parts of the project use each other.
+  - **Boxes of files:** to see which files belong together, and how those groups are linked.
+    It can't pick out stories or warnings yet.
+- **Code, beside the map:** a piece of code before and after the change. From there you can
+  go to what uses it and what it uses, or to the next piece in reading order.
+- **Marks:** mark code as reviewed to see how far you are. The marks are lost when you close
+  the page or load it again.
+- **Gaps:** what DiffThread couldn't follow and why, and the limits on this run. Check
+  these yourself.
+- **Set aside:** the changed files and lines that no story shows, such as tests, imports,
+  configuration and formatting. Also code that the analysis didn't cover or couldn't
+  place: check that yourself too.
 
 ### Open code in your editor
 

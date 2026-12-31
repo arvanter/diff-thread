@@ -511,15 +511,12 @@ mistyped one. What it lets pass stands in `STYLE_EXCEPTIONS` of
 - Components are `const` arrow functions: the naming rule allows PascalCase for
   variables, not for functions.
 
-## Written twice: here and in the CLI
+## Texts that the page and the CLI both have
 
-Three display rules are written twice, in `model/` and in the CLI's text
-output: the place that names a piece of code, the stories that hold the
-rest of a set-aside file, and the code a test file tests. The page can't
-import the CLI, and core's types hold no display rules. A test compares the
-two over every fixture. The words of the answers about the editor are written
-twice too, in `host/review-host.ts` and in the command's `files-to-open.ts` and
-`editor-requests.ts`; a test compares those as well.
+The page can't import the CLI, so a few texts and rules are in both: how a piece of code
+and a set-aside file are named, and the words of the answers about the editor. Tests
+compare the two: `test/model/review.test.ts` with the printed text of every fixture, and
+`packages/cli/test/view-server.test.ts` for the editor.
 
 ## Testing
 

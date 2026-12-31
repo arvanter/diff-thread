@@ -23,14 +23,31 @@ sections), `format-steps.ts` (stories and their steps) and `line-ranges.ts`.
 
 `view-command.ts` goes through these steps:
 
-1. It reads the page into memory, and then builds the review package, naming each long
-   stage on stderr. Both run as `analyze` does: a failure gives the same error and exit
-   code, and SIGINT or SIGTERM removes the temporary checkouts and ends with 130 or 143.
-2. It starts the server, prints the address on stdout and opens it in the default
-   browser, unless `--no-open` is given. A browser opener that fails early adds one line
-   on stderr, and the server keeps running.
-3. From there a signal stops the server and ends with exit code 0. Every other way out
-   cleans up the same way.
+```mermaid
+flowchart TD
+    page["Read the page into memory"] --> build["Build the review package"]
+    build --> server["Start the server"]
+    server --> address["Print the address"]
+    address --> choice{"Open a browser?"}
+    choice -->|yes| browser["Open the browser"]
+    choice -->|"--no-open"| serve["Serve the page"]
+    browser --> serve
+    browser -->|"it doesn't open"| note["Say so on stderr"]
+    note --> serve
+    serve -->|"Ctrl-C or SIGTERM"| stop["Stop the server"]
+    stop --> done(["Exit code 0"])
+    build -->|failure| failed(["Exit code 1"])
+    build -->|"Ctrl-C or SIGTERM"| stopped(["Exit code 130 or 143"])
+```
+
+- Reading the page can end in the same two ways as building the package. It comes first,
+  so an installation without its page fails before the analysis.
+- The package is built as `analyze` runs: a failure gives the same error, and the
+  temporary checkouts are removed first. A second signal exits at once, without waiting
+  for that.
+- A server that can't start ends with exit code 1. A signal that comes after the analysis
+  and before the address is printed ends with 0, without an address.
+- The line about the browser comes only when its opener fails early.
 
 See DECISIONS.md, "`diffthread view` analyses, then serves one review package" and
 "Opening the browser".
@@ -60,13 +77,6 @@ gets a `PATH` that leads to no program in the reviewed repository, and says back
 went. The adapter says which folder is the top of the repository, and `remember-root.ts`
 keeps it for the command: no answer and no file of the page holds it. See DECISIONS.md,
 "Reviewed marks and opening the editor".
-
-## Written twice: here and in the page
-
-A few display rules and the words of the answers about the editor are written here and
-in the page. Which ones, and what compares them, is in [the document of the
-page](../web/ARCHITECTURE.md#written-twice-here-and-in-the-cli). Whoever changes one
-here changes it there too.
 
 ## Testing
 
