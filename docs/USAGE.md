@@ -1,17 +1,24 @@
 # Using DiffThread
 
+DiffThread has two commands. `diffthread analyze` prints the walkthrough of a change as
+text or JSON, and `diffthread view` opens it as a page in your browser. Both make the
+same walkthrough.
+
 ## What it needs
 
-Requires **git 2.33 or later** on `PATH`, and the repo's dependencies
-installed in your checkout (`npm install` or your package manager's
-equivalent). DiffThread never installs anything itself: it resolves
-package imports for both revisions from your checkout's `node_modules`.
-If nothing is installed, it stops with "dependencies are not installed in
-your checkout". A package that is missing from an otherwise installed
-checkout becomes a warning in the output instead. Yarn Plug'n'Play repos
-have no `node_modules` and are not supported.
+Requires **git 2.33 or later** on `PATH`, **Node 20.19+, 22.12+ or 24+**, and the repo's
+dependencies installed in your checkout (`npm install` or your package manager's
+equivalent). DiffThread never installs anything itself: it resolves package imports for
+both revisions from your checkout's `node_modules`. If nothing is installed, it stops
+with "dependencies are not installed in your checkout". A package that is missing from
+an otherwise installed checkout becomes a warning in the output instead. Yarn
+Plug'n'Play repos have no `node_modules` and are not supported.
 
 ## Options
+
+`--base`, `--head`, `--repo-id` and `--project` are for both commands. `--json` and
+`--timings` are only for `analyze`, and `--no-open` only for `view` (see [The
+page](#the-page)).
 
 - `--base <ref>`: required. Any git ref — branch, tag, or commit SHA.
   DiffThread compares from the merge-base of this ref and head, matching
@@ -196,3 +203,12 @@ Known limits of the git adapter:
   macOS) can't be checked out there.
 - Output can differ between git versions; it is identical across machines
   running the same git version.
+
+## Exit codes
+
+| Code | When                                                     |
+| ---- | -------------------------------------------------------- |
+| 0    | Done. Also when you stop `view` while it serves its page |
+| 1    | An error. The reason is on stderr                        |
+| 130  | Stopped by Ctrl-C (SIGINT) during the analysis           |
+| 143  | Stopped by SIGTERM during the analysis                   |

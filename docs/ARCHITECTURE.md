@@ -1,15 +1,17 @@
 # Architecture
 
+How the packages of DiffThread work together, and why. How each one works inside is in a
+document of its own, listed under [Packages](#packages). How to use DiffThread is in
+[the guide](USAGE.md).
+
 ## Principles
 
-See the project brief / README for the full list. The two that shape
-every design choice below:
+[The README](../README.md#principles) has the full list. The two that shape every design
+choice below:
 
-1. **Deterministic.** No LLM anywhere in the pipeline. Same input, same
-   output, always.
-2. **Honest about gaps.** A call that can't be resolved statically becomes
-   an unresolved `Edge` with a reason — never a guess, never silently
-   dropped.
+1. **Deterministic.** No LLM anywhere in the pipeline. Same input, same output, always.
+2. **Honest about gaps.** A call that can't be resolved statically becomes an unresolved
+   `Edge` with a reason — never a guess, never silently dropped.
 
 ## Packages
 
@@ -31,68 +33,93 @@ packages/
              package. Private; never published on its own.
 ```
 
+| Package            | Name on npm           | How it works inside                                     |
+| ------------------ | --------------------- | ------------------------------------------------------- |
+| `packages/vcs-git` | `@diffthread/vcs-git` | [Its architecture](../packages/vcs-git/ARCHITECTURE.md) |
+| `packages/core`    | `@diffthread/core`    | [Its architecture](../packages/core/ARCHITECTURE.md)    |
+| `packages/cli`     | `diffthread`          | [Its architecture](../packages/cli/ARCHITECTURE.md)     |
+| `packages/web`     | none, it is private   | [Its architecture](../packages/web/ARCHITECTURE.md)     |
+
 ### Why `vcs-git` is a separate package
 
-Originally planned as `core/src/vcs/`. Pulled out into its own package
-during planning so the git/non-git seam is a **package boundary**, not
-just an internal convention someone could accidentally blur. The
-dependency is inverted: `core` defines a `VcsAdapter` type
-(`resolveRevisions`, `getUnifiedDiff`) and `analyze()` receives an
-implementation; `vcs-git` matches that type structurally without
-importing `core`, and `cli` wires the two together. A future
-`@diffthread/vcs-<other>` package implements the same type and nothing in
-`core` changes.
+The git/non-git seam is a **package boundary**, not just an internal convention someone
+could accidentally blur. The dependency is inverted: `core` defines a `VcsAdapter` type
+(`resolveRevisions`, `getUnifiedDiff`) and `analyze()` receives an implementation;
+`vcs-git` matches that type structurally without importing `core`, and `cli` wires the
+two together. A future `@diffthread/vcs-<other>` package implements the same type and
+nothing in `core` changes.
 
 ### Why the CLI is thin
 
-`@diffthread/cli` (published as `diffthread`) is presentation only. It
-parses arguments with `commander` and renders the `Walkthrough` that
-`core.analyze()` returns — as JSON or as readable terminal text. It owns
-terminal-specific concerns (such as saying what a long analysis is doing)
-because that's inherently a presentation concern, not an analysis one. It
-never touches ts-morph, git, or the diff parser directly.
+`packages/cli` is presentation only. It parses arguments with `commander` and renders
+the `Walkthrough` that `core.analyze()` returns — as JSON or as readable terminal text.
+It owns terminal-specific concerns (such as saying what a long analysis is doing)
+because that's inherently a presentation concern, not an analysis one. It never touches
+ts-morph, git, or the diff parser directly.
 
-`diffthread view` makes the CLI host a local server too. That is still
-presentation: core's `buildReviewPackage()` does the analysis, and the
-server hands the browser the page and the package.
+`diffthread view` makes the CLI host a local server too. That is still presentation:
+core's `buildReviewPackage()` does the analysis, and the server hands the browser the
+page and the package.
 
 ### How the page gets into the CLI, and the order of the build
 
-The CLI depends on `@diffthread/web` as a dev dependency only,
-so `pnpm build` builds the page first; the CLI's build then runs
-`tsc -b` and `scripts/copy-page.js`, which replaces `dist/page/` with the
-page's `dist/`. The published `diffthread` package holds `dist` only
-(its `files`), so the page ships inside it and nothing is fetched at run
-time.
+The CLI depends on `@diffthread/web` as a dev dependency only, so `pnpm build` builds
+the page first; the CLI's build then runs `tsc -b` and `scripts/copy-page.js`, which
+replaces `dist/page/` with the page's `dist/`. The published `diffthread` package holds
+`dist` only (its `files`), so the page ships inside it and nothing is fetched at run
+time. See DECISIONS.md, "The page ships inside the CLI package".
 
-- **Project references** (`tsconfig.json` `references`) wire up build
-  order between packages (`vcs-git` before `core` before `cli`) so
-  `tsc -b` at the root builds everything in dependency order.
+`pnpm build` runs the build of each package, in the order in which they depend on each
+other: `vcs-git` before `core` before `cli`. The CLI's own build makes sure of the first
+two again, by the project references in its `tsconfig.json`.
+
+## A run, from the command to the result
+
+```text
+diffthread analyze, diffthread view         cli
+   |  hands over the git adapter
+   v
+analyze(), buildReviewPackage()             core
+   |  asks the adapter for two temporary    vcs-git
+   |  checkouts and the diff as text
+   |
+   +--> Walkthrough ----> printed as text or JSON         cli
+   |
+   +--> ReviewPackage --> the local server --> the page   cli, web
+```
+
+The two checkouts are removed before the command prints or serves anything. The stages
+inside core are in [its document](../packages/core/ARCHITECTURE.md#how-a-run-goes).
 
 ## What the packages hand each other
 
-Defined in `packages/core/src/types/`, one file per concept
-(`repo.ts`, `symbol.ts`, `diff.ts`, `file-diff.ts`, `side.ts`,
-`source-position.ts`, `edge.ts`, `edge-uses.ts`, `unresolved-reason.ts`,
-`symbol-ranges.ts`, `context-symbol.ts`, `frontier.ts`, `context-graph.ts`,
-`step.ts`, `story.ts`, `mechanical-change.ts`, `test-change.ts`,
-`unresolved-test-import.ts`, `fact.ts`, `walkthrough.ts`, the review package's `left-out-reason.ts`,
-`file-code.ts`, `set-aside-file.ts` and `review-package.ts`, and
-the runtime-only `vcs-adapter.ts`). The Walkthrough is treated as a versioned
-public contract — see `SCHEMA_VERSION` in `schema-version.ts`; bump it on
-any breaking change to a type it reaches.
+The types are in `packages/core/src/types/`, one file per concept, and
+`docs/data-model.html` draws them.
+
+- **`VcsAdapter`** goes from the CLI to core: two functions, one that makes the two
+  checkouts and one that gives the diff as text.
+- **`Walkthrough`** comes back from `analyze()`, and is what `--json` prints. It is a
+  versioned public contract: any breaking change to a type it reaches raises
+  `SCHEMA_VERSION` in `schema-version.ts`.
+- **`ReviewPackage`** comes back from `buildReviewPackage()`: the Walkthrough, with the
+  text of the files its code is in and the changed lines that no story shows. The page
+  gets all it shows from it.
+- **The page asks the local server for three things:** the package, whether the
+  reviewer's own copies of the files are still the same, and to open one of them in the
+  editor.
 
 ### VCS boundary
 
-The adapter contract is **git-style extended unified diff text** — a
-format, not a VCS (`hg`, `svn` and `jj` emit it with `--git`).
+The adapter contract is **git-style extended unified diff text** — a format, not a VCS
+(`hg`, `svn` and `jj` emit it with `--git`).
 
-A future non-git source only needs to produce the
-same text format. No `core/src` file imports `@diffthread/vcs-git` — it's
-not even a runtime dependency — and nothing past `parseDiff` knows git
-exists; `SymbolId.repoId` and `RepoRef` are the only VCS-adjacent concepts
-visible below this line, and they're repo-identity concepts, not git
-concepts.
+A future non-git source only needs to produce the same text format. No `core/src` file
+imports `@diffthread/vcs-git` — it's not even a runtime dependency — and nothing past
+`parseDiff` knows git exists; `SymbolId.repoId` and `RepoRef` are the only VCS-adjacent
+concepts visible below this line, and they're repo-identity concepts, not git concepts.
+
+What the text has to hold is in DECISIONS.md, "Diff text contract: git-style extended
+unified diff; core parses headers".
 
 ### Core types
 
@@ -105,33 +132,24 @@ core through the second only. Lint reports any other import of core in
 point with Vite and fails when anything else comes with it. See
 DECISIONS.md, "The page imports only core's types".
 
-## Testing
+## How it is tested
 
-CI splits all Vitest files, of every package, into shards, which
-`vitest.shards.ts` fills by how long each file takes (DECISIONS.md, "CI runs
-the tests in shards of equal length"). On a pull request into `main` they hold only
-the tests of the packages that the change can affect, by the rules in
-`vitest.affected.ts` (DECISIONS.md, "A pull request runs the tests it can
-affect").
+Each package has its own tests, in its `test/` folder:
 
-## Conventional choices made without a dedicated discussion
+- **`packages/vcs-git`:** the adapter, on real git repositories.
+- **`packages/core`:** each stage, many of them on the small changes in `fixtures/`,
+  which become git repositories at test time.
+- **`packages/web`:** what the page works out and shows, and the rules for its code.
+- **`packages/cli`:** all of it together. Every fixture goes from git to the printed
+  text, and the browser tests open the page of the installed package.
 
-Per the brief's instruction to pick the conventional option and note it
-here:
-
-- **ESM throughout** (`"type": "module"`), `NodeNext` module resolution,
-  explicit `.js` extensions on relative imports (required by `NodeNext`
-  even though the source files are `.ts`).
-- **`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`** enabled
-  in `tsconfig.base.json` — stricter than default `strict: true`, costs a
-  little extra care at optional-field boundaries (see the
-  `resolveRevisions` wrapper for the pattern: spread a key in only when
-  the optional value is defined, never assign `undefined` to it
-  directly) but catches real bugs in a tool whose entire value
-  proposition is correctness.
+CI splits all Vitest files, of every package, into shards, which `vitest.shards.ts`
+fills by how long each file takes (DECISIONS.md, "CI runs the tests in shards of equal
+length"). On a pull request into `main` they hold only the tests of the packages that
+the change can affect, by the rules in `vitest.affected.ts` (DECISIONS.md, "A pull
+request runs the tests it can affect").
 
 ## Everything else
 
-Anything not covered above and not yet decided is an open design
-question — see `docs/ROADMAP.md`'s "Open design questions" and
-`docs/DECISIONS.md`, the index of the decision records.
+Why something is as it is: [the decisions](DECISIONS.md). What works and what comes
+next: [the roadmap](ROADMAP.md).

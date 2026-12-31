@@ -1,16 +1,10 @@
 # @diffthread/web
 
-The page that `diffthread view` serves: a React app built with Vite to
-plain static files. It is private and never published on its own. The
-CLI's build copies the built page into the `diffthread` package, which
-serves it from the reviewer's machine (see `docs/ARCHITECTURE.md`, "The
-page and the local server").
-
-Today it has an overview of the change, a map of its stories, its folders or
-its boxes of files with the code of each piece beside it, its gaps, and what was
-set aside. A path can be followed through the map and the code, and code can be marked as reviewed
-and opened in the reviewer's editor. More comes with the later stories of the
-M2 epic, [EP-002](https://github.com/arvanter/diff-thread/issues/44).
+The page that `diffthread view` serves: a React app built with Vite to plain static
+files. It is private and never published on its own. The CLI's build copies the built
+page into the `diffthread` package, which serves it from the reviewer's machine (see
+[How the page gets into the
+CLI](../../docs/ARCHITECTURE.md#how-the-page-gets-into-the-cli-and-the-order-of-the-build)).
 
 ## Build and test
 
@@ -28,3 +22,11 @@ pnpm test:e2e   # opens the packed CLI's page in Chromium (after pnpm build)
 For this package alone: `pnpm --filter @diffthread/web build` (output in
 `dist/`), `pnpm --filter @diffthread/web test` and
 `pnpm --filter @diffthread/web typecheck`.
+
+## Read more
+
+- [How the page works inside](ARCHITECTURE.md): its folders, where a new file goes, the
+  rules for its code, and its tests.
+- [The design system](../../docs/designs/design-system.md): how it looks, and what each
+  color, size and component is for.
+- [The overview](../../docs/ARCHITECTURE.md): how the packages work together.
