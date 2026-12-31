@@ -572,6 +572,68 @@ test('a small change starts with every card in sight', async ({ page }) => {
   expect(violations).toEqual([]);
 });
 
+/** The opened boxes of the small change can be read in a map that is 495 wide and 336 high, frame not counted. */
+for (const { width, isOpen, withCode } of [
+  { width: 1440, isOpen: true, withCode: false },
+  { width: 880, isOpen: true, withCode: true },
+  { width: 480, isOpen: false, withCode: false },
+  { width: 480, isOpen: false, withCode: true },
+]) {
+  const beside = withCode ? 'with code open' : 'without code';
+
+  test(`the boxes start ${isOpen ? 'open' : 'closed'} in a window ${String(width)} pixels wide, ${beside}, and stay so in another`, async ({
+    page,
+  }) => {
+    const closedNow = page.getByRole('button', { name: /^Open / }).and(page.locator(roundButton));
+    const openNow = page.getByRole('button', { name: /^Close / }).and(page.locator(roundButton));
+
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await showMapOf(page, served, smallChange());
+
+    if (withCode) {
+      await page.locator(SHARED_PARTS.card).first().press('Enter');
+      await expect(panelOf(page)).toBeVisible();
+    }
+
+    await button(page, 'Boxes of files').click();
+    await expect(isOpen ? openNow : closedNow).toHaveCount(2);
+    await nextFrames(page);
+
+    if (withCode) {
+      await expect(panelOf(page)).toBeVisible();
+      expect((await placeOf(mapOf(page))).width).toBeLessThan(width === 880 ? 495 : width);
+    } else {
+      expect(await isWholeInMap(page, page.locator(group).first())).toBe(true);
+      expect(await isWholeInMap(page, page.locator(group).last())).toBe(true);
+    }
+
+    const [shown, inIt] = await page
+      .getByRole('region', { name: 'What the marks mean' })
+      .evaluate((legend) => {
+        const { height } = legend.getBoundingClientRect();
+
+        legend.style.minHeight = '0';
+
+        return [height, legend.getBoundingClientRect().height];
+      });
+
+    expect(shown, 'as high as what is in it').toBe(inIt);
+
+    await page.setViewportSize({ width: isOpen ? 480 : 1440, height: 900 });
+    await nextFrames(page);
+    await expect(isOpen ? openNow : closedNow).toHaveCount(2);
+
+    await button(page, 'Boxes of files').click();
+    await expect(page.locator(group)).toHaveCount(0);
+    await button(page, 'Boxes of files').click();
+    await expect(isOpen ? openNow : closedNow).toHaveCount(2);
+  });
+}
+
+/** A little more than the room beside the name of a file, which comes into sight with it. */
+const BESIDE_NAME = 12;
+
 test('a press on a line between two files lists its links, and keeps both files in sight', async ({
   page,
 }) => {
@@ -626,7 +688,7 @@ test('a press on a line between two files lists its links, and keeps both files 
       expect(Math.min(...words.map(({ x }) => x))).toBeGreaterThan(map.x);
       expect(now.y).toBe(before.y);
 
-      if (farthest + slid <= map.x + map.width) {
+      if (farthest + BESIDE_NAME + slid <= map.x + map.width) {
         expect(slid).toBe(0);
         still += 1;
       }

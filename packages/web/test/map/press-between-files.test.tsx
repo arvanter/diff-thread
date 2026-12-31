@@ -152,7 +152,7 @@ describe('a press on a line between two files', () => {
     show(threeFiles());
     fireEvent.click(found(pressableLines()[1]));
 
-    expect(status()).toBe('send uses fee');
+    expect(status()).toBe('send references fee');
     expect(title()).toContain('send');
   });
 
@@ -401,7 +401,7 @@ describe('the lines between files without a free way', () => {
 
     press(within(found(first)).getByRole('button'));
 
-    expect(status()).toBe('use uses run');
+    expect(status()).toBe('use references run');
     expect(all(`${lineOfBoxes}[data-is-picked="true"]`)).toHaveLength(1);
   });
 });

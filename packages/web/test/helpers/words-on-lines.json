@@ -45,35 +45,35 @@
     "picks": {
       "the box Folder": {
         "lit": {
-          "0 1": { "ins": 9, "outs": 0, "at": "1241.3 313 73.4 22", "isInRow": true },
-          "0 2": { "ins": 6, "outs": 1, "at": "918.513 481 154.975 22", "isInRow": true },
-          "0 3": { "ins": 10, "outs": 4, "at": "733.425 193 163.15 22", "isInRow": true },
-          "0 4": { "ins": 0, "outs": 5, "at": "1169.213 481 81.575 22", "isInRow": true },
-          "0 5": { "ins": 4, "outs": 3, "at": "681.213 326 81.575 44", "isInRow": false },
-          "0 6": { "ins": 3, "outs": 0, "at": "553.3 253 73.4 22", "isInRow": true },
-          "0 7": { "ins": 3, "outs": 6, "at": "918.513 181 154.975 22", "isInRow": true },
-          "0 8": { "ins": 3, "outs": 0, "at": "369.3 265 73.4 22", "isInRow": true }
+          "0 1": { "ins": 9, "outs": 0, "at": "1212.688 296 130.625 22", "isInRow": true },
+          "0 2": { "ins": 6, "outs": 1, "at": "877.638 493 236.725 22", "isInRow": true },
+          "0 3": { "ins": 10, "outs": 4, "at": "733.6 182 138.8 44", "isInRow": false },
+          "0 4": { "ins": 0, "outs": 5, "at": "1143.95 481 106.1 22", "isInRow": true },
+          "0 5": { "ins": 4, "outs": 3, "at": "636.688 357 130.625 44", "isInRow": false },
+          "0 6": { "ins": 3, "outs": 0, "at": "371.688 253 130.625 22", "isInRow": true },
+          "0 7": { "ins": 3, "outs": 6, "at": "877.638 181 236.725 22", "isInRow": true },
+          "0 8": { "ins": 3, "outs": 0, "at": "553.688 241 130.625 22", "isInRow": true }
         },
         "softer": "1 2, 1 3, 1 5, 1 6, 1 7, 2 5, 3 5, 3 6, 3 7, 4 5, 5 6, 5 7, 5 8"
       },
       "the card PageMemory": {
         "lit": {
-          "0 1": { "ins": 0, "outs": 1, "at": "1237.213 313 81.575 22", "isInRow": true },
-          "1 3": { "ins": 4, "outs": 1, "at": "961.513 -59 154.975 22", "isInRow": true },
-          "1 5": { "ins": 5, "outs": 0, "at": "997.3 457 73.4 22", "isInRow": true },
-          "1 6": { "ins": 1, "outs": 0, "at": "745.213 -83 81.575 22", "isInRow": true }
+          "0 1": { "ins": 0, "outs": 1, "at": "1223.95 313 106.1 22", "isInRow": true },
+          "1 3": { "ins": 4, "outs": 1, "at": "919.638 -59 236.725 22", "isInRow": true },
+          "1 5": { "ins": 5, "outs": 0, "at": "863.688 457 130.625 22", "isInRow": true },
+          "1 6": { "ins": 1, "outs": 0, "at": "721.688 -83 130.625 22", "isInRow": true }
         },
         "softer": "0 3, 0 4, 1 4, 3 5, 3 6"
       },
       "the file folders.ts": {
         "lit": {
-          "0 1": { "ins": 5, "outs": 0, "at": "1241.3 313 73.4 22", "isInRow": true },
-          "0 2": { "ins": 3, "outs": 0, "at": "959.3 481 73.4 22", "isInRow": true },
-          "0 3": { "ins": 10, "outs": 0, "at": "751.213 193 81.575 22", "isInRow": true },
-          "0 5": { "ins": 3, "outs": 0, "at": "681.3 337 73.4 22", "isInRow": true },
-          "0 6": { "ins": 1, "outs": 0, "at": "553.213 253 81.575 22", "isInRow": true },
-          "0 7": { "ins": 0, "outs": 2, "at": "955.213 181 81.575 22", "isInRow": true },
-          "0 8": { "ins": 2, "outs": 0, "at": "369.3 265 73.4 22", "isInRow": true }
+          "0 1": { "ins": 5, "outs": 0, "at": "1212.688 296 130.625 22", "isInRow": true },
+          "0 2": { "ins": 3, "outs": 0, "at": "930.688 481 130.625 22", "isInRow": true },
+          "0 3": { "ins": 10, "outs": 0, "at": "733.6 193 138.8 22", "isInRow": true },
+          "0 5": { "ins": 3, "outs": 0, "at": "636.688 367 130.625 22", "isInRow": true },
+          "0 6": { "ins": 1, "outs": 0, "at": "371.688 253 130.625 22", "isInRow": true },
+          "0 7": { "ins": 0, "outs": 2, "at": "942.95 181 106.1 22", "isInRow": true },
+          "0 8": { "ins": 2, "outs": 0, "at": "553.688 241 130.625 22", "isInRow": true }
         },
         "softer": "1 2, 1 3, 1 5, 1 6, 1 7, 2 5, 3 5, 3 6, 3 7, 5 6, 5 7, 5 8"
       }
@@ -125,35 +125,35 @@
     "picks": {
       "the box Folder": {
         "lit": {
-          "0 1": { "ins": 9, "outs": 0, "at": "1557.3 229 73.4 22", "isInRow": true },
-          "0 2": { "ins": 6, "outs": 1, "at": "1146.513 517 154.975 22", "isInRow": true },
-          "0 3": { "ins": 10, "outs": 4, "at": "901.425 241 163.15 22", "isInRow": true },
-          "0 4": { "ins": 0, "outs": 5, "at": "1447.213 505 81.575 22", "isInRow": true },
-          "0 5": { "ins": 4, "outs": 3, "at": "804.213 381 81.575 44", "isInRow": false },
-          "0 6": { "ins": 3, "outs": 0, "at": "525.3 301 73.4 22", "isInRow": true },
-          "0 7": { "ins": 3, "outs": 6, "at": "1146.513 229 154.975 22", "isInRow": true },
-          "0 8": { "ins": 3, "outs": 0, "at": "731.3 673 73.4 22", "isInRow": true }
+          "0 1": { "ins": 9, "outs": 0, "at": "1475.688 265 130.625 22", "isInRow": true },
+          "0 2": { "ins": 6, "outs": 1, "at": "1105.638 517 236.725 22", "isInRow": true },
+          "0 3": { "ins": 10, "outs": 4, "at": "901.55 241 244.9 22", "isInRow": true },
+          "0 4": { "ins": 0, "outs": 5, "at": "1433.95 505 106.1 22", "isInRow": true },
+          "0 5": { "ins": 4, "outs": 3, "at": "804.688 381 130.625 44", "isInRow": false },
+          "0 6": { "ins": 3, "outs": 0, "at": "467.688 301 130.625 22", "isInRow": true },
+          "0 7": { "ins": 3, "outs": 6, "at": "1146.638 229 236.725 22", "isInRow": true },
+          "0 8": { "ins": 3, "outs": 0, "at": "703.688 673 130.625 22", "isInRow": true }
         },
         "softer": "1 2, 1 3, 1 5, 1 6, 1 7, 2 5, 3 5, 3 6, 3 7, 4 5, 5 6, 5 7, 5 8"
       },
       "the card PageMemory": {
         "lit": {
-          "0 1": { "ins": 0, "outs": 1, "at": "1507.213 265 81.575 22", "isInRow": true },
-          "1 3": { "ins": 4, "outs": 1, "at": "1111.513 -59 154.975 22", "isInRow": true },
-          "1 5": { "ins": 5, "outs": 0, "at": "1301.3 481 73.4 22", "isInRow": true },
-          "1 6": { "ins": 1, "outs": 0, "at": "901.213 -83 81.575 22", "isInRow": true }
+          "0 1": { "ins": 0, "outs": 1, "at": "1494.95 265 106.1 22", "isInRow": true },
+          "1 3": { "ins": 4, "outs": 1, "at": "1069.638 -59 236.725 22", "isInRow": true },
+          "1 5": { "ins": 5, "outs": 0, "at": "1273.688 481 130.625 22", "isInRow": true },
+          "1 6": { "ins": 1, "outs": 0, "at": "877.688 -83 130.625 22", "isInRow": true }
         },
         "softer": "0 3, 0 4, 1 4, 3 5, 3 6"
       },
       "the file folders.ts": {
         "lit": {
-          "0 1": { "ins": 5, "outs": 0, "at": "1557.3 229 73.4 22", "isInRow": true },
-          "0 2": { "ins": 3, "outs": 0, "at": "1187.3 517 73.4 22", "isInRow": true },
-          "0 3": { "ins": 10, "outs": 0, "at": "937.213 241 81.575 22", "isInRow": true },
-          "0 5": { "ins": 3, "outs": 0, "at": "849.3 361 73.4 22", "isInRow": true },
-          "0 6": { "ins": 1, "outs": 0, "at": "517.213 301 81.575 22", "isInRow": true },
-          "0 7": { "ins": 0, "outs": 2, "at": "1183.213 229 81.575 22", "isInRow": true },
-          "0 8": { "ins": 2, "outs": 0, "at": "731.3 673 73.4 22", "isInRow": true }
+          "0 1": { "ins": 5, "outs": 0, "at": "1475.688 265 130.625 22", "isInRow": true },
+          "0 2": { "ins": 3, "outs": 0, "at": "1158.688 517 130.625 22", "isInRow": true },
+          "0 3": { "ins": 10, "outs": 0, "at": "909.6 241 138.8 22", "isInRow": true },
+          "0 5": { "ins": 3, "outs": 0, "at": "804.688 381 130.625 22", "isInRow": true },
+          "0 6": { "ins": 1, "outs": 0, "at": "467.688 301 130.625 22", "isInRow": true },
+          "0 7": { "ins": 0, "outs": 2, "at": "1170.95 229 106.1 22", "isInRow": true },
+          "0 8": { "ins": 2, "outs": 0, "at": "703.688 673 130.625 22", "isInRow": true }
         },
         "softer": "1 2, 1 3, 1 5, 1 6, 1 7, 2 5, 3 5, 3 6, 3 7, 5 6, 5 7, 5 8"
       }

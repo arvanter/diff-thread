@@ -96,7 +96,7 @@ test('the command says what it is doing, and prints nothing but the address', as
     .toEqual([
       'diffthread: getting the code before and after the change',
       'diffthread: reading the code',
-      'diffthread: following what uses what',
+      'diffthread: following what references what',
       'diffthread: collecting the code to show',
       'diffthread: serving the review page; press Ctrl-C to stop',
       '',

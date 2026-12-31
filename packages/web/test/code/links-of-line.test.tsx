@@ -45,7 +45,13 @@ const sameStart = (): ReviewPackage =>
 /** The lines of `src/p.ts` in the change around a pick. */
 const [TO_B, TO_U, TO_T] = [0, 1, 3];
 
-const LINKS = ['b1 uses p1', 'b2 uses p2', 'p1 uses b3', 'p2 uses b4', 'p3 uses b5'];
+const LINKS = [
+  'b1 references p1',
+  'b2 references p2',
+  'p1 references b3',
+  'p2 references b4',
+  'p3 references b5',
+];
 
 function showBoxes(reviewPackage = aroundAPick()): void {
   showMap(reviewPackage);
@@ -103,18 +109,18 @@ describe('the links behind a line', () => {
     pressLine(0);
 
     expect(parts()).toEqual(['From b1 to a1']);
-    expect(links()).toEqual(['b1 used a1', 'b2 used a1']);
+    expect(links()).toEqual(['b1 referenced a1', 'b2 referenced a1']);
   });
 
   it('each open the lines where the one uses the other, and lead back to the list', () => {
     showBoxes();
     pressLine(TO_B);
-    pressLink('b1 uses p1');
+    pressLink('b1 references p1');
 
     expect(title()).toBe('b1');
-    expect(linkBar()).toMatch(/^b1 uses p1: line 3,/u);
+    expect(linkBar()).toMatch(/^b1 references p1: line 3,/u);
     expect(hasList()).toBe(false);
-    expect(status()).toBe('b1 uses p1');
+    expect(status()).toBe('b1 references p1');
     expect(pickedLines()).toBe(1);
     expect(ends()).toEqual(['src/b.ts', 'src/p.ts']);
 
@@ -128,7 +134,7 @@ describe('the links behind a line', () => {
   it('are one step before the code, so that “Back” leads through all code to them', () => {
     showBoxes();
     pressLine(TO_B);
-    pressLink('p1 uses b3');
+    pressLink('p1 references b3');
     press(inPanel(/^Open b3/u));
 
     expect(title()).toBe('b3');
@@ -137,7 +143,7 @@ describe('the links behind a line', () => {
     press(inPanel(/^Back to p1/u));
 
     expect(title()).toBe('p1');
-    expect(status()).toBe('p1 uses b3');
+    expect(status()).toBe('p1 references b3');
 
     press(backToLinks());
 
@@ -150,21 +156,21 @@ describe('the links behind a line', () => {
 
     expect(ends()).toEqual(['src/a.ts', 'src/b.ts', 'src/d.ts']);
     expect(links()).toEqual([
-      'a1 uses b1 through unchanged code',
-      'a1 uses d1 through unchanged code',
+      'a1 references b1 through unchanged code',
+      'a1 references d1 through unchanged code',
     ]);
 
-    pressLink('a1 uses b1 through unchanged code');
+    pressLink('a1 references b1 through unchanged code');
 
-    expect(linkBar()).toMatch(/^a1 uses x: /u);
-    expect(status()).toBe('a1 uses b1');
+    expect(linkBar()).toMatch(/^a1 references x: /u);
+    expect(status()).toBe('a1 references b1');
     expect(ends()).toEqual(['src/a.ts', 'src/b.ts']);
 
     press(backToLinks());
-    pressLink('a1 uses d1 through unchanged code');
+    pressLink('a1 references d1 through unchanged code');
 
-    expect(linkBar()).toMatch(/^a1 uses x: /u);
-    expect(status()).toBe('a1 uses d1');
+    expect(linkBar()).toMatch(/^a1 references x: /u);
+    expect(status()).toBe('a1 references d1');
     expect(ends()).toEqual(['src/a.ts', 'src/d.ts']);
   });
 
@@ -172,7 +178,7 @@ describe('the links behind a line', () => {
     showBoxes(linkedFiles(['a', 'b'], 'a/a1 - b/b1', 'a/a1 > x/x', 'x/x > b/b1', 'a/a2 > b/b2'));
     pressLine(0);
 
-    expect(links()).toEqual(['a1 used b1, now through unchanged code', 'a2 uses b2']);
+    expect(links()).toEqual(['a1 referenced b1, now through unchanged code', 'a2 references b2']);
   });
 
   it('say in which file a name is that several of them have', () => {
@@ -180,8 +186,8 @@ describe('the links behind a line', () => {
     pressLine(0);
 
     expect(links()).toEqual([
-      'a1 uses b1 in src/b.ts through unchanged code',
-      'a1 uses b1 in src/d.ts through unchanged code',
+      'a1 references b1 in src/b.ts through unchanged code',
+      'a1 references b1 in src/d.ts through unchanged code',
     ]);
   });
 
@@ -213,15 +219,27 @@ describe('hostile names behind a line', () => {
 
     expect(heading().textContent).toBe(`b3 and ${shown}, 5 links`);
     expect(list().textContent).toContain(`From b3 to ${shown}`);
-    expect(list().textContent).toContain(`b1 uses ${shown}`);
+    expect(list().textContent).toContain(`b1 references ${shown}`);
     expect(panel().querySelector('img')).toBeNull();
   });
 });
 
 describe('a line with one link', () => {
   it.each([
-    { what: 'a direct one', line: TO_U, bar: 'u1 uses p1: ', picked: 'u1 uses p1', other: 'u' },
-    { what: 'one on a way', line: TO_T, bar: 'p2 uses x: ', picked: 'p2 uses t1', other: 't' },
+    {
+      what: 'a direct one',
+      line: TO_U,
+      bar: 'u1 references p1: ',
+      picked: 'u1 references p1',
+      other: 'u',
+    },
+    {
+      what: 'one on a way',
+      line: TO_T,
+      bar: 'p2 references x: ',
+      picked: 'p2 references t1',
+      other: 't',
+    },
   ])('opens it straight away: $what', ({ line, bar, picked, other }) => {
     showBoxes();
     pressLine(line);
@@ -261,7 +279,7 @@ describe('a line that is pressed again', () => {
   it('leads back to the list while one of its links is open', () => {
     showBoxes();
     pressLine(TO_B);
-    pressLink('p1 uses b3');
+    pressLink('p1 references b3');
     pressLine(TO_B);
 
     expect(links()).toEqual(LINKS);
@@ -301,7 +319,7 @@ describe('the list of the links', () => {
     {
       what: 'the next piece',
       go: () => {
-        pressLink('p1 uses b3');
+        pressLink('p1 references b3');
         press(inPanel(/^Next/u));
       },
       shows: 'p2',
@@ -368,7 +386,7 @@ describe('the list of the links', () => {
 
       expect(links()).toEqual(LINKS);
 
-      pressLink('p2 uses b4');
+      pressLink('p2 references b4');
 
       expect(title()).toBe('p2');
 
@@ -385,7 +403,7 @@ describe('the list of the links', () => {
 
     expect(links()).toEqual(LINKS);
 
-    pressLink('p1 uses b3');
+    pressLink('p1 references b3');
     press(backToLinks());
     press(inPanel('Back to the map'));
 
@@ -407,7 +425,7 @@ describe('the focus after closing', () => {
   it('is on the file with the code from a link', () => {
     showBoxes();
     pressLine(TO_B);
-    pressLink('b1 uses p1');
+    pressLink('b1 references p1');
     press(inPanel('Close'));
 
     expect(document.activeElement).toBe(fileNamed('b'));

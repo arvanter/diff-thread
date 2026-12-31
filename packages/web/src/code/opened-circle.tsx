@@ -150,7 +150,7 @@ export const OpenedCircle = ({
     <>
       <p className="note">
         {FACT_WORDS[FactKind.circularDependency].meaning} Each line below is the first one in the
-        new code that calls or uses the next piece.
+        new code that calls or references the next piece.
       </p>
       <ol aria-label="The steps of the circle" className="circle-steps">
         {steps.map((step, index) => (

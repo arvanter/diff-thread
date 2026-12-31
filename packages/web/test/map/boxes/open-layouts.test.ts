@@ -348,6 +348,29 @@ describe.each(BOTH)('a map that was asked for before, %s', (mode) => {
     expect(map(mode, open) === opened).toBe(true);
   });
 
+  it('is the same object after other boxes were opened, until 20 others were asked for later', () => {
+    const change = changeIn(bigChange(7));
+    const map = layoutsOf(change);
+    const { groups } = change.grouped;
+    const pairs = groups.flatMap((one, i) => groups.slice(i + 1).map((other) => [one, other]));
+    const others = pairs.slice(0, 20).map((open) => new Set(open));
+    const open = everyBox(change);
+    const opened = map(mode, open);
+
+    expect(others).toHaveLength(20);
+
+    others.slice(1).forEach((other) => map(mode, other));
+
+    expect(map(mode, open) === opened).toBe(true);
+
+    others.forEach((other) => map(mode, other));
+
+    const anew = map(mode, open);
+
+    expect(anew === opened).toBe(false);
+    expect(anew).toEqual(opened);
+  });
+
   it('is the same when the other kind of cards was asked for first', () => {
     const map = layoutsOf(big);
     const open = named(big, 'Folder');

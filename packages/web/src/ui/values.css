@@ -45,6 +45,7 @@
 
   --time-quick: 120ms;
   --time-move: 240ms;
+  --time-open: 300ms;
   --time-far: 480ms;
   --ease: cubic-bezier(0.3, 0, 0.2, 1);
 

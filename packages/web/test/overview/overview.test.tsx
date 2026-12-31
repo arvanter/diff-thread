@@ -202,7 +202,7 @@ describe('overview: the warnings', () => {
     const callers = partNamed('Callers not updated 1');
     const gaps = partNamed('Gap 2');
 
-    expect(textOf(callers)).toContain('some code that uses it directly did not');
+    expect(textOf(callers)).toContain('some code that references it directly did not');
     expect(itemsOf(callers)).toEqual(['settle src/settle.ts:10, story 1']);
     expect(textOf(gaps)).toContain('the code alone doesn’t say what');
     expect(itemsOf(gaps)).toEqual([
@@ -221,9 +221,9 @@ describe('overview: the warnings', () => {
     expect(itemsOf(circles)).toHaveLength(1);
     expect(steps.map(textOf)).toEqual([
       'RefundService.refund src/refund.ts:10, story 1',
-      'uses between src/between.ts:12, unchanged code',
-      'uses settle src/settle.ts:10, story 1',
-      'uses RefundService.refund again',
+      'references between src/between.ts:12, unchanged code',
+      'references settle src/settle.ts:10, story 1',
+      'references RefundService.refund again',
     ]);
   });
 
@@ -237,7 +237,7 @@ describe('overview: the warnings', () => {
     });
 
     expect(textOf(partNamed('Circular dependency 1'))).toContain(
-      'uses between src/between.ts:12, in a changed generated file',
+      'references between src/between.ts:12, in a changed generated file',
     );
   });
 
@@ -257,7 +257,7 @@ describe('overview: the warnings', () => {
     });
 
     expect(textOf(partNamed('Circular dependency 1'))).toContain(
-      'uses fetchOrder src/api.generated.ts, not in a story',
+      'references fetchOrder src/api.generated.ts, not in a story',
     );
   });
 
@@ -269,8 +269,8 @@ describe('overview: the warnings', () => {
     expect(partNamed('Warnings').contains(used)).toBe(false);
     expect(partNamed('Also worth knowing').contains(used)).toBe(true);
     expect(itemsOf(used)).toEqual([
-      'RefundService.refund src/refund.ts:10, story 1, used by 7 pieces of code',
-      'Money src/money.ts:10 in the old code, story 2, was used by 3 pieces of code',
+      'RefundService.refund src/refund.ts:10, story 1, referenced by 7 pieces of code',
+      'Money src/money.ts:10 in the old code, story 2, was referenced by 3 pieces of code',
     ]);
   });
 
@@ -417,10 +417,10 @@ describe('overview: the stories', () => {
     expect(first).toContain('1 RefundService.refund src/refund.ts:10');
     expect(first).toContain('2 pieces of code, 13 lines added, 3 removed.');
     expect(first).toContain('Leads into story 2.');
-    expect(first).not.toContain('used by');
+    expect(first).not.toContain('referenced by');
     expect(second).toContain('2 Money src/money.ts:10 in the old code');
     expect(second).toContain('1 piece of code, 8 lines removed.');
-    expect(second).toContain('Its code is used by story 1.');
+    expect(second).toContain('Its code is referenced by story 1.');
     expect(second).not.toContain('Leads into');
   });
 

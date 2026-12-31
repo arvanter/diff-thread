@@ -43,13 +43,13 @@ export function nameOrPath(name: Exclude<WordsNamesAndPaths[number], string>): s
   return 'path' in name ? visible(name.whole ?? name.path) : nameInWords(name);
 }
 
-/** `pay uses send`. */
+/** `pay references send`. */
 export function linkInWords({
   from,
   to,
   isOldUse,
 }: Pick<Connection, 'from' | 'to' | 'isOldUse'>): WordsAndNames {
-  return [from.symbol, isOldUse ? ' used ' : ' uses ', to.symbol];
+  return [from.symbol, isOldUse ? ' referenced ' : ' references ', to.symbol];
 }
 
 /** `pay → log → pay`. */
@@ -57,10 +57,10 @@ export function circlePath(circle: readonly CodeRef[]): WordsAndNames {
   return circle.flatMap(({ symbol }, index) => (index === 0 ? [symbol] : [' → ', symbol]));
 }
 
-/** `pay uses log, which uses pay again`. */
+/** `pay references log, which references pay again`. */
 export function circleInWords(circle: readonly CodeRef[]): WordsAndNames {
   const between = (index: number): string[] =>
-    index === 0 ? [] : [index === 1 ? ' uses ' : ', which uses '];
+    index === 0 ? [] : [index === 1 ? ' references ' : ', which references '];
 
   return [...circle.flatMap(({ symbol }, index) => [...between(index), symbol]), ' again'];
 }
@@ -85,11 +85,11 @@ export function linesInWords({ lines, isOldCode, isPartlyUnknown }: SpotLines): 
 
 const USED: Readonly<Record<EdgeKind, string>> = {
   [EdgeKind.call]: 'called',
-  [EdgeKind.reference]: 'used',
-  [EdgeKind.typeUsage]: 'used as a type',
+  [EdgeKind.reference]: 'referenced',
+  [EdgeKind.typeUsage]: 'referenced as a type',
 };
 
-/** `Called and used as a type here`. */
+/** `Called and referenced as a type here`. */
 export function usedHere(kinds: readonly EdgeKind[]): string {
   return `${capitalized(listOf(kinds.map((kind) => USED[kind])))} here`;
 }

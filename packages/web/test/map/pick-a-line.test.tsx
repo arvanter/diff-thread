@@ -129,7 +129,7 @@ describe('a press on a line between boxes', () => {
     expect(countOf(lineOfBoxes, FrameState.picked)).toBe(0);
     expect(countOf(file, FrameState.dimmed)).toBe(0);
     expect(isOpen()).toBe(true);
-    expect(inPanel('p1 uses b3')).toBeDefined();
+    expect(inPanel('p1 references b3')).toBeDefined();
   });
 });
 

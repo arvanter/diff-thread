@@ -68,7 +68,7 @@ const CodeTools = ({
   panel,
   parts,
   marks,
-  actions: { open, showColumns },
+  actions: { goOn, showColumns },
 }: Omit<PanelHeadProps, 'titleRef' | 'mapKind' | 'list'>): JSX.Element => {
   const { previous, next } = neighbours(review.stories, panel);
 
@@ -79,7 +79,7 @@ const CodeTools = ({
         <Tool
           title={nameInWords(previous.change.symbol)}
           onPress={() => {
-            open(previous);
+            goOn(previous);
           }}
         >
           Previous: <CodeName symbol={previous.change.symbol} />
@@ -89,7 +89,7 @@ const CodeTools = ({
         <Tool
           title={nameInWords(next.change.symbol)}
           onPress={() => {
-            open(next);
+            goOn(next);
           }}
         >
           Next: <CodeName symbol={next.change.symbol} />

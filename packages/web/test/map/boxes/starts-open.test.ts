@@ -43,6 +43,17 @@ describe('a change that can be read at once', () => {
     expect(startsOpen([box(2000, 200), box(2000, 200)], size(4100, 200))).toBe(false);
   });
 
+  it.each([
+    { what: 'as wide and as high', width: 580, height: 420, isSmall: true },
+    { what: 'one pixel wider', width: 581, height: 420, isSmall: false },
+    { what: 'one pixel higher', width: 580, height: 421, isSmall: false },
+  ])('is told by the room it is asked for: $what', ({ width, height, isSmall }) => {
+    const room = { width: 580 * 0.6 + 48, height: 420 * 0.6 + 48 };
+
+    expect(startsOpen([box(100, 100)], size(width, height), room)).toBe(isSmall);
+    expect(startsOpen([box(width, height)], size(100, 100), room)).toBe(isSmall);
+  });
+
   it('is one that has nothing on its map', () => {
     expect(startsOpen([], size(0, 0))).toBe(true);
   });

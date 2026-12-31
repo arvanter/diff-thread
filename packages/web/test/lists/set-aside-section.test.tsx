@@ -394,7 +394,7 @@ describe('set-aside section: the lines of a file', () => {
     const item = open('Tests 1', 'src/page.spec.ts');
 
     expect(within(item).getAllByRole('note').map(textOf)).toEqual([
-      'No line of this file changed. A file that it uses did, such as a template, or only something about the file itself, such as whether it can be run.',
+      'No line of this file changed. A file that it references did, such as a template, or only something about the file itself, such as whether it can be run.',
     ]);
   });
 

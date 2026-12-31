@@ -23,6 +23,6 @@ Mechanical changes: none
 Test changes: none
 
 Unresolved references (1)
-  lookup (src/lookup.ts) uses service[key]: dynamic-property-access
+  lookup (src/lookup.ts) references service[key]: dynamic-property-access
 
 Warnings: none

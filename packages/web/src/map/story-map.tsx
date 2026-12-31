@@ -9,18 +9,22 @@ import { GroupLegend } from './boxes/group-legend.js';
 import { GroupsOnMap } from './boxes/groups-on-map.js';
 import { useLinesBehind, type LinesBehind } from './boxes/lines-behind.js';
 import { LinesBehindButton } from './boxes/lines-behind-button.js';
-import type { CardMode } from './card-text.js';
 import { endFurtherRight, keyOf, spotOnMap, useDrawnMap, type ShownMap } from './drawn-map.js';
 import { FoldersOnMap } from './folders-on-map.js';
-import { MapAndPanel } from './map-and-panel.js';
+import { MapAndPanel, RoomForBoxes } from './map-and-panel.js';
 import { MapLegend } from './map-legend.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { MapKind, clearPicked, shownMap, type MapSpot } from './map-state.js';
+import { MapKind, clearPicked, shownMap, type MapSpot, type MapState } from './map-state.js';
 import { MapToolbar } from './map-toolbar.js';
 import { MapView } from './map-view.js';
 import { StoriesOnMap } from './stories-on-map.js';
 
-interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'> {
+/** Whether it is asked yet which boxes of files have room to start open. */
+function isRoomKnown({ kind }: ShownMap, { openGroups }: MapState): boolean {
+  return kind !== MapKind.group || openGroups !== undefined;
+}
+
+interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'>, Pick<PageMemory, 'groupLayoutOf'> {
   review: Review;
   map: ShownMap;
   /** The card of what is open beside the map: its code, or a link or a circle there. */
@@ -46,8 +50,13 @@ const DrawnMap = memo(
     onOpenFile,
     onOpenCardInBox,
     onOpenGroupLine,
+    groupLayoutOf,
     ...props
   }: DrawnMapProps): JSX.Element => {
+    if (!isRoomKnown(map, props.state)) {
+      return <RoomForBoxes change={props.change} groupLayoutOf={groupLayoutOf} />;
+    }
+
     const { layout } = map;
     const onMap = { ...props, openedCard: isCodeOpened ? openedSpot : undefined };
 
@@ -87,21 +96,26 @@ const DrawnMap = memo(
 interface LegendProps extends Omit<ComponentProps<typeof MapLegend>, 'trees' | 'level'> {
   review: Review;
   map: ShownMap;
-  mode: CardMode;
+  state: MapState;
 }
 
-const Legend = ({ review, map, mode, ...props }: LegendProps): JSX.Element =>
-  map.kind === MapKind.group ? (
+const Legend = ({ review, map, state, ...props }: LegendProps): JSX.Element | null => {
+  if (!isRoomKnown(map, state)) {
+    return null;
+  }
+
+  return map.kind === MapKind.group ? (
     <GroupLegend
       layout={map.layout}
       pick={map.pick}
-      mode={mode}
+      mode={state.mode}
       hasOpenFile={props.hasOpenedCard}
       helpId={props.helpId}
     />
   ) : (
     <MapLegend trees={review.trees} level={map.level} {...props} />
   );
+};
 
 interface StoryMapProps {
   review: Review;
@@ -149,6 +163,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const opened = openedBeside(panel);
   const actions = useMapActions(review, memory);
   const linesBehind = useLinesBehind(map, actions.onOpenLineFromList);
+  const shown = { review, map, state, helpId };
   const isFull = panel.layout === PanelLayout.full;
 
   return (
@@ -168,15 +183,13 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
         map={
           isFull ? null : (
             <DrawnMap
-              review={review}
-              map={map}
-              state={state}
+              {...shown}
+              groupLayoutOf={groupLayoutOf}
               change={change}
               reviewed={reviewed}
               placesRef={placesRef}
               {...opened}
               {...actions}
-              helpId={helpId}
             />
           )
         }
@@ -191,13 +204,10 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
       />
       {isFull ? null : (
         <Legend
-          review={review}
-          map={map}
-          mode={state.mode}
+          {...shown}
           shownPath={shownPath}
           hasOpenedCard={opened.isCodeOpened && opened.openedSpot !== undefined}
           hasReviewed={reviewed.size > 0}
-          helpId={helpId}
         />
       )}
     </>

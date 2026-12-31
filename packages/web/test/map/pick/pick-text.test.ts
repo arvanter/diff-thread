@@ -76,7 +76,7 @@ describe('the label of a pick of code', () => {
   const numbers = { usedBy: { pieces: 38 }, uses: { pieces: 19 } };
 
   it('names a box by the code that it is named after', () => {
-    expect(textOf(GROUP, numbers).label).toBe('`a1`: used by 38, uses 19');
+    expect(textOf(GROUP, numbers).label).toBe('`a1`: referenced by 38, references 19');
   });
 
   it('says of the files on their own what they are', () => {
@@ -91,26 +91,26 @@ describe('the label of a pick of code', () => {
     const file = found(groupAt(REVIEW, 0).files[0]);
 
     expect(textOf({ kind: PickedKind.file, file }, numbers).label).toBe(
-      '[short name of src/a.ts]: used by 38, uses 19',
+      '[short name of src/a.ts]: referenced by 38, references 19',
     );
   });
 
   it('names a piece of code', () => {
-    expect(textOf(CODE, numbers).label).toBe('`a1`: used by 38, uses 19');
+    expect(textOf(CODE, numbers).label).toBe('`a1`: referenced by 38, references 19');
   });
 
   it('has the numbers for one, and for more than a thousand', () => {
     expect(labelFor({ usedBy: { pieces: 1 }, uses: { pieces: 1204 } })).toBe(
-      '`a1`: used by 1, uses 1,204',
+      '`a1`: referenced by 1, references 1,204',
     );
   });
 
   it('says of each number by itself that it may be too small', () => {
     expect(labelFor({ usedBy: { pieces: 3, isAtLeast: true }, uses: { pieces: 2 } })).toBe(
-      '`a1`: used by at least 3, uses 2',
+      '`a1`: referenced by at least 3, references 2',
     );
     expect(labelFor({ usedBy: { pieces: 3 }, uses: { pieces: 2, isAtLeast: true } })).toBe(
-      '`a1`: used by 3, uses at least 2',
+      '`a1`: referenced by 3, references at least 2',
     );
   });
 
@@ -118,9 +118,11 @@ describe('the label of a pick of code', () => {
     for (const isAtLeast of [false, true]) {
       const none = { pieces: 0, isAtLeast };
 
-      expect(labelFor({ usedBy: none, uses: { pieces: 2 } })).toBe('`a1`: no use found, uses 2');
+      expect(labelFor({ usedBy: none, uses: { pieces: 2 } })).toBe(
+        '`a1`: no reference to it found, references 2',
+      );
       expect(labelFor({ usedBy: { pieces: 3 }, uses: none })).toBe(
-        '`a1`: used by 3, nothing it uses was found',
+        '`a1`: referenced by 3, no reference from it found',
       );
       expect(labelFor({ usedBy: none, uses: none })).toBe('`a1`: no link found');
     }
@@ -130,17 +132,19 @@ describe('the label of a pick of code', () => {
     const beside = { pieces: 0, isAtLeast: true, hasCodeWithoutCard: true };
 
     expect(labelFor({ usedBy: beside, uses: { pieces: 2 } })).toBe(
-      '`a1`: used by code without a card, uses 2',
+      '`a1`: referenced by code without a card, references 2',
     );
     expect(labelFor({ usedBy: { pieces: 3 }, uses: beside })).toBe(
-      '`a1`: used by 3, uses code without a card',
+      '`a1`: referenced by 3, references code without a card',
     );
     expect(labelFor({ usedBy: beside })).toBe(
-      '`a1`: used by code without a card, nothing it uses was found',
+      '`a1`: referenced by code without a card, no reference from it found',
     );
-    expect(labelFor({ uses: beside })).toBe('`a1`: no use found, uses code without a card');
+    expect(labelFor({ uses: beside })).toBe(
+      '`a1`: no reference to it found, references code without a card',
+    );
     expect(labelFor({ usedBy: beside, uses: beside })).toBe(
-      '`a1`: used by code without a card, uses code without a card',
+      '`a1`: referenced by code without a card, references code without a card',
     );
   });
 
@@ -148,7 +152,7 @@ describe('the label of a pick of code', () => {
     const some = { pieces: 3, isAtLeast: true, hasCodeWithoutCard: true };
 
     expect(labelFor({ usedBy: some, uses: some })).toBe(
-      '`a1`: used by at least 3, uses at least 3',
+      '`a1`: referenced by at least 3, references at least 3',
     );
   });
 });
@@ -206,14 +210,16 @@ describe('the label of a picked line and of a link', () => {
     const [now, before] = [line.toSecond[0], line.toFirst[0]].map(found);
 
     expect(labelOf({ kind: PickedKind.groups, line, only: found(now) }, true)).toBe(
-      '`a1` uses `b1`',
+      '`a1` references `b1`',
     );
-    expect(labelOf({ kind: PickedKind.groups, line, only: found(before) })).toBe('`b2` used `a2`');
+    expect(labelOf({ kind: PickedKind.groups, line, only: found(before) })).toBe(
+      '`b2` referenced `a2`',
+    );
   });
 
   it('names the two pieces of a single link, of the new code and of the old', () => {
-    expect(labelOf(linkOf('a1', 'b1'))).toBe('`a1` uses `b1`');
-    expect(labelOf(linkOf('a1', 'b1'), true)).toBe('`a1` used `b1`');
+    expect(labelOf(linkOf('a1', 'b1'))).toBe('`a1` references `b1`');
+    expect(labelOf(linkOf('a1', 'b1'), true)).toBe('`a1` referenced `b1`');
   });
 });
 

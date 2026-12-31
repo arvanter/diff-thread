@@ -172,6 +172,15 @@ describe.each(BOTH)('the map of the big change, %s', (mode) => {
   });
 });
 
+/** From where on two columns of the kept places are further apart, for the words, and by how much. */
+const ROOM_FOR_WORDS: Record<CardMode, [from: number, by: number][]> = {
+  [CardMode.compact]: [[792, 36]],
+  [CardMode.detailed]: [
+    [996, 48],
+    [1704, 12],
+  ],
+};
+
 describe.each([
   { mode: CardMode.compact, mostCrossing: 13, leastZoom: 0.69 },
   { mode: CardMode.detailed, mostCrossing: 14, leastZoom: 0.59 },
@@ -189,12 +198,19 @@ describe.each([
     ) as Record<CardMode, { boxes: number[][]; lines: [number, number, ...Places][] }>
   )[mode];
 
+  const movedRight = (x: number): number =>
+    ROOM_FOR_WORDS[mode].reduce((place, [from, by]) => (x < from ? place : place + by), x);
+
   it('are the ones that were kept', () => {
     expect(layout.groups.map(({ x, y, width, height }) => [x, y, width, height])).toEqual(
-      recorded.boxes.map((box) => box.slice(0, 4)),
+      recorded.boxes.map(([x = 0, ...rest]) => [movedRight(x), ...rest.slice(0, 3)]),
     );
     expect(lines.map(({ ends, points }) => [...ends, ...points.map(({ x, y }) => [x, y])])).toEqual(
-      recorded.lines,
+      recorded.lines.map(([first, second, ...points]) => [
+        first,
+        second,
+        ...points.map(([x, y]) => [movedRight(x), y]),
+      ]),
     );
   });
 

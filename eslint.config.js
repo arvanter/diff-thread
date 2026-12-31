@@ -243,6 +243,8 @@ export default tseslint.config(
     files: [
       'packages/web/src/map/boxes/**',
       'packages/web/src/map/{fit-text,layout}.ts',
+      'packages/web/src/map/movement/{curve,pieces}.ts',
+      'packages/web/src/map/pick/line-words.ts',
       'packages/web/src/model/{card-links,file-groups,group-links,links-past,placed-code}.ts',
     ],
     rules: {

@@ -630,12 +630,13 @@ test('a gap far down in the list opens with its label in sight, on a page seen f
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test('in a small window all of the panel comes into sight when code opens', async ({ page }) => {
+test('in a small window the page stays when code opens', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 800 });
   await showMap(page, signatureChange);
   await button(page, /^quote/).click();
   await expect(titleOf(page)).toBeFocused();
-  await expect(panelOf(page)).toBeInViewport({ ratio: 0.99 });
+  await expect(titleOf(page)).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

@@ -14,7 +14,7 @@ export const Circle = ({ circle, nameOf }: CircleProps): JSX.Element => (
   <ol className="circle">
     {circle.map((code, index) => (
       <li key={index}>
-        {index === 0 ? null : 'uses '}
+        {index === 0 ? null : 'references '}
         {index === circle.length - 1 ? (
           <>
             <CodeName symbol={code.symbol} /> again

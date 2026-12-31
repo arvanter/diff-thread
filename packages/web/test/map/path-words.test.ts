@@ -187,7 +187,7 @@ describe('what the page says about a path', () => {
       }),
     ).toBe('Path of story 2: 1 changed piece of code, in story 2.');
     expect(wordsFor({ edgeUses }, link('money', 'money'))).toBe(
-      'money uses money: 1 changed piece of code, in story 2.',
+      'money references money: 1 changed piece of code, in story 2.',
     );
   });
 
@@ -204,7 +204,7 @@ describe('what the page says about a path', () => {
       }),
     ).toBe('Path of story 1: 4 changed pieces of code, in 2 stories.');
     expect(wordsFor({ edgeUses }, link('page', 'money'))).toBe(
-      'page uses money: 2 changed pieces of code, in 2 stories.',
+      'page references money: 2 changed pieces of code, in 2 stories.',
     );
     expect(
       wordsFor({ edgeUses }, (review) => ({
@@ -221,7 +221,7 @@ describe('what the page says about a path', () => {
       'Path of page: 4 changed pieces of code, in 2 stories. 2 of its links are only in the old code.',
     );
     expect(wordsFor({ edgeUses }, link('money', 'send'))).toBe(
-      'money used send in the old code: 2 changed pieces of code, in 2 stories.',
+      'money referenced send in the old code: 2 changed pieces of code, in 2 stories.',
     );
   });
 
@@ -232,7 +232,7 @@ describe('what the page says about a path', () => {
       'Path of page: 2 changed pieces of code, in story 1. 1 of its links is only in the old code.',
     );
     expect(wordsFor({ edgeUses }, link('main', 'page'))).toBe(
-      'main used page in the old code: 2 changed pieces of code, in story 1.',
+      'main referenced page in the old code: 2 changed pieces of code, in story 1.',
     );
   });
 
@@ -241,10 +241,10 @@ describe('what the page says about a path', () => {
     const onMap = { isLogInStory: true };
 
     expect(wordsFor({ edgeUses, ...onMap }, link('main', 'log'))).toBe(
-      'main used log in the old code: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+      'main referenced log in the old code: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
     );
     expect(wordsFor({ edgeUses, ...onMap }, link('log', 'send'))).toBe(
-      'log uses send: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+      'log references send: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
     );
   });
 
@@ -448,7 +448,7 @@ describe('what the page says about the path of a box, a file and a line', () => 
     }
 
     expect(wordsAbout(review, { kind: PickedKind.groups, line, only })).toBe(
-      'a1 uses b1: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+      'a1 references b1: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
     );
     expect(wordsAbout(review, { kind: PickedKind.groups, line })).toBe(
       '1 link between a1 and b1: 2 changed and 1 unchanged piece of code, in story 1.',
@@ -462,11 +462,11 @@ describe('what the page says about the path of a box, a file and a line', () => 
       wordsAbout(review, { kind: PickedKind.groups, line, only });
 
     expect(line.toSecond.map(wordsOfOnly)).toEqual([
-      'a1 uses b1: 2 changed pieces of code, in story 1.',
-      'a2 used b1 in the old code: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
+      'a1 references b1: 2 changed pieces of code, in story 1.',
+      'a2 referenced b1 in the old code: 2 changed and 1 unchanged piece of code, in story 1. 1 of its links is only in the old code.',
     ]);
     expect(line.toFirst.map(wordsOfOnly)).toEqual([
-      'b2 used a2 in the old code: 2 changed pieces of code, in story 1.',
+      'b2 referenced a2 in the old code: 2 changed pieces of code, in story 1.',
     ]);
   });
 });

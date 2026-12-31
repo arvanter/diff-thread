@@ -49,7 +49,7 @@ vi.mock('../../src/map/pick/line-words.js', { spy: true });
 const { boxTitle, file, glow, group, layerOfLines, lineEnd, lineOfBoxes, wordsOnLine } =
   SHARED_PARTS;
 
-const HOW_TO_PICK = 'Pick a box or a file to see what uses it, and what it uses.';
+const HOW_TO_PICK = 'Pick a box or a file to see what references it, and what it references.';
 
 const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
 const byFolder = (): HTMLElement => tool('Group', 'By folder');
@@ -141,7 +141,7 @@ describe('a press on the name of a box', () => {
 
     press(boxNamed('p1'));
 
-    expect(status()).toMatch(/^p1: used by /u);
+    expect(status()).toMatch(/^p1: referenced by /u);
     expect(isOpen()).toBe(false);
     expect([placesOf(), viewNow()]).toEqual(before);
     expect(stateOf(titleAround('p'))).toBe('picked');
@@ -184,7 +184,7 @@ describe('a press on a file', () => {
     press(fileNamed('p'));
 
     expect(title()).toBe('p1');
-    expect(status()).toMatch(/^p\.ts: used by /u);
+    expect(status()).toMatch(/^p\.ts: referenced by /u);
     expect(picked()).toEqual(['src/p.ts, 3 cards, picked']);
     expect(only(glow).dataset.around).toBe('card');
     expect(only(glow).closest(group)).toBe(boxAround('p'));
@@ -226,7 +226,7 @@ describe('a press on a file', () => {
     press(inPanel(/^Next: /));
 
     expect(title()).toBe('p2');
-    expect(status()).toMatch(/^p2: used by /u);
+    expect(status()).toMatch(/^p2: referenced by /u);
     expect(picked()).toEqual(['src/p.ts, 3 cards, picked']);
   });
 });
@@ -235,9 +235,9 @@ describe('what the code panel leads to', () => {
   it('is a link between two boxes, with its line and the two files at its ends', () => {
     showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b1 > c/c1'));
     press(fileNamed('a'));
-    press(inPanel('line 3: a1 uses b1'));
+    press(inPanel('line 3: a1 references b1'));
 
-    expect(status()).toBe('a1 uses b1');
+    expect(status()).toBe('a1 references b1');
     expect(ends()).toEqual(['src/a.ts', 'src/b.ts']);
     expect(all(`${lineOfBoxes}[data-is-picked="true"]`)).toHaveLength(1);
     expect(all(`${lineOfBoxes}[data-is-dimmed="true"]`)).toHaveLength(1);
@@ -253,9 +253,9 @@ describe('what the code panel leads to', () => {
   it('is a link inside one file, which has no line', () => {
     showGroups(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
     press(fileNamed('a'));
-    press(inPanel('line 3: a1 uses a2'));
+    press(inPanel('line 3: a1 references a2'));
 
-    expect(status()).toBe('a1 uses a2');
+    expect(status()).toBe('a1 references a2');
     expect(ends()).toEqual(['src/a.ts']);
     expect(all(`${lineOfBoxes}[data-is-picked="true"]`)).toEqual([]);
   });
@@ -265,9 +265,9 @@ describe('a link with an end that has no card', () => {
   it('says so in the bar, because no line stands for it', () => {
     showGroups(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > b/b1'));
     press(fileNamed('a'));
-    press(inPanel('line 3: a1 uses x'));
+    press(inPanel('line 3: a1 references x'));
 
-    expect(status()).toBe('a1 uses x. Only one end has a card on the map');
+    expect(status()).toBe('a1 references x. Only one end has a card on the map');
     expect(ends()).toEqual(['src/a.ts']);
   });
 });
@@ -317,7 +317,7 @@ describe('a pick and the other maps', () => {
     press(stopNamed(/^p2, /u));
     press(byGroup());
 
-    expect(status()).toMatch(/^p2: used by /u);
+    expect(status()).toMatch(/^p2: referenced by /u);
     expect(picked()).toEqual(['src/p.ts, 3 cards, picked']);
   });
 
@@ -429,7 +429,7 @@ describe('a pick from “Compact” to “Detailed”', () => {
   it('keeps an end of a picked link at its place', () => {
     showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b1 > c/c1'));
     press(fileNamed('a'));
-    press(inPanel('line 3: a1 uses b1'));
+    press(inPanel('line 3: a1 references b1'));
 
     const { left, top } = fileOnScreen('a');
 
@@ -596,7 +596,12 @@ describe('what is linked with a pick', () => {
       all(wordsOnLine)
         .map((words) => [...words.children].map(textOf))
         .sort(),
-    ).toEqual([['1 uses it'], ['2 use it', 'it uses 3'], ['it uses 1'], ['it uses 1']]);
+    ).toEqual([
+      ['referenced by 1'],
+      ['referenced by 2', 'references 3'],
+      ['references 1'],
+      ['references 1'],
+    ]);
   });
 });
 
@@ -721,7 +726,7 @@ describe('the bar above a pick', () => {
     press(boxNamed('p1'));
 
     expect(status()).toBe(
-      'p1: used by 3, uses at least 5. At least 11 more further on, softer. The rest is faint',
+      'p1: referenced by 3, references at least 5. At least 11 more further on, softer. The rest is faint',
     );
 
     press(fileNamed('n'));
@@ -767,7 +772,7 @@ describe('the bar above a pick', () => {
     showGroups(everyKind());
     press(stopNamed(/orders-after-delivery\.page\.ts, /u));
 
-    expect(status()).toMatch(/: used by at least 2, uses at least 2\. /u);
+    expect(status()).toMatch(/: referenced by at least 2, references at least 2\. /u);
   });
 
   it('says “at least” where loading stopped', () => {
@@ -793,7 +798,7 @@ describe('the bar above a pick', () => {
     });
     press(fileNamed('b'));
 
-    expect(status()).toMatch(/^b\.ts: used by at least 1, /u);
+    expect(status()).toMatch(/^b\.ts: referenced by at least 1, /u);
   });
 });
 
@@ -826,13 +831,13 @@ describe('a pick in the change that brought the map by folder', () => {
     {
       what: 'the box “Folder”',
       picked: { kind: PickedKind.group, group: box },
-      label: 'Folder: used by at least 38, uses at least 19',
+      label: 'Folder: referenced by at least 38, references at least 19',
       lit: [55, 106],
     },
     {
       what: 'its file “folders.ts”',
       picked: { kind: PickedKind.file, file: folders },
-      label: 'model/folders.ts: used by 42, uses at least 2',
+      label: 'model/folders.ts: referenced by 42, references at least 2',
       lit: [44, 96],
     },
   ];
@@ -858,8 +863,8 @@ describe('a pick in the change that brought the map by folder', () => {
 
 describe('the legend beside a pick', () => {
   const OF_A_PICK = [
-    'Uses it',
-    'It uses',
+    'Referenced by',
+    'References',
     'Both ways',
     'Further on, in the same colors',
     'The rest: no link with it was found',
@@ -878,20 +883,20 @@ describe('the legend beside a pick', () => {
 
     expect(marks()).toEqual([...before, ...OF_A_PICK]);
     expect(textOf(legend())).toContain(
-      'The numbers on the lines count the pieces of code with a link that was found. “It” is what is picked.',
+      'The numbers on the lines count the pieces of code with a link that was found. The words are about what is picked.',
     );
     expect(textOf(legend())).toContain(
-      'On a file, a dot says that it uses the pick, and an arrowhead that the pick uses it.',
+      'On a file, a dot says that it references the pick, and an arrowhead that the pick references it.',
     );
   });
 
   it('explains a line and its ends for a link', () => {
     showGroups(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
     press(fileNamed('a'));
-    press(inPanel('line 3: a1 uses b1'));
+    press(inPanel('line 3: a1 references b1'));
 
     expect(marks().slice(-2)).toEqual([LINE, ENDS]);
-    expect(marks()).not.toContain('Uses it');
+    expect(marks()).not.toContain('Referenced by');
   });
 
   const samplesOf = (selector: string): string[] =>
@@ -916,9 +921,9 @@ describe('the legend beside a pick', () => {
     showGroups(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
     press(fileNamed('a'));
 
-    expect(marks().filter((mark) => OF_A_PICK.includes(mark))).toEqual(['It uses']);
+    expect(marks().filter((mark) => OF_A_PICK.includes(mark))).toEqual(['References']);
 
-    press(inPanel('line 3: a1 uses a2'));
+    press(inPanel('line 3: a1 references a2'));
 
     expect(marks()).toContain(ENDS);
     expect(marks()).not.toContain(LINE);
@@ -927,7 +932,7 @@ describe('the legend beside a pick', () => {
   it('draws the line and the ends of a link as they are on the map', () => {
     showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b1 > c/c1'));
     press(fileNamed('a'));
-    press(inPanel('line 3: a1 uses b1'));
+    press(inPanel('line 3: a1 references b1'));
 
     expect(samplesOf('[data-is-picked="true"]')).toEqual([LINE]);
     expect(samplesOf('[data-is-end="true"]')).toEqual([ENDS]);
@@ -938,7 +943,7 @@ describe('the legend beside a pick', () => {
     showGroups(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > y/y', 'y/y > b/b1'));
     press(fileNamed('a'));
     press(inPanel(/^x\b/u));
-    press(inPanel(/uses y$/u));
+    press(inPanel(/references y$/u));
 
     expect(status()).toContain('Neither end has a card on the map');
     expect(marks()).not.toContain(ENDS);
@@ -992,7 +997,7 @@ describe('the legend beside a pick', () => {
     showGroups(linkedFiles(['a', 'b', 'c'], 'a/a1 > b/b1', 'b/b1 > c/c1'));
     press(fileNamed('a'));
 
-    expect(samplesOf('[data-lit="out"]')).toEqual(['It uses', 'Further on, in the same colors']);
+    expect(samplesOf('[data-lit="out"]')).toEqual(['References', 'Further on, in the same colors']);
     expect(samplesOf('[data-lit="in"]')).toEqual([]);
   });
 
@@ -1045,7 +1050,7 @@ describe('the legend beside a pick', () => {
     const help = document.getElementById(movingMap().getAttribute('aria-describedby') ?? '');
 
     expect(textOf(help ?? document.body)).toContain(
-      'Pick a box by its name, or a file, to see what uses it and what it uses. Escape, or a press beside the boxes, lets go.',
+      'Pick a box by its name, or a file, to see what references it and what it references. Escape, or a press beside the boxes, lets go.',
     );
   });
 });

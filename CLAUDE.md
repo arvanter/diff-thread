@@ -254,10 +254,12 @@ and the PR opened, with the ticket `In Review`.
     `localeCompare`, and no `sort()` without a comparator.
   - **Determinism in places and lines:** the same, and nothing that
     depends on a language, in `packages/web/src/map/boxes/`,
-    `map/fit-text.ts`, `map/layout.ts` and the files of `model/` that
-    groups and lines come from. Of `Math` only `abs`, `ceil`, `floor`,
-    `max`, `min`, `round`, `sign` and `trunc`. A new file that works out
-    groups, places or lines is added to that block of `eslint.config.js`.
+    `map/fit-text.ts`, `map/layout.ts`, `map/movement/curve.ts`,
+    `map/movement/pieces.ts`, `map/pick/line-words.ts` and the files of
+    `model/` that groups and lines come from. Of `Math` only `abs`,
+    `ceil`, `floor`, `max`, `min`, `round`, `sign` and `trunc`. A new file
+    that works out groups, places or lines is added to that block of
+    `eslint.config.js`.
   - **Text only in the page:** no raw HTML rendering in
     `packages/web/src` (`dangerouslySetInnerHTML`, `innerHTML`,
     `document.write` and the like; DECISIONS.md, "Local server for

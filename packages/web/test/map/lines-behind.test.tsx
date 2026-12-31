@@ -310,7 +310,7 @@ describe('the list of lines behind boxes', () => {
     press(inPanel('a1 and b1, 1 link'));
 
     expect(textOf(title())).toBe('a1');
-    expect(status()).toBe('a1 uses b1');
+    expect(status()).toBe('a1 references b1');
   });
 
   it('has entries that bring their line into sight', () => {

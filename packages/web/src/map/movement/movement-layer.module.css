@@ -1,0 +1,13 @@
+/* Above the map, and below its buttons. */
+.layer {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* A copy of what is around a copy is no part of the picture, and neither is the frame it draws. */
+.layer [data-gives-look]::after {
+  display: none;
+}

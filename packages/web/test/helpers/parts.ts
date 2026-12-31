@@ -46,4 +46,8 @@ export const SHARED_PARTS = {
   wordsOnLine: '[data-is-in-row]',
   unseenWords: '.visually-hidden',
   viewport: '.react-flow__viewport',
+  /** The map while its boxes are seen moving above it. */
+  belowMovement: '[data-is-below]',
+  /** Where they are seen moving. */
+  movement: '[inert]',
 } as const;

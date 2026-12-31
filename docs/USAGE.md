@@ -107,15 +107,15 @@ About the command:
 - **Overview:** how large the change is, the warnings, and the stories in reading order. A
   good place to start. Warnings are facts from the code, not a verdict: code without one
   can still have bugs.
-- **Map:** how the changed code hangs together. Pick something to see what uses it and what
-  it uses. It covers the change and the code near it, not the whole repository, and you
-  can look at it in three ways:
+- **Map:** how the changed code hangs together. Pick something to see what references it
+  and what it references. It covers the change and the code near it, not the whole
+  repository, and you can look at it in three ways:
   - **By story,** which you see first: to follow the change in reading order.
   - **By folder:** to see which parts of the project use each other.
   - **Boxes of files:** to see which files belong together, and how those groups are linked.
     It can't pick out stories or warnings yet.
 - **Code, beside the map:** a piece of code before and after the change. From there you can
-  go to what uses it and what it uses, or to the next piece in reading order.
+  go to what references it and what it references, or to the next piece in reading order.
 - **Marks:** mark code as reviewed to see how far you are. The marks are lost when you close
   the page or load it again.
 - **Gaps:** what DiffThread couldn't follow and why, and the limits on this run. Check

@@ -19,8 +19,8 @@ import type { Review } from '../model/review.js';
 
 const USES: Readonly<Record<EdgeKind, string>> = {
   [EdgeKind.call]: 'calls it',
-  [EdgeKind.reference]: 'uses it',
-  [EdgeKind.typeUsage]: 'uses it as a type',
+  [EdgeKind.reference]: 'references it',
+  [EdgeKind.typeUsage]: 'references it as a type',
 };
 
 const GROUPS: readonly { title: string; holds: (code: CodeRef) => boolean }[] = [
@@ -175,7 +175,7 @@ export const CodeLinks = ({
   return (
     <>
       <LinkList
-        title="Uses"
+        title="References"
         links={uses}
         howOf={({ kinds }) => usedHere(kinds)}
         useOf={({ code: to, isOldUse }) => ({ from: code, to, isOldUse })}
@@ -186,7 +186,7 @@ export const CodeLinks = ({
         )}
       </LinkList>
       <LinkList
-        title="Used by"
+        title="Referenced by"
         links={usedBy}
         howOf={({ kinds }) => capitalized(listOf(kinds.map((kind) => USES[kind])))}
         useOf={({ code: from, isOldUse }) => ({ from, to: code, isOldUse })}
@@ -195,10 +195,11 @@ export const CodeLinks = ({
         <HiddenCallers {...notes} />
       </LinkList>
       <p className="note">
-        {whatBothMiss(code, notes)}Not listed: packages, tests, and uses that the change took out
-        while the code at both ends stayed. The methods of a class have lists of their own. Both
+        {whatBothMiss(code, notes)}Not listed: packages, tests, and references that the change took
+        out while the code at both ends stayed. The methods of a class have lists of their own. Both
         lists can miss more: code outside this project, and what the code alone doesn’t show, such
-        as a use through an interface, of a value that is passed in, or of a field of plain data.
+        as a reference through an interface, to a value that is passed in, or to a field of plain
+        data.
         {code.piece === undefined ? ' Gaps in unchanged code have no label.' : null}
       </p>
     </>

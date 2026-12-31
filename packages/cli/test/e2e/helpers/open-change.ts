@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { ReviewPackage } from '@diffthread/core/types';
@@ -116,12 +117,33 @@ export async function boxOf(locator: Locator): Promise<Box> {
   };
 }
 
-/** Waits until the page has drawn what was done last. */
+/** A map that gets another size begins to slide a few frames after that. */
+const STILL_FRAMES = 6;
+
+/** Waits until the page has drawn what was done last, and nothing on its map moves any more. */
 export async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(
-    async () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
+    async ({ map, moving, frames }) =>
+      new Promise<void>((resolve) => {
+        const placeNow = (): string | undefined =>
+          document.querySelector<HTMLElement>(map)?.style.transform;
+        let [place, still] = [placeNow(), 0];
+
+        const look = (): void => {
+          const now = placeNow();
+
+          still = now === place && document.querySelector(moving) === null ? still + 1 : 0;
+          place = now;
+
+          if (still === frames) {
+            resolve();
+          } else {
+            requestAnimationFrame(look);
+          }
+        };
+
+        requestAnimationFrame(look);
       }),
+    { map: SHARED_PARTS.viewport, moving: SHARED_PARTS.belowMovement, frames: STILL_FRAMES },
   );
 }

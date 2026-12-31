@@ -320,8 +320,8 @@ describe('the places of a link', () => {
     showCode(withLink([partOf(change, { owner: own })], linkAt(first, second, changed, long)));
 
     expect(labels()).toEqual([
-      'Used here: send. Place 1 of 4, on a line that didn’t change.',
-      'Used and used as a type here: send. Place 2 of 4, on a line that didn’t change.',
+      'Referenced here: send. Place 1 of 4, on a line that didn’t change.',
+      'Referenced and referenced as a type here: send. Place 2 of 4, on a line that didn’t change.',
       'Called here: send. Place 3 of 4, on a line that changed.',
       'Called here: send. Place 4 of 4, on lines that didn’t change.',
     ]);
@@ -411,7 +411,7 @@ describe('the places of a link', () => {
     expect(
       [...container.querySelectorAll('mark')].map(({ dataset }) => [dataset.place, dataset.gap]),
     ).toEqual([['other', 'true']]);
-    expect(cells()[1]?.[0]).toMatch(/^Used here: /);
+    expect(cells()[1]?.[0]).toMatch(/^Referenced here: /);
     expect(cells()[2]?.[0]).toMatch(/^Gap: /);
   });
 

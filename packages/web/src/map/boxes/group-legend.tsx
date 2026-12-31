@@ -2,6 +2,8 @@ import { memo, useId, type JSX, type ReactNode } from 'react';
 import { linkCount } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
 import { MapNodeKind } from '../../model/story-tree.js';
+import { capitalized } from '../../text/amounts.js';
+import { REFERENCE_WORDS } from '../../text/words.js';
 import { CardKind, CardSample, FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { useKeptHeight } from '../../ui/use-kept-height.js';
@@ -73,8 +75,8 @@ const LineMark = ({
 };
 
 const WAYS = [
-  { way: LinkWay.in, words: 'Uses it' },
-  { way: LinkWay.out, words: 'It uses' },
+  { way: LinkWay.in, words: capitalized(REFERENCE_WORDS.in) },
+  { way: LinkWay.out, words: capitalized(REFERENCE_WORDS.out) },
   { way: LinkWay.both, words: 'Both ways' },
 ];
 
@@ -208,14 +210,14 @@ const PickNotes = ({
   <>
     {looks.lines.some(({ state }) => state === LineState.lit) ? (
       <p className="note">
-        The numbers on the lines count the pieces of code with a link that was found. “It” is what
-        is picked.{isWithoutSomeWords ? ' Some lines are without theirs.' : ''}
+        The numbers on the lines count the pieces of code with a link that was found. The words are
+        about what is picked.{isWithoutSomeWords ? ' Some lines are without theirs.' : ''}
       </p>
     ) : null}
     {looks.frames.some(({ state }) => state === FrameState.lit) ? (
       <p className="note">
-        On a file{hasOpenBox ? ' or a card' : ''}, a dot says that it uses the pick, and an
-        arrowhead that the pick uses it.
+        On a file{hasOpenBox ? ' or a card' : ''}, a dot says that it references the pick, and an
+        arrowhead that the pick references it.
       </p>
     ) : null}
     {lines.some(({ link }) => link.isOldUse) ? (
@@ -243,10 +245,12 @@ const LineMarks = ({ lines, hasOpenBox, isPicked }: LineMarksProps): JSX.Element
     <>
       {lines.some((line) => !isUsedBothWays(line)) ? (
         <LineMark
-          words={`The arrowhead points at the ${hasOpenBox ? 'box or file' : 'box'} that is used. At a dot the line only starts`}
+          words={`The arrowhead points at the ${hasOpenBox ? 'box or file' : 'box'} that is referenced. At a dot the line only starts`}
         />
       ) : null}
-      {lines.some(isUsedBothWays) ? <LineMark isStartUsed words="Each uses the other" /> : null}
+      {lines.some(isUsedBothWays) ? (
+        <LineMark isStartUsed words="Each references the other" />
+      ) : null}
       {most > 1 ? <LineMark width={widthFor(most)} words="More links" /> : null}
       {lines.some(({ link }) => link.isOldUse) ? (
         <LineMark
@@ -336,8 +340,8 @@ const GroupNotes = ({
       <p className="note">A line is red or dotted only when all its links are.</p>
     ) : null}
     <p className="note">
-      Files that mostly use each other share a box, named after one piece of code in it, as a rule
-      the one that most others use.
+      Files that mostly reference each other share a box, named after one piece of code in it, as a
+      rule the one that most others reference.
     </p>
     {groups.some(({ group }) => group.namedAfter === undefined) ? (
       <p className="note">
@@ -349,12 +353,13 @@ const GroupNotes = ({
     </p>
     {hasOpenBox ? (
       <p className="note">
-        “Used by” on a card counts the cards on the map that use it. “Widely used” counts all code.
+        “Referenced by” on a card counts the cards on the map that reference it. “Widely used”
+        counts all code.
       </p>
     ) : null}
     <p className="note">
-      Not on the map: links the change removed, uses that couldn’t be followed, and uses in
-      unchanged code around the change. Links to and from removed code are there all the same.
+      Not on the map: links the change removed, references that couldn’t be followed, and references
+      in unchanged code around the change. Links to and from removed code are there all the same.
       Unchanged code is counted only on the way from one changed piece to the next.
     </p>
     <p className="note">
@@ -400,12 +405,13 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
         Pick a file to read its code. Drag or scroll to move the map. Pinch, or hold Ctrl or ⌘ while
         you scroll, to zoom. On the keyboard, the arrow keys move the map. From a box or a file they
         go to the nearest one in that direction, if there is one. Press + and − to zoom, and 0 to
-        see it at full size. Pick a box by its name, or a file, to see what uses it and what it
-        uses. Escape, or a press beside the boxes, lets go. Point at a line to see which two{' '}
-        {hasOpenBox ? 'boxes or files' : 'boxes'} it links, and press it to read the links behind
-        it. Tab goes to the files of a box, and then to its lines. The arrow keys go from line to
-        line. From the code, Escape closes that first. Press the round button + on a box to see its
-        cards, and − to close it. On the keyboard, Enter does the same on a box that is picked.
+        see it at full size. Pick a box by its name, or a file, to see what references it and what
+        it references. Escape, or a press beside the boxes, lets go. Point at a line to see which
+        two {hasOpenBox ? 'boxes or files' : 'boxes'} it links, and press it to read the links
+        behind it. Tab goes to the files of a box, and then to its lines. The arrow keys go from
+        line to line. From the code, Escape closes that first. Press the round button + on a box to
+        see its cards, and − to close it. On the keyboard, Enter does the same on a box that is
+        picked.
         {hasOpenBox
           ? ' In an open box, Tab also goes to the cards of a file, and then to its lines.'
           : ''}

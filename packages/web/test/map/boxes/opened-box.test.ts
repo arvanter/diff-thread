@@ -119,13 +119,13 @@ describe('the opened boxes of the big change', () => {
     [
       CardMode.compact,
       [
-        'Folder: 1344 × 672, files 5, cards 68, lines 8, crossings 0',
+        'Folder: 1368 × 672, files 5, cards 68, lines 8, crossings 0',
         'AnyLayout: 1224 × 720, files 8, cards 41, lines 14, crossings 2',
-        'PathLineKind: 912 × 648, files 3, cards 38, lines 3, crossings 0',
-        'MapState: 840 × 624, files 4, cards 37, lines 5, crossings 0',
+        'PathLineKind: 960 × 648, files 3, cards 38, lines 3, crossings 0',
+        'MapState: 864 × 624, files 4, cards 37, lines 5, crossings 0',
         'MapLayout: 360 × 576, files 1, cards 28, lines 0, crossings 0',
-        'MapByFolder: 936 × 672, files 8, cards 27, lines 11, crossings 0',
-        'PickedKind: 1080 × 576, files 8, cards 25, lines 11, crossings 0',
+        'MapByFolder: 984 × 672, files 8, cards 27, lines 11, crossings 0',
+        'PickedKind: 1128 × 576, files 8, cards 25, lines 11, crossings 0',
         'countWithFact: 912 × 504, files 5, cards 15, lines 5, crossings 0',
         'MapLegendProps: 336 × 576, files 1, cards 14, lines 0, crossings 0',
       ],
@@ -133,15 +133,15 @@ describe('the opened boxes of the big change', () => {
     [
       CardMode.detailed,
       [
-        'Folder: 2112 × 960, files 5, cards 68, lines 8, crossings 0',
-        'AnyLayout: 1848 × 864, files 8, cards 41, lines 14, crossings 2',
-        'PathLineKind: 1536 × 720, files 3, cards 38, lines 3, crossings 0',
-        'MapState: 1464 × 768, files 4, cards 37, lines 5, crossings 0',
-        'MapLayout: 1008 × 600, files 1, cards 28, lines 0, crossings 0',
-        'MapByFolder: 1536 × 768, files 8, cards 27, lines 11, crossings 0',
-        'PickedKind: 1536 × 744, files 8, cards 25, lines 11, crossings 0',
-        'countWithFact: 1200 × 624, files 5, cards 15, lines 5, crossings 0',
-        'MapLegendProps: 600 × 456, files 1, cards 14, lines 0, crossings 0',
+        'Folder: 2352 × 960, files 5, cards 68, lines 8, crossings 0',
+        'AnyLayout: 2064 × 936, files 8, cards 41, lines 14, crossings 1',
+        'PathLineKind: 1752 × 720, files 3, cards 38, lines 3, crossings 0',
+        'MapState: 1632 × 768, files 4, cards 37, lines 5, crossings 0',
+        'MapLayout: 1128 × 600, files 1, cards 28, lines 0, crossings 0',
+        'MapByFolder: 1680 × 768, files 8, cards 27, lines 11, crossings 0',
+        'PickedKind: 1728 × 744, files 8, cards 25, lines 11, crossings 0',
+        'countWithFact: 1344 × 624, files 5, cards 15, lines 5, crossings 0',
+        'MapLegendProps: 672 × 456, files 1, cards 14, lines 0, crossings 0',
       ],
     ],
   ] as const)('are as large as this, with these files and lines: %s', (mode, expected) => {
@@ -214,24 +214,24 @@ describe('an opened box', () => {
   const placesOf = ({ files }: OpenedBox): number[][] =>
     files.map(({ x, y, width, height }) => [x, y, width, height]);
 
-  it('has 84 between two columns, and its sides and its title around the files', () => {
+  it('has 108 between two columns, and its sides and its title around the files', () => {
     const change = madeUpChange(['a/a', 'b/b', 'c/c'], 'a/a > b/b', 'b/b > c/c');
     const box = firstBox(change, CardMode.compact);
 
     expect(placesOf(box)).toEqual([
       [12, 46, 144, 72],
-      [240, 46, 144, 72],
-      [468, 46, 144, 72],
+      [264, 46, 144, 72],
+      [516, 46, 144, 72],
     ]);
-    expect([box.width, box.height]).toEqual([624, 144]);
+    expect([box.width, box.height]).toEqual([672, 144]);
     expect(box.lines.map(({ points }) => points)).toEqual([
       [
         { x: 156, y: 82 },
-        { x: 240, y: 82 },
+        { x: 264, y: 82 },
       ],
       [
-        { x: 384, y: 82 },
-        { x: 468, y: 82 },
+        { x: 408, y: 82 },
+        { x: 516, y: 82 },
       ],
     ]);
   });

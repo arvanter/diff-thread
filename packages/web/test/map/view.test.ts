@@ -7,9 +7,11 @@ import {
   boxOfSpot,
   bringIntoView,
   firstView,
+  followEdge,
   isOutOfSight,
   lowestZoom,
   moveIntoView,
+  moveToMiddle,
   placeAfter,
   wholeMap,
   type MapPlace,
@@ -159,9 +161,9 @@ describe('a box that the map follows', () => {
     expect(moveIntoView(place, box, WINDOW)).toEqual(place);
   });
 
-  it('comes just into sight, and gets free room when more than 48 of it are cut off', () => {
+  it('comes just into sight along an edge that is dragged, and gets free room when more than 48 of it are cut off', () => {
     const cornerAfter = (x: number, y: number): number[] =>
-      onScreen(boxAt(x, y), moveIntoView(HERE, boxAt(x, y), WINDOW)).slice(0, 2);
+      onScreen(boxAt(x, y), followEdge(HERE, boxAt(x, y), WINDOW)).slice(0, 2);
 
     expect(cornerAfter(-48, -48)).toEqual([0, 0]);
     expect(cornerAfter(-49, -48)).toEqual([24, 24]);
@@ -177,7 +179,7 @@ describe('a box that the map follows', () => {
     const moves = Array.from({ length: 8 }, (_, steps) => {
       const before = place;
 
-      place = moveIntoView(before, followed, windowAfter(steps));
+      place = followEdge(before, followed, windowAfter(steps));
 
       return before.x - place.x;
     });
@@ -192,8 +194,8 @@ describe('a box that the map follows', () => {
     const card = { width: 216, height: 48 };
 
     const moveAt = (y: number): string => {
-      const beside = moveIntoView(zoomedIn, boxAt(128, y, card), window);
-      const under = moveIntoView(beside, boxAt(408, y, card), window);
+      const beside = followEdge(zoomedIn, boxAt(128, y, card), window);
+      const under = followEdge(beside, boxAt(408, y, card), window);
 
       return [beside.x - under.x, beside.y - under.y].map(Math.round).join();
     };
@@ -236,16 +238,17 @@ describe('a box that is brought into view or followed', () => {
   });
 
   it.each([
-    { from: 'the left side of the zoom buttons', at: [549, 596], brought: 524, followed: 548 },
-    { from: 'the right side of the library’s name', at: [71, 596], brought: 524, followed: 568 },
-    { from: 'the top of the library’s name', at: [30, 570], brought: 524, followed: 568 },
-    { from: 'the lower edge', at: [300, 598], brought: 524, followed: 596 },
-  ])('goes up when it is covered or cut off at $from', ({ at, brought, followed }) => {
+    { from: 'the left side of the zoom buttons', at: [549, 596], onEdge: 548 },
+    { from: 'the right side of the library’s name', at: [71, 596], onEdge: 568 },
+    { from: 'the top of the library’s name', at: [30, 570], onEdge: 568 },
+    { from: 'the lower edge', at: [300, 598], onEdge: 596 },
+  ])('goes up when it is covered or cut off at $from', ({ at, onEdge }) => {
     const [x = 0, y = 0] = at;
     const box = boxAt(x, y);
 
-    expect(bringIntoView(HERE, box, WINDOW)).toEqual({ ...HERE, y: brought - y });
-    expect(moveIntoView(HERE, box, WINDOW)).toEqual({ ...HERE, y: followed - y });
+    expect(bringIntoView(HERE, box, WINDOW)).toEqual({ ...HERE, y: 524 - y });
+    expect(moveIntoView(HERE, box, WINDOW)).toEqual({ ...HERE, y: 524 - y });
+    expect(followEdge(HERE, box, WINDOW)).toEqual({ ...HERE, y: onEdge - y });
   });
 
   it.each([
@@ -282,26 +285,99 @@ describe('a box that is brought into view or followed', () => {
   });
 
   it.each([
-    { map: 'low', height: 371, y: -24 },
-    { map: 'high', height: 372, y: 0 },
-  ])('keeps free room below it only on a low map: $map', (row) => {
-    const window = { width: 1048, height: row.height };
-
-    for (const go of [bringIntoView, moveIntoView]) {
-      expect(go(HERE, boxAt(300, 271), window)).toEqual({ ...HERE, y: row.y });
-      expect(go(HERE, boxAt(0, 100), window)).toEqual(HERE);
+    { map: 'low', window: { width: 1048, height: 371 }, box: boxAt(300, 271) },
+    { map: 'very low', window: { width: 1048, height: 160 }, box: boxAt(300, 100) },
+    { map: 'narrow', window: { width: 709, height: 648 }, box: boxAt(100, 596) },
+  ])('stays on a $map map too when it is all in sight', ({ window, box }) => {
+    for (const go of [bringIntoView, moveIntoView, followEdge]) {
+      expect(go(HERE, box, window)).toEqual(HERE);
     }
   });
 
-  it.each([
-    { map: 'narrow', width: 709, y: -72 },
-    { map: 'wide', width: 710, y: 0 },
-  ])('keeps free room below it on a narrow map only when it gets the focus: $map', (row) => {
-    const window = { width: row.width, height: 648 };
-    const card = boxAt(100, 596);
+  it('ends above the lower edge of the browser when the map goes on below that', () => {
+    const window = { ...WINDOW, belowWindow: 200 };
 
-    expect(bringIntoView(HERE, card, window)).toEqual({ ...HERE, y: row.y });
-    expect(moveIntoView(HERE, card, window)).toEqual(HERE);
+    for (const go of [bringIntoView, moveIntoView]) {
+      expect(go(HERE, boxAt(300, 396), window)).toEqual(HERE);
+      expect(onScreen(boxAt(300, 400), go(HERE, boxAt(300, 400), window))).toEqual([
+        300, 372, 500, 472,
+      ]);
+    }
+  });
+});
+
+describe('a box that is brought to the middle area', () => {
+  /** Its middle half is from 262 to 786 across, and from 162 to 486 down. */
+  const middleAfter = (x: number, y: number): number[] => {
+    const [left = 0, top = 0] = onScreen(boxAt(x, y), moveToMiddle(HERE, boxAt(x, y), WINDOW));
+
+    return [left + 100, top + 50];
+  };
+
+  it.each([
+    { from: 'the left', at: [-500, 250], ends: [262, 300] },
+    { from: 'the right', at: [2000, 250], ends: [786, 300] },
+    { from: 'above', at: [400, -900], ends: [500, 162] },
+    { from: 'below', at: [400, 900], ends: [500, 486] },
+    { from: 'above on the left', at: [-500, -900], ends: [262, 162] },
+    { from: 'above on the right', at: [2000, -900], ends: [786, 162] },
+    { from: 'below on the left', at: [-500, 900], ends: [262, 486] },
+    { from: 'below on the right', at: [2000, 900], ends: [786, 486] },
+  ])('stands on the edge of it on the side it came from: $from', ({ at: [x = 0, y = 0], ends }) => {
+    expect(middleAfter(x, y)).toEqual(ends);
+  });
+
+  it('doesn’t move the map when it is there already', () => {
+    for (const [x, y] of [
+      [162, 112],
+      [686, 436],
+      [400, 300],
+    ] as const) {
+      expect(moveToMiddle(HERE, boxAt(x, y), WINDOW)).toEqual(HERE);
+    }
+  });
+
+  it('is all in sight with room around it, also where its middle was in the area already', () => {
+    const large = boxAt(10, 200, { width: 900, height: 500 });
+
+    expect(onScreen(large, moveToMiddle(HERE, large, WINDOW))).toEqual([24, 124, 924, 624]);
+  });
+
+  it.each([
+    { is: 'wider', size: { width: 1100, height: 100 }, corner: [24, 436] },
+    { is: 'higher', size: { width: 200, height: 700 }, corner: [686, 24] },
+    { is: 'wider and higher', size: { width: 1100, height: 700 }, corner: [24, 24] },
+  ])('begins at the edge when it is $is than the map', ({ size, corner }) => {
+    const box = boxAt(900, 900, size);
+
+    expect(onScreen(box, moveToMiddle(HERE, box, WINDOW)).slice(0, 2)).toEqual(corner);
+  });
+
+  it('keeps the zoom, and works on a small map', () => {
+    const window = { width: 300, height: 200 };
+    const place = { x: 0, y: 0, zoom: 0.5 };
+    const next = moveToMiddle(place, boxAt(900, 900), window);
+
+    expect(next.zoom).toBe(0.5);
+    expect(onScreen(boxAt(900, 900), next)).toEqual([175, 125, 275, 175]);
+    expect(moveToMiddle(next, boxAt(900, 900), window)).toEqual(next);
+  });
+
+  it('is clear of the button for a list of lines, which stands on the map', () => {
+    const box = boxAt(-500, 900, { width: 300, height: 250 });
+    const bottomWith = (hasListButton: boolean): number | undefined =>
+      onScreen(box, moveToMiddle(HERE, box, { ...WINDOW, hasListButton }))[3];
+
+    expect(bottomWith(false)).toBe(611);
+    expect(bottomWith(true)).toBe(580);
+  });
+
+  it('counts only what of the map is in the window of the browser', () => {
+    const box = boxAt(400, 900);
+
+    expect(onScreen(box, moveToMiddle(HERE, box, { ...WINDOW, belowWindow: 248 }))).toEqual([
+      400, 286, 600, 386,
+    ]);
   });
 });
 
@@ -316,21 +392,21 @@ describe('a box that is brought into view or followed, with a button for a list 
   it.each([
     { where: 'above the button', map: MAP.wide, box: boxAt(30, 504), brought: 0, followed: 0 },
     { where: 'right beside it', map: MAP.wide, box: boxAt(204, 596), brought: 0, followed: 0 },
-    { where: 'a little under it', map: MAP.wide, box: boxAt(203, 520), brought: 40, followed: 16 },
+    { where: 'a little under it', map: MAP.wide, box: boxAt(203, 520), brought: 40, followed: 40 },
     { where: 'far under it', map: MAP.wide, box: boxAt(30, 560), brought: 80, followed: 80 },
     {
       where: 'under it on a low map',
       map: MAP.low,
       box: boxAt(30, 170),
       brought: 38,
-      followed: 14,
+      followed: 38,
     },
     {
       where: 'under it and the zoom buttons',
       map: MAP.narrow,
       box: boxAt(50, 520, { width: 300 }),
       brought: 40,
-      followed: 16,
+      followed: 40,
     },
   ])('goes up as far as it has to: $where', ({ map, box, brought, followed }) => {
     const window = withButton(map);

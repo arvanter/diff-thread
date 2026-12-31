@@ -25,7 +25,7 @@ function usesOf(line: PickedLine['line']): string[] {
   return sides
     .filter(([, , links]) => links.length > 0)
     .map(([user, used, links]) => {
-      const verb = links.every(({ isOldUse }) => isOldUse) ? ' used ' : ' uses ';
+      const verb = links.every(({ isOldUse }) => isOldUse) ? ' referenced ' : ' references ';
       const times = links.length === 1 ? 'once' : amount(links.length, 'time');
 
       return `${plainWords([...user, verb, ...used])} ${times}`;

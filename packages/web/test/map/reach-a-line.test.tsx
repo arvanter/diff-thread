@@ -140,7 +140,7 @@ describe('the lines of a box, for the keyboard', () => {
     showBoxes();
     press(stopNamed(/^src\/p\.ts, /u));
     expect(linesOf('p1').map(labelOf)).toContain(
-      'b3 and p1, 5 links: p1 uses b3 3 times, b3 uses p1 2 times, both ways, 1 step away, 2 use it, it uses 3',
+      'b3 and p1, 5 links: p1 references b3 3 times, b3 references p1 2 times, both ways, 1 step away, referenced by 2, references 3',
     );
   });
 });
@@ -248,7 +248,7 @@ describe('the way back to a line', () => {
     {
       from: 'a link of its list',
       close: () => {
-        press(inPanel('p1 uses b3'));
+        press(inPanel('p1 references b3'));
         escapePanel();
       },
     },
@@ -291,7 +291,7 @@ describe('the way back to a line', () => {
 
   it.each([
     { what: 'its first link', open: undefined, card: 'b1' },
-    { what: 'the link that is open', open: 'p1 uses b3', card: 'p1' },
+    { what: 'the link that is open', open: 'p1 references b3', card: 'p1' },
   ])('leads on another map to the card of $what', ({ open, card }) => {
     showBoxes();
     openWithKeys('b3 and p1');

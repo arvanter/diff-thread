@@ -43,7 +43,7 @@ vi.mock(import('../../src/map/boxes/linked-boxes.js'), async (importOriginal) =>
   return { ...original, placeLinkedBoxes: vi.fn(original.placeLinkedBoxes) };
 });
 
-const HINT = 'Pick a file to read its code. A line shows which box uses which.';
+const HINT = 'Pick a file to read its code. A line shows which box references which.';
 
 const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
 const byFolder = (): HTMLElement => tool('Group', 'By folder');
@@ -666,8 +666,8 @@ describe('the other maps after a visit to the boxes of files', () => {
   });
 });
 
-const EACH_USES_THE_OTHER = 'Each uses the other';
-const ONE_WAY = 'The arrowhead points at the box that is used. At a dot the line only starts';
+const EACH_REFERENCES_THE_OTHER = 'Each references the other';
+const ONE_WAY = 'The arrowhead points at the box that is referenced. At a dot the line only starts';
 const THICK = 'More links';
 const OLD = 'Links that only the old code had';
 const THROUGH = 'Links that run through unchanged code without a card';
@@ -739,7 +739,7 @@ describe('the legend of the boxes of files', () => {
     {
       what: 'a link in each direction',
       between: ['a/a1 > b/b1', 'b/b2 > a/a1'],
-      shown: [EACH_USES_THE_OTHER, THICK],
+      shown: [EACH_REFERENCES_THE_OTHER, THICK],
     },
     { what: 'two links', between: ['a/a1 > b/b1', 'a/a2 > b/b1'], shown: [ONE_WAY, THICK] },
     { what: 'an old link', between: ['a/a1 - b/b1'], shown: [ONE_WAY, OLD] },
@@ -756,7 +756,7 @@ describe('the legend of the boxes of files', () => {
   ])('explains the line of $what', ({ between, shown }) => {
     showGroups(twoBoxes(...between));
 
-    const all = [ONE_WAY, EACH_USES_THE_OTHER, THICK, OLD, THROUGH];
+    const all = [ONE_WAY, EACH_REFERENCES_THE_OTHER, THICK, OLD, THROUGH];
 
     expect(marks().filter((mark) => all.includes(mark))).toEqual(shown);
   });
@@ -767,10 +767,10 @@ describe('the legend of the boxes of files', () => {
     const first = 'A line is red or dotted only when all its links are.';
     const sentences = [
       first,
-      'Files that mostly use each other share a box, named after one piece of code in it, as a rule the one that most others use.',
+      'Files that mostly reference each other share a box, named after one piece of code in it, as a rule the one that most others reference.',
       'For “Files on their own”, no link to another file on the map was found.',
       'Links inside a box, and inside one file, aren’t drawn.',
-      'Not on the map: links the change removed, uses that couldn’t be followed, and uses in unchanged code around the change. Links to and from removed code are there all the same. Unchanged code is counted only on the way from one changed piece to the next.',
+      'Not on the map: links the change removed, references that couldn’t be followed, and references in unchanged code around the change. Links to and from removed code are there all the same. Unchanged code is counted only on the way from one changed piece to the next.',
       'Code past the limits of the analysis may be missing. Loading may also have stopped at code that has no card.',
     ];
     const at = legend().indexOf(first);
@@ -790,7 +790,7 @@ describe('the legend of the boxes of files', () => {
     showGroups(twoBoxes());
 
     expect(linesOn()).toHaveLength(0);
-    expect(legend()).toContain('Files that mostly use each other share a box');
+    expect(legend()).toContain('Files that mostly reference each other share a box');
     expect(legend()).not.toContain('A line is');
   });
 

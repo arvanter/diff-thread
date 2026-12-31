@@ -10,6 +10,7 @@ import {
   comeBack,
   firstMapState,
   follow,
+  goOn,
   goTo,
   openAll,
   pick,
@@ -203,6 +204,14 @@ describe('what the reviewer chooses on the map', () => {
     expect(following.arrival).toBe(Arrival.follow);
     expect(goTo(following, { story: 1 }).arrival).toBe(Arrival.visit);
     expect(arrive(follow(OPEN, { story: 2, card: '2-0' }))).toEqual(OPEN);
+  });
+
+  it('goes on to the card that comes next, which has a way of its own to arrive', () => {
+    const next = goOn(CLOSED, { story: 2, card: '2-0' });
+
+    expect(next).toEqual({ ...follow(CLOSED, { story: 2, card: '2-0' }), arrival: Arrival.goOn });
+    expect(Arrival.goOn).not.toBe(Arrival.follow);
+    expect(arrive(goOn(OPEN, { story: 2, card: '2-0' }))).toEqual(OPEN);
   });
 
   it('comes back to a card without opening its story again', () => {

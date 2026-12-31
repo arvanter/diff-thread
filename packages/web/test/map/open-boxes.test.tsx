@@ -286,7 +286,7 @@ describe('a pick on the map with open boxes', () => {
     const shown = all(wordsOnLine, boxOnMap('abch'));
 
     expect(more).toEqual([]);
-    expect(shown.map(textOf)).toEqual(['1 uses it']);
+    expect(shown.map(textOf)).toEqual(['referenced by 1']);
     expect(shown.map(({ style }) => [parseFloat(style.left), parseFloat(style.top)])).toEqual([
       [words?.x, words?.y],
     ]);
@@ -322,6 +322,24 @@ describe('a pick on the map with open boxes', () => {
 
     expect(lit.length).toBeGreaterThan(3);
     expect(lit.every((card) => all(lineEnd, card).length === 1)).toBe(true);
+  });
+
+  it('is told with “referenced by” and “references”, on the map, in the bar and in the legend', () => {
+    showOpenBoxes(REVIEW.groupedFiles.groups);
+
+    for (const mode of ['Compact', 'Detailed']) {
+      press(tool('Cards', mode));
+      pickNow(CARD_PICKED);
+
+      const said = [
+        textOf(document.body),
+        ...all('[aria-label]', document.body).map((each) => each.getAttribute('aria-label') ?? ''),
+      ].join(' ');
+
+      expect(said).toContain('referenced by');
+      expect(said).toContain('references');
+      expect(said.match(/\b(?:uses?(?: it)?|used by)\b/giu) ?? []).toEqual([]);
+    }
   });
 
   it('is on the file of the card once its box is closed', () => {
@@ -400,7 +418,7 @@ describe('the legend with open boxes', () => {
 
     expect(all(`${lineOfBoxes}[data-lit]`, boxOnMap('dei')).length).toBeGreaterThan(0);
     expect(textOf(legend())).toContain(COUNTS);
-    expect(marks()).toContain('Uses it');
+    expect(marks()).toContain('Referenced by');
 
     openOnly();
 
@@ -423,11 +441,11 @@ describe('the legend with open boxes', () => {
     expect(shownLook(found(fileOnMap('a').closest<HTMLElement>(openedFile) ?? undefined))).toBe(
       'isAround',
     );
-    expect(marks()).toContain('It uses');
+    expect(marks()).toContain('References');
 
     openOnly();
 
-    expect(marks()).not.toContain('It uses');
+    expect(marks()).not.toContain('References');
   });
 
   it('has no rest for the lines in a picked box, which are as before', () => {
@@ -446,7 +464,7 @@ describe('the legend with open boxes', () => {
     expect(more).toEqual([]);
     expect(all(`${layerOfLines}[data-strength="full"] ${lineOfBoxes}`)).toHaveLength(1);
     expect(marks()).toContain(
-      'The arrowhead points at the box or file that is used. At a dot the line only starts',
+      'The arrowhead points at the box or file that is referenced. At a dot the line only starts',
     );
     expect(marks()).not.toContain(rest);
   });
@@ -456,7 +474,9 @@ describe('the legend with open boxes', () => {
     press(cardOnMap('a/pick'));
     press(inPanel('Close'));
 
-    expect(textOf(legend())).toContain('On a file or a card, a dot says that it uses the pick');
+    expect(textOf(legend())).toContain(
+      'On a file or a card, a dot says that it references the pick',
+    );
 
     press(cardOnMap('a/pick'));
 
@@ -465,7 +485,7 @@ describe('the legend with open boxes', () => {
 
   it('says what an arrowhead points at', () => {
     const words = (end: string): string =>
-      `The arrowhead points at the ${end} that is used. At a dot the line only starts`;
+      `The arrowhead points at the ${end} that is referenced. At a dot the line only starts`;
 
     showOpenBoxes(OPEN);
 

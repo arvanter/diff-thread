@@ -239,7 +239,7 @@ test('a line between two folders is followed with a press on it, and a lit one o
   const middle = await middleOfLine(lit.first());
 
   await page.mouse.click(middle.x, middle.y);
-  await expect(statusOf(page)).toHaveText(/^log uses (book|tax): /);
+  await expect(statusOf(page)).toHaveText(/^log references (book|tax): /);
   await expect(panelOf(page).getByRole('heading', { level: 2 })).toHaveText('log');
 });
 

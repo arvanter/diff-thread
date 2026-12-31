@@ -6,7 +6,7 @@ import type { Review } from '../model/review.js';
 import { NOTHING_REVIEWED, type Reviewed } from '../model/reviewed.js';
 import { firstMapState, type MapKey, type MapState } from '../map/map-state.js';
 import type { AnyLayout } from '../map/both-maps.js';
-import { openLayouts, type OpenLayouts } from '../map/boxes/open-layouts.js';
+import { openLayouts, type LayoutsOfChange } from '../map/boxes/open-layouts.js';
 import type { MapPlace } from '../map/view.js';
 
 /** Where the map was moved to, and where everything on it was then. */
@@ -22,7 +22,7 @@ export interface PageMemory {
   /** Of each map; empty until one is first drawn. */
   placesRef: RefObject<Map<MapKey, KeptPlace>>;
   /** The map with boxes of files, which takes long to work out. */
-  groupLayoutOf: OpenLayouts;
+  groupLayoutOf: LayoutsOfChange;
   /** What is open in the code panel beside the map. */
   panel: PanelState;
   changePanel: Dispatch<SetStateAction<PanelState>>;

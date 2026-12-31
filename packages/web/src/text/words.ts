@@ -8,7 +8,14 @@ import {
   WIDELY_USED_THRESHOLD,
 } from '@diffthread/core/types';
 import type { SetAsideCode } from '../model/code-refs.js';
+import { LinkWay } from '../model/link-way.js';
 import { SetAsideKind } from '../model/set-aside.js';
+
+/** What a pick has to do with the code at the other end, before a number. */
+export const REFERENCE_WORDS = {
+  [LinkWay.in]: 'referenced by',
+  [LinkWay.out]: 'references',
+} as const;
 
 interface Explained {
   title: string;
@@ -19,17 +26,17 @@ export const FACT_WORDS: Readonly<Record<FactKind, Explained>> = {
   [FactKind.callersNotUpdated]: {
     title: 'Callers not updated',
     meaning:
-      'The way this code is declared changed, such as its parameters or types, but some code that uses it directly did not. That can be fine: check that the unchanged code still fits.',
+      'The way this code is declared changed, such as its parameters or types, but some code that references it directly did not. That can be fine: check that the unchanged code still fits.',
   },
   [FactKind.circularDependency]: {
     title: 'Circular dependency',
     meaning:
-      'This code ends up at itself again, through the other code it uses. A circle is marked once, at the piece where it closes.',
+      'This code ends up at itself again, through the other code it references. A circle is marked once, at the piece where it closes.',
   },
   [FactKind.gap]: {
     title: 'Gap',
     meaning:
-      'This code uses something, but the code alone doesn’t say what. One piece of code can have more than one: the Gaps section lists them all.',
+      'This code references something, but the code alone doesn’t say what. One piece of code can have more than one: the Gaps section lists them all.',
   },
   [FactKind.noChangedTest]: {
     title: 'No changed test',
@@ -38,7 +45,7 @@ export const FACT_WORDS: Readonly<Record<FactKind, Explained>> = {
   },
   [FactKind.widelyUsed]: {
     title: 'Widely used',
-    meaning: `At least ${String(WIDELY_USED_THRESHOLD)} pieces of code use this, so a mistake here reaches further.`,
+    meaning: `At least ${String(WIDELY_USED_THRESHOLD)} pieces of code reference this, so a mistake here reaches further.`,
   },
 };
 
@@ -161,7 +168,7 @@ export const SET_ASIDE_CODE_WORDS: Readonly<Record<SetAsideCode, string>> = {
 
 export const EDGE_WORDS: Readonly<Record<EdgeKind, string>> = {
   [EdgeKind.call]: 'A call',
-  [EdgeKind.reference]: 'A use',
+  [EdgeKind.reference]: 'A reference',
   [EdgeKind.typeUsage]: 'A type',
 };
 

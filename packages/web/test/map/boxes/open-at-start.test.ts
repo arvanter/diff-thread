@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupLayouts, isOpenBox, type GroupLayout } from '../../../src/map/boxes/group-layout.js';
 import { placeLinkedBoxes } from '../../../src/map/boxes/linked-boxes.js';
-import { openLayouts, type OpenLayouts } from '../../../src/map/boxes/open-layouts.js';
-import { CardMode } from '../../../src/map/card-text.js';
+import {
+  openLayouts,
+  type LayoutsOfChange,
+  type OpenLayouts,
+} from '../../../src/map/boxes/open-layouts.js';
+import { CardMode, type Size } from '../../../src/map/card-text.js';
 import { cardLinks } from '../../../src/model/card-links.js';
 import { fileGroups, type FileGroup } from '../../../src/model/file-groups.js';
 import { groupLinks } from '../../../src/model/group-links.js';
@@ -42,7 +46,7 @@ const TWO_ALONE = madeUpChange(
 
 interface Placed {
   groups: FileGroup[];
-  layouts: OpenLayouts;
+  layouts: LayoutsOfChange;
 }
 
 function placed(
@@ -222,5 +226,45 @@ describe('the big change', () => {
     layouts(CardMode.compact);
 
     expect(performance.now() - before).toBeLessThan(1000);
+  });
+});
+
+describe('the boxes that start open in a window', () => {
+  const smallest = ({ width, height }: Size): Size => ({
+    width: Math.ceil(width * 0.6 + 48),
+    height: Math.ceil(height * 0.6 + 48),
+  });
+
+  it('are all of a small change where its opened map can be read, and else none', () => {
+    const { groups, layouts } = placed(SMALL);
+    const room = smallest(layouts(CardMode.compact, new Set(groups)));
+
+    expect(layouts.opensIn(room)).toEqual(new Set(groups));
+    expect(layouts.opensIn({ ...room, width: room.width - 1 })).toEqual(new Set());
+    expect(layouts.opensIn({ ...room, height: room.height - 1 })).toEqual(new Set());
+  });
+
+  it('are those of the room that boxes are arranged for where the window has no size', () => {
+    const [small, big] = [placed(SMALL), placed(mapByFolderChange())];
+
+    expect(small.layouts.opensIn()).toEqual(new Set(small.groups));
+    expect(big.layouts.opensIn()).toEqual(new Set());
+  });
+
+  it('are also those of a big change in a very large one, which moves no box', () => {
+    const change = mapByFolderChange();
+    const [asked, other] = [placed(change), placed(change)];
+    const room = smallest(other.layouts(CardMode.compact, new Set(other.groups)));
+
+    expect(asked.layouts.opensIn(room)).toEqual(new Set(asked.groups));
+    expect(asked.layouts.opensIn({ ...room, width: room.width - 1 })).toEqual(new Set());
+
+    for (const count of [0, 1, asked.groups.length]) {
+      const [one, two] = [asked, other].map(({ groups, layouts }) =>
+        placesIn(layouts(CardMode.compact, new Set(groups.slice(0, count)))),
+      );
+
+      expect(one).toEqual(two);
+    }
   });
 });

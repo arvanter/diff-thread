@@ -61,6 +61,16 @@ describe('the words on a line', () => {
     expect(sayIt).toEqual(['true', 'false']);
   });
 
+  it('have their number in a part of its own, which can stand below the word', () => {
+    const [part] = show({ parts: [{ text: 'referenced by 4', way: LinkWay.in }] })?.children ?? [];
+
+    expect([...(part?.children ?? [])].map(({ textContent }) => textContent)).toEqual([
+      'referenced',
+      'by 4',
+    ]);
+    expect(part?.textContent).toBe('referenced by 4');
+  });
+
   it('have the place and the size that were counted', () => {
     const { left, top, width, height } = show()?.style ?? {};
 
@@ -88,6 +98,26 @@ describe('the look of the words on a line', () => {
     const colors = [...showStyled().children].map((part) => styled(part, ['color']));
 
     expect(colors).toEqual([['var(--in)'], ['var(--out)']]);
+  });
+
+  it.each([
+    [{}, ['var(--text-body)', 'var(--text-body-line)', '']],
+    [{ isSmall: true }, ['var(--text-label)', 'var(--text-label-line)', '']],
+    [{ isBroken: true }, ['var(--text-body)', 'var(--text-body-line)', 'column']],
+  ])('has the letters and the rows that it was counted with: %o', (look, [size, line, rows]) => {
+    const { container } = render(
+      <>
+        <style>{rulesOf('map/pick/line-label.module.css', styles)}</style>
+        <LineLabel {...WORDS} {...look} />
+      </>,
+    );
+    const label = container.querySelector(SHARED_PARTS.wordsOnLine) ?? container;
+    const part = label.firstElementChild ?? container;
+
+    expect([
+      ...styled(label, ['font-size', 'line-height']),
+      ...styled(part, ['flex-direction']),
+    ]).toEqual([size, line, rows]);
   });
 
   it('has the ground of the map, stays on one row and lets a press through', () => {

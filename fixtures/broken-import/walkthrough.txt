@@ -13,7 +13,7 @@ Mechanical changes: none
 Test changes: none
 
 Unresolved references (4)
-  report (src/report.ts) uses type MissingShape: unresolved-import
+  report (src/report.ts) references type MissingShape: unresolved-import
   report (src/report.ts) calls describeMissing(...): unresolved-import
   report (src/report.ts) calls fromGone(...): dependency-import-unresolved
   report (src/report.ts) calls starred(...): no-symbol

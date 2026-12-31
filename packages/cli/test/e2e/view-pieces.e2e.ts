@@ -139,6 +139,7 @@ test('a press on a piece of a file moves neither the list nor the map', async ({
     await showBoxes(page);
     await button(page, FILE).click();
     await expect(openRowOf(page)).toBeVisible();
+    await panelOf(page).scrollIntoViewIfNeeded();
 
     await nextFrames(page);
 
@@ -184,6 +185,7 @@ test('the list moves nothing above the code when it comes or goes', async ({ pag
     await showBoxes(page);
     await button(page, FILE).click();
     await rowsOf(page).nth(1).click();
+    await panelOf(page).scrollIntoViewIfNeeded();
     await nextFrames(page);
 
     const withList = await placesOf();

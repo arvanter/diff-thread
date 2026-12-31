@@ -73,7 +73,7 @@ const StoryItem = ({ story, facts, reviewed, onOpen }: StoryItemProps): JSX.Elem
       <p>
         {sizeOf(story)}
         {leadsInto.length === 0 ? null : ` Leads into ${storyNumbers(leadsInto)}.`}
-        {usedBy.length === 0 ? null : ` Its code is used by ${storyNumbers(usedBy)}.`}
+        {usedBy.length === 0 ? null : ` Its code is referenced by ${storyNumbers(usedBy)}.`}
         {reviewed.size === 0 ? null : ` ${amountReviewed(countReviewed(pieces, reviewed))}.`}
       </p>
       {warnings.length === 0 ? null : (

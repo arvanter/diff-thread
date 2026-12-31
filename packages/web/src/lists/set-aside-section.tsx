@@ -50,7 +50,7 @@ function whyNoLine({ oldFilePath, tests }: SetAsideEntry, file: CodeFile | undef
   }
 
   if (file === undefined && tests !== undefined) {
-    return `${NO_LINE}. A file that it uses did, such as a template, or only something about the file itself, ${OF_THE_FILE}.`;
+    return `${NO_LINE}. A file that it references did, such as a template, or only something about the file itself, ${OF_THE_FILE}.`;
   }
 
   if (file === undefined) {

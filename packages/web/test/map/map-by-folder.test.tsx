@@ -706,7 +706,7 @@ describe('following a path by folder', () => {
     pressLine(counted + 1);
 
     expect(textOf(within(panel()).getByRole('heading', { level: 2 }))).toBe('refund');
-    expect(status()).toMatch(/^refund uses log/u);
+    expect(status()).toMatch(/^refund references log/u);
     expect(titles()).toEqual(HIGHEST);
   });
 

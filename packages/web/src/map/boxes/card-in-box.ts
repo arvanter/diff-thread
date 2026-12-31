@@ -9,7 +9,7 @@ import type { PlacedCode } from '../../model/placed-code.js';
 import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
 import { kindInWords, nameInWords } from '../../text/code-words.js';
 import { visible } from '../../text/visible.js';
-import { SHORT_FACT_WORDS } from '../../text/words.js';
+import { SHORT_FACT_WORDS, REFERENCE_WORDS } from '../../text/words.js';
 import { CardKind, type FrameLook } from '../../ui/frame.js';
 import { PRESS, SPACE, TEXT } from '../../ui/values.js';
 import { CardMode } from '../card-text.js';
@@ -83,7 +83,7 @@ export function cardInBox(card: PlacedCode, usersOf: UsersOf): CardInBox {
     details: [
       ofWords(kindInWords(code)),
       ...(code.piece === undefined ? [] : [{ kind: DetailKind.lines, lines: code.piece.lines }]),
-      ...(users === 0 ? [] : [ofWords(`used by ${numberInWords(users)}`)]),
+      ...(users === 0 ? [] : [ofWords(`${REFERENCE_WORDS.in} ${numberInWords(users)}`)]),
       ...marksOf(notes),
     ],
   };
