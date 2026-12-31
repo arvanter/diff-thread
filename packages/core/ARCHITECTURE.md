@@ -37,7 +37,8 @@ repoRoot, baseRef, headRef? (adapter default: HEAD), VcsAdapter (from cli)
         v
   [core]   bucketMechanical -----> { storyChanges: SymbolChange[],
         |                           mechanicalChanges, testChanges,
-        |                           changedTests: { imported, unresolved } }
+        |                           changedTests: { imported, unresolved },
+        |                           warnings }
         |                         (changedTests: run-only, for findFacts; `unresolved` also
         |                          goes into the Walkthrough)
         |
@@ -174,9 +175,10 @@ See DECISIONS.md, "Change graph edges: what is repo code, and how a target is
 classified", "Caller search: the reference search proposes, the walk decides",
 "Inherited constructors: the class links to the constructor it runs", "Step type info:
 annotations as written", "Context expansion: how the graph grows around a change",
-"Affected by a signature change", "Bundled Angular compiler", "Angular template edges",
-"Uses: where each link and gap sits", "Uses in Angular templates", "Symbol ranges: the
-lines each symbol is on" and "React's state setters are external".
+"Affected by a signature change", "Bundled Angular compiler: 21.2.27, exact pin",
+"Angular template edges", "Uses: where each link and gap sits", "Uses in Angular
+templates", "Symbol ranges: the lines each symbol is on" and "React's state setters are
+external".
 
 ### find-entry-points and order-stories
 
@@ -184,7 +186,9 @@ Both stages get the links between changed symbols, directly or through unchanged
 from `story-links`. Each builds them from `changes` and the `ChangeGraph`, so both agree
 on what reaches what.
 
-The orders come from the graph too: that of two declarations from `graph-positions`, and
+`story-links` puts the links of a symbol in reading order: by where each one is made
+(`callSites`, compared with `line-span`), and then by the order of two declarations. The
+orders come from the graph too: that of two declarations from `graph-positions`, and
 that of a step's edges from `symbol-walk`, by which `ChangeGraph.edges` is sorted.
 
 See DECISIONS.md, "Story ordering: cycles", "Story ordering: entry points, steps and
@@ -212,35 +216,35 @@ DECISIONS.md, "Review package: the Walkthrough with its code".
 
 These files stand in `pipeline/` and outside its barrel. They can't go in `util/`,
 because they use ts-morph or core's types, or aren't pure. A stage counts here also when
-only another helper of it uses the file.
+its own work needs the file only through another helper.
 
-| Helper                   | Stages                                                                                           | What they share                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `file-diffs`             | `parse-diff`, `map-hunks-to-symbols`, `bucket-mechanical`, `collect-code`                        | The path a changed file goes by, the order of changed files, and one key per changed line |
-| `file-rules`             | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`                                | The name rules for lockfiles, generated, config and test files, and what a script file is |
-| `head-paths`             | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`, `collect-code`                | A renamed file's head path, and its base path from that                                   |
-| `unresolved-imports`     | `load-projects`, `map-hunks-to-symbols`, `build-change-graph`                                    | `sideWarnings`: each warning with the sides it appears on                                 |
-| `next-turn`              | `load-projects`, `map-hunks-to-symbols`, `build-change-graph`                                    | Yield to the event loop                                                                   |
-| `line-span`              | `map-hunks-to-symbols`, `build-change-graph`, `find-entry-points`, `order-stories`, `find-facts` | Lines and positions, counted as git counts them                                           |
-| `symbol-index`           | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`                                | The symbols a file declares, with their names, kinds and spans                            |
-| `signature-text`         | `map-hunks-to-symbols`, `build-change-graph`                                                     | A declaration, printed                                                                    |
-| `angular-resource-links` | `map-hunks-to-symbols`, `build-change-graph`                                                     | The files each component links, and a component's inline template                         |
-| `resource-owners`        | `map-hunks-to-symbols`, `build-change-graph`                                                     | Which symbol a linked file is, on one side and on both                                    |
-| `stored-files`           | `map-hunks-to-symbols`, `build-change-graph`                                                     | A path as it is stored on one side, the same on every file system                         |
-| `value-in`               | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`                                | An expression without the parentheses and types around it                                 |
-| `edge-targets`           | `bucket-mechanical`, `build-change-graph`                                                        | `TargetSide`, and what a name stands for                                                  |
-| `edge-hints`             | `bucket-mechanical`, `build-change-graph`                                                        | The text for a target that isn't known                                                    |
-| `graph-positions`        | `build-change-graph`, `find-entry-points`, `order-stories`, `find-facts`                         | The order of two declarations, and a key for a `(from, to)` pair                          |
-| `symbol-walk`            | `build-change-graph`, `order-stories`                                                            | The order of edges                                                                        |
-| `is-under`               | `bucket-mechanical`, `find-facts`                                                                | Whether a symbol is written inside another                                                |
-| `story-links`            | `find-entry-points`, `order-stories`                                                             | The links between changed symbols                                                         |
-| `full-steps`             | `order-stories`, `find-facts`                                                                    | The symbols that steps show in full, in order                                             |
+| Helper                   | Stages                                                                                                                | What they share                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `file-diffs`             | `parse-diff`, `map-hunks-to-symbols`, `bucket-mechanical`, `collect-code`                                             | The path a changed file goes by, the order of changed files, and one key per changed line |
+| `file-rules`             | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`                                                     | The name rules for lockfiles, generated, config and test files, and what a script file is |
+| `head-paths`             | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`, `collect-code`                                     | A renamed file's head path, and its base path from that                                   |
+| `unresolved-imports`     | `load-projects`, `map-hunks-to-symbols`, `build-change-graph`                                                         | `sideWarnings`: each warning with the sides it appears on                                 |
+| `next-turn`              | `load-projects`, `map-hunks-to-symbols`, `build-change-graph`                                                         | Yield to the event loop                                                                   |
+| `line-span`              | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`, `find-entry-points`, `order-stories`, `find-facts` | Lines and positions, counted as git counts them                                           |
+| `symbol-index`           | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`                                                     | The symbols a file declares, with their names, kinds and spans                            |
+| `signature-text`         | `map-hunks-to-symbols`, `build-change-graph`                                                                          | A declaration, printed                                                                    |
+| `angular-resource-links` | `map-hunks-to-symbols`, `build-change-graph`                                                                          | The files each component links, and a component's inline template                         |
+| `resource-owners`        | `map-hunks-to-symbols`, `build-change-graph`                                                                          | Which symbol a linked file is, on one side and on both                                    |
+| `stored-files`           | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`                                                     | A path as it is stored on one side, the same on every file system                         |
+| `value-in`               | `map-hunks-to-symbols`, `bucket-mechanical`, `build-change-graph`                                                     | An expression without the parentheses and types around it                                 |
+| `edge-targets`           | `bucket-mechanical`, `build-change-graph`                                                                             | `TargetSide`, and what a name stands for                                                  |
+| `edge-hints`             | `bucket-mechanical`, `build-change-graph`                                                                             | The text for a target that isn't known                                                    |
+| `graph-positions`        | `build-change-graph`, `find-entry-points`, `order-stories`, `find-facts`                                              | The order of two declarations, and a key for a `(from, to)` pair                          |
+| `symbol-walk`            | `build-change-graph`, `order-stories`                                                                                 | The order of edges                                                                        |
+| `is-under`               | `bucket-mechanical`, `find-facts`                                                                                     | Whether a symbol is written inside another                                                |
+| `story-links`            | `find-entry-points`, `order-stories`                                                                                  | The links between changed symbols                                                         |
+| `full-steps`             | `order-stories`, `find-facts`                                                                                         | The symbols that steps show in full, in order                                             |
 
 ## Data model
 
 Key design points (see inline doc comments on each type for full detail):
 
-- **`SymbolId` carries a `repoId`, always** — even though M1 only ever produces one
+- **`SymbolId` carries a `repoId`, always** — even though a run only ever produces one
   `RepoRef` — so that merging Walkthroughs from multiple repos later (see Roadmap) never
   requires reshaping this type.
 - **`Edge` is a discriminated union on `resolved`** — a resolved edge has a
@@ -272,4 +276,5 @@ plain `base/`/`head/` source pairs with no committed git history.
 repo from one at test time (`git init`, commit `base/`, commit `head/`),
 so pipeline tests exercise the real `resolveRevisions` worktree logic
 rather than a mock. Its commit identity and dates are fixed, so a fixture
-always gets the same commit hashes.
+always gets the same commit hashes. See DECISIONS.md, "Fixture format: real git repos,
+built at test time" and "Fixture commits have fixed hashes".

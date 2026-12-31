@@ -24,11 +24,11 @@ belongs to:
 - `src/code/` shows code: `code-panel.tsx` beside the map, and `listed-code.tsx` in the
   gaps and set-aside sections. Both draw a `CodeView`. `pieces-of-file.tsx` lists the
   pieces of a picked file in the panel, and knows nothing of the map.
-- `src/ui/` holds the shared components of the design system, small helpers that several
-  folders use, and the list of the page's values.
+- `src/ui/` holds the shared components of the design system, small components and helpers
+  that several folders use, and the list of the page's values.
 - `src/text/` is about words. `words.ts` holds what the page calls each kind of fact,
-  gap and set-aside file, and `source-text.tsx` and `visible.ts` show text from the
-  reviewed change safely.
+  gap and set-aside file and how it explains it, and `source-text.tsx` and `visible.ts`
+  show text from the reviewed change safely.
 
 ### Where a new file goes
 
@@ -111,11 +111,12 @@ The map stays where it is for what is all in sight already. When it has to move,
   whose code is open, or the box further to the right of a line whose links are listed.
   That comes just into sight. So it goes along evenly with the edge of the code panel,
   where free room would make it jump. It gets free room too when more of it is cut off
-  at once than a step of an arrow key on that edge can do.
+  at once than `SMALL_CUT`, which is a little more than one step of an arrow key on that
+  edge.
 
 A small map can go on below the window of the browser, which `view.ts` doesn't know. For
 what gets the focus there, the browser would scroll the page. So the lower edge of a
-small map keeps its free room, also for what is in sight.
+low or narrow map keeps its free room, also for what is in sight.
 
 On the map with boxes of files a spot is a box, a file in it or a card in that, and
 `view.ts` finds it at the smallest of them that the map shows: at the card, else at its
@@ -124,10 +125,10 @@ window, so with the focus only the name in it is brought into sight.
 
 When the places change and nothing is picked, `placeAfter` keeps one spot where it is on
 the screen. On the map with boxes of files that is the file nearest to the middle, or in
-an opened box the title of a file or a card. One whose box has a line goes before one
-without: a box without a line may stand elsewhere with the other cards. When the map
-then ends beside empty space, although more of it could be in sight, it slides back. A
-map that stood that way before stays.
+an opened box the title of a file or a card. Those all in sight go first, and among them
+one whose box has a line goes before one without: a box without a line may stand
+elsewhere with the other cards. When the map then ends beside empty space, although more
+of it could be in sight, it slides back. A map that stood that way before stays.
 
 ### Sizes that the map counts with
 
@@ -162,7 +163,7 @@ map by folder".
 are made and named is in [DS-001-map-layout](../../docs/designs/DS-001-map-layout.md),
 "Groups". `model/card-links.ts` has the links between each two cards, and
 `model/group-links.ts` those between each two groups, and between each two files of one
-group.
+group. All of this starts from `placed-code.ts` and `links-past.ts` too.
 
 All of them count in whole numbers, and every order of groups, files and links ends with
 the reading order, so the order in which cards and links come in changes nothing.
@@ -179,11 +180,14 @@ and the detailed one takes the columns of the compact one.
 The boxes that have a line stand in columns (`linked-boxes.ts`), and each line looks for
 a free way in a lane of its own (`box-lines.ts`). The steps of the search and all its
 numbers are in [DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "The
-numbers".
+numbers", and how large a box is in [the design
+system](../../docs/designs/design-system.md#sizes-on-the-new-map).
 
-Every computer gets the same map, because the limits count what was looked at and not
-time, and nothing is measured in the browser. Weights come from halving and adding 1,
-and places are whole numbers, so no sum depends on the order of the links.
+A slower computer gets the same map, because the limits count what was looked at and not
+time, and nothing is measured in the browser. The one thing that can differ, a character
+that an older browser doesn't know, is in the design of the map, "Places". Weights come
+from halving and adding 1, and places are whole numbers, so no sum depends on the order
+of the links.
 
 ### Opened boxes
 
@@ -200,16 +204,17 @@ it out again.
 
 ### Opening and closing
 
-Which boxes are open is part of the map's state, so it lasts while another section is
-open. As long as nobody opened or closed one, the state says nothing about it, and
-`open-layouts.ts` asks `starts-open.ts` once whether the change is small. The window is
-never asked, so its size doesn't change the map. A small change starts with every box
-open, and its columns come from that map. What counts as small is in
-[DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "How it works in detail".
+Which boxes are open is part of the map's state, so it lasts with other cards, with the
+panel open and in another section. As long as nobody opened or closed one, the state
+says nothing about it, and `open-layouts.ts` asks `starts-open.ts` once whether the
+change is small. The window is never asked, so its size doesn't change the map. A small
+change starts with every box open, and its columns come from that map. What counts as
+small is in [DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "How it works
+in detail".
 
 What stays in its place when a box opens or closes: DECISIONS.md, "A box that opens
-keeps its title in place". The map slides only for the keyboard, and only when what was
-used is out of sight.
+keeps its title in place". The map slides only for the keyboard: when the file that was
+used is out of sight, or neither the name in the title nor the button is in sight.
 
 ### What lies on what
 
@@ -233,15 +238,17 @@ counts as its title, because what is in it fills the rest.
 `line-stops.tsx` gives each box and each opened file one unseen button for each of its
 lines, after its files or its cards. Each button stands where its line meets the box or
 file, for a screen reader. The map takes that place from the layout when it moves for
-the focus. What Tab, Enter, Escape and the arrow keys do is in
+the focus. The lines of one box, or of one opened file, are one stop for Tab, and the
+arrow keys go between them. What else the keys do, also what isn't built yet, is in
 [DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "How it works in detail".
 
 ### Pressing
 
 What each press opens is in
 [DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "How it works in detail".
-After a press on a card the map stays where it is, and when the panel closes, the focus
-goes back to the card, or to the title of its file while that is what is picked.
+A press on the ground lets go of the pick. After a press on a card the map stays where it
+is, and when the panel closes, the focus goes back to the card, or to the title of its
+file while that is what is picked.
 
 What takes the press on a line lies above the lines, and stays there when a pick puts a
 line in another layer. It is narrow enough that a press right on a line is never for the
@@ -268,7 +275,7 @@ the one place that decides what this map shows of a pick: the look of each box, 
 card and line, the words on the lines, and what the bar says. A story, a circle or the
 links between two folders show nothing here.
 
-- **The line of a picked link is found by the links it stands for**
+- **The line for a picked line or link is found by the links it stands for**
   (`map/boxes/lit-groups.ts`), because two files of one box can both hold an end of the
   picked links without a line of them between.
 - **A line that stands out is drawn a second time,** above the others:
@@ -280,8 +287,8 @@ links between two folders show nothing here.
   couldn't be followed may be behind it. `model/pick-counts.ts` says of each number
   whether there may be more.
 
-The maps by story and by folder use `model/paths.ts` instead. The map by story keeps
-doing so: a path also holds code without a card, and says nothing about direction or
+The maps by story and by folder use `model/paths.ts` instead. The map by story will go
+on doing so: a path also holds code without a card, and says nothing about direction or
 distance. What is lit, and how strongly:
 [DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "Something is picked".
 
@@ -311,10 +318,10 @@ length of a round, so nothing counts time while the light runs.
 
 `light-of-pick.ts` says whether there is a light, and gives it its start. It starts anew
 for another pick, for another kind of card, and when it is switched on. While the map is
-moved it goes on. A zoom puts it out until the map rests, because its speed is one of
-the screen. `useRestingZoom` tells the two apart by the zoom of each step: React Flow
-says 150 ms late that a move is over, so the end of an earlier move doesn't count while
-a zoom goes on.
+moved it goes on. A zoom puts it out until the map rests, and then a new round starts,
+because its speed is one of the screen. `useRestingZoom` tells the two apart by the zoom
+of each step: React Flow says 150 ms late that a move is over, so the end of an earlier
+move doesn't count while a zoom goes on.
 
 All places count from the corner of the map, so that the times are right. Only the path
 of a line in an opened box counts from the corner of that box, as the line itself does.
@@ -465,9 +472,9 @@ mistyped one. What it lets pass stands in `STYLE_EXCEPTIONS` of
     in `src/map/pick/light-values.ts`, because nothing else may use them.
   - The few values that have to differ stand in `test/helpers/listed-values.ts`, and
     those of components in `test/helpers/component-looks.ts`, each with its reason.
-  - `test/page-styles.test.ts` checks all this. It doesn't see whether a name fits what
-    it is used for, or a button that is lower than the sizes to press. A person has to
-    look at that.
+  - `test/page-styles.test.ts` checks that the styles use no other value, and that a
+    component's code sets no look. It doesn't see whether a name fits what it is used
+    for, or a button that is lower than the sizes to press. A person has to look at that.
 - **A size that the map counts with is a sum of the names in `values.ts`** when it
   follows from a text or a space. A changed value changes there and in `values.css`.
   Where the styles draw such a size with a plain number,

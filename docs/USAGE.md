@@ -9,10 +9,11 @@ same walkthrough.
 Requires **git 2.33 or later** on `PATH`, **Node 20.19+, 22.12+ or 24+**, and the repo's
 dependencies installed in your checkout (`npm install` or your package manager's
 equivalent). DiffThread never installs anything itself: it resolves package imports for
-both revisions from your checkout's `node_modules`. If nothing is installed, it stops
-with "dependencies are not installed in your checkout". A package that is missing from
-an otherwise installed checkout becomes a warning in the output instead. Yarn
-Plug'n'Play repos have no `node_modules` and are not supported.
+both revisions from your checkout's `node_modules`. If nothing is installed and the code
+needs a package, it stops with "dependencies are not installed in your checkout". A
+package that is missing from an otherwise installed checkout becomes a warning in the
+output instead, unless your tsconfig extends it: then it stops too. Yarn Plug'n'Play
+repos have no `node_modules` and are not supported.
 
 ## Options
 
@@ -28,13 +29,15 @@ page](#the-page)).
   files have any; untracked files are never included and never warned
   about).
 - `--repo-id <id>`: optional. Identifies the repo in the output; defaults
-  to the `origin` remote as `host/owner/repo`, else the directory name.
+  to the `origin` remote as `host/owner/repo`, else the first other remote by
+  name, else the directory name.
 - `--project <path>`: optional. The tsconfig to analyse, relative to the
   repository root and loaded at the same path in both revisions; defaults
   to `tsconfig.json`. Use it when the root has no `tsconfig.json` or
   when the app's own config lives elsewhere (for example
-  `--project apps/web/tsconfig.app.json`). A config made only of project
-  references is not supported: point at one of the configs it references.
+  `--project apps/web/tsconfig.app.json`). A config with project
+  references is not supported, also when it lists files of its own: point at
+  one without them, such as one of the configs it references.
 - `--json`: output the full `Walkthrough` as JSON instead of readable
   text, for example to save it to a file
   (`diffthread analyze --base main --json > walkthrough.json`).

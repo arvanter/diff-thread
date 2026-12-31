@@ -254,8 +254,7 @@ for it.
   CLI passes in `@diffthread/vcs-git`. No file under `packages/core/src/`
   imports `@diffthread/vcs-git`, and nothing past `parse-diff.ts`
   references git-specific concepts. Git-specific work belongs in
-  `vcs-git` itself. (The inversion lands with DT-001, along with an ESLint
-  rule enforcing it.)
+  `vcs-git` itself. An ESLint rule enforces it.
 - **Optional fields under `exactOptionalPropertyTypes`** — never assign
   `undefined` to an optional property directly; spread the key in only
   when the value is defined (see the pattern in

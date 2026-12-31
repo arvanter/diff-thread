@@ -32,8 +32,8 @@ sections), `format-steps.ts` (stories and their steps) and `line-ranges.ts`.
 3. From there a signal stops the server and ends with exit code 0. Every other way out
    cleans up the same way.
 
-See DECISIONS.md, "`diffthread view` analyses, then serves one review package", "Page
-tools on Node 20" and "Opening the browser".
+See DECISIONS.md, "`diffthread view` analyses, then serves one review package" and
+"Opening the browser".
 
 ## What the server answers
 
@@ -79,9 +79,9 @@ formats the Walkthroughs exactly as the CLI does, and compares them with the fix
 
 It also checks that every changed line of the diff is in exactly one story step or
 entry, and that every use and every fact agrees with the rest of the Walkthrough. It
-reads that from the output alone. The review package, and what the page makes of it, are
-judged the same way, from the output, the diff and the fixture's `base/` and `head/`
-folders.
+judges that from the output, the diff and the fixture's `base/` and `head/` folders, and
+not from what core knows inside. The review package, and what the page makes of it, are
+judged the same way.
 
 The test runs against the built core package, so build before updating the snapshots
 (`pnpm build`, then `pnpm test -- -u`). It imports core's `build-fixture-repo.ts` by
@@ -118,4 +118,5 @@ way of their own:
   start.
 
 They run with `pnpm test:e2e` after `pnpm build`, and in CI only on ubuntu (the
-`browser` job). Stopping on Windows is covered by the Node tests.
+`browser` job). Stopping on Windows is covered by the Node tests. See DECISIONS.md,
+"Page tools on Node 20".

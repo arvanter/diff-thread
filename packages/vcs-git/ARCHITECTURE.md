@@ -5,7 +5,7 @@ overview](../../docs/ARCHITECTURE.md#why-vcs-git-is-a-separate-package).
 
 ## What it compares
 
-M1 compares **commits only**: the base is the merge-base of base and head
+DiffThread compares **commits only**: the base is the merge-base of base and head
 (PR "Files changed" semantics), head defaults to `HEAD`, and both are
 checked out into temporary, PID-locked worktrees, so uncommitted or
 untracked files never reach the analysis. Absolute paths live only in the

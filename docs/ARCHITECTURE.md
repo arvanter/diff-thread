@@ -88,8 +88,9 @@ analyze(), buildReviewPackage()             core
    +--> ReviewPackage --> the local server --> the page   cli, web
 ```
 
-The two checkouts are removed before the command prints or serves anything. The stages
-inside core are in [its document](../packages/core/ARCHITECTURE.md#how-a-run-goes).
+The two checkouts are removed before the command prints its result or serves the page.
+The stages inside core are in [its
+document](../packages/core/ARCHITECTURE.md#how-a-run-goes).
 
 ## What the packages hand each other
 
@@ -102,8 +103,8 @@ The types are in `packages/core/src/types/`, one file per concept, and
   versioned public contract: any breaking change to a type it reaches raises
   `SCHEMA_VERSION` in `schema-version.ts`.
 - **`ReviewPackage`** comes back from `buildReviewPackage()`: the Walkthrough, with the
-  text of the files its code is in and the changed lines that no story shows. The page
-  gets all it shows from it.
+  text of the files its code is in and the diff of each changed file that it doesn't hold
+  in full. The page gets all it shows of the change from it.
 - **The page asks the local server for three things:** the package, whether the
   reviewer's own copies of the files are still the same, and to open one of them in the
   editor.
