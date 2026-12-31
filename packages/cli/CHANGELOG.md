@@ -1,5 +1,12 @@
 # diffthread
 
+## 0.3.0
+
+### Minor Changes
+
+- 8d70aee: On the map with boxes of files, a box opens in its place: press “+” to see its cards, and the lines between its files. A change starts with every box open when all of it can be read in the window.
+- e348aae: On the map with boxes of files, boxes, files and cards move visibly to their new place when a box opens or closes. On every map, the map slides to the next piece of code. In the overview, in the code panel and on the map with boxes of files, links now say “referenced by” and “references” in place of “used by” and “uses”. The text output of `diffthread analyze` says “references” too, so a script that reads that text may need a change.
+
 ## 0.2.0
 
 ### Minor Changes
