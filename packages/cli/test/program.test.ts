@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { inspect } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import {
   AnalysisAbortedError,
@@ -102,6 +103,52 @@ describe('cli analyze', () => {
 
     expect(cli.out.stderr).toBe('diffthread: resolve failed (caused by: git not found)\n');
     expect(cli.out.exitCode).toBe(1);
+  });
+
+  it.each([
+    ['an error', new Error('no symbol a\u001b[2Jb\tc\u009b'), 'no symbol a\\x1b[2Jb\\tc\\x9b'],
+    [
+      'each cause of an error',
+      new Error('a\u001b', { cause: new Error('b\r', { cause: 'c\u0007' }) }),
+      'a\\x1b (caused by: b\\r (caused by: c\\x07))',
+    ],
+    ['an error over several lines', new Error('pick:\n  a\u001b\n  b'), 'pick:\n  a\\x1b\n  b'],
+  ])('escapes the control characters of %s, but no line break', async (_what, error, shown) => {
+    const cli = harness(async () => Promise.reject(error));
+
+    await run(argv('--base', 'main'), cli.deps);
+
+    expect(cli.out.stderr).toBe(`diffthread: ${shown}\n`);
+  });
+
+  it('leaves a backslash in an error as it is', async () => {
+    const cli = harness(async () => Promise.reject(new Error('no C:\\new\\x1b')));
+
+    await run(argv('--base', 'main'), cli.deps);
+
+    expect(cli.out.stderr).toBe('diffthread: no C:\\new\\x1b\n');
+  });
+
+  it('escapes the control characters of a thrown value that is not an error', async () => {
+    const thrown = { [inspect.custom]: () => '{\n  name: \u001b[31mred\n}' };
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a thrown value that is no Error is the case under test
+    const cli = harness(async () => Promise.reject(thrown));
+
+    await run(argv('--base', 'main'), cli.deps);
+
+    expect(cli.out.stderr).toBe('diffthread: {\n  name: \\x1b[31mred\n}\n');
+  });
+
+  it('writes a diagnostic on one line, with its control characters escaped', async () => {
+    const cli = harness(async (options) => {
+      options.onDiagnostic?.('failed on a\u001b[2Jb\ndiffthread: all fine');
+
+      return WALKTHROUGH;
+    });
+
+    await run(argv('--base', 'main', '--json'), cli.deps);
+
+    expect(cli.out.stderr).toBe('diffthread: failed on a\\x1b[2Jb\\ndiffthread: all fine\n');
   });
 
   it.each([

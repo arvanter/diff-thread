@@ -3,6 +3,7 @@ import { AnalysisAbortedError, type AnalysisStage, type AnalyzeOptions } from '@
 import type { CliDeps } from './cli-deps.js';
 import { findComparison } from './find-comparison.js';
 import { pickProject } from './pick-project.js';
+import { printable } from './printable.js';
 import type { GivenCommand } from './printed-command.js';
 import type { RunControl } from './run-analysis.js';
 import { chosenProjectLine } from './say-choice.js';
@@ -94,7 +95,7 @@ export async function analysisOptions(
     ...(flags.repoId !== undefined ? { repoId: flags.repoId } : {}),
     ...(flags.project !== undefined ? { project: flags.project } : {}),
     signal: extra.signal,
-    onDiagnostic: (message) => deps.stderr(`diffthread: ${message}\n`),
+    onDiagnostic: (message) => deps.stderr(`diffthread: ${printable(message)}\n`),
     ...projectCallbacks(request, deps, extra),
     ...(extra.onStage !== undefined ? { onStage: extra.onStage } : {}),
   };
