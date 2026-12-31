@@ -1,5 +1,17 @@
 # diffthread
 
+## 0.4.0
+
+### Minor Changes
+
+- 5847569: Open a branch or a pull request with one word: `diffthread view my-branch`, `diffthread view 192`, or `diffthread view` for the branch you are on. `diffthread analyze` takes the same. `--base` is no longer required: a change is compared with the main branch. Without `--project`, DiffThread now takes the nearest tsconfig that holds the changed code instead of `tsconfig.json` at the top, and asks when the change is in several projects. Where nobody can answer, such as in CI, it stops and lists them, so a script may need `--project`.
+
+### Patch Changes
+
+- Updated dependencies [5847569]
+  - @diffthread/core@0.3.0
+  - @diffthread/vcs-git@0.3.0
+
 ## 0.3.0
 
 ### Minor Changes

@@ -83,7 +83,7 @@ Tested on real pull requests written with AI tools:
 - Risk scores, or any verdict on whether the change is good (D1)
 - Why a workflow flagged the pull request: DiffThread doesn't have that information, and it fits better with later workflow or GitHub work
 - Writing review comments or approving pull requests: that stays in GitHub
-- Opening a pull request from its GitHub link, or hosting the page for a team: the reviewer checks out the branch and runs the command locally
+- Hosting the page for a team: the reviewer runs the command locally
 - Uncommitted changes: the main case is a flagged pull request, which is always committed, and this needs a change to the analysis as well as the page
 - C#, and several repos or tsconfigs at once: already on the roadmap for later
 - Editing code from the page: DiffThread is read-only
@@ -206,3 +206,4 @@ Signed off by the user, not by Claude. When every item is ticked and signed off,
 | 2026-12-27 | Jj Van Stone (jjvanstone) | From three rounds on a page to press: two views, boxes that open in two ways, marks on the map, no map by folder, and nothing that jumps. R2, R6, R10, R13, R16, D6, D8 and open question 5 changed, and R17 is new. Signed off again. The page works the old way until its stories are built |
 | 2026-12-28 | Jj Van Stone (jjvanstone) | From trying DT-056 (#107): R17 says what stays when a box opens or closes, with [0110 A box that opens keeps its title in place](../decisions/0110-a-box-that-opens-keeps-its-title-in-place.md). Jj agreed to the exact sentence                                                             |
 | 2026-12-30 | Jj Van Stone (jjvanstone) | From DT-067 (#211): R2, D8 and open question 5 ask in the reviewer's own window whether the boxes start open, and R6 and two sentences say "references" in place of "uses". Jj agreed to the exact sentences                                                                                  |
+| 2026-12-31 | Jj Van Stone (jjvanstone) | Out of scope no longer names opening a pull request from its GitHub link: DT-063 (#198) does that. The maintainer agreed to the exact sentence                                                                                                                                                |

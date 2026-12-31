@@ -1,5 +1,11 @@
 # @diffthread/core
 
+## 0.3.0
+
+### Minor Changes
+
+- 5847569: Without `project`, `analyze()` and `buildReviewPackage()` now take the nearest tsconfig that holds the changed code instead of `tsconfig.json` at the top. When the change is in several projects they ask the new option `pickProject`, and without it they fail with a list of the projects. The new option `onProject` is told which project was taken, and `onStage` gets a new stage, `choose-project`.
+
 ## 0.2.0
 
 ### Minor Changes
