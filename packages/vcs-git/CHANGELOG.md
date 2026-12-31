@@ -1,5 +1,11 @@
 # @diffthread/vcs-git
 
+## 0.3.0
+
+### Minor Changes
+
+- 5847569: The new `findRevisions()` finds what to compare for a branch, for a pull request by its number or address, or for the branch that is checked out, and gives an adapter that checks it out. A pull request is downloaded into a temporary folder, and the reviewed repository is not written to. `GitErrorCode` is now a constant with all codes, as well as a type.
+
 ## 0.2.0
 
 ### Minor Changes
