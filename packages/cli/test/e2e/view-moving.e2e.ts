@@ -22,6 +22,9 @@ import {
 } from './helpers/open-change.js';
 import { pixelsOf } from './helpers/picture.js';
 
+/** Some systems draw letters with colored edges, but only where nothing moves. */
+test.use({ launchOptions: { args: ['--disable-lcd-text'] } });
+
 let served: OpenChange;
 
 test.beforeAll(async () => {
