@@ -20,7 +20,7 @@ It needs git 2.33 or later, Node 20.19+, 22.12+ or 24+, and the dependencies
 of your repository installed. It never changes the repository it reads, and
 `view` serves its page on your own machine only.
 
-All options, limits and exit codes are in the
-[main README](https://github.com/arvanter/diff-thread#running-against-a-real-repo).
+All options, limits and exit codes are in
+[Using DiffThread](https://github.com/arvanter/diff-thread/blob/main/docs/USAGE.md).
 Report a security problem
 [in private](https://github.com/arvanter/diff-thread/blob/main/SECURITY.md).

@@ -72,7 +72,7 @@ packages/
   cli/       # npm name "diffthread" — composition root (injects vcs-git into core), commander, Walkthrough formatting and `diffthread view` (its local server, opening the browser). No analysis logic.
   web/       # the page `diffthread view` serves (Vite + React); private, copied into the CLI package by its build
 fixtures/    # base/head TS source pairs, one per pipeline scenario, with walkthrough.json/.txt snapshots
-docs/        # ARCHITECTURE.md, ROADMAP.md, REVIEWING.md, DECISIONS.md (the index of decisions/), decisions/ (one record per decision, archive/), designs/ (signed-off designs)
+docs/        # ARCHITECTURE.md (the overview; each package has its own beside its code), USAGE.md (the guide for users), ROADMAP.md, REVIEWING.md, DECISIONS.md (the index of decisions/), decisions/ (one record per decision, archive/), designs/ (signed-off designs)
 .ai/         # gitignored; holds only scratch/
   scratch/   # local working files: check results, pulled issue bodies, review snapshots, manual test steps, notes
 .claude/     # agents/ (project reviewers)
@@ -82,8 +82,48 @@ Epics, tickets and plans are GitHub issues on the
 [DiffThread Project board](https://github.com/orgs/arvanter/projects/1),
 not files in the repo.
 
-See `docs/ARCHITECTURE.md` for how the packages depend on each other and
-why the boundaries are drawn where they are.
+### What goes in which document
+
+Details are in one place. A readme or the overview may sum them up in a
+line, with a link.
+
+- **`docs/ARCHITECTURE.md`, the overview:** what each package does, how
+  they work together and why. The test for a paragraph: do you need it to
+  understand how the packages work together? If not, it goes in the
+  document of its package.
+- **`packages/<name>/ARCHITECTURE.md`:** how that package works inside and
+  why, the rules for its code, and how it is tested. Not what the code or
+  a test already says itself.
+- **A readme:** what this is, how to install, run or build it, and where
+  to read more. No implementation detail.
+- **`docs/USAGE.md`:** what someone who uses DiffThread has to know: the
+  options, the output, what the page can do, the limits and the exit
+  codes.
+- **`CONTRIBUTING.md`:** how to set up, work on and release the project.
+- **A decision record in `docs/decisions/`:** a choice between real
+  options, with the reason and what was rejected. Other documents name the
+  record and don't repeat it.
+
+### How to write in them
+
+There is no limit on the length of a document, only on how detailed it is.
+
+- **Write it down** when it is a reason, a rule for the code, a promise
+  between parts, a trap, or something the code can't show, such as how
+  several files work together or what a test doesn't see.
+- **Leave it out** when a name, a type, a constant or the title of a test
+  already says it. When a decision record or a signed-off design says it,
+  link to that.
+- **Change the text that is there.** Don't add a paragraph for each
+  ticket. A document says how things are now, not how they came to be.
+- **Correct what your change makes untrue,** in the same change, and
+  shorten older text that you touch when it is more detailed than this.
+- **Keep a fact and its reason together,** in as few words as they need.
+  Name a file only when a reader should start there or the sentence is
+  about it.
+- **A ticket or plan asks for text in a document only when this change
+  needs it there,** and names the document by the rules above. "The README
+  says ..." is not a standard criterion.
 
 ---
 
@@ -197,8 +237,8 @@ and the PR opened, with the ticket `In Review`.
     reason on an `eslint-disable`.
   - **Not allowed:** narration, restating the code, history ("moved from
     DT-007"), ticket references, TODOs, and internal reasoning. Design
-    reasoning goes in `docs/` (ARCHITECTURE.md, or a decision record in
-    `docs/decisions/`), and notes for future work go in the relevant
+    reasoning goes in an architecture document or a decision record ("What
+    goes in which document"), and notes for future work go in the relevant
     ticket or epic.
 - **Lint enforces readability and determinism** (`eslint.config.js`).
   - **Rule sets:** typescript-eslint's strict and stylistic type-checked
@@ -235,7 +275,7 @@ and the PR opened, with the ticket `In Review`.
   exported from the pipeline barrel. A helper shared by more than one
   stage that can't go in `util/` (it uses ts-morph or isn't pure, e.g.
   `next-turn.ts`) also stays in `pipeline/` outside the barrel, and
-  ARCHITECTURE.md names the stages that share it.
+  `packages/core/ARCHITECTURE.md` names the stages that share it.
 - **`packages/core/src/util/`** holds pure, dependency-free helpers used by
   more than one stage (no ts-morph, no core types). One file per helper, a
   barrel `index.ts`, not re-exported from the package root.

@@ -240,7 +240,9 @@ for it.
 ## Coding conventions
 
 - **TypeScript strict** everywhere, plus `noUncheckedIndexedAccess` and
-  `exactOptionalPropertyTypes` (see `tsconfig.base.json`). No `any`.
+  `exactOptionalPropertyTypes` (see `tsconfig.base.json`). No `any`. The two
+  flags cost a little extra care, but catch real bugs in a tool whose whole
+  point is to be correct.
 - **One file per pipeline stage** in `packages/core/src/pipeline/`, **one
   file per data-model concept** in `packages/core/src/types/`. Don't add
   a second concept to an existing file — add a new file and export it
@@ -252,8 +254,7 @@ for it.
   CLI passes in `@diffthread/vcs-git`. No file under `packages/core/src/`
   imports `@diffthread/vcs-git`, and nothing past `parse-diff.ts`
   references git-specific concepts. Git-specific work belongs in
-  `vcs-git` itself. (The inversion lands with DT-001, along with an ESLint
-  rule enforcing it.)
+  `vcs-git` itself. An ESLint rule enforces it.
 - **Optional fields under `exactOptionalPropertyTypes`** — never assign
   `undefined` to an optional property directly; spread the key in only
   when the value is defined (see the pattern in
@@ -262,6 +263,9 @@ for it.
   type under `packages/core/src/types/` requires bumping
   `SCHEMA_VERSION` in `schema-version.ts` in the same change, and updating
   `docs/data-model.html`.
+- **Each kind of text has its own document:** "What goes in which document" in
+  `CLAUDE.md` says which one, and "How to write in them" what belongs there. Both
+  are for you too when you work without an AI tool.
 
 ## Testing
 
