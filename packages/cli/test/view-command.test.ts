@@ -266,7 +266,7 @@ describe('diffthread view: the analysis', () => {
     expect(cli.out.printed).toEqual([
       'stderr: diffthread: getting the code before and after the change\n',
       'stderr: diffthread: reading the code\n',
-      'stderr: diffthread: following what uses what\n',
+      'stderr: diffthread: following what references what\n',
       'stderr: diffthread: collecting the code to show\n',
       expect.stringMatching(/^stdout: http:\/\/127\.0\.0\.1:\d+\/[A-Za-z0-9_-]{43}\/\n$/),
       'stderr: diffthread: serving the review page; press Ctrl-C to stop\n',

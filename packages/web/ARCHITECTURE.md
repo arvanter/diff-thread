@@ -21,6 +21,8 @@ belongs to:
 - `src/map/boxes/` is what only the map with boxes of files needs. Start at
   `group-layout.ts`, which gives the whole map, and `groups-on-map.tsx`, which draws it.
   `readable-size.ts` has the 60 % below which a text on the map can't be read.
+- `src/map/movement/` shows boxes, files, cards and the map itself going to their new
+  places. Start at `movement-layer.tsx`; `mover.ts` has the one loop behind it.
 - `src/code/` shows code: `code-panel.tsx` beside the map, and `listed-code.tsx` in the
   gaps and set-aside sections. Both draw a `CodeView`. `pieces-of-file.tsx` lists the
   pieces of a picked file in the panel, and knows nothing of the map.
@@ -102,21 +104,32 @@ DECISIONS.md, "The map of the stories".
 
 ### When the map moves
 
-The map stays where it is for what is all in sight already. When it has to move,
-`view.ts` has two ways:
+The map stays where it is for what is all in sight already. `view.ts` is told how much of
+the map is below the window of the browser, so in sight means that the reader can see it.
+What isn't gets 24 pixels to spare. When the map has to move, `view.ts` has these ways:
 
 - **`bringIntoView`** is for what the reader goes to, with Tab, an arrow key or from
-  another section. That gets free room around it.
+  another section. Below 60 % it also makes the map larger, so that it can be read.
 - **`moveIntoView`** is for what the map only follows, such as the card or the file
   whose code is open, or the box further to the right of a line whose links are listed.
-  That comes just into sight. So it goes along evenly with the edge of the code panel,
-  where free room would make it jump. It gets free room too when more of it is cut off
-  at once than `SMALL_CUT`, which is a little more than one step of an arrow key on that
-  edge.
+- **`moveToMiddle`** is for "Previous" and "Next": DECISIONS.md, "'Previous' and
+  'Next' bring a card into the middle".
+- **`followEdge`** is for an edge of the map that is dragged. It moves the map only as far
+  as something is cut off, because free room would make it jump there. It gives free room
+  too when more is cut off at once than `SMALL_CUT`, which is a little more than one step
+  of an arrow key on that edge.
 
-A small map can go on below the window of the browser, which `view.ts` doesn't know. For
-what gets the focus there, the browser would scroll the page. So the lower edge of a
-low or narrow map keeps its free room, also for what is in sight.
+Whether the map gets there at once or slides is decided in `use-map-moves.ts`. It slides
+to the next card, for a link, for "Back", for a row of the reading order, and for what the
+opening code panel would cover. **What gets the focus by key
+comes into sight at once,** because the browser scrolls the page to a focus that is out of
+sight. Closing the code panel moves nothing.
+
+**The place where the map comes to rest has one answer,** `restingPlace` of the mover: the
+end of a slide that runs, or else where the map is. Whoever works out a next place asks for
+that and not for the place on the screen, or two quick steps would end somewhere else than
+two slow ones. A press on the map, a drag, a scroll, a zoom and an arrow key stop a slide
+where it is.
 
 On the map with boxes of files a spot is a box, a file in it or a card in that, and
 `view.ts` finds it at the smallest of them that the map shows: at the card, else at its
@@ -184,10 +197,14 @@ numbers", and how large a box is in [the design
 system](../../docs/designs/design-system.md#sizes-on-the-new-map).
 
 A slower computer gets the same map, because the limits count what was looked at and not
-time, and nothing is measured in the browser. The one thing that can differ, a character
+time, and no place is measured in the browser. The one thing that can differ, a character
 that an older browser doesn't know, is in the design of the map, "Places". Weights come
 from halving and adding 1, and places are whole numbers, so no sum depends on the order
 of the links.
+
+`room-for-words.ts` comes last: once the boxes have their places and their lines, it moves
+columns apart where the words on a line need it. `map/pick/line-words.ts` says how long
+they are and also places them, so the two can't drift apart: longer words move boxes.
 
 ### Opened boxes
 
@@ -198,23 +215,54 @@ has. What that is, is in [DS-001-map-layout](../../docs/designs/DS-001-map-layou
 "An opened box". The map never depends on what was open before.
 
 `open-layouts.ts` keeps the closed maps, the inside of each box that was opened, and the
-last map for each kind of cards, so the same question brings the same object.
+last 20 maps, so the same question brings the same object.
 `app/page-memory.ts` holds it, so another section or another way to group doesn't work
 it out again.
 
 ### Opening and closing
 
 Which boxes are open is part of the map's state, so it lasts with other cards, with the
-panel open and in another section. As long as nobody opened or closed one, the state
-says nothing about it, and `open-layouts.ts` asks `starts-open.ts` once whether the
-change is small. The window is never asked, so its size doesn't change the map. A small
-change starts with every box open, and its columns come from that map. What counts as
-small is in [DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "How it works
-in detail".
+panel open and in another section. Which are open at the start is asked in the
+reviewer's window, once: the first time, `RoomForBoxes` stands in the place of the map,
+measures its room before anything is painted, and writes the answer into the state. **The
+map is drawn only after that.** A map with the old answer would otherwise be seen moving,
+and leave its place and the height of its legend behind. Whether a change is small, which
+decides its columns, is asked in a fixed room instead, so that places never depend on the
+window. Both questions are in `starts-open.ts`, and the rules in
+[DS-001-map-layout](../../docs/designs/DS-001-map-layout.md), "How it works in detail".
 
 What stays in its place when a box opens or closes: DECISIONS.md, "A box that opens
 keeps its title in place". The map slides only for the keyboard: when the file that was
 used is out of sight, or neither the name in the title nor the button is in sight.
+
+### How it is seen moving
+
+When the map gets another `layout`, whatever the reason, the real map is at its new places
+at once, but unseen. `movement-layer.tsx` lies above it and carries copies from the old
+places to the new ones. So the keyboard and a screen reader have the new map from the
+first moment, and what closes can still be seen going.
+
+- **`pieces.ts` says where each piece is on the way,** from the two layouts and never from
+  the page. It moves edges and not middles, so a corner that is the same before and after
+  stays to the pixel.
+- **The layer is a class,** because only `getSnapshotBeforeUpdate` sees the page right
+  before React changes it, and the look of before has to be copied then.
+- **The copies are made with `cloneNode`** (`copies.ts`). They lose their `id`, or the focus
+  would go to the first of two, and stand in parents with the same classes, from which
+  dimmed and lit things have their look. The light isn't copied, because a copy would show
+  all of it at once. A new sign on a box or a file has to look right in a copy too.
+- **The real map is hidden by `opacity` alone.** With `display` or `visibility` it would
+  lose the focus.
+- **One loop moves all of it,** the map too (`mover.ts`), so it is always known whether
+  something moves and where it ends. A picture that comes late counts as a short one: on a
+  slow computer a movement takes longer, and never leaps.
+- **Another change on the way** goes on from where each piece is seen. When the real map
+  gets another place below a movement, the pieces get new goals. The old movement has to
+  stop listening before that, or each new place starts it over and over.
+- **The reviewer who moves the map ends it,** also with a scroll that goes on already. A
+  press on something whose new place is out of sight brings that into sight.
+- **There is no movement** with less motion, on a page that isn't in sight and in a
+  test without sizes. High contrast colors don't stop it, though they stop the light.
 
 ### What lies on what
 
@@ -223,7 +271,8 @@ files, and on top the words on the lines and the frames at the ends of a line th
 stands out, under the mouse or with the focus. An opened box has on its own ground first
 the glow of a picked file, then the lines between its files with their light and the
 words on them, and above these the files with their cards. The glow of a picked card
-lies in its file.
+lies in its file. The copies of a movement lie above all of that and below the zoom
+buttons.
 
 A card is drawn again only when what it shows changes. So the function that it calls
 with the focus stays the same one, and asks for the newest places only then.
@@ -255,6 +304,13 @@ line in another layer. It is narrow enough that a press right on a line is never
 one beside it, and it is cut out where a box lies, so that no line is pressed through a
 box. For a line between two files of an opened box it is cut out where a file lies, by a
 name that each box has for itself.
+
+**While something moves,** the real map is somewhere else than what is seen. So the frame of
+the map takes a press of the mouse first (`map/movement/presses-on-the-way.ts`), looks up
+what is seen under the pointer, and hands the press on to that. A second press on the spot
+that began the movement turns it around. Enter, Space and a press that was handed on have
+no place, and go straight to the real element. When nothing moves,
+`ui/second-press.ts` swallows the second half of a double click.
 
 ### Lines behind boxes
 
@@ -319,7 +375,8 @@ length of a round, so nothing counts time while the light runs.
 `light-of-pick.ts` says whether there is a light, and gives it its start. It starts anew
 for another pick, for another kind of card, and when it is switched on. While the map is
 moved it goes on. A zoom puts it out until the map rests, and then a new round starts,
-because its speed is one of the screen. `useRestingZoom` tells the two apart by the zoom
+because its speed is one of the screen. It rests while boxes move, too, which it hears from
+the mover. `useRestingZoom` tells the two apart by the zoom
 of each step: React Flow says 150 ms late that a move is over, so the end of an earlier
 move doesn't count while a zoom goes on.
 
@@ -439,8 +496,9 @@ mistyped one. What it lets pass stands in `STYLE_EXCEPTIONS` of
 ## Rules for page code
 
 - **Lint helps to keep the map the same on every computer.** In `src/map/boxes/`, in
-  `map/fit-text.ts` and `map/layout.ts`, and in five files of `model/` that groups and
-  lines come from, it allows no clock, no chance, nothing that depends on a language and
+  `map/fit-text.ts`, `map/layout.ts` and `map/pick/line-words.ts`, in `curve.ts` and
+  `pieces.ts` of `map/movement/`, and in five files of `model/` that groups and lines come
+  from, it allows no clock, no chance, nothing that depends on a language and
   no sort without a comparator, and of `Math` only what every browser rounds the same.
   `eslint.config.js` names these files.
 - **Reviewed code is only ever text.** Lint bans every way of rendering raw HTML in
@@ -456,8 +514,11 @@ mistyped one. What it lets pass stands in `STYLE_EXCEPTIONS` of
   Lint checks it (see `docs/DECISIONS.md`, "The page imports only core's types").
 - **Bundled packages need licenses we can ship under MIT.** Vite writes their licenses
   to `THIRD-PARTY-NOTICES.md`, and a test checks every bundled package is in it.
-- **React Flow only moves and zooms the map.** It gets no nodes and no edges, and
-  nothing on the map is measured in the browser.
+- **React Flow only moves and zooms the map.** It gets no nodes and no edges, and no
+  size or place on the map is measured in the browser. A slide is the mover's, because
+  React Flow doesn't say when one of its own is stopped. Only the room around the map is
+  measured: which boxes start open, what is in sight, and in a narrow window how much
+  stands above it.
 - **Every size, color, line and time comes from the list** in `values.css`.
   - Pick one by what it is for, as `docs/designs/design-system.md` says it, and not by
     its number. When nothing fits, take the nearest one.

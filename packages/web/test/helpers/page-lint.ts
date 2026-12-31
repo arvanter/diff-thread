@@ -22,6 +22,9 @@ export const FILES_FOR_PLACES = [
   `${PAGE}/map/boxes/${MADE_UP}`,
   `${PAGE}/map/fit-text.ts`,
   `${PAGE}/map/layout.ts`,
+  `${PAGE}/map/movement/curve.ts`,
+  `${PAGE}/map/movement/pieces.ts`,
+  `${PAGE}/map/pick/line-words.ts`,
   ...['card-links', 'file-groups', 'group-links', 'links-past', 'placed-code'].map(
     (name) => `${PAGE}/model/${name}.ts`,
   ),

@@ -29,7 +29,7 @@ import {
 import { endsText, linksLabel, piecesText, type PickText } from '../pick/pick-text.js';
 import type { Box } from '../layout.js';
 import { LineState, LineStrength, type LineLook } from './box-line.js';
-import { titleStripHeight } from './box-sizes.js';
+import { cornerButton, titleStripHeight } from './box-sizes.js';
 import type { FileNameOf } from './file-names.js';
 import {
   isOpened,
@@ -261,7 +261,8 @@ function wordsFor({ groups, lines }: GroupLayout, lit: LitGroups): WordsOnGroups
     .map((box) => ({ box, named: linesToName(box.group.files, box.lines ?? [], lit) }))
     .filter(({ named }) => named.lit.length > 0);
   const limit = Math.floor(MOST_PLACES / (1 + inBoxes.length));
-  const words = wordsOnLines({ ...onMap, boxes: groups, limit });
+  const buttons = groups.map(cornerButton);
+  const words = wordsOnLines({ ...onMap, boxes: groups, buttons, limit });
   const inside = inBoxes.map(({ box, named }) => ({
     group: box.group,
     words: wordsOnLines({ ...named, boxes: areasIn(box), limit }),

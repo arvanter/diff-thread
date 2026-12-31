@@ -71,7 +71,7 @@ describe('what a card in an opened box shows', () => {
     expect([...(details?.children ?? [])].map(({ textContent }) => textContent)).toEqual([
       'function, changed',
       '+31 −4',
-      'used by 4',
+      'referenced by 4',
       'callers not updated',
       'circular',
       '2 gaps',
@@ -121,7 +121,7 @@ describe('what a screen reader says of a card in an opened box', () => {
     });
 
     expect(card.getAttribute('aria-label')).toBe(
-      `Folder, ${PATH_OF_CARDS}, function, changed, ${lines}used by 4, callers not updated, circular, 2 gaps, no changed test, picked`,
+      `Folder, ${PATH_OF_CARDS}, function, changed, ${lines}referenced by 4, callers not updated, circular, 2 gaps, no changed test, picked`,
     );
   });
 

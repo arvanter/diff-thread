@@ -132,7 +132,7 @@ export const GapsSection = ({ review, headingRef, memory }: SectionProps): JSX.E
       </Part>
       <Part
         title="Links it couldn’t follow"
-        note="A call or a use is here when the code alone doesn’t say where it leads, so the stories have no link for it. Gaps in unchanged code are not listed. Neither are uses of plain data, such as the fields of an interface or lookups in a list."
+        note="A call or a reference is here when the code alone doesn’t say where it leads, so the stories have no link for it. Gaps in unchanged code are not listed. Neither are references to plain data, such as the fields of an interface or lookups in a list."
         isEmpty={gaps.length === 0}
         emptyText="None in the changed code."
       >

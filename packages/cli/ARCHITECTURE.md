@@ -122,6 +122,9 @@ way of their own:
 - `view-code.e2e.ts` makes up most of its changes itself, and answers with them in place
   of the server.
 - `view-sizes.e2e.ts` holds the drawn map to the sizes that the page counted with.
+- `view-moving.e2e.ts` reads where everything is in every picture of a movement, for which
+  it holds the clock of the page. The other files wait until nothing moves
+  (`nextFrames`), so a new test that opens a box or slides the map does that too.
 - `view-colors.e2e.ts` measures the colors that are drawn, also with forced colors.
 - `view-marks.e2e.ts` opens code in a stand-in editor, whose arguments it reads. It runs
   axe with each answer about the editor, except the reasons why a button is off from the

@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useLayoutEffect, useMemo, useState, type JSX, type RefObject } from 'react';
 import type { MapActions } from '../../code/panel-actions.js';
 import type { GroupSpot } from '../../model/file-groups.js';
 import { PickedKind, type PickedLine } from '../../model/paths.js';
@@ -19,7 +19,8 @@ import {
   useTarget,
   type ShownFocus,
 } from '../use-map-moves.js';
-import { boxInFocus } from '../view.js';
+import { useMover } from '../movement/mover.js';
+import { boxInFocus, type MapPlace } from '../view.js';
 import type { FileActions } from './file-button.js';
 import { BoxButton, useToggleBox, type BoxOpener } from './box-button.js';
 import { FilesInBox } from './files-in-box.js';
@@ -210,6 +211,27 @@ const BoxOnMap = (props: BoxOnMapProps): JSX.Element => {
   );
 };
 
+/** What a movement gives back when it is turned around: the map before it, at its place. */
+function useTurnBack(
+  layout: MapByGroup['layout'],
+  { state: { mode, openGroups }, change }: Pick<GroupsOnMapProps, 'state' | 'change'>,
+  keptRef: RefObject<BoxOpener | MapPlace | undefined>,
+): void {
+  const mover = useMover();
+
+  useLayoutEffect(
+    () => () => {
+      const place = mover.restingPlace();
+
+      mover.turnBack = () => {
+        keptRef.current = place;
+        change((state) => ({ ...state, mode, ...(openGroups && { openGroups }) }));
+      };
+    },
+    [layout],
+  );
+}
+
 export const GroupsOnMap = ({
   map,
   spotOf,
@@ -236,8 +258,12 @@ export const GroupsOnMap = ({
   useTarget(layout, { state, change }, ({ card, inBoxes }) => {
     const spot = spotOf(card);
 
-    return inBoxes ?? (state.arrival === Arrival.comeBack ? spotOfOpened(map, spot) : spot);
+    const isBack = state.arrival === Arrival.comeBack || state.arrival === Arrival.stay;
+
+    return inBoxes ?? (isBack ? spotOfOpened(map, spot) : spot);
   });
+
+  useTurnBack(layout, { state, change }, keptRef);
 
   const moving = useLightOfPick(lit, state);
   const onToggle = useToggleBox({ layout, keptRef, change });

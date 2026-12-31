@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-26 (DT-046).
 - Supersedes part of [0092 The map of the stories](0092-the-map-of-the-stories.md): compact or detailed is chosen with one switch, in place of two buttons
+- Partly superseded by [0111 Links are called "referenced by" and "references"](0111-links-are-called-referenced-by-and-references.md): the words for the two directions on a line are "referenced by" and "references"
 
 ## Context and Problem Statement
 

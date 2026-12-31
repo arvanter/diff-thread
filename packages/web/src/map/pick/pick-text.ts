@@ -10,6 +10,7 @@ import {
 import type { DirectCount, PickCount, PickCounts } from '../../model/pick-counts.js';
 import { amount, capitalized, numberInWords } from '../../text/amounts.js';
 import { linkInWords, plainWords, type WordsNamesAndPaths } from '../../text/code-words.js';
+import { REFERENCE_WORDS } from '../../text/words.js';
 import type { FileNameOf } from '../boxes/file-names.js';
 import { endNames, groupName } from '../boxes/group-text.js';
 
@@ -58,8 +59,8 @@ function linksInWords({ usedBy, uses }: PickCounts): string {
   return isNothingFound(usedBy) && isNothingFound(uses)
     ? 'no link found'
     : [
-        directInWords(usedBy, 'used by', 'no use found'),
-        directInWords(uses, 'uses', 'nothing it uses was found'),
+        directInWords(usedBy, REFERENCE_WORDS.in, 'no reference to it found'),
+        directInWords(uses, REFERENCE_WORDS.out, 'no reference from it found'),
       ].join(', ');
 }
 

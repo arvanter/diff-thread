@@ -1,4 +1,6 @@
+import type { LineLinks } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
+import { REFERENCE_WORDS } from '../../text/words.js';
 import { SPACE, TEXT } from '../../ui/values.js';
 import { withoutRepeats, type DrawnLine, type Point } from '../boxes/line-shape.js';
 import type { Size } from '../card-text.js';
@@ -21,6 +23,8 @@ export interface LinesOnMap {
   lit: readonly LitLine[];
   others: readonly OtherLine[];
   boxes: readonly Box[];
+  /** They stick out of their boxes. */
+  buttons?: readonly Box[];
   /** How many places are tried for all of them together, `MOST_PLACES` by default. */
   limit?: number;
 }
@@ -30,14 +34,21 @@ export interface WordsPart {
   way: typeof LinkWay.in | typeof LinkWay.out;
 }
 
-export interface PlacedWords extends Box {
-  parts: readonly WordsPart[];
+interface WordsLook {
   /** Side by side, and not one above the other. */
   isInRow: boolean;
+  /** Each has its number on a row of its own. */
+  isBroken?: boolean;
+  isSmall?: boolean;
+}
+
+export interface PlacedWords extends Box, WordsLook {
+  parts: readonly WordsPart[];
 }
 
 interface WordsSize extends Size {
-  isInRow: boolean;
+  rows: number;
+  look: WordsLook;
 }
 
 interface Piece {
@@ -57,7 +68,7 @@ interface Around {
 
 interface Place {
   area: Box;
-  isInRow: boolean;
+  look: WordsLook;
   cost: number;
   /** Of two that cost the same, the one with the lower order is better. */
   order: number;
@@ -87,7 +98,8 @@ export const MOST_PLACES = 1 << 20;
 const COST = {
   onFurtherLine: 6000,
   aboveLine: 6000,
-  oneAboveTheOther: 4000,
+  small: 5500,
+  furtherRow: 4000,
   notLevel: 2500,
   onFaintLine: 1200,
   aside: 100,
@@ -100,29 +112,71 @@ function sumOf(numbers: readonly number[]): number {
 
 export function usesInWords({ ins, outs }: Pick<LitLine, 'ins' | 'outs'>): WordsPart[] {
   return [
-    ...(ins === 0
-      ? []
-      : [{ text: `${String(ins)} ${ins === 1 ? 'uses' : 'use'} it`, way: LinkWay.in }]),
-    ...(outs === 0 ? [] : [{ text: `it uses ${String(outs)}`, way: LinkWay.out }]),
+    ...(ins === 0 ? [] : [{ text: `${REFERENCE_WORDS.in} ${String(ins)}`, way: LinkWay.in }]),
+    ...(outs === 0 ? [] : [{ text: `${REFERENCE_WORDS.out} ${String(outs)}`, way: LinkWay.out }]),
   ];
 }
 
-function sizesOf(parts: readonly WordsPart[]): WordsSize[] {
-  const widths = parts.map(({ text }) => text.length * WIDTH_OF_LETTER * TEXT.body.size);
-  const between = (parts.length - 1) * SPACE.near;
-  const inRow = {
-    width: sumOf(widths) + between + 2 * SPACE.tight,
-    height: TEXT.body.line,
-    isInRow: true,
-  };
-  const oneAboveTheOther = {
-    width: Math.max(...widths) + 2 * SPACE.tight,
-    height: parts.length * TEXT.body.line,
-    isInRow: false,
-  };
+/** `referenced` and `by 4`. */
+export function brokenWords(text: string): string[] {
+  const [first = text, ...rest] = text.split(' ');
 
-  return [inRow, oneAboveTheOther].slice(0, parts.length);
+  return [first, rest.join(' ')];
 }
+
+type Letters = (typeof TEXT)[keyof typeof TEXT];
+
+function widthIn({ size }: Letters): (text: string) => number {
+  return (text) => text.length * WIDTH_OF_LETTER * size;
+}
+
+function wholeSizes(parts: readonly WordsPart[], letters: Letters): WordsSize[] {
+  const { line } = letters;
+  const widths = parts.map(({ text }) => widthIn(letters)(text));
+
+  return [
+    {
+      width: sumOf(widths) + (parts.length - 1) * SPACE.near + 2 * SPACE.tight,
+      height: line,
+      rows: 1,
+      look: { isInRow: true },
+    },
+    ...(parts.length === 1
+      ? []
+      : [
+          {
+            width: Math.max(...widths) + 2 * SPACE.tight,
+            height: parts.length * line,
+            rows: parts.length,
+            look: { isInRow: false },
+          },
+        ]),
+  ];
+}
+
+function brokenSize(parts: readonly WordsPart[], letters: Letters): WordsSize {
+  const rows = parts.flatMap(({ text }) => brokenWords(text));
+
+  return {
+    width: Math.max(...rows.map(widthIn(letters))) + 2 * SPACE.tight,
+    height: rows.length * letters.line,
+    rows: rows.length,
+    look: { isInRow: false, isBroken: true },
+  };
+}
+
+function smallSizes(parts: readonly WordsPart[]): WordsSize[] {
+  return [...wholeSizes(parts, TEXT.label), brokenSize(parts, TEXT.label)].map((size) => ({
+    ...size,
+    look: { ...size.look, isSmall: true },
+  }));
+}
+
+/** One after the other, each only for the lines whose words have no place yet. */
+const TRIES: readonly ((parts: readonly WordsPart[]) => WordsSize[])[] = [
+  (parts) => wholeSizes(parts, TEXT.body),
+  (parts) => [brokenSize(parts, TEXT.body), ...smallSizes(parts)],
+];
 
 function lengthOf(from: Point, to: Point): number {
   return Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
@@ -197,7 +251,7 @@ function onlyIn(reach: Box, { inTheWay, underneath }: Around): Around {
 
 function middlesOn(piece: Piece, size: WordsSize): Omit<Place, 'order'>[] {
   const { from, to, long, isLevel, toMiddle } = piece;
-  const { width, height, isInRow } = size;
+  const { width, height, rows, look } = size;
 
   return stepsAlong(piece, size).map(({ along, above }) => ({
     area: {
@@ -206,11 +260,12 @@ function middlesOn(piece: Piece, size: WordsSize): Omit<Place, 'order'>[] {
       width,
       height,
     },
-    isInRow,
+    look,
     cost:
       Math.abs(toMiddle - along) * COST.fromMiddle +
       (isLevel ? 0 : COST.notLevel) +
-      (isInRow ? 0 : COST.oneAboveTheOther) +
+      (rows - 1) * COST.furtherRow +
+      (look.isSmall === true ? COST.small : 0) +
       (above === 0 ? 0 : COST.aboveLine),
   }));
 }
@@ -316,6 +371,7 @@ export function wordsOnLines({
   lit,
   others,
   boxes,
+  buttons = [],
   limit = MOST_PLACES,
 }: LinesOnMap): (PlacedWords | undefined)[] {
   const placed = new Map<LitLine, PlacedWords>();
@@ -325,16 +381,25 @@ export function wordsOnLines({
       cost: line.isFurther ? COST.onFurtherLine : COST.onFaintLine,
     })),
   );
+  const inOrder = [...lit].sort(byBoxesThenPoints);
+  const tries = TRIES.flatMap((sizesOf) => inOrder.map((line) => ({ line, sizesOf })));
   let placesLeft = limit;
 
-  for (const line of [...lit].sort(byBoxesThenPoints)) {
+  for (const { line, sizesOf } of tries) {
     if (placesLeft === 0) {
       break;
     }
 
+    if (placed.has(line)) {
+      continue;
+    }
+
     const parts = usesInWords(line);
     const otherLines = lit.filter((each) => each !== line).flatMap(areasOf);
-    const around = { inTheWay: [...boxes, ...placed.values(), ...otherLines], underneath };
+    const around = {
+      inTheWay: [...boxes, ...buttons, ...placed.values(), ...otherLines],
+      underneath,
+    };
     const search = spotsOf(line, sizesOf(parts), around).reduce<Search>(
       (before, spot) =>
         before.placesLeft > 0 && isBetter(spot.middle, before.best)
@@ -344,13 +409,27 @@ export function wordsOnLines({
     );
 
     if (search.best !== undefined) {
-      const { area, isInRow } = search.best;
+      const { area, look } = search.best;
 
-      placed.set(line, { ...area, parts, isInRow });
+      placed.set(line, { ...area, ...look, parts });
     }
 
     placesLeft = search.placesLeft;
   }
 
   return lit.map((line) => placed.get(line));
+}
+
+/** How long a straight line has to be, so that the words of any pick have a place on it whole. */
+export function roomForWordsOf({ toFirst, toSecond }: LineLinks): number {
+  const ends = [toFirst, toSecond].flatMap((links) => [
+    new Set(links.map(({ from }) => from)),
+    new Set(links.map(({ to }) => to)),
+  ]);
+  const most = Math.max(...ends.map(({ size }) => size));
+  const isBothWays = toFirst.length > 0 && toSecond.length > 0;
+  const parts = usesInWords({ ins: most, outs: isBothWays ? most : 0 });
+  const sizes = isBothWays ? wholeSizes(parts, TEXT.label) : [brokenSize(parts, TEXT.label)];
+
+  return Math.min(...sizes.map(({ width }) => width)) + 2 * APART_FROM_END;
 }

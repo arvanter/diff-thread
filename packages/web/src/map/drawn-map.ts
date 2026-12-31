@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { storyWarnings } from '../model/facts.js';
-import type { PageMemory } from '../app/page-memory.js';
 import type { GroupSpot } from '../model/file-groups.js';
 import type { FolderLevel } from '../model/folders.js';
 import type { CodePath, Picked, PickedLine } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import type { MapNode } from '../model/story-tree.js';
 import { isOpenBox, type GroupLayout } from './boxes/group-layout.js';
+import type { OpenLayouts } from './boxes/open-layouts.js';
 import { pickOnGroups, type PickOnGroups } from './boxes/pick-on-groups.js';
 import { closedSize } from './box-text.js';
 import { cardSize, cardText, type Size } from './card-text.js';
@@ -131,12 +131,10 @@ export function endFurtherRight(
 
 type Placed = Omit<MapByStory, 'path'> | Omit<MapByFolder, 'path'> | MapByGroup;
 
-type GroupLayoutOf = PageMemory['groupLayoutOf'];
-
 function placedOn(
   { facts, trees }: Review,
   state: Pick<MapState, 'shown' | 'openStories' | 'byFolder' | 'openGroups' | 'mode'>,
-  groupLayoutOf: GroupLayoutOf,
+  groupLayoutOf: OpenLayouts,
 ): Placed {
   const { openStories, byFolder, mode } = state;
 
@@ -197,7 +195,7 @@ interface MapAndPath {
 export function useDrawnMap(
   review: Review,
   state: MapState,
-  groupLayoutOf: GroupLayoutOf,
+  groupLayoutOf: OpenLayouts,
 ): MapAndPath {
   const { picked, shown, openStories, byFolder, openGroups, mode } = state;
   const { pathOf } = review;

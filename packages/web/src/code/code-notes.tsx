@@ -43,7 +43,7 @@ function aboutOther(code: CodeRef): string {
   }
 
   return isUnchanged(code)
-    ? 'It is here because it uses changed code or is used by it, directly or through other code.'
+    ? 'It is here because it references changed code or is referenced by it, directly or through other code.'
     : 'No story shows this code, and the analysis doesn’t say whether it changed.';
 }
 

@@ -17,10 +17,22 @@ import { once } from './once.js';
 import { openedBox, smallestArea, type OpenedBox } from './opened-box.js';
 import { startsOpen } from './starts-open.js';
 
-/** Without a set of open boxes it is the map that the change starts with. */
+/** Without a set of open boxes it is the map for the room that boxes are arranged for. */
 export type OpenLayouts = (mode: CardMode, open?: ReadonlySet<FileGroup>) => GroupLayout;
 
+export interface LayoutsOfChange extends OpenLayouts {
+  /** All boxes when every card can be read at once in this room, or in the one for `OpenLayouts`; else none. */
+  opensIn: (room?: Size) => ReadonlySet<FileGroup>;
+}
+
 type BoxesInside = readonly (() => (mode: CardMode) => OpenedBox)[];
+
+interface KeptMap {
+  asked: string;
+  layout: GroupLayout;
+}
+
+const MOST_KEPT = 20;
 
 interface AllOpened extends Size, Arranged {}
 
@@ -64,10 +76,10 @@ function withOpened(
 
 /**
  * The map for any set of open boxes. All others keep their shape, and each box its column and its
- * place in it, or its side and its row when it has no line. The same question as the last one with
- * these cards brings the same object.
+ * place in it, or its side and its row when it has no line. A question that was among the last
+ * `MOST_KEPT` brings the same object.
  */
-export function openLayouts(grouped: GroupedBoxes, cards: readonly LinkedCards[]): OpenLayouts {
+export function openLayouts(grouped: GroupedBoxes, cards: readonly LinkedCards[]): LayoutsOfChange {
   const { groups } = grouped;
   const onTheMap = once(() => ({
     links: cards,
@@ -76,35 +88,47 @@ export function openLayouts(grouped: GroupedBoxes, cards: readonly LinkedCards[]
   }));
   const inside = groups.map((group) => once(() => openedBox(group, onTheMap())));
   const opened = allOpened(grouped, inside);
-  const isSmall = once(() =>
+  const canBeRead = (sizeOfMap: () => Size, room?: Size): boolean =>
     startsOpen(
       groups.map((group, i) => ({
         areaOfFiles: smallestArea(group, onTheMap()),
         sizeOf: () => ofBox(inside, i)()(CardMode.compact),
       })),
-      () => opened(CardMode.compact),
-    ),
-  );
+      sizeOfMap,
+      room,
+    );
+  const isSmall = once(() => canBeRead(() => opened(CardMode.compact)));
   const closed = once(() =>
     closedMaps({ ...grouped, nameOf: onTheMap().nameOf }, isSmall() ? opened : undefined),
   );
-  const last = new Map<CardMode, { asked: string; layout: GroupLayout }>();
+  /** The one asked for longest ago comes first. */
+  let keptMaps: readonly KeptMap[] = [];
 
-  return (mode, open) => {
-    const isOpen = groups.map((group) => open?.has(group) ?? isSmall());
-    const asked = isOpen.join();
-    const before = last.get(mode);
-
-    if (before?.asked === asked) {
-      return before.layout;
-    }
-
+  const workOut = (mode: CardMode, isOpen: readonly boolean[]): GroupLayout => {
     const openedBoxes = inside.map((box, i) => (isOpen[i] === true ? box()(mode) : undefined));
     const map = closed()(mode);
-    const layout = isOpen.includes(true) ? withOpened(grouped, map, openedBoxes) : map.layout;
 
-    last.set(mode, { asked, layout });
-
-    return layout;
+    return isOpen.includes(true) ? withOpened(grouped, map, openedBoxes) : map.layout;
   };
+
+  const layoutOf: OpenLayouts = (mode, open) => {
+    const isOpen = groups.map((group) => open?.has(group) ?? isSmall());
+    const asked = [mode, ...isOpen].join();
+    const before = keptMaps.find((kept) => kept.asked === asked);
+    const now = before ?? { asked, layout: workOut(mode, isOpen) };
+
+    keptMaps = [...keptMaps.filter((kept) => kept !== before), now].slice(-MOST_KEPT);
+
+    return now.layout;
+  };
+
+  return Object.assign(layoutOf, {
+    opensIn: (room?: Size) => {
+      const all = new Set(groups);
+      const isOpen =
+        room === undefined ? isSmall() : canBeRead(() => layoutOf(CardMode.compact, all), room);
+
+      return isOpen ? all : new Set<FileGroup>();
+    },
+  });
 }

@@ -23,6 +23,18 @@
   flex-direction: column;
 }
 
+.label[data-is-small='true'] {
+  font-size: var(--text-label);
+  line-height: var(--text-label-line);
+  --text-code: var(--text-caption);
+}
+
+.label[data-is-broken='true'] .part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .part[data-way='in'] {
   color: var(--in);
 }

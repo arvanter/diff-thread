@@ -72,7 +72,7 @@ describe('gaps section: links it couldn’t follow', () => {
 
     expect(itemsOf(partNamed('Through an interface 3'))).toEqual([
       'send(...) A call in refund, story 1. src/refund.ts, lines 41, 60',
-      'send(...) A use in template of Page. src/page.html, line 2',
+      'send(...) A reference in template of Page. src/page.html, line 2',
       'send(...) A type in refund, story 1. src/refund.ts, line 7 in the old code',
     ]);
   });

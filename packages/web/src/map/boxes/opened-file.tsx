@@ -48,7 +48,7 @@ export const OpenedFile = ({
       look={look}
     >
       {behind === undefined ? null : (
-        <div aria-hidden="true" className={styles.behind}>
+        <div aria-hidden="true" className={styles.behind} data-is-behind>
           {behind}
         </div>
       )}

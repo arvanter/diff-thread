@@ -39,17 +39,22 @@ export interface MapMove {
 /** What is brought into sight ends above the button for lines behind boxes, where that stands on the map. */
 export interface RoomOnMap extends Size {
   hasListButton?: boolean;
+  /** How much of the map is below the window of the browser. */
+  belowWindow?: number;
 }
 
 export const FULL_SIZE = 1;
 export const HIGHEST_ZOOM = 2;
 
 const LOWEST_ZOOM = 0.1;
+/** So much of the room across, and of the room down. */
+const MIDDLE_AREA = 0.5;
 const SMALL_CUT = 2 * MARGIN;
 /** As wide as the frame of the map. */
 const TOLERANCE = 1;
+
 /** Far more than numbers are rounded by, and too little to see. */
-const ROUNDING = 0.01;
+export const ROUNDING = 0.01;
 
 const ZOOM_BUTTONS_CORNER: Size = { width: 300, height: PRESS.press + SPACE.inside };
 const REACT_FLOW_CORNER: Size = { width: 72, height: 28 };
@@ -58,8 +63,6 @@ const LIST_BUTTON_CORNER: Size = {
   width: 204,
   height: 2 * PRESS.press + SPACE.inside + SPACE.near,
 };
-/** A map that is lower or narrower may go on below the window of the browser. */
-const SMALL_MAP: Size = { width: 710, height: 420 };
 
 export function isTooSmallToRead(zoom: number): boolean {
   return zoom < READABLE_ZOOM;
@@ -102,7 +105,7 @@ function moveIntoRoom(start: number, length: number, room: number): number {
   return Math.min(0, room - MARGIN - (start + length));
 }
 
-function onScreen({ x, y, width, height }: Box, place: MapPlace): Box {
+export function onScreen({ x, y, width, height }: Box, place: MapPlace): Box {
   const { zoom } = place;
 
   return {
@@ -115,6 +118,7 @@ function onScreen({ x, y, width, height }: Box, place: MapPlace): Box {
 
 function lowestEdge({ x, width }: Box, window: RoomOnMap): number {
   const covered = [
+    window.belowWindow ?? 0,
     x + width > window.width - ZOOM_BUTTONS_CORNER.width ? ZOOM_BUTTONS_CORNER.height : 0,
     x < REACT_FLOW_CORNER.width ? REACT_FLOW_CORNER.height : 0,
     window.hasListButton === true && x < LIST_BUTTON_CORNER.width ? LIST_BUTTON_CORNER.height : 0,
@@ -142,10 +146,9 @@ function outOfRoom(start: number, length: number, room: number): number {
 
 type Shift = Pick<MapPlace, 'x' | 'y'>;
 
-function cutOff(box: Box, window: RoomOnMap, isSmall: boolean): Shift {
+function cutOff(box: Box, window: RoomOnMap): Shift {
   const x = outOfRoom(box.x, box.width, window.width);
-  const edge = lowestEdge({ ...box, x: box.x - x }, window);
-  const lowest = isSmall ? Math.min(edge, window.height - MARGIN) : edge;
+  const lowest = lowestEdge({ ...box, x: box.x - x }, window);
 
   return { x, y: outOfRoom(box.y, box.height, lowest) };
 }
@@ -161,21 +164,14 @@ function moveWithRoom(place: MapPlace, box: Box, window: RoomOnMap): MapPlace {
   return { ...place, x: place.x + x, y: place.y + moveIntoRoom(box.y, box.height, lowest) };
 }
 
-function isLow({ height }: Size): boolean {
-  return height + ZOOM_BUTTONS_CORNER.height < SMALL_MAP.height;
-}
-
 /**
  * Moves the map no further than it has to, at the zoom it has. `window` ends above the zoom
  * buttons.
  */
 export function moveIntoView(place: MapPlace, box: Box, window: RoomOnMap): MapPlace {
   const shown = onScreen(box, place);
-  const cut = cutOff(shown, window, isLow(window));
 
-  return isWithin(SMALL_CUT, cut)
-    ? { ...place, x: place.x - cut.x, y: place.y - cut.y }
-    : moveWithRoom(place, shown, window);
+  return isWithin(TOLERANCE, cutOff(shown, window)) ? place : moveWithRoom(place, shown, window);
 }
 
 /**
@@ -188,9 +184,48 @@ export function bringIntoView(place: MapPlace, box: Box, window: RoomOnMap): Map
   const y = place.y + (box.y + box.height / 2) * (place.zoom - zoom);
   const next = { x, y, zoom };
   const shown = onScreen(box, next);
-  const cut = cutOff(shown, window, isLow(window) || window.width < SMALL_MAP.width);
+  const cut = cutOff(shown, window);
 
   return isWithin(TOLERANCE, cut) ? next : moveWithRoom(next, shown, window);
+}
+
+/** How far a box has to go, at least, for its middle to be in the middle area of the room. */
+function towardsMiddle(start: number, length: number, room: number): number {
+  if (isTooLong(length, room)) {
+    return MARGIN - start;
+  }
+
+  const middle = start + length / 2;
+  const besideIt = (room * (1 - MIDDLE_AREA)) / 2;
+  const least = Math.max(besideIt - middle, MARGIN - start);
+  const most = Math.min(room - besideIt - middle, room - MARGIN - length - start);
+
+  return Math.min(Math.max(0, least), most);
+}
+
+/** Moves the map no further than it has to for a box to be in its middle area, clear of the buttons. */
+export function moveToMiddle(place: MapPlace, box: Box, window: RoomOnMap): MapPlace {
+  const shown = onScreen(box, place);
+  const height =
+    window.height - Math.max(0, (window.belowWindow ?? 0) - ZOOM_BUTTONS_CORNER.height);
+
+  const next = {
+    ...place,
+    x: place.x + towardsMiddle(shown.x, shown.width, window.width),
+    y: place.y + towardsMiddle(shown.y, shown.height, height),
+  };
+
+  return moveIntoView(next, box, window);
+}
+
+/** Moves the map only as far as a box is cut off, as an edge does that is dragged. */
+export function followEdge(place: MapPlace, box: Box, window: RoomOnMap): MapPlace {
+  const shown = onScreen(box, place);
+  const cut = cutOff(shown, window);
+
+  return isWithin(SMALL_CUT, cut)
+    ? { ...place, x: place.x - cut.x, y: place.y - cut.y }
+    : moveWithRoom(place, shown, window);
 }
 
 export function isOutOfSight(box: Box, place: MapPlace, window: Size): boolean {

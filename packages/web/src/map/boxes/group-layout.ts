@@ -19,6 +19,7 @@ import { ofBox, type Point } from './lane-grid.js';
 import { placeLinkedBoxes, type PlacingOptions, type ShapedBox } from './linked-boxes.js';
 import { areaOf } from './map-area.js';
 import { once } from './once.js';
+import { withRoomForWords } from './room-for-words.js';
 
 /** Counts from the corner of its box. */
 export interface PlacedFile extends Readonly<Box> {
@@ -137,7 +138,12 @@ export function placeThings<Thing>(
   const linked = new Set(links.flatMap(({ first, second }) => [first, second]));
   const withLine = things.filter((thing) => linked.has(thing));
   const withoutLine = things.filter((thing) => !linked.has(thing));
-  const placed = placeLinkedBoxes(withLine.map(sizesOf), boxLinksOf(withLine, links), options);
+  const ends = boxLinksOf(withLine, links);
+  const placed = withRoomForWords(
+    placeLinkedBoxes(withLine.map(sizesOf), ends, options),
+    ends,
+    links,
+  );
   const sizes = withoutLine.map(sizesOf);
   const inRows =
     options.rows === undefined

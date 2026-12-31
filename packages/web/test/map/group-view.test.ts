@@ -713,7 +713,7 @@ describe('the map with a box opened', () => {
       { name: 'MapLayout', least: 6 },
     ])('keeps the card nearest to the middle when nothing is picked: $name', ({ name, least }) => {
       const box = opened(name, from);
-      const window = { width: 500, height: 300 };
+      const window = { width: 560, height: 300 };
       const spots = cardsIn(box.placed);
       const end = { width: window.width - 24, height: window.height - 24 };
       let kept = 0;

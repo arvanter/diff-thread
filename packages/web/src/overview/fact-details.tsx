@@ -51,7 +51,8 @@ const Found = ({ found: { code, circle, users }, links }: FoundProps): JSX.Eleme
     );
   }
 
-  const verb = code.piece?.change.change === ChangeKind.removed ? 'was used by' : 'used by';
+  const verb =
+    code.piece?.change.change === ChangeKind.removed ? 'was referenced by' : 'referenced by';
 
   return (
     <>

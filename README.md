@@ -34,8 +34,8 @@ page on your own machine only.
   the stories in reading order.
 - **Map:** the changed code as cards with lines between them, by story, by folder or in
   boxes of files.
-- **Code:** each piece before and after the change, with what it uses and what uses it.
-  Mark it as reviewed, or open it in your editor.
+- **Code:** each piece before and after the change, with what it references and what
+  references it. Mark it as reviewed, or open it in your editor.
 - **Gaps and set-aside files:** what DiffThread couldn't follow and why, and the changed
   lines that no story shows.
 

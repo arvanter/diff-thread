@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { FileGroup } from '../../model/file-groups.js';
 import { useWantsLight } from './reader-wishes.js';
 import type { MapState } from '../map-state.js';
+import { useIsFlying } from '../movement/mover.js';
 import { useRestingZoom } from '../use-map-moves.js';
 import { lightOf, type Picked } from './light-times.js';
 import type { MovingLight } from './moving-light.js';
@@ -15,7 +16,8 @@ export function useLightOfPick(
   picked: Picked | undefined,
   { isLightOff }: Pick<MapState, 'isLightOff'>,
 ): MovingLight | undefined {
-  const isOn = useWantsLight() && isLightOff === undefined;
+  const isFlying = useIsFlying();
+  const isOn = useWantsLight() && isLightOff === undefined && !isFlying;
   const zoom = useRestingZoom(picked);
 
   return useMemo(

@@ -53,16 +53,22 @@ describe('the name of a line', () => {
   const { labelOf } = linesOf(aroundAPick());
 
   it('says what it links, and how often each side uses the other', () => {
-    expect(labelOf('b', 'p')).toBe('b3 and p1, 5 links: p1 uses b3 3 times, b3 uses p1 2 times');
+    expect(labelOf('b', 'p')).toBe(
+      'b3 and p1, 5 links: p1 references b3 3 times, b3 references p1 2 times',
+    );
   });
 
   it('says it once for one link', () => {
-    expect(labelOf('u', 'p')).toBe('p1 and u1, 1 link: u1 uses p1 once');
+    expect(labelOf('u', 'p')).toBe('p1 and u1, 1 link: u1 references p1 once');
   });
 
   it('says that only the old code had it, or that it runs through unchanged code', () => {
-    expect(labelOf('p', 'o')).toBe('p1 and o1, 1 link: p1 used o1 once, only in the old code');
-    expect(labelOf('p', 't')).toBe('p1 and t1, 1 link: p1 uses t1 once, through unchanged code');
+    expect(labelOf('p', 'o')).toBe(
+      'p1 and o1, 1 link: p1 referenced o1 once, only in the old code',
+    );
+    expect(labelOf('p', 't')).toBe(
+      'p1 and t1, 1 link: p1 references t1 once, through unchanged code',
+    );
   });
 
   it('keeps what only the old code had apart from what there is now', () => {
@@ -71,10 +77,10 @@ describe('the name of a line', () => {
     );
 
     expect(labelIn('a', 'b')).toBe(
-      'a2 and b1, 2 links: b1 used a2 once, a2 uses b1 once, 1 of its links is only in the old code',
+      'a2 and b1, 2 links: b1 referenced a2 once, a2 references b1 once, 1 of its links is only in the old code',
     );
     expect(labelIn('a', 'c')).toBe(
-      'a2 and c1, 2 links: a2 uses c1 2 times, 1 of its links is only in the old code',
+      'a2 and c1, 2 links: a2 references c1 2 times, 1 of its links is only in the old code',
     );
   });
 
@@ -82,7 +88,7 @@ describe('the name of a line', () => {
     const { labelOf: labelIn } = linesOf(renamed(aroundAPick(), 'u1', 'p1'));
 
     expect(labelIn('u', 'p')).toBe(
-      'p1 in src/p.ts and p1 in src/u.ts, 1 link: p1 in src/u.ts uses p1 in src/p.ts once',
+      'p1 in src/p.ts and p1 in src/u.ts, 1 link: p1 in src/u.ts references p1 in src/p.ts once',
     );
   });
 });
@@ -93,9 +99,11 @@ describe('the name of a line beside a pick', () => {
     labelOf(first, second, picked).slice(labelOf(first, second).length);
 
   it('says how it stands to the pick, and how many pieces of code take part', () => {
-    expect(after('u', 'p', file('p'))).toBe(', incoming, 1 step away, 1 uses it');
-    expect(after('o', 'p', file('p'))).toBe(', outgoing, 1 step away, it uses 1');
-    expect(after('b', 'p', file('p'))).toBe(', both ways, 1 step away, 2 use it, it uses 3');
+    expect(after('u', 'p', file('p'))).toBe(', incoming, 1 step away, referenced by 1');
+    expect(after('o', 'p', file('p'))).toBe(', outgoing, 1 step away, references 1');
+    expect(after('b', 'p', file('p'))).toBe(
+      ', both ways, 1 step away, referenced by 2, references 3',
+    );
   });
 
   it('says how many steps away one further on is', () => {

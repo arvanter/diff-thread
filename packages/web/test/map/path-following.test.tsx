@@ -267,7 +267,7 @@ describe('path: closed stories', () => {
     );
     press(stopNamed('Story 2: pay'));
     pickCard(/^now(,|$)/);
-    press(inPanel(/now uses log$/));
+    press(inPanel(/now references log$/));
 
     expect(sizes()).toEqual([words]);
   });
@@ -483,21 +483,21 @@ describe('path: a link', () => {
 
     expect(lit()).toEqual(['pay', 'log']);
     expect(dimmed()).toEqual(['now', 'tick', 'refund', 'pay in story 1', 'fee']);
-    expect(status()).toBe('pay uses log: 2 changed pieces of code, in story 1.');
+    expect(status()).toBe('pay references log: 2 changed pieces of code, in story 1.');
     expect(pathLines()).toBe(1);
     expect(title()).toBe('pay');
-    expect(textOf(panel())).toContain('pay uses log: line 3.');
+    expect(textOf(panel())).toContain('pay references log: line 3.');
   });
 
   it('can be picked on every line of the map, also on those of the other links', () => {
     showMap(smallChange());
 
     const ofTheStories = [
-      'pay uses log',
-      'log uses now',
-      'now uses tick',
-      'refund uses pay',
-      'refund used fee in the old code',
+      'pay references log',
+      'log references now',
+      'now references tick',
+      'refund references pay',
+      'refund referenced fee in the old code',
     ];
 
     expect(pressedInTurn()).toEqual(ofTheStories);
@@ -506,7 +506,7 @@ describe('path: a link', () => {
 
     expect(pressedInTurn()).toEqual([
       ...ofTheStories.slice(0, 3),
-      'tick uses now',
+      'tick references now',
       ...ofTheStories.slice(3),
     ]);
   });
@@ -525,10 +525,10 @@ describe('path: a link', () => {
     );
     pressLine(0);
 
-    expect(whose()).toBe('Page uses template of shared.html');
+    expect(whose()).toBe('Page references template of shared.html');
     expect(title()).toBe('Page');
     expect(textOf(panel())).toContain(
-      'Page uses template of shared.html: at a place that isn’t known.',
+      'Page references template of shared.html: at a place that isn’t known.',
     );
   });
 
@@ -536,9 +536,9 @@ describe('path: a link', () => {
     showMap(smallChange());
     pickCard('refund');
     escapeOn(movingMap());
-    press(inPanel('line 8: refund uses pay'));
+    press(inPanel('line 8: refund references pay'));
 
-    expect(whose()).toBe('refund uses pay');
+    expect(whose()).toBe('refund references pay');
     expect(lit()).toEqual(['pay', 'refund', 'pay in story 1']);
   });
 
@@ -560,7 +560,7 @@ describe('path: a link', () => {
 
     press(inPanel('Next place'));
 
-    expect(whose()).toBe('pay uses log');
+    expect(whose()).toBe('pay references log');
   });
 
   it('opens unchanged code at its card in the story where the reviewer is', () => {
@@ -590,13 +590,13 @@ describe('path: a link', () => {
 
     pressLine(3);
 
-    expect(whose()).toBe('log uses fourth');
+    expect(whose()).toBe('log references fourth');
     expect(boxOf(openedCard())).toBe(secondStory);
 
     pickCard(/^fourth/);
-    press(inPanel('line 4: log uses fourth'));
+    press(inPanel('line 4: log references fourth'));
 
-    expect(whose()).toBe('log uses fourth');
+    expect(whose()).toBe('log references fourth');
     expect(boxOf(openedCard())).toBe(secondStory);
   });
 
@@ -609,7 +609,7 @@ describe('path: a link', () => {
 
     press(inPanel('Back to pay'));
 
-    expect(whose()).toBe('pay uses log');
+    expect(whose()).toBe('pay references log');
   });
 });
 
@@ -637,7 +637,7 @@ describe('path: a link at a place far into a very long line', () => {
 
     expect(inPanel('Show the other 3,506 characters of line 1')).toBeDefined();
 
-    press(inPanel(/pay uses log$/));
+    press(inPanel(/pay references log$/));
 
     expect(textOf(panel().querySelector('mark[data-place="open"]') ?? panel())).toBe('log');
     expect(inPanel('Show the other 3,003 characters of line 1')).toBeDefined();
@@ -656,11 +656,11 @@ describe('path: the way back between two links of one piece', () => {
       }),
     );
     pickCard(/^pay(,|$)/);
-    press(inPanel(/pay uses log$/));
-    press(inPanel(/pay uses refund$/));
+    press(inPanel(/pay references log$/));
+    press(inPanel(/pay references refund$/));
     press(inPanel('Back to the link before'));
 
-    expect(status()).toMatch(/^pay uses log: /);
+    expect(status()).toMatch(/^pay references log: /);
 
     press(inPanel('Back to pay as a whole'));
 
@@ -670,7 +670,7 @@ describe('path: the way back between two links of one piece', () => {
   it('names the other code when the link leads there', () => {
     showMap(smallChange());
     pickCard(/^log(,|$)/);
-    press(inPanel(/pay uses log$/));
+    press(inPanel(/pay references log$/));
 
     expect(title()).toBe('pay');
 
@@ -721,7 +721,9 @@ describe('path: a circle', () => {
 
     pickCircle();
 
-    expect(current()).toEqual(['Circular dependency: tick uses now, which uses tick again']);
+    expect(current()).toEqual([
+      'Circular dependency: tick references now, which references tick again',
+    ]);
 
     escapeOn(movingMap());
 
@@ -790,7 +792,7 @@ describe('path: a circle', () => {
   it('gives way to the code of one of its steps, and is lit again on the way back', () => {
     showMap(smallChange());
     pickCircle();
-    press(inPanel('src/clock.ts, line 2: now uses tick'));
+    press(inPanel('src/clock.ts, line 2: now references tick'));
 
     expect(drawnAs()).toBe('link');
 
@@ -863,9 +865,9 @@ describe('path: the legend', () => {
       }),
     );
     pickCard(/^pay(,|$)/);
-    press(inPanel(/pay uses log$/));
+    press(inPanel(/pay references log$/));
 
-    expect(status()).toMatch(/^pay uses log: 2 changed and 1 unchanged piece/);
+    expect(status()).toMatch(/^pay references log: 2 changed and 1 unchanged piece/);
     expect(textOf(legend())).toContain('A path can be longer');
   });
 

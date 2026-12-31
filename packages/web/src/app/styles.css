@@ -709,6 +709,11 @@ button[data-kind] .source {
   overflow: visible;
 }
 
+/* Its boxes are seen moving above it. The keyboard still goes to these. */
+.stories[data-is-below] > [data-kind='group'] {
+  opacity: 0;
+}
+
 .stories .story-lines {
   position: absolute;
   top: 0;
@@ -1342,6 +1347,14 @@ mark[data-place][data-gap] {
 @media (max-width: 759px) {
   .map-status {
     min-height: 5lh;
+  }
+
+  .map-and-panel {
+    --height: max(min(300px, calc(100vh - 88px)), calc(100vh - var(--above-map)));
+  }
+
+  .map-and-panel[data-is-full='true'] {
+    height: max(300px, calc(100vh - var(--above-map) - var(--space-near)));
   }
 
   .map-status[data-has-pick='true'] {

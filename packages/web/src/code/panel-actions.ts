@@ -3,11 +3,12 @@ import type { CardActions } from '../map/card.js';
 import type { PageMemory } from '../app/page-memory.js';
 import {
   cardOf,
-  comeBack,
   follow,
+  goOn,
   keepInSight,
   leaveGroups,
   pick,
+  stayAt,
   type LineSpot,
   type MapSpot,
   type MapTarget,
@@ -92,12 +93,16 @@ function firstCardOf(trees: Trees, line: PickedLine['line']): MapSpot | undefine
 }
 
 /** The pick on the map is always the code that opened last, unless a file or a line was pressed there. */
-function goAlong(change: PageMemory['change'], step: CodeGoal | undefined): void {
+function goAlong(
+  change: PageMemory['change'],
+  step: CodeGoal | undefined,
+  goTo: typeof follow = follow,
+): void {
   if (step !== undefined) {
     change((state) => {
       const next = pick(state, pickedIn(step));
 
-      return step.card === undefined ? next : follow(next, step.card);
+      return step.card === undefined ? next : goTo(next, step.card);
     });
   }
 }
@@ -256,6 +261,8 @@ export function circleOpener(trees: Trees, memory: Memory): CircleOpener {
 export interface PanelActions {
   /** Opens a piece that isn't linked to from the open code. */
   open: (piece: Piece) => void;
+  /** Opens the piece before or after the open code in reading order. */
+  goOn: (piece: Piece) => void;
   /** Opens a piece from the list of a file. */
   openInFile: (file: GroupFile, piece: PlacedCode) => void;
   /** Opens a link of the line whose links are listed. */
@@ -367,9 +374,9 @@ export function panelActions(review: TreesAndLinks, memory: Memory): PanelAction
   const { panel, change, changePanel } = memory;
   const step = openStep(panel);
 
-  const startAt = (goal: CodeGoal): void => {
+  const startAt = (goal: CodeGoal, goTo?: typeof follow): void => {
     changePanel((before) => openCode(before, goal));
-    goAlong(change, goal);
+    goAlong(change, goal, goTo);
   };
 
   return {
@@ -377,6 +384,9 @@ export function panelActions(review: TreesAndLinks, memory: Memory): PanelAction
     ...stepsOnTrail(review, memory),
     open: (piece) => {
       startAt(goalOf(review, codeOf(piece)));
+    },
+    goOn: (piece) => {
+      startAt(goalOf(review, codeOf(piece)), goOn);
     },
     openInFile: (file, piece) => {
       const goal = goalInFile(file, piece);
@@ -414,7 +424,7 @@ export function panelActions(review: TreesAndLinks, memory: Memory): PanelAction
       changePanel(closePanel);
 
       if (target !== undefined) {
-        change((state) => comeBack(state, target));
+        change((state) => stayAt(state, target));
       }
     },
   };

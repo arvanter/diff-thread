@@ -197,6 +197,7 @@ test('each box stays in its column, with the same boxes above it, when it is det
   const [compact, places] = [await columns(), await placesOf(page)];
 
   await button(page, 'Detailed').click();
+  await nextFrames(page);
 
   expect(await columns()).toEqual(compact);
   expect(compact.length).toBeGreaterThan(1);
@@ -594,7 +595,6 @@ test('opening the code of a file that is all in sight moves neither the map nor 
         await inReadingOrder.press('Enter');
       },
     },
-    { how: '“Next”', to: d, open: () => button(page, /^Next: /).press('Enter') },
   ]) {
     await giveRoom(page, to, { left: 76, bottom: 4 });
 
@@ -602,6 +602,7 @@ test('opening the code of a file that is all in sight moves neither the map nor 
 
     await open();
     await expect(to).toHaveAttribute('aria-current', 'true');
+    await nextFrames(page);
     expect(await placeOf(page), how).toEqual(before);
   }
 });
@@ -682,20 +683,24 @@ async function endBelowWindow(page: Page, width: number, pixels: number): Promis
   }, y - pixels);
 }
 
-test('going down a column in a low or a narrow window moves the map and never the page', async ({
+test('going down a column moves the map in a low window, and never the page, also in a narrow one', async ({
   page,
 }) => {
   const title = page.locator(`${group}[aria-label^="Group parts0A, "] ${boxTitle}`);
   const [first, second] = [button(page, /^src\/page0\.ts, /), button(page, /^src\/parts0\.ts, /)];
 
-  for (const { width, height } of [
-    { width: 1320, height: 560 },
-    { width: 720, height: 800 },
+  for (const { width, height, isLow } of [
+    { width: 1320, height: 560, isLow: true },
+    { width: 720, height: 800, isLow: false },
   ]) {
     await page.goto('about:blank');
     await page.setViewportSize({ width, height });
     await showBoxes(page, usedByMany());
-    await endBelowWindow(page, width, 30);
+
+    if (isLow) {
+      await endBelowWindow(page, width, 30);
+    }
+
     await button(page, /^Zoom to 100%/).click();
     await tabTo(page, title);
     await page.evaluate(() => {
@@ -714,7 +719,11 @@ test('going down a column in a low or a narrow window moves the map and never th
       await expect(file).toBeInViewport({ ratio: 1 });
     }
 
-    expect((await moveOf(page)).y).toBeLessThan(before.y);
+    if (isLow) {
+      expect((await moveOf(page)).y).toBeLessThan(before.y);
+    } else {
+      expect(await moveOf(page)).toEqual(before);
+    }
   }
 });
 

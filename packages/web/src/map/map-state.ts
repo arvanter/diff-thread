@@ -116,6 +116,8 @@ export const Arrival = {
   stay: 'stay',
   /** Without the focus, at the zoom it has. */
   follow: 'follow',
+  /** The same, into the middle area of the map. */
+  goOn: 'go-on',
 } as const;
 
 export type Arrival = (typeof Arrival)[keyof typeof Arrival];
@@ -152,7 +154,7 @@ export interface MapState {
   isLightOff?: true;
   /** Absent until the map was by folder once. */
   byFolder?: FolderView;
-  /** The boxes of files that show their cards; absent as long as they are as the change starts. */
+  /** The boxes of files that show their cards; absent until the room for the map says which ones do at the start. */
   openGroups?: ReadonlySet<FileGroup>;
   /** Where the map still has to go. */
   target?: MapTarget;
@@ -494,6 +496,11 @@ export function goTo(state: MapState, target: MapSpot): MapState {
 /** Keeps the card of the open code in sight, and opens its box for that. */
 export function follow(state: MapState, card: MapSpot): MapState {
   return moveTo(state, card, Arrival.follow);
+}
+
+/** To the card that comes next, in the middle area of the map, and opens its box for that. */
+export function goOn(state: MapState, card: MapSpot): MapState {
+  return moveTo(state, card, Arrival.goOn);
 }
 
 /** Moves the map no further than it takes to see the card, or its box if that is closed. */

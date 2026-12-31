@@ -80,7 +80,7 @@ const VIEWS = [
       /^pay, /,
       'Side by side',
       'Mark as reviewed',
-      'line 3: pay uses log',
+      'line 3: pay references log',
       /^Circular dependency: /,
       'Close all',
     ],
@@ -106,7 +106,7 @@ const VIEWS = [
   {
     change: aroundAPick,
     section: 'map',
-    presses: ['Boxes of files', /^p1$/, /^src\/p\.ts, /, 'line 3: p1 uses b3', 'Clear'],
+    presses: ['Boxes of files', /^p1$/, /^src\/p\.ts, /, 'line 3: p1 references b3', 'Clear'],
   },
   { change: () => linesOfEachKind(1), section: 'map', presses: ['Boxes of files'] },
   { change: usedByMany, section: 'map', presses: ['Boxes of files', /lines behind boxes$/] },

@@ -416,8 +416,8 @@ describe('map: a circular dependency', () => {
 
       expect(chips.filter((text) => text === 'Circular dependency')).toHaveLength(2);
       expect(buttonNames()).toEqual([
-        'Circular dependency: OrdersController.refund uses Ledger.book, which uses OrdersController.refund again',
-        'Circular dependency: Money uses Money again',
+        'Circular dependency: OrdersController.refund references Ledger.book, which references OrdersController.refund again',
+        'Circular dependency: Money references Money again',
       ]);
       expect(circleButtons().map(textOf)).toEqual([
         'OrdersController.refund→ Ledger.book→ OrdersController.refund',
@@ -443,8 +443,8 @@ describe('map: a circular dependency', () => {
       'OrdersController.refund2 circular dependencies',
     );
     expect(buttonNames()).toEqual([
-      '2 circular dependencies: OrdersController.refund uses RefundService.settle, which uses OrdersController.refund again; ' +
-        'OrdersController.refund uses Ledger.book, which uses OrdersController.refund again',
+      '2 circular dependencies: OrdersController.refund references RefundService.settle, which references OrdersController.refund again; ' +
+        'OrdersController.refund references Ledger.book, which references OrdersController.refund again',
     ]);
   });
 
@@ -472,8 +472,8 @@ describe('map: a circular dependency', () => {
 
     expect(textOf(circleButtons()[0] ?? document.body)).toContain('→ 6 more→ OrdersController');
     expect(buttonNames()[0]).toBe(
-      `Circular dependency: OrdersController.refund uses ${many
-        .map(({ qualifiedName }) => `${qualifiedName}, which uses `)
+      `Circular dependency: OrdersController.refund references ${many
+        .map(({ qualifiedName }) => `${qualifiedName}, which references `)
         .join('')}OrdersController.refund again`,
     );
   });

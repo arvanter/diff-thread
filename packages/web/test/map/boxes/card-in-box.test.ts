@@ -135,7 +135,7 @@ describe('what a card in an opened box says', () => {
     const usedBy = (users: number): string[] =>
       secondRow(cardFor(changedAs(modified), undefined, users)).slice(2);
 
-    expect([0, 1, 4].map(usedBy)).toEqual([[], ['used by 1'], ['used by 4']]);
+    expect([0, 1, 4].map(usedBy)).toEqual([[], ['referenced by 1'], ['referenced by 4']]);
   });
 
   it('is a short word for each mark, in the order of the marks, and none for widely used code', () => {
@@ -143,7 +143,7 @@ describe('what a card in an opened box says', () => {
 
     expect(card.hasWarning).toBe(true);
     expect(secondRow(card).slice(2)).toEqual([
-      'used by 4',
+      'referenced by 4',
       'callers not updated',
       'circular',
       '3 gaps',
@@ -189,8 +189,8 @@ describe('the width of a card in an opened box, compact and detailed', () => {
   });
 
   it('has room for each word of the second row', () => {
-    expect(widthsOf(cardFor(changedAs(modified), undefined, 4))[1]).toBe(271.4);
-    expect(widthsOf(cardFor(changedAs(modified), EVERY_MARK, 4))[1]).toBe(617.32);
+    expect(widthsOf(cardFor(changedAs(modified), undefined, 4))[1]).toBe(310.64);
+    expect(widthsOf(cardFor(changedAs(modified), EVERY_MARK, 4))[1]).toBe(656.56);
   });
 
   it('is that of the name where this is wider than the second row', () => {

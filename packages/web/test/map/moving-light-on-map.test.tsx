@@ -303,7 +303,7 @@ describe('the light on the map', () => {
   it('runs both ways on a picked link, in the color of the line', () => {
     showGroups();
     press(fileStop('p'));
-    press(inPanel('line 3: p1 uses b3'));
+    press(inPanel('line 3: p1 references b3'));
 
     const onLines = all('[data-light="lines"] > g');
 

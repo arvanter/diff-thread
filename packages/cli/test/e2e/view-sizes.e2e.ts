@@ -338,6 +338,143 @@ test('the map ends at the edge of the window with the button for lines behind bo
   expect(new Set(bottoms)).toEqual(new Set([900 - SPACE.near]));
 });
 
+/** Where the map ends, and what of it and of its zoom buttons is out of the window. */
+async function outOfWindow(page: Page): Promise<string[]> {
+  await nextFrames(page);
+
+  const { height } = await boxOf(mapOf(page));
+  const parts = [mapOf(page), ...(await page.getByRole('group', { name: 'Zoom' }).all())];
+
+  const outside = await Promise.all(
+    parts.map(async (part) =>
+      part.evaluate((element) => {
+        const { top, bottom, left, right } = element.getBoundingClientRect();
+
+        return scrollY === 0 &&
+          top >= 0 &&
+          left >= 0 &&
+          bottom <= innerHeight &&
+          right <= innerWidth
+          ? []
+          : [`${element.ariaLabel ?? ''} from ${String(top)} to ${String(bottom)}`];
+      }),
+    ),
+  );
+
+  return [...outside.flat(), ...(height < 300 ? [`only ${String(height)} high`] : [])];
+}
+
+for (const { width, height, lowest } of [
+  { width: 759, height: 900, lowest: 620 },
+  { width: 600, height: 900, lowest: 620 },
+  { width: 480, height: 1000, lowest: 740 },
+  { width: 375, height: 1120, lowest: 800 },
+]) {
+  test(`all of the map is in a window ${String(width)} pixels wide, however many rows are above it`, async ({
+    page,
+  }) => {
+    const wrong: string[] = [];
+
+    await page.setViewportSize({ width, height: lowest });
+    await showMapOf(page, served, changeInFolders());
+    await button(page, 'Boxes of files').click();
+    expect(await outOfWindow(page)).toEqual([]);
+
+    await page.setViewportSize({ width, height });
+
+    const maps = [
+      { change: everyKind, presses: ['Compact', 'Path of story 1', 'Boxes of files'] },
+      { change: changeInFolders, presses: ['By folder'] },
+      { change: usedByMany, presses: ['Boxes of files'] },
+    ];
+    const fonts = ['system-ui', "Verdana, 'DejaVu Sans'"];
+
+    for (const { change, presses, font } of maps.flatMap((map) =>
+      fonts.map((each) => ({ ...map, font: each })),
+    )) {
+      await page.goto('about:blank');
+      await showMapOf(page, served, change());
+      await page.evaluate((words) => {
+        document.documentElement.style.setProperty('--font-words', words);
+      }, font);
+
+      for (const press of presses) {
+        await button(page, press).first().press('Enter');
+        await closeBoxesAfter(page, press);
+
+        for (const rows of [0, 1, 2]) {
+          await page
+            .getByRole('group', { name: 'Group', exact: true })
+            .locator('xpath=../..')
+            .evaluate((tools, more) => {
+              tools.style.paddingBottom = `${String(more)}px`;
+            }, rows * ROW_OF_TOOLS);
+
+          const found = await outOfWindow(page);
+
+          wrong.push(...found.map((what) => [font, press, `${String(rows)} rows`, what].join()));
+        }
+      }
+    }
+
+    expect(wrong).toEqual([]);
+  });
+}
+
+test('in a narrow window a pick changes neither the place nor the height of the map, but for once', async ({
+  page,
+}) => {
+  await showMapOf(page, served, longNames());
+
+  for (const width of [759, 480, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+
+    if ((await button(page, 'Boxes of files').getAttribute('aria-pressed')) !== 'true') {
+      await button(page, 'Boxes of files').click();
+      await closeBoxes(page);
+    }
+
+    const title = page.locator(PARTS.group).first().getByRole('button').first();
+
+    await title.press('Enter');
+    await nextFrames(page);
+
+    const picked = await boxOf(mapOf(page));
+
+    for (const press of [
+      () => button(page, 'Clear').click(),
+      () => title.press('Enter'),
+      () => page.keyboard.press('Escape'),
+    ]) {
+      await press();
+      await nextFrames(page);
+      expect(await boxOf(mapOf(page)), String(width)).toEqual(picked);
+    }
+  }
+});
+
+test('the code in full screen fills a narrow window, and leaves nothing to scroll', async ({
+  page,
+}) => {
+  await showMapOf(page, served, everyKind());
+  await button(page, /^settle, /)
+    .first()
+    .press('Enter');
+
+  for (const width of [759, 480, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    await button(page, 'Full screen').click();
+    await nextFrames(page);
+
+    const { y, height } = await boxOf(panelOf(page));
+    const rest = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+
+    expect(rest, String(width)).toBe(0);
+    expect(800 - y - height, String(width)).toBe(2 * SPACE.near);
+    await button(page, 'Back to the map').click();
+  }
+});
+
 async function showBoxesInWideFont(page: Page, change: ReviewPackage): Promise<void> {
   await page.goto('about:blank');
   await page.unrouteAll();

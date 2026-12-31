@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { aroundAPick } from '../../../web/test/helpers/around-a-pick.js';
 import { everyKind } from '../../../web/test/helpers/every-kind.js';
 import { codeAt, linked } from '../../../web/test/helpers/made-up-change.js';
+import { mapByFolderReview } from '../../../web/test/helpers/map-by-folder-change.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { renamed } from '../../../web/test/helpers/renamed.js';
 import { fullStep, modified, packageOf, story } from '../../../web/test/helpers/review-package.js';
@@ -230,7 +231,7 @@ test('at the end of the page a pick and letting go leave the map where it is', a
     const before = await boxOf(mapOf(page));
 
     await pressOnMap(titleOf('p1'));
-    await expect(statusOf(page)).toContainText('p1: used by 3');
+    await expect(statusOf(page)).toContainText('p1: referenced by 3');
     expect(await boxOf(mapOf(page)), `${String(width)}, picked`).toEqual(before);
 
     await scrollToEnd();
@@ -277,7 +278,7 @@ test('a pick, letting go, and opening and closing code leave the legend where it
     };
 
     await button(page, /^p1$/).click();
-    await expect(legend).toContainText('Uses it');
+    await expect(legend).toContainText('Referenced by');
     await expectBefore('a box');
 
     await button(page, /^src\/p\.ts, /).click();
@@ -292,10 +293,10 @@ test('a pick, letting go, and opening and closing code leave the legend where it
 
     await button(page, /^src\/p\.ts, /).click();
     await panelOf(page)
-      .getByRole('button', { name: /^line \d+: .* uses / })
+      .getByRole('button', { name: /^line \d+: .* references / })
       .first()
       .click();
-    await expect(legend).not.toContainText('Uses it');
+    await expect(legend).not.toContainText('Referenced by');
     await expectBefore('a link');
 
     await button(page, 'Clear').click();
@@ -328,7 +329,7 @@ test('the bar keeps its height with a pick, also in a narrow window', async ({ p
     const before = await boxOf(mapOf(page));
 
     await button(page, /^p1$/).click();
-    await expect(statusOf(page)).toContainText('p1: used by 3, uses at least 5');
+    await expect(statusOf(page)).toContainText('p1: referenced by 3, references at least 5');
 
     expect((await boxOf(mapOf(page))).y, String(width)).toBe(before.y);
 
@@ -337,7 +338,7 @@ test('the bar keeps its height with a pick, also in a narrow window', async ({ p
 });
 
 test('the bar shows all numbers of its longest words, at the same height', async ({ page }) => {
-  const numbers = ': used by code without a card, nothing it uses was found';
+  const numbers = ': referenced by code without a card, no reference from it found';
   const after =
     'It has no card on the map. At least 1,106 more further on, softer. The rest is faint';
 
@@ -724,7 +725,7 @@ test('a box and a file that are picked are accessible, in light and dark', async
     await page.emulateMedia({ colorScheme });
     await showBoxes(page);
 
-    for (const press of [/^p1$/, /^src\/p\.ts, /, 'line 3: p1 uses b3']) {
+    for (const press of [/^p1$/, /^src\/p\.ts, /, 'line 3: p1 references b3']) {
       await button(page, press).click();
 
       const { violations } = await new AxeBuilder({ page }).analyze();
@@ -842,7 +843,7 @@ test('a line and a link between two long names leave the bar and the map as they
 
   for (const { index, says } of [
     { index: 0, says: `${from} and ${to}, 5 links` },
-    { index: 1, says: `${from} uses ${to}` },
+    { index: 1, says: `${from} references ${to}` },
   ]) {
     const { x, y } = await middleOfLine(page.locator('.pressable-line').nth(index));
 
@@ -1468,7 +1469,7 @@ test('the links of a line and the reading order are each scrolled as they were',
   expect(await scrolled(links)).toBe(0);
   await scroll(links, 20);
 
-  await links.getByRole('button', { name: 'a7 uses b7' }).click();
+  await links.getByRole('button', { name: 'a7 references b7' }).click();
   await expect(links).toBeHidden();
   await button(page, 'Back to the links').click();
   await expect.poll(() => scrolled(links)).toBe(20);
@@ -1480,3 +1481,102 @@ test('the links of a line and the reading order are each scrolled as they were',
   await button(page, 'Reading order').click();
   await expect.poll(() => scrolled(order)).toBe(40);
 });
+
+/** Words on a line that are cut off, or that lie on a card, a frame of something else, or other words. */
+const wordsInTheWay = (page: Page): Promise<string[]> =>
+  page.locator(viewport).evaluate(
+    (map: Element, { words, solid, frames }: Record<'words' | 'solid' | 'frames', string>) => {
+      const all = Array.from(map.querySelectorAll<HTMLElement>(words));
+
+      const edgesOf = (element: Element): number[] => {
+        const { left, top, right, bottom } = element.getBoundingClientRect();
+
+        return [left, top, right, bottom];
+      };
+
+      const share = (one: Element, other: Element): boolean => {
+        const [a, b] = [edgesOf(one), edgesOf(other)];
+        const reach = (start: number): number =>
+          Math.min(a[start + 2] ?? 0, b[start + 2] ?? 0) - Math.max(a[start] ?? 0, b[start] ?? 0);
+
+        return reach(0) > 0.5 && reach(1) > 0.5;
+      };
+
+      const isInside = (one: Element, frame: Element): boolean => {
+        const [a, b] = [edgesOf(one), edgesOf(frame)];
+
+        return [1, 1, -1, -1].every((way, i) => ((a[i] ?? 0) - (b[i] ?? 0)) * way >= 0);
+      };
+
+      return all.flatMap((each, index) => {
+        const others = all.slice(index + 1);
+        const { scrollWidth, clientWidth, scrollHeight, clientHeight, textContent } = each;
+        const isCut = scrollWidth > clientWidth + 1 || scrollHeight > clientHeight + 1;
+        const hits = [
+          ...[...others, ...Array.from(map.querySelectorAll(solid))].filter((other) =>
+            share(each, other),
+          ),
+          ...Array.from(map.querySelectorAll(frames)).filter(
+            (frame) => share(each, frame) && !isInside(each, frame),
+          ),
+        ];
+
+        return [
+          ...(isCut ? [`${textContent} is cut off`] : []),
+          ...hits.map(
+            (hit) => `${textContent} lies on ${hit.getAttribute('aria-label') ?? hit.textContent}`,
+          ),
+        ];
+      });
+    },
+    {
+      words: wordsOnLine,
+      solid: `${file}, ${SHARED_PARTS.cardInFile}, ${SHARED_PARTS.roundButton}`,
+      frames: `${group}, ${SHARED_PARTS.openedFile}`,
+    },
+  );
+
+/** The same letters on each system. The font of a system can be wider than the map counts with. */
+const AS_WIDE_AS_COUNTED = "Arial, 'Liberation Sans'";
+
+for (const width of [1440, 600]) {
+  test(`the words on lit lines are whole and lie on nothing else, in a window ${String(width)} pixels wide`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: 900 });
+    await showMapOf(page, served, mapByFolderReview());
+    await page.evaluate((font) => {
+      document.documentElement.style.setProperty('--font-words', font);
+    }, AS_WIDE_AS_COUNTED);
+    await button(page, 'Boxes of files').click();
+    await nextFrames(page);
+
+    const titles = page.locator(SHARED_PARTS.boxTitle);
+    let count = 0;
+
+    for (const press of ['Compact', 'Detailed', 'Open MapState', 'Compact']) {
+      await button(page, press).press('Enter');
+      await nextFrames(page);
+
+      for (let index = 0; index < (await titles.count()); index += 1) {
+        await titles.nth(index).focus();
+        await page.keyboard.press('Enter');
+        await expect(titles.nth(index).locator('xpath=ancestor::*[@data-kind][1]')).toHaveAttribute(
+          'data-is-picked',
+          'true',
+        );
+        await nextFrames(page);
+
+        const name = (await titles.nth(index).textContent()) ?? '';
+
+        count += await page.locator(wordsOnLine).count();
+        expect(await wordsInTheWay(page), `${press}, ${name}`).toEqual([]);
+        await page.keyboard.press('Escape');
+      }
+    }
+
+    expect(count).toBeGreaterThan(50);
+  });
+}

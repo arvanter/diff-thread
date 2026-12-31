@@ -198,14 +198,14 @@ describe('code panel: a piece of code', () => {
     openCard(/^pay, Callers/);
 
     expect(notes()).toEqual([
-      'Callers not updated. The way this code is declared changed, such as its parameters or types, but some code that uses it directly did not. That can be fine: check that the unchanged code still fits.',
-      'Gap. This code uses something, but the code alone doesn’t say what. One piece of code can have more than one: the Gaps section lists them all.',
+      'Callers not updated. The way this code is declared changed, such as its parameters or types, but some code that references it directly did not. That can be fine: check that the unchanged code still fits.',
+      'Gap. This code references something, but the code alone doesn’t say what. One piece of code can have more than one: the Gaps section lists them all.',
     ]);
 
     openCard(/^log,/);
 
     expect(notes()).toContain(
-      'Widely used, by 12 pieces of code. At least 3 pieces of code use this, so a mistake here reaches further.',
+      'Widely used, by 12 pieces of code. At least 3 pieces of code reference this, so a mistake here reaches further.',
     );
   });
 
@@ -246,15 +246,15 @@ describe('code panel: a piece of code', () => {
     expect(circlesHere()).toEqual([
       [
         'tick src/clock.ts:6, story 1',
-        'uses now src/clock.ts:1, unchanged code',
-        'uses tick again',
+        'references now src/clock.ts:1, unchanged code',
+        'references tick again',
       ],
     ]);
 
     openCard(/^pay, Callers/);
 
     expect(circlesHere()).toEqual([
-      ['pay src/pay.ts:3, story 1', 'uses log src/log.ts:1, story 1', 'uses pay again'],
+      ['pay src/pay.ts:3, story 1', 'references log src/log.ts:1, story 1', 'references pay again'],
     ]);
   });
 
@@ -518,7 +518,7 @@ describe('code panel: what is special about code, in words', () => {
     {
       about: 'unchanged',
       situation: { sources: [same.source] },
-      says: 'It is here because it uses changed code or is used by it, directly or through other code.',
+      says: 'It is here because it references changed code or is referenced by it, directly or through other code.',
     },
     {
       about: 'unchanged, and only in the old code',
@@ -620,10 +620,10 @@ describe('code panel: what code uses and what uses it', () => {
     showMap(smallChange());
     openCard(/^pay, Callers/);
 
-    expect(listsIn('Uses')).toEqual([
+    expect(listsIn('References')).toEqual([
       ['Changed code', ['log src/log.ts:1, story 1. Called here, line 3.']],
     ]);
-    expect(listsIn('Used by')).toEqual([
+    expect(listsIn('Referenced by')).toEqual([
       ['Changed code', ['refund src/pay.ts:8, story 2. Calls it, line 8.']],
       ['Unchanged code', ['main src/main.ts:3. Calls it, line 3.']],
     ]);
@@ -633,15 +633,15 @@ describe('code panel: what code uses and what uses it', () => {
     showMap(smallChange());
     openCard(/^pay, Callers/);
 
-    expect(textOf(partNamed('Used by'))).toContain(
+    expect(textOf(partNamed('Referenced by'))).toContain(
       '7 more callers were not loaded, so they are not listed.',
     );
     expect(textOf(panel())).not.toContain('both lists');
-    expect(textOf(partNamed('Uses'))).toContain(
+    expect(textOf(partNamed('References'))).toContain(
       'What a gap leads to isn’t known, so it isn’t listed.',
     );
     expect(textOf(panel())).toContain(
-      'Not listed: packages, tests, and uses that the change took out while the code at both ends stayed. The methods of a class have lists of their own.',
+      'Not listed: packages, tests, and references that the change took out while the code at both ends stayed. The methods of a class have lists of their own.',
     );
   });
 
@@ -650,7 +650,7 @@ describe('code panel: what code uses and what uses it', () => {
     openCard(/^pay, Callers/);
 
     expect(textOf(panel())).toContain(
-      'Both lists can miss more: code outside this project, and what the code alone doesn’t show, such as a use through an interface, of a value that is passed in, or of a field of plain data.',
+      'Both lists can miss more: code outside this project, and what the code alone doesn’t show, such as a reference through an interface, to a value that is passed in, or to a field of plain data.',
     );
     expect(textOf(panel())).not.toContain('Gaps in unchanged code');
 
@@ -675,7 +675,7 @@ describe('code panel: what code uses and what uses it', () => {
     });
     openCard(/^pay, Callers/);
 
-    expect(textOf(partNamed('Used by'))).toContain(
+    expect(textOf(partNamed('Referenced by'))).toContain(
       '1 more caller was not loaded, so it is not listed.',
     );
   });
@@ -692,14 +692,14 @@ describe('code panel: what code uses and what uses it', () => {
     expect(textOf(panel())).toContain(
       'The analysis looks only so far around the change, so for unchanged code both lists can miss some.',
     );
-    expect(textOf(partNamed('Used by'))).toContain('None found.');
+    expect(textOf(partNamed('Referenced by'))).toContain('None found.');
   });
 
   it('says of a use that only the old code had that it was there', () => {
     showMap(smallChange());
     openCard(/^refund$/);
 
-    expect(listsIn('Uses')).toEqual([
+    expect(listsIn('References')).toEqual([
       [
         'Changed code',
         [
@@ -732,17 +732,20 @@ describe('code panel: what code uses and what uses it', () => {
 
     const uses = 'here, lines 2, 3, src/pay.html, line 9, line 1 in the old code.';
 
-    expect(listsIn('Uses')).toEqual([
-      ['Changed code', [`log src/log.ts:1, story 1. Called, used and used as a type ${uses}`]],
+    expect(listsIn('References')).toEqual([
+      [
+        'Changed code',
+        [`log src/log.ts:1, story 1. Called, referenced and referenced as a type ${uses}`],
+      ],
     ]);
 
     press(inPanel('log'));
 
-    expect(listsIn('Used by')).toEqual([
+    expect(listsIn('Referenced by')).toEqual([
       [
         'Changed code',
         [
-          `pay src/pay.ts:3, story 1. Calls it, uses it and uses it as a type${uses.replace('here', '')}`,
+          `pay src/pay.ts:3, story 1. Calls it, references it and references it as a type${uses.replace('here', '')}`,
         ],
       ],
     ]);
@@ -762,7 +765,7 @@ describe('code panel: what code uses and what uses it', () => {
     });
     openCard(/^pay, Callers/);
 
-    expect(listsIn('Used by').at(-1)).toEqual([
+    expect(listsIn('Referenced by').at(-1)).toEqual([
       'Other code',
       ['main src/main.ts:3, in a changed generated file. Calls it, line 3.'],
     ]);
@@ -780,7 +783,7 @@ describe('code panel: what code uses and what uses it', () => {
     });
     openCard(/^refund/);
 
-    expect(listsIn('Uses')).toEqual([
+    expect(listsIn('References')).toEqual([
       [
         'Changed code',
         ['fee src/fee.ts:1 in the old code, story 2. Called here, at a place that isn’t known.'],
@@ -804,7 +807,7 @@ describe('code panel: what code uses and what uses it', () => {
     });
     openCard(/^pay, Callers/);
 
-    expect(listsIn('Used by').at(-1)).toEqual([
+    expect(listsIn('Referenced by').at(-1)).toEqual([
       'Other code',
       ['main src/main.ts:3 in the old code, not listed as removed. Calls it, line 3.'],
     ]);
@@ -910,25 +913,25 @@ describe('code panel: a link', () => {
 
   const openPayUsesLog = (): void => {
     openCard(/^pay, Callers/);
-    press(inPanel(/: pay use[sd] log$/));
+    press(inPanel(/: pay (?:references|referenced) log$/));
   };
 
   it('opens from the lines in either list, at the code that uses the other', () => {
     showMap(smallChange());
     openCard(/^pay, Callers/);
 
-    expect(textOf(inPanel('line 3: pay uses log'))).toBe('line 3');
+    expect(textOf(inPanel('line 3: pay references log'))).toBe('line 3');
 
-    press(inPanel('line 3: pay uses log'));
+    press(inPanel('line 3: pay references log'));
 
     expect(textOf(title())).toBe('pay');
-    expect(says()).toBe('pay uses log: line 3.');
+    expect(says()).toBe('pay references log: line 3.');
     expect(textOf(opened() ?? panel())).toBe('Called here: log. On a line that changed.');
 
-    press(inPanel('line 8: refund uses pay'));
+    press(inPanel('line 8: refund references pay'));
 
     expect(textOf(title())).toBe('refund');
-    expect(says()).toBe('refund uses pay: line 8.');
+    expect(says()).toBe('refund references pay: line 8.');
   });
 
   it('is not there while code is open by itself', () => {
@@ -940,32 +943,32 @@ describe('code panel: a link', () => {
   });
 
   const situations: { about: string; uses: EdgeUse[]; words: string }[] = [
-    { about: 'in one place', uses: [inPayFile(3)], words: 'pay uses log: line 3.' },
+    { about: 'in one place', uses: [inPayFile(3)], words: 'pay references log: line 3.' },
     {
       about: 'in several places',
       uses: [inPayFile(2), inPayFile(3)],
-      words: 'pay uses log: place 1 of 2, line 2.',
+      words: 'pay references log: place 1 of 2, line 2.',
     },
     {
       about: 'only in the old code',
       uses: [useAt(3, { side: Side.base })],
-      words: 'pay used log: line 3 in the old code.',
+      words: 'pay referenced log: line 3 in the old code.',
     },
     {
       about: 'in a line that is not there',
       uses: [useAt(9, inTemplate)],
-      words: 'pay uses log: src/pay.html, line 9, which isn’t among the lines below.',
+      words: 'pay references log: src/pay.html, line 9, which isn’t among the lines below.',
     },
     {
       about: 'somewhere in a template',
       uses: [useAt(1, { ...inTemplate, exact: false })],
       words:
-        'pay uses log: src/pay.html, somewhere in the template, which isn’t among the lines below.',
+        'pay references log: src/pay.html, somewhere in the template, which isn’t among the lines below.',
     },
     {
       about: 'at a place that isn’t known',
       uses: [],
-      words: 'pay uses log: at a place that isn’t known.',
+      words: 'pay references log: at a place that isn’t known.',
     },
   ];
 
@@ -989,22 +992,22 @@ describe('code panel: a link', () => {
 
     expect(seen).toEqual([
       [
-        'pay uses log: place 2 of 3, line 3.',
+        'pay references log: place 2 of 3, line 3.',
         'Called here: log. Place 2 of 3, on a line that changed.',
         'Next place',
       ],
       [
-        'pay uses log: place 3 of 3, line 4.',
+        'pay references log: place 3 of 3, line 4.',
         'Called here: log. Place 3 of 3, on a line that changed.',
         'Next place',
       ],
       [
-        'pay uses log: place 1 of 3, line 2.',
+        'pay references log: place 1 of 3, line 2.',
         'Called here: log. Place 1 of 3, on a line that didn’t change.',
         'Next place',
       ],
       [
-        'pay uses log: place 3 of 3, line 4.',
+        'pay references log: place 3 of 3, line 4.',
         'Called here: log. Place 3 of 3, on a line that changed.',
         'Next place',
       ],
@@ -1043,7 +1046,7 @@ describe('code panel: a link', () => {
     press(inPanel('Open log'));
     press(inPanel('Back to pay'));
 
-    expect(says()).toBe('pay uses log: place 2 of 2, line 3.');
+    expect(says()).toBe('pay references log: place 2 of 2, line 3.');
 
     press(inPanel('Back to pay as a whole'));
 
@@ -1104,8 +1107,8 @@ describe('code panel: a circle', () => {
     expect(textOf(panel())).toContain('It closes at tick src/clock.ts:6, story 1');
     expect(saidInBar()).toBe('tick → now → tick.');
     expect(steps().map(saidIn)).toEqual([
-      'tick uses now: src/clock.ts, line 6.',
-      'now uses tick: src/clock.ts, line 2.',
+      'tick references now: src/clock.ts, line 6.',
+      'now references tick: src/clock.ts, line 2.',
     ]);
     expect(steps().map(lineIn)).toEqual(['6 return now() + 1;', '2 return tick();']);
     expect([...list().querySelectorAll('mark[data-place="open"]')].map(textOf)).toEqual([
@@ -1117,7 +1120,7 @@ describe('code panel: a circle', () => {
   it('opens the code at the line of a step, and Back leads to the circle again', () => {
     showMap(smallChange());
     openCircle();
-    press(inPanel('src/clock.ts, line 2: now uses tick'));
+    press(inPanel('src/clock.ts, line 2: now references tick'));
 
     expect(textOf(title())).toBe('now');
     expect(textOf(document.activeElement ?? panel())).toMatch(/^Called here: tick\./);
@@ -1143,12 +1146,14 @@ describe('code panel: a circle', () => {
     );
     openCircle();
 
-    expect(steps().map(saidIn)[0]).toBe('tick uses now: src/clock.ts, line 6, and 2 more places.');
+    expect(steps().map(saidIn)[0]).toBe(
+      'tick references now: src/clock.ts, line 6, and 2 more places.',
+    );
 
-    press(inPanel('src/clock.ts, line 6: tick uses now'));
+    press(inPanel('src/clock.ts, line 6: tick references now'));
 
     expect(textOf(within(panel()).getByRole('group', { name: 'The link' }))).toMatch(
-      /^tick uses now: place 2 of 3, line 6\./,
+      /^tick references now: place 2 of 3, line 6\./,
     );
   });
 
@@ -1165,7 +1170,7 @@ describe('code panel: a circle', () => {
     press(next);
 
     expect(saidInBar()).toBe('pay → refund → pay: circle 2 of 2.');
-    expect(steps().map(saidIn)[1]).toBe('refund uses pay: src/pay.ts, line 8.');
+    expect(steps().map(saidIn)[1]).toBe('refund references pay: src/pay.ts, line 8.');
     expect(document.activeElement).toBe(next);
 
     press(next);
@@ -1206,9 +1211,9 @@ describe('code panel: a circle', () => {
     const [first, second] = steps();
 
     expect(first && saidIn(first)).toBe(
-      'pay uses log: src/pay.ts, line 40. The text of this line isn’t here.',
+      'pay references log: src/pay.ts, line 40. The text of this line isn’t here.',
     );
-    expect(second && saidIn(second)).toBe('log uses pay: at a place that isn’t known.');
+    expect(second && saidIn(second)).toBe('log references pay: at a place that isn’t known.');
     expect(second?.querySelectorAll('button, table')).toHaveLength(0);
   });
 

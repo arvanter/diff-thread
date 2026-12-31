@@ -634,8 +634,8 @@ describe('what explains the map once a box is open', () => {
   const marks = (): string[] => within(legend()).getAllByRole('listitem').map(textOf);
   const mainText = (): string => textOf(screen.getByRole('main'));
   const OPEN_HINT =
-    'Pick a box, a file or a card to see what uses it, and what it uses. Pick a file or a card to read its code.';
-  const LINES = 'A line shows which box or file uses which.';
+    'Pick a box, a file or a card to see what references it, and what it references. Pick a file or a card to read its code.';
+  const LINES = 'A line shows which box or file references which.';
   const OF_CARDS = ['On a card: this code has a warning', 'old Code that was removed'];
 
   /** A card with a warning, and a removed one in the same file. */
@@ -666,13 +666,13 @@ describe('what explains the map once a box is open', () => {
     expect(marks()).toContain(
       '+3 −1 The lines added and removed in the file, or in the code of the card',
     );
-    expect(textOf(legend())).toContain('“Used by” on a card counts the cards on the map');
+    expect(textOf(legend())).toContain('“Referenced by” on a card counts the cards on the map');
 
     openOnly();
 
     expect(marks().filter((mark) => OF_CARDS.includes(mark))).toEqual([]);
     expect(marks()).toContain('+3 −1 The lines added and removed in the file');
-    expect(textOf(legend())).not.toContain('“Used by”');
+    expect(textOf(legend())).not.toContain('“Referenced by”');
   });
 
   it('names the unchanged code on the way, which has a card of its own', () => {
@@ -702,7 +702,7 @@ describe('what explains the map once a box is open', () => {
     showOpenBoxes(NONE);
 
     expect(mainText()).not.toContain(OPEN_HINT);
-    expect(mainText()).toContain('A line shows which box uses which.');
+    expect(mainText()).toContain('A line shows which box references which.');
 
     press(buttonOf('fg'));
 

@@ -111,9 +111,9 @@ function verb(kind: EdgeKind): string {
     case EdgeKind.call:
       return 'calls';
     case EdgeKind.reference:
-      return 'uses';
+      return 'references';
     case EdgeKind.typeUsage:
-      return 'uses type';
+      return 'references type';
   }
 }
 

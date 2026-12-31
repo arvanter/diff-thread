@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from 'react';
 import type { PageMemory } from '../app/page-memory.js';
+import { SPACE } from '../ui/values.js';
 import { SPOT_ID, boxAround } from './code-place.js';
 import { giveFocus, openStep } from './panel-state.js';
+
+const TO_SPARE = SPACE.part;
 
 function isWithin(element: Element, top: number, bottom: number): boolean {
   const box = element.getBoundingClientRect();
@@ -16,6 +19,11 @@ function focusOn(element: HTMLElement): void {
   }
 
   element.focus({ preventScroll: true });
+}
+
+/** The label of the next place of a link starts where this one does, and can be a line longer. */
+function isInWindow(element: HTMLElement): boolean {
+  return isWithin(element, 0, window.innerHeight - TO_SPARE);
 }
 
 function bringIntoWindow(panel: Element): void {
@@ -75,7 +83,7 @@ function showStep(title: HTMLElement, panel: HTMLElement, goal: StepGoal): void 
 
   focusOn(spot ?? titleOrPanel(title, panel));
 
-  if (!goal.isPageStill) {
+  if (!goal.isPageStill && !isInWindow(spot ?? title)) {
     bringIntoWindow(panel);
   }
 }

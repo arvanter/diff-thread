@@ -9,6 +9,8 @@
 - Supersedes part of [0097 The map by folder](0097-the-map-by-folder.md): it is a choice beside the map by what uses what and not beside the map by story, a pick there lights what is further on softer, a line that stands for more than one link lists them, and going to a story stays by folder
 - Partly superseded by [0103 Three maps are drawn to choose from, and lines may share their start](0103-three-maps-are-drawn-to-choose-from-and-lines-may-share-their-start.md): the lines of the best three are drawn and not of the best five, and two lines without a free way may share their first 36 pixels where the edge of a box is full
 - Partly superseded by [0104 Two views of the map, and boxes that open](0104-two-views-of-the-map-and-boxes-that-open.md): every change opens as boxes of files, a small one with every box opened, a box opens in its place or in a view of its own with two buttons on it, Focus opens only a card, what counts as small, and the switch has two choices
+- Partly superseded by [0112 Which boxes start open is asked in the real window](0112-which-boxes-start-open-is-asked-in-the-real-window.md): the room of the map is measured in the browser once, for which boxes start open
+- Partly superseded by [0113 "Previous" and "Next" bring a card into the middle](0113-previous-and-next-bring-a-card-into-the-middle.md): "Previous" and "Next" slide the map until the card is in its middle area, also when it was in sight
 
 ## Context and Problem Statement
 

@@ -16,6 +16,7 @@ import {
   type RefObject,
 } from 'react';
 import type { Size } from './card-text.js';
+import { useMover } from './movement/mover.js';
 import type { AnyLayout } from './both-maps.js';
 import type { GroupLayout } from './boxes/group-layout.js';
 import type { Box } from './layout.js';
@@ -40,17 +41,23 @@ import {
   boxToShow,
   bringIntoView,
   firstView,
+  followEdge,
   isOutOfSight,
   linesWithoutWay,
   moveIntoView,
+  moveToMiddle,
   partInSight,
   placeToSee,
   placeAfter,
   type MapMove,
+  type MapPlace,
+  type RoomOnMap,
 } from './view.js';
 
 const STEP = 80;
 const ZOOM_TOOLS_HEIGHT = PRESS.press + SPACE.inside;
+/** So much of a map counts as in sight, however low the window is. */
+const LEAST_IN_WINDOW = 200;
 
 /** The size of the map on the screen, for what is drawn again with every other size. */
 export function useMapWindow(): Size {
@@ -90,16 +97,23 @@ export function useRestingZoom(shown: unknown): number | undefined {
  * Measures the map without its frame, as the library does, but at the moment it is asked to: the
  * library knows a new size only after it was drawn.
  */
-function useMeasure(): () => Size {
+function useMeasure(): () => RoomOnMap {
   const { optionsStore, viewportStore } = useReactFlowStoreApi();
 
   return () => {
-    const { clientWidth = 0, clientHeight = 0 } = optionsStore.getState().domNode ?? {};
-    const { width, height } = viewportStore.getState();
+    const { domNode: map } = optionsStore.getState();
+    const { clientWidth: width = 0, clientHeight: height = 0 } = map ?? {};
 
-    return clientWidth > 0 && clientHeight > 0
-      ? { width: clientWidth, height: clientHeight }
-      : { width, height };
+    if (!map || width === 0 || height === 0) {
+      const { width: last, height: lastHeight } = viewportStore.getState();
+
+      return { width: last, height: lastHeight };
+    }
+
+    const { bottom } = map.getBoundingClientRect();
+    const below = Math.min(bottom - window.innerHeight, height - LEAST_IN_WINDOW);
+
+    return { width, height, belowWindow: Math.max(0, below) };
   };
 }
 
@@ -109,6 +123,7 @@ export function isPressedAlone({ ctrlKey, metaKey, altKey }: KeyboardEvent): boo
 
 export function useMapKeys(): (event: KeyboardEvent) => void {
   const { getViewport, setViewport, zoomIn, zoomOut, zoomTo } = useReactFlow();
+  const { endAll } = useMover();
 
   const moveBy = (x: number, y: number) => async () => {
     const place = getViewport();
@@ -132,6 +147,7 @@ export function useMapKeys(): (event: KeyboardEvent) => void {
 
     if (act !== undefined && isPressedAlone(event)) {
       event.preventDefault();
+      endAll();
       void act();
     }
   };
@@ -147,6 +163,7 @@ function scaleOf(event: Event): number {
  */
 export function useSafariPinch(): RefObject<HTMLDivElement | null> {
   const { getZoom, zoomTo } = useReactFlow();
+  const { endAll } = useMover();
   const mapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -155,6 +172,7 @@ export function useSafariPinch(): RefObject<HTMLDivElement | null> {
 
     const onStart = (event: Event): void => {
       event.preventDefault();
+      endAll();
       zoomAtStart = getZoom();
     };
 
@@ -175,38 +193,50 @@ export function useSafariPinch(): RefObject<HTMLDivElement | null> {
   return mapRef;
 }
 
+interface WayToShow {
+  move?: typeof bringIntoView;
+  /** At once, or seen sliding. */
+  isSlide?: boolean;
+}
+
 /** Moves the map as little as it takes to see a box on it, above the buttons at its lower edge. */
 export function useShowBox(
   layout: AnyLayout | undefined,
-): (box: Box | undefined, move?: typeof bringIntoView) => void {
-  const { getViewport, setViewport } = useReactFlow();
+): (box: Box | undefined, way?: WayToShow) => void {
+  const { goTo, slideTo, restingPlace } = useMover();
   const measure = useMeasure();
   const isPanelBelow = useIsPanelBelow();
 
-  return (box, move = bringIntoView) => {
+  return (box, { move = bringIntoView, isSlide = false } = {}) => {
     if (box !== undefined) {
-      const { width, height } = measure();
+      const room = measure();
 
       const window = {
-        width,
-        height: height - ZOOM_TOOLS_HEIGHT,
+        ...room,
+        height: room.height - ZOOM_TOOLS_HEIGHT,
         hasListButton: !isPanelBelow && linesWithoutWay(layout).length > 0,
       };
 
-      void setViewport(move(getViewport(), box, window));
+      const place = move(restingPlace(), box, window);
+
+      if (isSlide) {
+        slideTo(place);
+      } else {
+        goTo(place);
+      }
     }
   };
 }
 
 /** Says whether any of a spot can be seen now, or of the title of a box of files any of its name. */
 export function useIsInSight(layout: AnyLayout): (spot: Spot) => boolean {
-  const { getViewport } = useReactFlow();
+  const { restingPlace } = useMover();
   const measure = useMeasure();
 
   return (spot) => {
     const box = placeToSee(layout, spot);
 
-    return box !== undefined && !isOutOfSight(box, getViewport(), measure());
+    return box !== undefined && !isOutOfSight(box, restingPlace(), measure());
   };
 }
 
@@ -220,42 +250,50 @@ function firstInSight(spots: readonly Spot[], move: MapMove): Spot | undefined {
   return spots.flatMap((spot) => partInSight(spot, move) ?? [])[0];
 }
 
+const isWholePlace = (kept: Spot | MapPlace | undefined): kept is MapPlace =>
+  kept !== undefined && 'zoom' in kept;
+
 /**
  * Keeps the map steady on the screen when `layout` changes, as `placeAfter` says. The spot in the
  * ref it returns is kept once, and comes into view when it was out of sight, with boxes of files at
- * the zoom that the map has.
+ * the zoom that the map has. A whole place of the map in the ref wins.
  */
 export function useSteadyMap<Kept extends Spot>(
   layout: AnyLayout,
   placesRef: PageMemory['placesRef'],
   { key, picked = [] }: MapToKeep = {},
-): RefObject<Kept | undefined> {
-  const { getViewport, setViewport } = useReactFlow();
+): RefObject<Kept | MapPlace | undefined> {
+  const { restingPlace, goTo } = useMover();
   const show = useShowBox(layout);
   const measure = useMeasure();
   const isDrawnRef = useRef(false);
-  const keptRef = useRef<Kept>(undefined);
+  const keptRef = useRef<Kept | MapPlace>(undefined);
+
+  const placeWith = (asked: Spot | undefined, window: Size): MapPlace => {
+    const last = placesRef.current.get(key);
+
+    if (last === undefined) {
+      return firstView(layout, window);
+    }
+
+    const place = isDrawnRef.current ? restingPlace() : last.place;
+    const move = { place, window, before: last.layout, after: layout };
+
+    return placeAfter(move, asked ?? firstInSight(picked, move));
+  };
 
   useLayoutEffect(() => {
     const window = measure();
-    const last = placesRef.current.get(key);
-    const asked = keptRef.current;
+    const { current: kept } = keptRef;
+    const asked = isWholePlace(kept) ? undefined : kept;
     const title = asked && boxOfSpot(layout, asked);
-    const move = last && {
-      place: isDrawnRef.current ? getViewport() : last.place,
-      window,
-      before: last.layout,
-      after: layout,
-    };
-    const place = move
-      ? placeAfter(move, asked ?? firstInSight(picked, move))
-      : firstView(layout, window);
+    const place = isWholePlace(kept) ? kept : placeWith(asked, window);
 
     placesRef.current.set(key, { place, layout });
-    void setViewport(place);
+    goTo(place);
 
-    if (asked && title && isOutOfSight(title, getViewport(), window)) {
-      show(boxInFocus(layout, asked), key === MapKind.group ? moveIntoView : bringIntoView);
+    if (asked && title && isOutOfSight(title, place, window)) {
+      show(boxInFocus(layout, asked), key === MapKind.group ? { move: moveIntoView } : {});
     }
 
     isDrawnRef.current = true;
@@ -265,26 +303,45 @@ export function useSteadyMap<Kept extends Spot>(
   return keptRef;
 }
 
-/** Keeps a spot that is in sight there when the map gets smaller. */
-export function useKeptInSight(layout: AnyLayout, spot: Spot | undefined, window: Size): void {
-  const { getViewport } = useReactFlow();
+interface KeptBeside {
+  spot: Spot | undefined;
+  window: Size;
+  isPanelOpen: boolean;
+}
+
+/**
+ * Keeps a spot that is in sight there when the map gets smaller: it slides when the code panel
+ * opens, and goes along evenly with an edge that is dragged.
+ */
+export function useKeptInSight(layout: AnyLayout, { spot, window, isPanelOpen }: KeptBeside): void {
+  const { goTo, restingPlace, endAll } = useMover();
   const show = useShowBox(layout);
   const windowRef = useRef(window);
+  const wasPanelOpenRef = useRef(isPanelOpen);
 
   useLayoutEffect(() => {
+    const isOpening = isPanelOpen && !wasPanelOpenRef.current;
     const box = spot && boxInFocus(layout, spot);
+    const isNew =
+      window.width !== windowRef.current.width || window.height !== windowRef.current.height;
 
-    if (box && !isOutOfSight(box, getViewport(), windowRef.current)) {
-      show(box, moveIntoView);
+    if (isNew && !isOpening) {
+      goTo(restingPlace());
+      endAll();
     }
 
+    if (box && !isOutOfSight(box, restingPlace(), windowRef.current)) {
+      show(box, isOpening ? { move: moveIntoView, isSlide: true } : { move: followEdge });
+    }
+
+    wasPanelOpenRef.current = isPanelOpen;
     windowRef.current = window;
   }, [window.width, window.height]);
 }
 
 export interface ShownFocus {
   onBlur: (event: FocusEvent) => void;
-  /** Brings what has the focus into view, unless the reviewer only came back to it. */
+  /** Brings what has the focus into view, unless the reviewer pressed it or only came back to it. */
   showFocused: (element: Element, box: Box | undefined) => void;
 }
 
@@ -293,6 +350,7 @@ export function useShowFocused(
   layout?: GroupLayout,
 ): ShownFocus {
   const show = useShowBox(layout);
+  const mover = useMover();
   const focusedWhenAwayRef = useRef<Element>(undefined);
 
   return {
@@ -300,12 +358,13 @@ export function useShowFocused(
       focusedWhenAwayRef.current = target === document.activeElement ? target : undefined;
     },
     showFocused: (element, box) => {
-      const isBack =
+      const isSeenAlready =
+        mover.pressedAt !== undefined ||
         element === focusedWhenAwayRef.current ||
         arrival === Arrival.comeBack ||
         arrival === Arrival.stay;
 
-      if (!isBack && element.matches(':focus-visible')) {
+      if (!isSeenAlready && element.matches(':focus-visible')) {
         show(box);
       }
     },
@@ -334,9 +393,8 @@ function focusOn(spot: Spot, options?: FocusOptions): void {
     ?.focus(options);
 }
 
-/** What opened or closed a box may still be drawn at its place from before, where the page would scroll to it. */
-const isOpener = (inBoxes: MapTarget['inBoxes']): boolean =>
-  inBoxes !== undefined && !('line' in inBoxes);
+const isLine = (inBoxes: MapTarget['inBoxes']): boolean =>
+  inBoxes !== undefined && 'line' in inBoxes;
 
 /** Goes to the spot the map still has to go to, once that is drawn. */
 export function useTarget(
@@ -345,6 +403,17 @@ export function useTarget(
   spotHere: (target: MapTarget) => Spot | undefined,
 ): void {
   const show = useShowBox(layout);
+  const isPanelBelow = useIsPanelBelow();
+
+  const goTo = (spot: Spot): void => {
+    if (arrival === Arrival.visit) {
+      show(boxToShow(layout, spot));
+    } else if (arrival !== Arrival.stay) {
+      const move = arrival === Arrival.goOn ? moveToMiddle : moveIntoView;
+
+      show(boxInFocus(layout, spot), { move, isSlide: true });
+    }
+  };
 
   useLayoutEffect(() => {
     if (target === undefined) {
@@ -354,14 +423,14 @@ export function useTarget(
     const spot = spotHere(target);
 
     if (spot !== undefined) {
-      if (arrival === Arrival.visit) {
-        show(boxToShow(layout, spot));
-      } else if (arrival !== Arrival.stay) {
-        show(boxInFocus(layout, spot), moveIntoView);
-      }
+      goTo(spot);
 
-      if (arrival !== Arrival.follow) {
-        focusOn(spot, { preventScroll: isOpener(target.inBoxes) });
+      if (arrival !== Arrival.follow && arrival !== Arrival.goOn) {
+        const { inBoxes } = target;
+        /** What opened or closed a box may still be drawn at its place from before. */
+        const isStill = inBoxes !== undefined || (arrival === Arrival.stay && !isPanelBelow);
+
+        focusOn(spot, { preventScroll: isStill && !isLine(inBoxes) });
       }
     }
 

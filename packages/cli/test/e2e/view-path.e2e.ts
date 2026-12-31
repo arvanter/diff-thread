@@ -65,13 +65,13 @@ test('a story, a card, a link and a circle are followed and let go with the keyb
   await expect(statusOf(page)).toHaveText(/^Path of log/);
   await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
 
-  await tabTo(page, panelOf(page).getByRole('button', { name: 'line 3: pay uses log' }));
+  await tabTo(page, panelOf(page).getByRole('button', { name: 'line 3: pay references log' }));
   await page.keyboard.press('Enter');
-  await expect(statusOf(page)).toHaveText(/^pay uses log: /);
+  await expect(statusOf(page)).toHaveText(/^pay references log: /);
   await expect(page.locator(':focus')).toHaveText(/^Called here: log/);
   await expect(page.locator(':focus')).toBeInViewport();
 
-  await tabTo(page, button(page, /^Circular dependency: tick uses now/), 'Shift+Tab');
+  await tabTo(page, button(page, /^Circular dependency: tick references now/), 'Shift+Tab');
   await page.keyboard.press('Enter');
   await expect(statusOf(page)).toHaveText(/^Circular dependency tick → now → tick/);
   await expect(panelOf(page).getByRole('heading', { level: 2 })).toBeFocused();
@@ -171,7 +171,7 @@ test('a press on a line opens its code at the place, far down in a long file', a
   const { x, y } = await middleOfLine(page.locator('.pressable-line').first());
 
   await page.mouse.click(x, y);
-  await expect(statusOf(page)).toHaveText(/^long uses helper: /);
+  await expect(statusOf(page)).toHaveText(/^long references helper: /);
 
   const label = panelOf(page).getByText(/^Called here: helper/);
 
@@ -184,6 +184,7 @@ for (const { width, height } of [
   { width: 1280, height: 720 },
   { width: 1024, height: 640 },
   { width: 900, height: 560 },
+  { width: 900, height: 620 },
   { width: 480, height: 900 },
 ]) {
   const size = `${String(width)} by ${String(height)}`;
@@ -194,7 +195,9 @@ for (const { width, height } of [
     await page.setViewportSize({ width, height });
     await showMapOf(page, signatureChange, longCodeWithUses(41, 701));
     await button(page, /^long(,|$)/).click();
-    await panelOf(page).getByRole('button', { name: 'lines 41, 701: long uses helper' }).click();
+    await panelOf(page)
+      .getByRole('button', { name: 'lines 41, 701: long references helper' })
+      .click();
 
     for (const line of [41, 701, 41]) {
       const label = panelOf(page).locator('#opened-spot');
@@ -308,6 +311,7 @@ test('the map stays where it is when a path is picked and let go', async ({ page
 
   for (const width of [1280, 560]) {
     await page.setViewportSize({ width, height: 700 });
+    await nextFrames(page);
 
     const before = await mapOf(page).boundingBox();
 

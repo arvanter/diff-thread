@@ -13,7 +13,7 @@ import {
   type MapTarget,
 } from '../map-state.js';
 import { useIsInSight } from '../use-map-moves.js';
-import { boxInFocus } from '../view.js';
+import { boxInFocus, type MapPlace } from '../view.js';
 import { cornerButton } from './box-sizes.js';
 import { isOpenBox, type GroupLayout, type PlacedGroup } from './group-layout.js';
 import { wholeTitle } from './group-text.js';
@@ -30,7 +30,7 @@ function targetOf(opener: BoxOpener): MapTarget | undefined {
 interface ToToggle extends Pick<PageMemory, 'change'> {
   layout: GroupLayout;
   /** What the map keeps in its place once, when its layout changes next. */
-  keptRef: RefObject<BoxOpener | undefined>;
+  keptRef: RefObject<BoxOpener | MapPlace | undefined>;
 }
 
 /**
