@@ -1,17 +1,35 @@
 import type { Command } from 'commander';
-import type { AnalysisStage, AnalyzeOptions } from '@diffthread/core';
+import { AnalysisAbortedError, type AnalysisStage, type AnalyzeOptions } from '@diffthread/core';
 import type { CliDeps } from './cli-deps.js';
+import { findComparison } from './find-comparison.js';
+import { pickProject } from './pick-project.js';
+import type { GivenCommand } from './printed-command.js';
+import type { RunControl } from './run-analysis.js';
+import { chosenProjectLine } from './say-choice.js';
 
 export interface AnalysisFlags {
-  base: string;
+  base?: string;
   head?: string;
   repoId?: string;
   project?: string;
 }
 
+export interface AnalysisRequest {
+  flags: AnalysisFlags;
+  given: GivenCommand;
+}
+
 export function addAnalysisFlags(command: Command): Command {
   return command
-    .requiredOption('--base <ref>', 'base ref; compared from its merge-base with head')
+    .argument(
+      '[what]',
+      'a branch, or a pull request by its number or address (defaults to the branch that is checked out)',
+    )
+    .allowExcessArguments(false)
+    .option(
+      '--base <ref>',
+      'base ref; compared from its merge-base with head (defaults to the main branch)',
+    )
     .option('--head <ref>', 'head ref (defaults to HEAD; uncommitted changes are not included)')
     .option(
       '--repo-id <id>',
@@ -19,24 +37,65 @@ export function addAnalysisFlags(command: Command): Command {
     )
     .option(
       '--project <path>',
-      'tsconfig to analyse, relative to the repository root (defaults to tsconfig.json)',
+      'tsconfig to analyse, relative to the repository root (defaults to the nearest one that holds the changed files)',
     );
 }
 
-export function analysisOptions(
-  flags: AnalysisFlags,
-  deps: CliDeps,
-  extra: { signal: AbortSignal; onStage: ((stage: AnalysisStage) => void) | undefined },
-): AnalyzeOptions {
+export function analysisRequest(what: string | undefined, command: Command): AnalysisRequest {
+  const options = command.options
+    .filter((option) => command.getOptionValueSource(option.attributeName()) === 'cli')
+    .map((option) => {
+      const value: unknown = command.getOptionValue(option.attributeName());
+
+      return { flag: option.long ?? option.flags, ...(typeof value === 'string' ? { value } : {}) };
+    });
+
   return {
-    vcs: deps.vcs,
-    repoRoot: deps.cwd(),
-    baseRef: flags.base,
-    ...(flags.head !== undefined ? { headRef: flags.head } : {}),
+    flags: command.opts<AnalysisFlags>(),
+    given: {
+      command: command.name(),
+      what,
+      options: options.filter(({ flag }) => flag !== '--project'),
+    },
+  };
+}
+
+function projectCallbacks(
+  { given }: AnalysisRequest,
+  deps: CliDeps,
+  { signal, interrupt }: RunControl,
+): Pick<AnalyzeOptions, 'pickProject' | 'onProject'> {
+  let wasAsked = false;
+
+  return {
+    pickProject: (projects) => {
+      wasAsked = true;
+
+      return pickProject({ projects, signal, interrupt }, deps, given);
+    },
+    onProject: (chosen) => deps.stderr(chosenProjectLine(chosen, wasAsked)),
+  };
+}
+
+export async function analysisOptions(
+  request: AnalysisRequest,
+  deps: CliDeps,
+  extra: RunControl & { onStage: ((stage: AnalysisStage) => void) | undefined },
+): Promise<AnalyzeOptions> {
+  const { flags } = request;
+  const comparison = await findComparison(request, deps, extra.signal);
+
+  if (extra.signal.aborted) {
+    throw new AnalysisAbortedError();
+  }
+
+  return {
+    ...comparison,
     ...(flags.repoId !== undefined ? { repoId: flags.repoId } : {}),
     ...(flags.project !== undefined ? { project: flags.project } : {}),
     signal: extra.signal,
     onDiagnostic: (message) => deps.stderr(`diffthread: ${message}\n`),
+    ...projectCallbacks(request, deps, extra),
     ...(extra.onStage !== undefined ? { onStage: extra.onStage } : {}),
   };
 }

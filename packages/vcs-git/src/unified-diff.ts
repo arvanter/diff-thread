@@ -1,6 +1,6 @@
 import { listConfigKeys } from './config-keys.js';
 import type { CommitPair } from './resolve-refs.js';
-import { GitError } from './errors.js';
+import { GitError, GitErrorCode } from './errors.js';
 import { runGitChecked } from './run-git.js';
 
 const PINNED_CONFIG = [
@@ -83,7 +83,7 @@ function assertUtf8Paths(diff: Buffer): void {
         decoder.decode(line);
       } catch {
         throw new GitError(
-          'git-failed',
+          GitErrorCode.gitFailed,
           'A changed file has a path that is not valid UTF-8, which DiffThread cannot analyse.',
           line.toString('utf8'),
         );

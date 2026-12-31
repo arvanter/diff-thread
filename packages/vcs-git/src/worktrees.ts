@@ -8,6 +8,7 @@ import { REMOVE_RETRIES, removeAdminEntry, removeLockedEntries } from './worktre
 import { runGit, runGitRaw } from './run-git.js';
 
 export const CHECKOUT_ROOT_PREFIX = 'diffthread-';
+export const OWNER_FILE = 'owner';
 
 export function lockReason(
   run: string,
@@ -124,7 +125,7 @@ async function removeCheckouts(
   }
 }
 
-async function makeCheckoutRoot(): Promise<string> {
+export async function makeCheckoutRoot(): Promise<string> {
   const created = await mkdtemp(join(tmpdir(), CHECKOUT_ROOT_PREFIX));
 
   try {
@@ -136,7 +137,7 @@ async function makeCheckoutRoot(): Promise<string> {
   }
 }
 
-function retryableCleanup(remove: () => Promise<void>): () => Promise<void> {
+export function retryableCleanup(remove: () => Promise<void>): () => Promise<void> {
   let pending: Promise<void> | undefined;
 
   return () => {
@@ -150,23 +151,39 @@ function retryableCleanup(remove: () => Promise<void>): () => Promise<void> {
   };
 }
 
-export async function createCheckouts(
-  repoRoot: string,
+export interface CheckoutPaths {
+  hooksPath: string;
+  basePath: string;
+  headPath: string;
+}
+
+export function pathsIn(root: string): CheckoutPaths {
+  return {
+    hooksPath: join(root, 'hooks'),
+    basePath: join(root, 'base'),
+    headPath: join(root, 'head'),
+  };
+}
+
+export async function checkOutBoth(
+  { repoRoot, root }: { repoRoot: string; root: string },
   commits: CommitPair,
   signal?: AbortSignal,
-): Promise<Checkouts> {
-  const root = await makeCheckoutRoot();
-  const hooksPath = join(root, 'hooks');
-  const basePath = join(root, 'base');
-  const headPath = join(root, 'head');
-  const run = { root, lockReason: lockReason(basename(root)) };
-  const spec = { hooksPath, lockReason: run.lockReason };
-  const cleanup = retryableCleanup(() => removeCheckouts(repoRoot, run, [basePath, headPath]));
+): Promise<void> {
+  const { hooksPath, basePath, headPath } = pathsIn(root);
+  const spec = { hooksPath, lockReason: lockReason(basename(root)) };
 
+  await addWorktree(repoRoot, { ...spec, path: basePath, commit: commits.baseCommit }, signal);
+  await addWorktree(repoRoot, { ...spec, path: headPath, commit: commits.headCommit }, signal);
+}
+
+export async function orCleanUp<T>(
+  root: string,
+  cleanup: () => Promise<void>,
+  work: () => Promise<T>,
+): Promise<T> {
   try {
-    await mkdir(hooksPath);
-    await addWorktree(repoRoot, { ...spec, path: basePath, commit: commits.baseCommit }, signal);
-    await addWorktree(repoRoot, { ...spec, path: headPath, commit: commits.headCommit }, signal);
+    return await work();
   } catch (error) {
     await cleanup().catch((cleanupError: unknown) => {
       throw new AggregateError(
@@ -178,6 +195,22 @@ export async function createCheckouts(
 
     throw error;
   }
+}
+
+export async function createCheckouts(
+  repoRoot: string,
+  commits: CommitPair,
+  signal?: AbortSignal,
+): Promise<Checkouts> {
+  const root = await makeCheckoutRoot();
+  const { hooksPath, basePath, headPath } = pathsIn(root);
+  const run = { root, lockReason: lockReason(basename(root)) };
+  const cleanup = retryableCleanup(() => removeCheckouts(repoRoot, run, [basePath, headPath]));
+
+  await orCleanUp(root, cleanup, async () => {
+    await mkdir(hooksPath);
+    await checkOutBoth({ repoRoot, root }, commits, signal);
+  });
 
   return { basePath, headPath, cleanup };
 }

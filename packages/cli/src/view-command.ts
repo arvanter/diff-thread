@@ -1,11 +1,17 @@
 import type { Command } from 'commander';
 import type { ReviewPackage } from '@diffthread/core';
-import { addAnalysisFlags, analysisOptions, type AnalysisFlags } from './analysis-options.js';
+import {
+  addAnalysisFlags,
+  analysisOptions,
+  analysisRequest,
+  type AnalysisFlags,
+  type AnalysisRequest,
+} from './analysis-options.js';
 import { HandledSignal, type CliDeps, type SignalHost } from './cli-deps.js';
 import { filesToOpen } from './files-to-open.js';
 import { readPageFiles, withReviewPackage, type PageFiles } from './page-files.js';
 import { progressPrinter } from './progress.js';
-import { runAnalysis } from './run-analysis.js';
+import { runAnalysis, type RunControl } from './run-analysis.js';
 import { startViewServer, type ViewServer } from './view-server.js';
 
 interface ViewFlags extends AnalysisFlags {
@@ -84,13 +90,16 @@ function openInBrowser(url: string, deps: CliDeps, stop: StopRequest): () => boo
 }
 
 async function prepareReview(
-  flags: ViewFlags,
+  request: AnalysisRequest,
   deps: CliDeps,
-  signal: AbortSignal,
+  control: RunControl,
 ): Promise<Review> {
   const page = await readPageFiles(deps.pageFolder);
   const reviewPackage = await deps.buildReviewPackage(
-    analysisOptions(flags, deps, { signal, onStage: progressPrinter(deps.stderr) }),
+    await analysisOptions(request, deps, {
+      ...control,
+      onStage: progressPrinter(deps.stderr),
+    }),
   );
 
   return { page, reviewPackage };
@@ -136,8 +145,10 @@ export function addViewCommand(program: Command, deps: CliDeps): void {
 
   addAnalysisFlags(command)
     .option('--no-open', 'only print the address; do not open a browser')
-    .action(async (flags: ViewFlags) => {
-      const review = await runAnalysis(deps, async (signal) => prepareReview(flags, deps, signal));
+    .action(async (what: string | undefined, flags: ViewFlags, given: Command) => {
+      const review = await runAnalysis(deps, async (control) =>
+        prepareReview(analysisRequest(what, given), deps, control),
+      );
 
       if (review === undefined) {
         return;

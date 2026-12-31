@@ -1,19 +1,37 @@
 import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { vi } from 'vitest';
-import type { AnalyzeOptions, ReviewPackage, Walkthrough } from '@diffthread/core';
+import type { AnalyzeOptions, Walkthrough } from '@diffthread/core';
 import { HandledSignal, type CliDeps } from '../../src/cli-deps.js';
 import { rememberRoot } from '../../src/remember-root.js';
 
 type Overrides = Partial<
   Pick<
     CliDeps,
-    'pageFolder' | 'openBrowser' | 'openInEditor' | 'buildReviewPackage' | 'vcs' | 'cwd'
+    | 'pageFolder'
+    | 'openBrowser'
+    | 'openInEditor'
+    | 'buildReviewPackage'
+    | 'vcs'
+    | 'findRevisions'
+    | 'cwd'
+    | 'terminal'
   >
 >;
 
 const FOLDER = '/work/my-repo';
 
-const unusedPackage = async (): Promise<ReviewPackage> => Promise.reject(new Error('unused'));
+const unused = async (): Promise<never> => Promise.reject(new Error('unused'));
+
+const DEFAULTS = {
+  pageFolder: '/no/page/folder',
+  openBrowser: async () => undefined,
+  openInEditor: unused,
+  buildReviewPackage: unused,
+  findRevisions: unused,
+  cwd: () => FOLDER,
+  terminal: { input: new PassThrough(), window: () => undefined },
+} satisfies Overrides;
 
 export function harness(
   analyzeImpl: (options: AnalyzeOptions) => Promise<Walkthrough>,
@@ -28,24 +46,23 @@ export function harness(
     exits: [] as number[],
     printed: [] as string[],
   };
+  const chosen = { ...DEFAULTS, ...overrides };
+  const { pageFolder, cwd, terminal } = chosen;
   const analyze = vi.fn(analyzeImpl);
-  const buildReviewPackage = vi.fn(overrides.buildReviewPackage ?? unusedPackage);
-  const openBrowser = vi.fn(overrides.openBrowser ?? (async () => undefined));
-  const openInEditor = vi.fn(
-    overrides.openInEditor ?? (async () => Promise.reject(new Error('unused'))),
-  );
+  const buildReviewPackage = vi.fn(chosen.buildReviewPackage);
+  const openBrowser = vi.fn(chosen.openBrowser);
+  const openInEditor = vi.fn(chosen.openInEditor);
+  const findRevisions = vi.fn(chosen.findRevisions);
   const adapter = rememberRoot(
-    overrides.vcs ?? {
-      resolveRevisions: async () => Promise.reject(new Error('unused')),
-      getUnifiedDiff: async () => Promise.reject(new Error('unused')),
-    },
+    overrides.vcs ?? { resolveRevisions: unused, getUnifiedDiff: unused },
+    findRevisions,
   );
   const deps: CliDeps = {
     analyze,
     buildReviewPackage,
     ...adapter,
     ...(overrides.vcs === undefined ? { repoRoot: () => FOLDER } : {}),
-    cwd: overrides.cwd ?? (() => FOLDER),
+    cwd,
     now: () => times.shift() ?? 0,
     stdout: (text) => {
       out.stdout += text;
@@ -65,9 +82,10 @@ export function harness(
     setExitCode: (code) => {
       out.exitCode = code;
     },
-    pageFolder: overrides.pageFolder ?? '/no/page/folder',
+    pageFolder,
     openBrowser,
     openInEditor,
+    terminal,
   };
 
   const send = (signal: HandledSignal): void => {
@@ -80,5 +98,15 @@ export function harness(
       0,
     );
 
-  return { deps, out, analyze, buildReviewPackage, openBrowser, openInEditor, send, listeners };
+  return {
+    deps,
+    out,
+    analyze,
+    buildReviewPackage,
+    findRevisions,
+    openBrowser,
+    openInEditor,
+    send,
+    listeners,
+  };
 }

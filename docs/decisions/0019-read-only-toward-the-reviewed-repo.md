@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-30 (DT-001b review gate).
 - Supersedes part of [0015 Diff ingestion details (DT-001)](0015-diff-ingestion-details-dt-001.md): no blanket prune
+- Partly superseded by [0117 A pull request is read in a temporary repository](0117-a-pull-request-is-read-in-a-temporary-repository.md): which temporary writes a run for a pull request makes, and how its leftovers are known
 
 ## Context and Problem Statement
 

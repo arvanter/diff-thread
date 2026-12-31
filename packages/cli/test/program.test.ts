@@ -160,7 +160,7 @@ describe('describeError', () => {
   });
 });
 
-const STAGE_TIMES = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66.4];
+const STAGE_TIMES = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78.4];
 
 async function reportingEveryStage(options: AnalyzeOptions): Promise<Walkthrough> {
   const stages = Object.values(AnalysisStage).filter(
@@ -197,14 +197,15 @@ describe('cli output and timings', () => {
         'resolve-revisions 1',
         'get-unified-diff 2',
         'parse-diff 3',
-        'load-projects 4',
-        'map-hunks-to-symbols 5',
-        'bucket-mechanical 6',
-        'build-change-graph 7',
-        'find-entry-points 8',
-        'order-stories 9',
-        'find-facts 10',
-        'cleanup 11',
+        'choose-project 4',
+        'load-projects 5',
+        'map-hunks-to-symbols 6',
+        'bucket-mechanical 7',
+        'build-change-graph 8',
+        'find-entry-points 9',
+        'order-stories 10',
+        'find-facts 11',
+        'cleanup 12',
       ]
         .map((line) => `diffthread: timing ${line} ms\n`)
         .join(''),

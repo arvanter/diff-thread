@@ -15,32 +15,68 @@ package that is missing from an otherwise installed checkout becomes a warning i
 output instead, unless your tsconfig extends it: then it stops too. Yarn Plug'n'Play
 repos have no `node_modules` and are not supported.
 
+## What to open
+
+Both commands take one word that says what to open:
+
+```bash
+npx diffthread view               # the branch that is checked out
+npx diffthread view my-branch     # a branch
+npx diffthread view 192           # a pull request on GitHub
+```
+
+- **A branch** by its name. A branch that is only on the remote is found by its plain
+  name too, and one that is in both places is your own. A tag or a commit works as well.
+- **A pull request** by its number, or by its address, with or without `/files` behind
+  it. `"#192"` works too, in quotes, because `#` starts a comment in bash and PowerShell.
+  A number is looked up on `origin`, else on the first other remote by name; the address
+  has to be of a remote your repository has. A branch that is called `192` opens with
+  `--head 192`.
+- **Nothing** for the branch that is checked out.
+
+It is compared with the main branch, from the merge-base, as a PR's "Files changed" view
+does. A branch or a pull request that is merged already shows what it changed, unless it
+was merged by fast-forward: that leaves no merge to find, and the command stops.
+
+A pull request is downloaded with the sign-in git already has. DiffThread never asks for
+a password, and the download goes into a temporary folder, not into your repository.
+Nothing else uses the network.
+
+Before it starts, the command says on stderr what it opens, what it compares that with
+and which project it uses. With `--base` and without a word it says only the project it
+chose.
+
 ## Options
 
 `--base`, `--head`, `--repo-id` and `--project` are for both commands. `--json` and
 `--timings` are only for `analyze`, and `--no-open` only for `view` (see [The
 page](#the-page)).
 
-- `--base <ref>`: required. Any git ref — branch, tag, or commit SHA.
-  DiffThread compares from the merge-base of this ref and head, matching
-  a PR's "Files changed" view.
-- `--head <ref>`: optional, defaults to `HEAD`. DiffThread compares commits only:
-  uncommitted changes are not included (you'll get a warning if tracked
-  files have any; untracked files are never included and never warned
-  about).
+- `--base <ref>`: what to compare with, when it isn't the main branch. Any git
+  ref: a branch, a tag or a commit SHA. For a pull request, a branch on GitHub
+  comes before one of your own. You need it when DiffThread can't tell what the
+  main branch is; then it says so.
+- `--head <ref>`: the same as the word, but always read as a branch or another
+  ref, never as a pull request. Give one of the two. Together with `--base`, a branch
+  that is only on the remote needs its full name, such as `origin/my-branch`. DiffThread compares commits
+  only: uncommitted changes are not included (you'll get a warning if tracked
+  files have any; untracked files are never included and never warned about).
 - `--repo-id <id>`: optional. Identifies the repo in the output; defaults
   to the `origin` remote as `host/owner/repo`, else the first other remote by
   name, else the directory name.
-- `--project <path>`: optional. The tsconfig to analyse, relative to the
-  repository root and loaded at the same path in both revisions; defaults
-  to `tsconfig.json`. Use it when the root has no `tsconfig.json` or
-  when the app's own config lives elsewhere (for example
-  `--project apps/web/tsconfig.app.json`). A config with project
+- `--project <path>`: the tsconfig to analyse, relative to the repository root and
+  loaded at the same path in both revisions, for example
+  `--project apps/web/tsconfig.app.json`. Without it, DiffThread takes the nearest
+  tsconfig that holds the changed code. Tests don't count for that, unless only
+  tests changed. When no single project holds it all, you pick one from a list
+  in the terminal. Where no list can be shown, such as in a script, the command
+  stops and prints the full command for each project, or only its path when a command
+  with it would not be safe to paste. A config with project
   references is not supported, also when it lists files of its own: point at
   one without them, such as one of the configs it references.
 - `--json`: output the full `Walkthrough` as JSON instead of readable
   text, for example to save it to a file
-  (`diffthread analyze --base main --json > walkthrough.json`).
+  (`diffthread analyze my-branch --json > walkthrough.json`).
 - `--timings`: also print how long each analysis stage took, one
   `diffthread: timing <stage> <ms> ms` line per stage on stderr. Stdout is
   unchanged. Nothing is printed when the run fails or is interrupted.
@@ -83,11 +119,11 @@ starts a small server on your machine and opens its page in your default
 browser:
 
 ```bash
-npx diffthread view --base main
+npx diffthread view my-branch
 ```
 
-`--base`, `--head`, `--repo-id` and `--project` mean what they mean for
-`analyze`. While the analysis runs, the command says on stderr what it is
+[What to open](#what-to-open) and `--base`, `--head`, `--repo-id` and
+`--project` are the same as for `analyze`. While the analysis runs, the command says on stderr what it is
 doing. Then it prints the page's address on stdout and serves it until you
 press Ctrl-C.
 
@@ -134,7 +170,7 @@ still there, that is the line that follows them.
   `LAUNCH_EDITOR` goes before all of them:
 
   ```bash
-  LAUNCH_EDITOR=code npx diffthread view --base main
+  LAUNCH_EDITOR=code npx diffthread view
   ```
 
 - If `code` isn't found, run "Shell Command: Install 'code' command in PATH"
@@ -160,6 +196,18 @@ the run with a "could not be read" error, and a repository on a much
 older or newer TypeScript can be read slightly differently from how its
 own compiler reads it.
 
+What to open:
+
+- The main branch, and a branch of the remote, are as of your last `git fetch`.
+  Only a pull request is read from GitHub itself.
+- Pull requests work only for repositories on GitHub.
+- One project is opened at a time. When the command chose it, it says how many
+  changed code files are not in it. The page lists them.
+- With `--base` and without a word, also with `--head`, a branch that is merged
+  already still gives an empty page.
+- A change without any TypeScript or JavaScript file needs `--project`. So does one of
+  only configs of tools, such as `vite.config.ts`, or generated files.
+
 Known limits of the git adapter:
 
 - Ref names that depend on the reflog or the clock (`HEAD@{1}`,
@@ -177,9 +225,9 @@ Known limits of the git adapter:
 
 ## Exit codes
 
-| Code | When                                                     |
-| ---- | -------------------------------------------------------- |
-| 0    | Done. Also when you stop `view` while it serves its page |
-| 1    | An error. The reason is on stderr                        |
-| 130  | Stopped by Ctrl-C (SIGINT) during the analysis           |
-| 143  | Stopped by SIGTERM during the analysis                   |
+| Code | When                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------- |
+| 0    | Done. Also when you stop `view` while it serves its page                                    |
+| 1    | An error. The reason is on stderr                                                           |
+| 130  | Stopped by Ctrl-C (SIGINT) during the analysis, or by Ctrl-C or Esc at the list of projects |
+| 143  | Stopped by SIGTERM during the analysis                                                      |

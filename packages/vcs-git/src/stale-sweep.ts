@@ -1,8 +1,9 @@
-import { rm } from 'node:fs/promises';
-import { hostname } from 'node:os';
-import { basename, dirname, isAbsolute } from 'node:path';
+import { readdir, readFile, rm } from 'node:fs/promises';
+import { hostname, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { runGit } from './run-git.js';
-import { CHECKOUT_ROOT_PREFIX, removeWorktree } from './worktrees.js';
+import { REMOVE_RETRIES } from './worktree-admin.js';
+import { CHECKOUT_ROOT_PREFIX, OWNER_FILE, removeWorktree } from './worktrees.js';
 
 export interface WorktreeEntry {
   path: string;
@@ -35,8 +36,8 @@ export function isProcessAlive(pid: number): boolean {
   }
 }
 
-function localOwnerPid(entry: WorktreeEntry): number | undefined {
-  const match = /^diffthread pid=(\d+) run=\S+ host=(.+)$/.exec(entry.lockReason ?? '');
+function localOwnerPid(owner: string | undefined): number | undefined {
+  const match = /^diffthread pid=(\d+) run=\S+ host=(.+)$/.exec(owner ?? '');
 
   const pid = Number(match?.[1]);
 
@@ -44,7 +45,7 @@ function localOwnerPid(entry: WorktreeEntry): number | undefined {
 }
 
 export function isStale(entry: WorktreeEntry): boolean {
-  const pid = localOwnerPid(entry);
+  const pid = localOwnerPid(entry.lockReason);
   const inCheckoutRoot =
     isAbsolute(entry.path) && basename(dirname(entry.path)).startsWith(CHECKOUT_ROOT_PREFIX);
 
@@ -54,12 +55,7 @@ export function isStale(entry: WorktreeEntry): boolean {
 async function removeStale(repoRoot: string, path: string): Promise<void> {
   try {
     await removeWorktree(repoRoot, path);
-    await rm(dirname(path), {
-      recursive: true,
-      force: true,
-      maxRetries: 5,
-      retryDelay: 200,
-    });
+    await rm(dirname(path), REMOVE_RETRIES);
   } catch {
     return;
   }
@@ -84,5 +80,32 @@ export async function sweepStaleWorktrees(repoRoot: string, signal?: AbortSignal
     }
 
     await removeStale(repoRoot, entry.path);
+  }
+}
+
+async function isLeftOver(folder: string): Promise<boolean> {
+  try {
+    const pid = localOwnerPid(await readFile(join(folder, OWNER_FILE), 'utf8'));
+
+    return pid !== undefined && !isProcessAlive(pid);
+  } catch {
+    return false;
+  }
+}
+
+export async function sweepStaleFolders(signal?: AbortSignal): Promise<void> {
+  const entries = await readdir(tmpdir(), { withFileTypes: true }).catch(() => []);
+  const folders = entries
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith(CHECKOUT_ROOT_PREFIX))
+    .map((entry) => join(tmpdir(), entry.name));
+
+  for (const folder of folders) {
+    if (signal?.aborted === true) {
+      return;
+    }
+
+    if (await isLeftOver(folder)) {
+      await rm(folder, REMOVE_RETRIES).catch(() => undefined);
+    }
   }
 }

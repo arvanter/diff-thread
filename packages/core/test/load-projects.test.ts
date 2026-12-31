@@ -696,6 +696,26 @@ describe('loadProjects: loading in chunks', { timeout: 120_000 }, () => {
     expect(project.getSourceFiles()).toHaveLength(1);
   });
 
+  it.each([
+    { how: 'ends after the chunk in which its check is met', isDone: () => true, read: 1 },
+    { how: 'reads all while its check is not met', isDone: () => false, read: 2 },
+    { how: 'reads all without a check', isDone: undefined, read: 2 },
+  ])('$how', async ({ isDone, read }) => {
+    const dir = join(fixturesRoot, 'project-flag', 'head', 'apps');
+    const project = new Project({ compilerOptions: {} });
+
+    await loadInChunks(
+      project,
+      {
+        seeds: [join(dir, 'web', 'src', 'main.ts'), join(dir, 'admin', 'src', 'index.ts')],
+        dependenciesOf: () => [],
+      },
+      { chunkSize: 1, ...(isDone === undefined ? {} : { isDone }) },
+    );
+
+    expect(project.getSourceFiles()).toHaveLength(read);
+  });
+
   it('pre-parses dependencies and type packages, never JavaScript or JSON', async () => {
     await withPackageImport(FULL_INSTALL, async ({ load }) => {
       const loaded = await load();

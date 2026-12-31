@@ -11,12 +11,12 @@ import {
 } from '../util/index.js';
 import {
   createCheckoutResolution,
-  isInsideRoots,
   isRelative,
   toCheckout,
   type SideContext,
 } from './checkout-resolution.js';
 import { loadInChunks } from './load-in-chunks.js';
+import { DEFAULT_PROJECT_NAME, readConfig } from './read-config.js';
 import {
   describeGap,
   installablePackages,
@@ -64,8 +64,6 @@ interface SideLoad {
   gaps: string[];
 }
 
-const DEFAULT_PROJECT = 'tsconfig.json';
-
 const FILE_NOT_FOUND = 6053;
 
 const NO_INPUTS = 18003;
@@ -73,7 +71,7 @@ const NO_INPUTS = 18003;
 const CHUNK_SIZE = 50;
 
 function normaliseProjectPath(given: string | undefined): string {
-  const raw = given ?? DEFAULT_PROJECT;
+  const raw = given ?? DEFAULT_PROJECT_NAME;
   const slashedRaw = slashed(raw);
   const normalised = posix.normalize(slashedRaw);
   const escapes = normalised === '..' || normalised.startsWith('../');
@@ -108,7 +106,7 @@ function assertProjectExists(root: string, project: string, side: Side): void {
   }
 
   const hint =
-    project === DEFAULT_PROJECT
+    project === DEFAULT_PROJECT_NAME
       ? ' (pass --project <path> to choose a tsconfig elsewhere in the repository)'
       : '';
 
@@ -243,28 +241,8 @@ function checkParsed(parsed: ts.ParsedCommandLine, context: SideContext): void {
   }
 }
 
-function parseConfigHost(context: SideContext, fatal: ts.Diagnostic[]): ts.ParseConfigFileHost {
-  const inside = (path: string): boolean => isInsideRoots(path, context);
-
-  return {
-    useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
-    getCurrentDirectory: () => context.root,
-    fileExists: (path) => inside(path) && ts.sys.fileExists(toCheckout(path, context)),
-    readFile: (path) => (inside(path) ? ts.sys.readFile(toCheckout(path, context)) : undefined),
-    readDirectory: (...args) => (inside(args[0]) ? ts.sys.readDirectory(...args) : []),
-    onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-      fatal.push(diagnostic);
-    },
-  };
-}
-
 function parseConfig(context: SideContext): ts.ParsedCommandLine {
-  const fatal: ts.Diagnostic[] = [];
-  const parsed = ts.getParsedCommandLineOfConfigFile(
-    `${context.root}/${context.project}`,
-    {},
-    parseConfigHost(context, fatal),
-  );
+  const { parsed, fatal } = readConfig(context);
 
   if (parsed === undefined) {
     throw configError(fatal, context);

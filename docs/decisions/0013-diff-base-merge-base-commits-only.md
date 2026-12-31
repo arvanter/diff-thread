@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-21.
+- Partly superseded by [0115 What a word, a number or nothing opens](0115-what-a-word-a-number-or-nothing-opens.md): where the comparison starts for a branch that is merged already, when the command is not given only `--base`
 
 ## Context and Problem Statement
 

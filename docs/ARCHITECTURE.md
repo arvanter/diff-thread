@@ -17,8 +17,8 @@ choice below:
 
 ```
 packages/
-  vcs-git/   git adapter: worktree checkout, raw diff text. The only
-             package that knows "git" exists. Depends on nothing in
+  vcs-git/   git adapter: what to compare, pull requests, checkouts, raw
+             diff text. The only package that knows "git" exists. Depends on nothing in
              DiffThread.
   core/      data model + analysis pipeline. Defines the VcsAdapter
              type; does NOT depend on vcs-git (devDependency only, for
@@ -77,16 +77,25 @@ two again, by the project references in its `tsconfig.json`.
 
 ```text
 diffthread analyze, diffthread view         cli
-   |  hands over the git adapter
+   |  asks what to compare: findRevisions() vcs-git
+   |  hands over the adapter it gets
    v
 analyze(), buildReviewPackage()             core
    |  asks the adapter for two temporary    vcs-git
    |  checkouts and the diff as text
+   |  chooses the project, and asks the     cli
+   |  command when there are several
    |
    +--> Walkthrough ----> printed as text or JSON         cli
    |
    +--> ReviewPackage --> the local server --> the page   cli, web
 ```
+
+Each part is where its knowledge is: `vcs-git` knows what a branch or a pull request is,
+core knows files and tsconfigs, and only the CLI talks to the reviewer. With `--base` and
+without a word, the CLI skips the first step and hands over the plain adapter. See
+DECISIONS.md, "What a word, a number or nothing opens" and "The project is chosen from
+the changed files".
 
 The two checkouts are removed before the command prints its result or serves the page.
 The stages inside core are in [its

@@ -96,6 +96,19 @@ const TEST_NAME = /(?:\.(?:test|spec|cy)|\.[\w-]*-spec|_test)\.[^.]+$/;
 
 const TEST_FOLDERS: ReadonlySet<string> = new Set(['__tests__', '__snapshots__', '__mocks__']);
 
+const TEST_PROJECT_WORDS: ReadonlySet<string> = new Set([
+  'test',
+  'tests',
+  'spec',
+  'e2e',
+  'jest',
+  'vitest',
+  'karma',
+  'cypress',
+]);
+
+const TEST_PROJECT_FOLDER = /^(?:tests?|__tests__|e2e|cypress|.*-e2e)$/;
+
 function partsOf(path: string): PathParts {
   const segments = path.split('/');
 
@@ -153,4 +166,21 @@ export function wholeFileRule(path: string): FileRule | undefined {
 
 export function isTestFile(path: string): boolean {
   return wholeFileRule(path) === FileRule.test;
+}
+
+function wordsOf(name: string): string[] {
+  return name.toLowerCase().split(/[^a-z0-9]+/);
+}
+
+export function isBaseConfig(path: string): boolean {
+  return wordsOf(partsOf(path).name).includes('base');
+}
+
+export function isTestProject(path: string): boolean {
+  const { name, folders } = partsOf(path);
+
+  return (
+    wordsOf(name).some((word) => TEST_PROJECT_WORDS.has(word)) ||
+    folders.some((folder) => TEST_PROJECT_FOLDER.test(folder))
+  );
 }

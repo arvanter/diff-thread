@@ -10,6 +10,26 @@ overview](../../docs/ARCHITECTURE.md).
 Both commands share the flags of an analysis (`analysis-options.ts`) and how one runs
 under signals (`run-analysis.ts`).
 
+**What to open** is worked out before the analysis, inside the same signal handling
+(`find-comparison.ts`): the word goes to the adapter's `findRevisions`, which reads it.
+With `--base` and no word the command goes straight to `analyze()`.
+
+**The project** is chosen by core, which calls back when there are several
+(`pick-project.ts`):
+
+- **In the list, Ctrl-C is a key and not a signal,** because the terminal is in raw
+  mode. It and Esc go the way a received SIGINT goes. Sending oneself a SIGINT would end
+  the process on Windows without its cleanup.
+- **However the list ends,** the terminal is back to normal and stdin is paused.
+  Otherwise the process never ends.
+- **A printed command has to be safe to paste** (`printed-command.ts`), because a path
+  comes from code that may not be trusted. A path with a character that a shell could
+  act on is shown, but without a command.
+
+What was chosen goes to stderr, so that stdout has only the result or the address. See
+DECISIONS.md, "What a word, a number or nothing opens" and "The project is chosen from
+the changed files".
+
 `--timings` is timed in the CLI: `analyze()` only reports each stage as it starts
 through `onStage`, and the CLI reads the clock (`CliDeps.now`), because core never reads
 wall-clock time (see DECISIONS.md, "Stage timings: core reports, the CLI times").
@@ -25,7 +45,10 @@ sections), `format-steps.ts` (stories and their steps) and `line-ranges.ts`.
 
 ```mermaid
 flowchart TD
-    page["Read the page into memory"] --> build["Build the review package"]
+    page["Read the page into memory"] --> find["Find what to compare"]
+    find --> build["Build the review package"]
+    build -.->|"several projects"| ask["Ask for the project"]
+    ask -.-> build
     build --> server["Start the server"]
     server --> address["Print the address"]
     address --> choice{"Open a browser?"}
@@ -36,8 +59,10 @@ flowchart TD
     note --> serve
     serve -->|"Ctrl-C or SIGTERM"| stop["Stop the server"]
     stop --> done(["Exit code 0"])
+    find -->|failure| failed
     build -->|failure| failed(["Exit code 1"])
-    build -->|"Ctrl-C or SIGTERM"| stopped(["Exit code 130 or 143"])
+    find -->|"Ctrl-C or SIGTERM"| stopped(["Exit code 130 or 143"])
+    build -->|"Ctrl-C or SIGTERM"| stopped
 ```
 
 - Reading the page can end in the same two ways as building the package. It comes first,

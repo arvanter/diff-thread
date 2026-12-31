@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Pipeline from '../src/pipeline/index.js';
+import type { ProjectChoice } from '../src/pipeline/index.js';
 import { ResourceRole } from '../src/pipeline/resource-owners.js';
 import {
   EdgeKind,
@@ -22,6 +23,7 @@ const stageControl = vi.hoisted(() => ({
   parseDiffThrows: false,
   parseDiffResult: [] as unknown[],
   loaded: {},
+  choice: { projects: [] as ProjectChoice['projects'], totalFiles: 0 },
   loadProjectsError: undefined as ((signal: AbortSignal | undefined) => Error) | undefined,
 }));
 
@@ -37,6 +39,7 @@ vi.mock('../src/pipeline/index.js', async (importOriginal) => {
 
       return stageControl.parseDiffResult;
     }),
+    chooseProject: vi.fn(async () => stageControl.choice),
     loadProjects: vi.fn(async (options: { signal?: AbortSignal }) => {
       if (stageControl.loadProjectsError !== undefined) {
         throw stageControl.loadProjectsError(options.signal);
@@ -174,6 +177,10 @@ beforeEach(() => {
   stageControl.parseDiffThrows = false;
   stageControl.parseDiffResult = PARSED_FILES;
   stageControl.loaded = LOADED;
+  stageControl.choice = {
+    projects: [{ project: 'web/tsconfig.app.json', changedFiles: 3, heldFiles: 3 }],
+    totalFiles: 5,
+  };
   stageControl.loadProjectsError = undefined;
 });
 
@@ -287,10 +294,34 @@ describe('analyze() wiring', () => {
       });
     });
 
-    it('leaves the project default to loadProjects', async () => {
-      await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main' });
+    it('chooses the project from the parsed files and loads it when none is given', async () => {
+      const { signal } = new AbortController();
 
-      expect(vi.mocked(pipeline.loadProjects).mock.calls[0]?.[0]).not.toHaveProperty('project');
+      await analyze({ vcs: fakeVcs(), repoRoot: '/work/my-repo', baseRef: 'main', signal });
+
+      expect(pipeline.chooseProject).toHaveBeenCalledWith({
+        files: PARSED_FILES,
+        revisions: expect.objectContaining({ basePath: '/tmp/dt-base' }) as unknown,
+        signal,
+      });
+      expect(pipeline.loadProjects).toHaveBeenCalledWith(
+        expect.objectContaining({ project: 'web/tsconfig.app.json' }),
+      );
+    });
+
+    it('chooses none when one is given', async () => {
+      const stages: string[] = [];
+
+      await analyze({
+        vcs: fakeVcs(),
+        repoRoot: '/work/my-repo',
+        baseRef: 'main',
+        project: 'tsconfig.json',
+        onStage: (stage) => stages.push(stage),
+      });
+
+      expect(pipeline.chooseProject).not.toHaveBeenCalled();
+      expect(stages).not.toContain('choose-project');
     });
 
     it('hands the loaded projects to both symbol stages', async () => {
@@ -905,6 +936,7 @@ const WALKTHROUGH_STAGES = [
   'resolve-revisions',
   'get-unified-diff',
   'parse-diff',
+  'choose-project',
   'load-projects',
   'map-hunks-to-symbols',
   'bucket-mechanical',
@@ -920,6 +952,123 @@ function recorder(): { stages: string[]; onStage: (stage: string) => void } {
 
   return { stages, onStage: (stage) => stages.push(stage) };
 }
+
+describe('the project of a change', () => {
+  const OPTIONS = { repoRoot: '/work/my-repo', baseRef: 'main' };
+  const SEVERAL: ProjectChoice = {
+    projects: [
+      { project: 'core/tsconfig.json', changedFiles: 4, heldFiles: 5 },
+      { project: 'web/tsconfig.json', changedFiles: 2, heldFiles: 2 },
+    ],
+    totalFiles: 9,
+  };
+
+  it('is told before its code is loaded, with the changed files in it and the others', async () => {
+    const seen: unknown[] = [];
+
+    await analyze({
+      ...OPTIONS,
+      vcs: fakeVcs(),
+      onProject: (chosen) => {
+        seen.push(chosen, vi.mocked(pipeline.loadProjects).mock.calls.length);
+      },
+    });
+
+    expect(seen).toEqual([
+      { project: 'web/tsconfig.app.json', changedFiles: 3, otherChangedFiles: 2 },
+      0,
+    ]);
+  });
+
+  it('is not told or asked for when it is given', async () => {
+    stageControl.choice = SEVERAL;
+    const onProject = vi.fn();
+    const pickProject = vi.fn();
+
+    await analyze({ ...OPTIONS, vcs: fakeVcs(), project: 'tsconfig.json', onProject, pickProject });
+
+    expect(onProject).not.toHaveBeenCalled();
+    expect(pickProject).not.toHaveBeenCalled();
+  });
+
+  it('is asked for when there are several, while the checkouts exist, and the answer is opened', async () => {
+    stageControl.choice = SEVERAL;
+    stageControl.loaded = { ...LOADED, project: 'core/tsconfig.json' };
+    const { signal } = new AbortController();
+    const vcs = fakeVcs();
+    const asked: unknown[] = [];
+    const told: unknown[] = [];
+
+    const walkthrough = await analyze({
+      ...OPTIONS,
+      vcs,
+      signal,
+      pickProject: async (...question) => {
+        asked.push(...question, vcs.cleanupCount);
+
+        return Promise.resolve('core/tsconfig.json');
+      },
+      onProject: (chosen) => told.push(chosen),
+    });
+
+    expect(asked).toEqual([SEVERAL.projects, signal, 0]);
+    expect(told).toEqual([
+      { project: 'core/tsconfig.json', changedFiles: 5, otherChangedFiles: 4 },
+    ]);
+    expect(pipeline.loadProjects).toHaveBeenCalledWith(
+      expect.objectContaining({ project: 'core/tsconfig.json' }),
+    );
+    expect(walkthrough.metadata.project).toBe('core/tsconfig.json');
+  });
+
+  it('is not asked for when there is only one', async () => {
+    const pickProject = vi.fn();
+
+    await analyze({ ...OPTIONS, vcs: fakeVcs(), pickProject });
+
+    expect(pickProject).not.toHaveBeenCalled();
+  });
+
+  it('is refused with a list of the projects when there are several and nobody can be asked', async () => {
+    stageControl.choice = SEVERAL;
+    const vcs = fakeVcs();
+
+    await expect(analyze({ ...OPTIONS, vcs })).rejects.toThrow(
+      /core\/tsconfig\.json \(4 changed files\), web\/tsconfig\.json \(2 changed files\).*--project <path>/,
+    );
+    expect(pipeline.loadProjects).not.toHaveBeenCalled();
+    expect(vcs.cleanupCount).toBe(1);
+  });
+
+  it('is refused when the answer is not one of those it asked about', async () => {
+    stageControl.choice = SEVERAL;
+
+    await expect(
+      analyze({ ...OPTIONS, vcs: fakeVcs(), pickProject: async () => Promise.resolve('x.json') }),
+    ).rejects.toThrow(/'x\.json' .*\(a bug\)/);
+    expect(pipeline.loadProjects).not.toHaveBeenCalled();
+  });
+
+  it('stops as aborted, and removes the checkouts, when it is stopped while it waits for an answer', async () => {
+    stageControl.choice = SEVERAL;
+    const controller = new AbortController();
+    const vcs = fakeVcs();
+
+    await expect(
+      analyze({
+        ...OPTIONS,
+        vcs,
+        signal: controller.signal,
+        pickProject: async () => {
+          controller.abort();
+
+          return Promise.reject(new Error('the question was closed'));
+        },
+      }),
+    ).rejects.toBeInstanceOf(AnalysisAbortedError);
+    expect(vcs.cleanupCount).toBe(1);
+  });
+});
 
 describe('buildReviewPackage() wiring', () => {
   const COLLECTED = {

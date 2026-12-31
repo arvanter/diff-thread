@@ -18,13 +18,15 @@ repository installed.
 
 ```bash
 cd /path/to/your-typescript-repo
-npx diffthread view --base main      # open the walkthrough as a page in your browser
-npx diffthread analyze --base main   # print it as text, or as JSON with --json
+npx diffthread view               # open the branch you are on as a page in your browser
+npx diffthread view my-branch     # another branch
+npx diffthread view 192           # a pull request on GitHub, by its number
+npx diffthread analyze my-branch  # print it as text, or as JSON with --json
 ```
 
-`--base` is what to compare with, such as the branch your pull request goes into. Only
-commits are compared. DiffThread never changes the repository it reads, and serves its
-page on your own machine only.
+It is compared with the main branch. `--base` names another one, such as the branch your
+pull request goes into. Only commits are compared. DiffThread never changes the
+repository it reads, and serves its page on your own machine only.
 
 [Using DiffThread](docs/USAGE.md) has all options, the limits and the exit codes.
 

@@ -2,10 +2,10 @@
 
 ## M1 — CLI walkthrough as text/JSON
 
-`diffthread analyze --base <ref> [--head <ref>] [--project <tsconfig>]`
-run inside a single TypeScript repo, on one tsconfig (the root one, or
-the one `--project` names). Angular templates and styles are linked to
-their components. Compares two **commits** — the
+`diffthread analyze [<branch or pull request>] [--base <ref>] [--head <ref>]
+[--project <tsconfig>]` run inside a single TypeScript repo, on one tsconfig
+(the nearest one that holds the changed code, or the one `--project` names).
+Angular templates and styles are linked to their components. Compares two **commits** — the
 merge-base of base and head, and head (default `HEAD`) — exactly as a PR's
 "Files changed" view does; uncommitted changes are not included. Outputs
 the walkthrough as JSON (`--json`) and as readable text in the terminal
@@ -107,7 +107,8 @@ And right after:
 - Monorepo project references (multiple `tsconfig.json`s in one repo)
 - Merging PRs from multiple repos in one organisation into a single view
   — this is why `SymbolId`/`RepoRef` carry repo identity from M1 onward
-- GitHub PR integration
+- More of GitHub's pull requests than opening one by its number, such as
+  its comments
 - Self-review of uncommitted work (working-tree mode: include staged,
   unstaged and untracked changes) — deferred from M1, which reviews
   commits only
