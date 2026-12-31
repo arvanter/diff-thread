@@ -109,8 +109,10 @@ adds `via` and the unchanged symbols in between; a symbol already shown
 in full in another story says `shown in story N`. A mechanical change
 that covers only part of a file lists its lines and the stories holding
 the rest of the file. Control characters from the reviewed code (in a
-name or a path) are written as `\n`, `\r`, `\t` or `\xHH`, so they never
-reach your terminal.
+name or a path) are written as `\n`, `\r`, `\t` or `\xHH`, and characters
+that change the direction of the text or start a line as `\u{…}`, so they
+never reach your terminal. `--json` writes them as JSON escapes, such as
+`\n` or `\u009b`, which read back as the same text.
 
 ## The page
 

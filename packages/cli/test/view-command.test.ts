@@ -136,6 +136,17 @@ describe('diffthread view: the address and the browser', () => {
     expect(cli.out.exitCode).toBeUndefined();
   });
 
+  it('writes the note on one line, with the control characters of the reason escaped', async () => {
+    const cli = viewHarness(async () => Promise.reject(new Error('no \u001b[31mbrowser\nfound')));
+    const done = run(argv(), cli.deps);
+
+    await waitUntil(() => cli.out.stderr.includes(OPENER_NOTE), 'the opener note');
+    cli.send(HandledSignal.interrupt);
+    await done;
+
+    expect(cli.out.stderr).toContain(`${OPENER_NOTE} (no \\x1b[31mbrowser\\nfound); open`);
+  });
+
   it('prints no note for an opener that fails once stopping has begun', async () => {
     const opener = deferred();
     const cli = viewHarness(async () => opener.promise);

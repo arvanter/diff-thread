@@ -10,6 +10,7 @@ import {
 import { HandledSignal, type CliDeps, type SignalHost } from './cli-deps.js';
 import { filesToOpen } from './files-to-open.js';
 import { readPageFiles, withReviewPackage, type PageFiles } from './page-files.js';
+import { printable } from './printable.js';
 import { progressPrinter } from './progress.js';
 import { runAnalysis, type RunControl } from './run-analysis.js';
 import { startViewServer, type ViewServer } from './view-server.js';
@@ -82,7 +83,7 @@ function openInBrowser(url: string, deps: CliDeps, stop: StopRequest): () => boo
       const reason = error instanceof Error ? error.message : 'unknown error';
 
       deps.stderr(
-        `diffthread: could not open a browser (${reason}); open the address above yourself\n`,
+        `diffthread: could not open a browser (${printable(reason)}); open the address above yourself\n`,
       );
     });
 

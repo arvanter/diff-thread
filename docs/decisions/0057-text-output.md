@@ -5,6 +5,7 @@
 - Partly superseded by [0063 Blank lines go with the code they touch](0063-blank-lines-go-with-the-code-they-touch.md): a step's location is its first changed line with code
 - Partly superseded by [0082 Text output: a step with no changed line of its own](0082-text-output-a-step-with-no-changed-line-of-its-own.md): a step with no hunks shows its symbol's line
 - Partly superseded by [0111 Links are called "referenced by" and "references"](0111-links-are-called-referenced-by-and-references.md): a reference is printed as `references`, and a type usage as `references type`
+- Partly superseded by [0120 What the CLI prints can't steer the terminal](0120-what-the-cli-prints-can-t-steer-the-terminal.md): which characters are written out, and how `--json` writes them
 
 ## Context and Problem Statement
 
