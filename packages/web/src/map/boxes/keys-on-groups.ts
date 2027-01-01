@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { GroupSpot } from '../../model/file-groups.js';
 import type { MapByGroup } from '../drawn-map.js';
-import { elementIdOf, type FileSpot } from '../map-state.js';
+import { getCheckBoxSpot, elementIdOf, type FileSpot } from '../map-state.js';
 import { isPressedAlone } from '../use-map-moves.js';
 import { isOpened, type GroupLayout } from './group-layout.js';
 import { Direction, nearestSpot, placesOn } from './nearest-spot.js';
@@ -32,6 +32,15 @@ function boxOfButton({ groups }: GroupLayout, { target }: KeyboardEvent): FileSp
   return box && { group: box.group };
 }
 
+/** The card or the file whose check box has the focus. */
+function findSpotOfCheckBox(layout: GroupLayout, { target }: KeyboardEvent): FileSpot | undefined {
+  return placesOn(layout).find(({ spot }) => {
+    const checkBox = getCheckBoxSpot(spot);
+
+    return checkBox && target instanceof Element && elementIdOf(checkBox) === target.id;
+  })?.spot;
+}
+
 /** Gives the focus to the nearest box, file or card. Where there is none, the key goes on to the map. */
 export function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
   const direction = DIRECTIONS.get(event.key);
@@ -40,7 +49,8 @@ export function goToNearest(layout: GroupLayout, event: KeyboardEvent): void {
     return;
   }
 
-  const from = focusedSpot(layout, event) ?? boxOfButton(layout, event);
+  const from =
+    focusedSpot(layout, event) ?? boxOfButton(layout, event) ?? findSpotOfCheckBox(layout, event);
   const next = from && nearestSpot(layout, from, direction);
 
   if (next !== undefined) {

@@ -32,6 +32,8 @@ function renderFile(file: PlacedFile = openedFile(), props: FileProps = {}): HTM
       id="the-file"
       file={file}
       mode={compact}
+      reviewed={{ count: 0, all: 0 }}
+      checkBox={null}
       onPress={NOTHING}
       onFocus={NOTHING}
       {...props}
@@ -140,7 +142,7 @@ describe('the title of an opened file', () => {
         const file = openedFile(about);
         const label = titleOf(renderFile(file, { mode, look })).getAttribute('aria-label');
 
-        expect(label).toBe(fileLabel(file.file, mode, look));
+        expect(label).toBe(fileLabel(file.file, { mode, look }));
       }
     }
   });
@@ -170,7 +172,7 @@ describe('the names of all files and cards of a big change', () => {
     const nameOf = fileNames(groups.flatMap(({ files }) => files.map(({ path }) => path)));
     const names = groups.flatMap((group) =>
       openedBox(group, { links, nameOf, usersOf })(mode).files.flatMap(({ file, cards = [] }) => [
-        fileLabel(file, mode, PLAIN),
+        fileLabel(file, { mode, look: PLAIN }),
         ...cards.map(({ content }) => labelInBox(content, mode, PLAIN)),
       ]),
     );

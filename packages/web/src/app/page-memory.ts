@@ -8,6 +8,7 @@ import { firstMapState, type MapKey, type MapState } from '../map/map-state.js';
 import type { AnyLayout } from '../map/both-maps.js';
 import { openLayouts, type LayoutsOfChange } from '../map/boxes/open-layouts.js';
 import type { MapPlace } from '../map/view.js';
+import { Theme, useTheme } from './theme.js';
 
 /** Where the map was moved to, and where everything on it was then. */
 export interface KeptPlace {
@@ -35,6 +36,8 @@ export interface PageMemory {
   /** Of code that opens in the lists of other sections. */
   listColumns: Columns;
   changeListColumns: Dispatch<SetStateAction<Columns>>;
+  theme: Theme;
+  changeTheme: Dispatch<SetStateAction<Theme>>;
 }
 
 const FIRST_PANEL_WIDTH = 40;
@@ -48,6 +51,9 @@ export function usePageMemory(review: Review): PageMemory {
   const orderPlaceRef = useRef<CodePlace>(undefined);
   const [reviewed, changeReviewed] = useState(NOTHING_REVIEWED);
   const [listColumns, changeListColumns] = useState<Columns>(Columns.one);
+  const [theme, changeTheme] = useState<Theme>(Theme.system);
+
+  useTheme(theme);
 
   return {
     state,
@@ -62,5 +68,7 @@ export function usePageMemory(review: Review): PageMemory {
     changeReviewed,
     listColumns,
     changeListColumns,
+    theme,
+    changeTheme,
   };
 }

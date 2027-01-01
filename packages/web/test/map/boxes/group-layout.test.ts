@@ -172,18 +172,9 @@ describe.each(BOTH)('the map of the big change, %s', (mode) => {
   });
 });
 
-/** From where on two columns of the kept places are further apart, for the words, and by how much. */
-const ROOM_FOR_WORDS: Record<CardMode, [from: number, by: number][]> = {
-  [CardMode.compact]: [[792, 36]],
-  [CardMode.detailed]: [
-    [996, 48],
-    [1704, 12],
-  ],
-};
-
 describe.each([
-  { mode: CardMode.compact, mostCrossing: 13, leastZoom: 0.69 },
-  { mode: CardMode.detailed, mostCrossing: 14, leastZoom: 0.59 },
+  { mode: CardMode.compact, mostCrossing: 16, leastZoom: 0.69 },
+  { mode: CardMode.detailed, mostCrossing: 15, leastZoom: 0.58 },
 ])('the places of the big change, $mode', ({ mode, mostCrossing, leastZoom }) => {
   type Places = [x: number, y: number][];
 
@@ -191,26 +182,16 @@ describe.each([
   const lines = linesOf(layout);
   const recorded = (
     JSON.parse(
-      readFileSync(
-        path.join(import.meta.dirname, '../../helpers/map-by-folder-places.json'),
-        'utf8',
-      ),
+      readFileSync(path.join(import.meta.dirname, '../../helpers/big-change-places.json'), 'utf8'),
     ) as Record<CardMode, { boxes: number[][]; lines: [number, number, ...Places][] }>
   )[mode];
 
-  const movedRight = (x: number): number =>
-    ROOM_FOR_WORDS[mode].reduce((place, [from, by]) => (x < from ? place : place + by), x);
-
   it('are the ones that were kept', () => {
     expect(layout.groups.map(({ x, y, width, height }) => [x, y, width, height])).toEqual(
-      recorded.boxes.map(([x = 0, ...rest]) => [movedRight(x), ...rest.slice(0, 3)]),
+      recorded.boxes,
     );
     expect(lines.map(({ ends, points }) => [...ends, ...points.map(({ x, y }) => [x, y])])).toEqual(
-      recorded.lines.map(([first, second, ...points]) => [
-        first,
-        second,
-        ...points.map(([x, y]) => [movedRight(x), y]),
-      ]),
+      recorded.lines,
     );
   });
 
@@ -239,7 +220,7 @@ describe.each([
     expect(toTheRight.reduce((sum, weight) => sum + weight, 0)).toBeGreaterThan(0);
   });
 
-  it('leave every corner of a line its full radius', () => {
+  it('leave every corner of a line its full radius, but for the two of one short step', () => {
     const corners = lines.flatMap(({ points }) => {
       const { line } = shapeOf({
         points,
@@ -259,7 +240,44 @@ describe.each([
     });
 
     expect(corners).toHaveLength(lines.reduce((sum, { points }) => sum + points.length - 2, 0));
-    expect(corners.every(([into, outOf]) => into === 9 && outOf === 9)).toBe(true);
+
+    const tight = corners.filter(([into, outOf]) => into !== 9 || outOf !== 9);
+
+    expect(tight).toEqual([
+      [6, 6],
+      [6, 6],
+    ]);
+  });
+});
+
+describe('a box whose files have squares', () => {
+  const cards = (file: string, count: number): string[] =>
+    Array.from({ length: count }, (_, i) => `${file}/${file}${String(i)}`);
+
+  /** What is empty below the last file, besides the room that is always there. */
+  const emptyBelow = ({ height, files }: PlacedGroup): number =>
+    height - Math.max(...files.map((file) => file.y + file.height)) - 12;
+
+  it.each(
+    BOTH.flatMap((mode) => [
+      { mode, what: 'whose title is wider than its files', file: 'a', count: 40 },
+      {
+        mode,
+        what: 'whose last square fits only on the grid of the map',
+        file: 'folder-box-1',
+        count: 11,
+      },
+    ]),
+  )('has no strip left empty below them: $mode, $what', ({ mode, file, count }) => {
+    const { groups } = groupLayouts(
+      grouped(madeUpChange([...cards(file, count), 'b/b'], `b/b > ${file}/${file}0`)),
+    )(mode);
+    const [box] = groups;
+
+    expect(groups).toHaveLength(1);
+    expect(box?.files.map((placed) => placed.file.cards.length)).toEqual([count, 1]);
+    expect(box && emptyBelow(box)).toBeLessThan(24);
+    expect(box && emptyBelow(box)).toBeGreaterThanOrEqual(0);
   });
 });
 

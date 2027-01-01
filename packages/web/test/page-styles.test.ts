@@ -9,6 +9,7 @@ import {
   LIST,
   colorsNotOfTheSystem,
   declarationsIn,
+  differencesInDark,
   namesOfComponents,
   namesOnlyUnderACondition,
   namesOutsideTheList,
@@ -76,13 +77,28 @@ describe('the names of the values', () => {
 
   it('can’t have a second value in the list, for a part of the page or for another condition', async () => {
     const css =
-      ':root {\n  --ink: black;\n  --ink: gray;\n}\n\n.card {\n  --ink: red;\n}\n\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ink: white;\n    --ink: silver;\n  }\n}\n\n@media (max-width: 879px) {\n  :root {\n    --ink: blue;\n  }\n}\n';
+      ":root {\n  --ink: black;\n  --ink: gray;\n}\n\n.card {\n  --ink: red;\n}\n\n@media (prefers-color-scheme: dark) {\n  :root:where(:not([data-theme='light'])) {\n    --ink: white;\n    --ink: silver;\n  }\n}\n\n@media (max-width: 879px) {\n  :root {\n    --ink: blue;\n  }\n}\n";
 
     expect(namesWithAnotherValue(await declarationsIn('ui/values.css', css))).toEqual([
       'packages/web/src/ui/values.css:3 gives --ink another value. It may have one, and one for dark colors.',
       'packages/web/src/ui/values.css:7 gives --ink another value. It may have one, and one for dark colors.',
       'packages/web/src/ui/values.css:13 gives --ink another value. It may have one, and one for dark colors.',
       'packages/web/src/ui/values.css:19 gives --ink another value. It may have one, and one for dark colors.',
+    ]);
+  });
+
+  it('are the same in dark colors, whether the system or the reviewer asks for them', () => {
+    expect(differencesInDark(styles)).toEqual([]);
+  });
+
+  it('can’t differ between the two lists of dark colors, or be missing in one', async () => {
+    const css =
+      "@media (prefers-color-scheme: dark) {\n  :root:where(:not([data-theme='light'])) {\n    --ink: white;\n    --bg: black;\n  }\n}\n\n:root:where([data-theme='dark']) {\n  --ink: silver;\n  --line: gray;\n}\n";
+
+    expect(differencesInDark(await declarationsIn('ui/values.css', css))).toEqual([
+      '--bg is black where the system is dark, and missing where the reviewer chose dark.',
+      '--ink is white where the system is dark, and silver where the reviewer chose dark.',
+      '--line is missing where the system is dark, and gray where the reviewer chose dark.',
     ]);
   });
 

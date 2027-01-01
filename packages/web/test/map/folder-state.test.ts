@@ -11,6 +11,7 @@ import {
   goTo,
   isUsePicked,
   keepInSight,
+  leaveGroups,
   openFolders,
   showLevel,
   shownFacts,
@@ -86,7 +87,7 @@ function folderAt(path: string, level = levelAt(0)): Folder {
 const openPaths = ({ byFolder }: MapState, level = levelAt(0)): string[] =>
   level.folders.filter((folder) => byFolder?.open.has(folder) === true).map(({ path }) => path);
 
-const BY_STORY = firstMapState(REVIEW);
+const BY_STORY = leaveGroups(firstMapState(REVIEW));
 const BY_FOLDER = toggleFolders(BY_STORY, REVIEW);
 
 describe('the map by folder', () => {

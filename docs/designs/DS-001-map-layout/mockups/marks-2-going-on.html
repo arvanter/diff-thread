@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Marks 2: go through the symbols quickly</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--background, #fff);
+        color: var(--foreground, #171717);
+        font: 15px/1.5 var(--font-sans, system-ui, sans-serif);
+      }
+      main {
+        max-width: 1160px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 75ch;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        margin: 12px 0;
+      }
+      .ctl > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .ctl span {
+        font-size: 13px;
+        color: var(--muted-foreground, #666);
+      }
+      .ctl button {
+        font: inherit;
+        font-size: 14px;
+        min-height: 32px;
+        padding: 2px 12px;
+        border: 1px solid var(--border, #ccc);
+        border-radius: var(--radius, 8px);
+        background: var(--background, #fff);
+        color: var(--foreground, #171717);
+        cursor: pointer;
+      }
+      .ctl button[aria-pressed='true'] {
+        background: var(--primary, #171717);
+        color: var(--primary-foreground, #fff);
+        border-color: var(--primary, #171717);
+      }
+      .ctl button:focus-visible {
+        outline: 2px solid var(--ring, #2b50c8);
+        outline-offset: 2px;
+      }
+      #why {
+        min-height: 4.5em;
+      }
+      .m {
+        --bg: #f2f4f5;
+        --lane: #e8ecee;
+        --card: #fff;
+        --ink: #16202a;
+        --mute: #515d68;
+        --line: #c9d1d6;
+        --wire: #7b8892;
+        --path: #2b50c8;
+        --done: #15632f;
+        --doneedge: #15632f;
+        --risk: #744700;
+        --riskbg: #fbebcb;
+        --yellow: #ffd34d;
+        --band: #cddaff;
+        --bandglow: rgb(79 125 255/0.75);
+        padding: 16px;
+        border-radius: var(--radius, 8px);
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .m.dark {
+        --bg: #1a2026;
+        --lane: #212930;
+        --card: #2a333b;
+        --ink: #e8edf0;
+        --mute: #a9b5be;
+        --line: #43505a;
+        --wire: #7a8b96;
+        --path: #a6bbff;
+        --done: #23703f;
+        --doneedge: #8fdda9;
+        --risk: #f2c46d;
+        --riskbg: #4a3a1c;
+        --band: #fff;
+        --bandglow: rgb(211 222 255/0.5);
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        margin-bottom: 12px;
+        min-height: 38px;
+      }
+      .bar button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        box-sizing: border-box;
+        min-width: 38px;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid var(--wire);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--ink);
+        font:
+          500 14px/20px system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .bar button:hover {
+        border-color: var(--ink);
+      }
+      .bar button:focus-visible {
+        outline: 3px solid var(--path);
+        outline-offset: 2px;
+        z-index: 2;
+      }
+      .bar .main {
+        background: var(--path);
+        border-color: var(--path);
+        color: var(--bg);
+      }
+      .bar button.tog[aria-pressed='true'] {
+        background: var(--done);
+        border-color: var(--doneedge);
+        color: #fff;
+      }
+      .join {
+        display: inline-flex;
+      }
+      .join button {
+        border-radius: 0;
+        margin-left: -1px;
+        position: relative;
+      }
+      .join button:first-child {
+        border-radius: 8px 0 0 8px;
+        margin: 0;
+      }
+      .join button:last-child {
+        border-radius: 0 8px 8px 0;
+      }
+      .join .main + button {
+        background: var(--path);
+        border-color: var(--path);
+        color: var(--bg);
+        border-left: 1px solid var(--bg);
+      }
+      svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .name {
+        font:
+          600 13px ui-monospace,
+          Consolas,
+          monospace;
+        background: var(--ink);
+        color: var(--bg);
+        border-radius: 8px;
+        padding: 8px 12px;
+        min-width: 132px;
+      }
+      .auto {
+        font-size: 13px;
+        color: var(--mute);
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .count {
+        margin-left: auto;
+        font-size: 13px;
+        color: var(--mute);
+        font-variant-numeric: tabular-nums;
+      }
+      .area {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 270px;
+        gap: 12px;
+      }
+      .map {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-content: flex-start;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        min-height: 420px;
+        box-sizing: border-box;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 16px;
+        overflow: hidden;
+      }
+      .panel b {
+        font:
+          600 14px ui-monospace,
+          Consolas,
+          monospace;
+      }
+      .panel small {
+        display: block;
+        color: var(--mute);
+        font-size: 12px;
+        margin: 2px 0 14px;
+        overflow-wrap: anywhere;
+      }
+      .panel i {
+        display: block;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--lane);
+        margin: 0 0 10px;
+      }
+      @media (max-width: 760px) {
+        .area {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .map {
+          min-height: 0;
+          padding: 12px;
+        }
+        .bar .count {
+          margin-left: 0;
+        }
+      }
+      .box {
+        box-sizing: border-box;
+        width: 234px;
+        max-width: 100%;
+        padding: 0 12px 12px;
+        border: 1px solid var(--wire);
+        border-radius: 12px;
+        background: var(--lane);
+        align-self: flex-start;
+      }
+      .box.has {
+        border: 2px solid var(--path);
+        padding: 0 11px 11px;
+      }
+      .box.open {
+        width: 392px;
+        max-width: 100%;
+      }
+      .title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 42px;
+        font:
+          600 13px ui-monospace,
+          Consolas,
+          monospace;
+      }
+      .title small {
+        font:
+          12px system-ui,
+          sans-serif;
+        color: var(--mute);
+      }
+      .file {
+        box-sizing: border-box;
+        padding: 4px 8px;
+        margin-bottom: 8px;
+        border: 1px solid var(--wire);
+        border-radius: 8px;
+        background: var(--card);
+        font:
+          500 12px/20px ui-monospace,
+          Consolas,
+          monospace;
+      }
+      .file:last-child {
+        margin: 0;
+      }
+      .file.sel {
+        outline: 2px solid var(--path);
+        outline-offset: -2px;
+      }
+      .file.few {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        white-space: nowrap;
+      }
+      .file.few .st {
+        flex-wrap: nowrap;
+      }
+      .st {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding-bottom: 1px;
+      }
+      .st i {
+        position: relative;
+        box-sizing: border-box;
+        width: 9px;
+        height: 9px;
+        border: 1px solid var(--wire);
+        border-radius: 2px;
+      }
+      i.w {
+        border-color: var(--risk);
+        background: radial-gradient(circle, var(--risk) 0 1.6px, transparent 2.1px), var(--riskbg);
+      }
+      i.on {
+        border-color: var(--doneedge);
+        background: var(--done);
+      }
+      i.on.w {
+        background: radial-gradient(circle, var(--yellow) 0 1.9px, transparent 2.4px), var(--done);
+      }
+      i.pick {
+        z-index: 1;
+        box-shadow:
+          0 0 0 1px var(--card),
+          0 0 0 3px var(--path),
+          0 0 7px 4px color-mix(in srgb, var(--path) 45%, transparent);
+      }
+      i.pick::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
+        border-radius: 5px;
+        border: 2px solid var(--band);
+        box-shadow: 0 0 8px 3px var(--bandglow);
+        opacity: 0;
+        animation: g 2.6s ease-in-out infinite;
+      }
+      @keyframes g {
+        0%,
+        12% {
+          opacity: 0;
+        }
+        28% {
+          opacity: 0.95;
+        }
+        50%,
+        100% {
+          opacity: 0;
+        }
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 8px;
+        padding: 4px 0;
+      }
+      .c {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        height: 26px;
+        box-sizing: border-box;
+        padding: 0 5px 0 8px;
+        border: 1px solid var(--wire);
+        border-radius: 8px;
+        background: var(--card);
+        font-size: 11px;
+        min-width: 0;
+      }
+      .c span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .c.pick {
+        outline: 3px solid var(--path);
+        outline-offset: -3px;
+        box-shadow: 0 0 12px 5px color-mix(in srgb, var(--path) 24%, transparent);
+        font-weight: 700;
+      }
+      .c em {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 15px;
+        height: 15px;
+        box-sizing: border-box;
+        border: 1px solid var(--mute);
+        border-radius: 4px;
+        color: #fff;
+      }
+      .c em.on {
+        background: var(--done);
+        border-color: var(--doneedge);
+      }
+      .c em svg {
+        width: 11px;
+        height: 11px;
+      }
+      .c em.w:not(.on) {
+        border-color: var(--risk);
+        background: radial-gradient(circle, var(--risk) 0 2px, transparent 2.5px), var(--riskbg);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        i.pick::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Marks 2: go through the symbols quickly</h1>
+      <p>
+        The second round, a page to press. Chosen are B, one button in two parts, and boxes that
+        stay closed. After a press the button keeps the focus, so Enter goes on. The map is a
+        shortened example.
+      </p>
+      <div class="ctl">
+        <div role="group" aria-label="Buttons">
+          <span>Buttons</span><button data-v="A">A. All side by side</button
+          ><button data-v="B">B. One split button</button
+          ><button data-v="C">C. Marking moves on</button>
+        </div>
+        <div role="group" aria-label="Boxes">
+          <span>Boxes on the way</span><button data-o="0">1. Stay closed</button
+          ><button data-o="1">2. Open and close</button>
+        </div>
+        <div role="group" aria-label="Colors">
+          <button id="dark">Dark</button><button id="reset">Start again</button>
+        </div>
+      </div>
+      <p id="why"></p>
+      <div class="m" id="m">
+        <div class="bar" id="bar"></div>
+        <div class="area">
+          <div class="map" id="map"></div>
+          <div class="panel" id="panel"></div>
+        </div>
+      </div>
+    </main>
+    <script>
+      const B = [
+        [
+          'PickedKind',
+          [
+            ['model/paths.ts', ['Picked*', 'PickedKind', 'codePaths*']],
+            ['model/followed-code.ts', ['LinkEnd*', 'LINK_ENDS']],
+          ],
+        ],
+        [
+          'Folder',
+          [
+            [
+              'model/folders.ts',
+              [
+                'FolderCard',
+                'Folder',
+                'FolderWarning*',
+                'FolderUse',
+                'FolderSpot',
+                'FolderLevel',
+                'nodesOf',
+                'folderLevels',
+              ],
+            ],
+            [
+              'folder-box.tsx',
+              [
+                'FolderBox*',
+                'FolderBoxProps',
+                'marksOf',
+                'FolderSizeProps',
+                'FolderTitle',
+                'FolderSize*',
+              ],
+            ],
+          ],
+        ],
+        [
+          'MapState',
+          [
+            [
+              'folder-tools.tsx',
+              ['FolderTools*', 'FolderToolsProps', 'LevelTool*', 'LevelToolProps', 'LEVEL_WORDS'],
+            ],
+            ['model/review.ts', ['Review*', 'reviewOf*']],
+          ],
+        ],
+      ];
+      const S = {};
+      B.forEach(([b, fs]) =>
+        fs.forEach(([f, ns]) =>
+          ns.forEach((n) => {
+            const k = n.replace('*', '');
+            S[k] = { b, f, w: n !== k, on: false };
+          }),
+        ),
+      );
+      const O =
+        'FolderCard Folder FolderWarning FolderUse FolderSpot FolderLevel LinkEnd LINK_ENDS Picked Review FolderTools FolderToolsProps LevelTool LevelToolProps LEVEL_WORDS reviewOf nodesOf folderLevels FolderBox FolderBoxProps marksOf FolderSizeProps FolderTitle FolderSize PickedKind codePaths'.split(
+          ' ',
+        );
+      let v = 'B',
+        o = 0,
+        at,
+        auto = true;
+      const $ = (i) => document.getElementById(i);
+      const start = () => {
+        Object.values(S).forEach((s) => (s.on = false));
+        O.slice(0, 3).forEach((n) => (S[n].on = true));
+        at = 3;
+      };
+      start();
+      const I = {
+        l: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg>',
+        r: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>',
+        c: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>',
+      };
+      const b = (a, t, h, c = '', x = '') =>
+        `<button data-a="${a}" class="${c}" title="${t}" aria-label="${t}" ${x}>${h}</button>`;
+      const WHY = {
+        A: '<b>A.</b> Back, mark and next are one group of icons. Beside it is the main button: it marks the symbol and goes to the next one that is not reviewed yet. Every choice is in sight, and each does one thing.',
+        B: '<b>B.</b> The smallest. The wide part marks and goes on, the arrow at its end goes on without marking. To mark without moving, or to take a mark away, there is the check box on the card or in the code panel.',
+        C: '<b>C.</b> No extra button. Marking goes on by itself while “then next” is on. Fast, but what the button does depends on a setting that is easy to forget.',
+      };
+      function draw() {
+        const n = O[at],
+          s = S[n],
+          on = s.on,
+          done = O.every((k) => S[k].on);
+        const mk = b(
+            'mark',
+            on ? 'Take the mark away' : 'Mark as reviewed',
+            I.c,
+            'tog',
+            `aria-pressed="${on}"`,
+          ),
+          L = b('prev', 'Previous symbol', I.l),
+          R = b('next', 'Next symbol', I.r),
+          main = (w) =>
+            b(
+              'both',
+              'Mark as reviewed and go to the next',
+              done ? I.c + 'All reviewed' : I.c + w,
+              'main',
+            );
+        $('bar').innerHTML =
+          (v === 'A'
+            ? `<span class="join">${L}${mk}${R}</span>${main('Next')}`
+            : v === 'B'
+              ? `${L}<span class="join">${main('Next')}${R}</span>`
+              : `<span class="join">${L}${b('markauto', on ? 'Take the mark away' : 'Mark as reviewed', I.c + 'Reviewed', 'tog', `aria-pressed="${on}"`)}${R}</span><label class="auto"><input type="checkbox" id="auto" ${auto ? 'checked' : ''}> then next</label>`) +
+          `<span class="name">${n}</span><span class="count">${O.filter((k) => S[k].on).length} of ${O.length} reviewed</span>`;
+        $('map').innerHTML = B.map(([bx, fs]) => {
+          const has = s.b === bx,
+            op = o && has;
+          return `<div class="box ${has ? 'has' : ''} ${op ? 'open' : ''}"><div class="title">${bx}<small>${fs.flatMap((f) => f[1]).length} cards</small></div>${fs
+            .map(([f, ns]) => {
+              ns = ns.map((x) => x.replace('*', ''));
+              const sel = s.f === f && has;
+              return op
+                ? `<div class="file">${f}<div class="cards">${ns.map((x) => `<div class="c ${x === n ? 'pick' : ''}"><span>${x}</span><em class="${S[x].on ? 'on ' : ''}${S[x].w ? 'w' : ''}">${S[x].on ? I.c : ''}</em></div>`).join('')}</div></div>`
+                : `<div class="file ${sel ? 'sel' : ''} ${ns.length <= 5 ? 'few' : ''}">${f}<div class="st">${ns.map((x) => `<i class="${S[x].w ? 'w ' : ''}${S[x].on ? 'on ' : ''}${x === n ? 'pick' : ''}"></i>`).join('')}</div></div>`;
+            })
+            .join('')}</div>`;
+        }).join('');
+        $('panel').innerHTML =
+          `<b>${n}</b><small>${s.f}${s.w ? ' · has a warning' : ''}${on ? ' · reviewed' : ''}</small>` +
+          [90, 60, 75, 40, 82, 55, 68, 30]
+            .map((w, i) => `<i style="width:${((w + at * 17 + i * 7) % 60) + 35}%"></i>`)
+            .join('');
+        $('why').innerHTML = WHY[v];
+        document
+          .querySelectorAll('[data-v]')
+          .forEach((e) => e.setAttribute('aria-pressed', e.dataset.v === v));
+        document
+          .querySelectorAll('[data-o]')
+          .forEach((e) => e.setAttribute('aria-pressed', +e.dataset.o === o));
+      }
+      const open = () => {
+        for (let i = 1; i <= O.length; i++) {
+          const k = (at + i) % O.length;
+          if (!S[O[k]].on) return k;
+        }
+        return at;
+      };
+      $('bar').addEventListener('click', (e) => {
+        const t = e.target.closest('button');
+        if (!t) return;
+        const a = t.dataset.a,
+          s = S[O[at]];
+        if (a === 'prev') at = (at + O.length - 1) % O.length;
+        if (a === 'next') at = (at + 1) % O.length;
+        if (a === 'mark') s.on = !s.on;
+        if (a === 'both') {
+          s.on = true;
+          at = open();
+        }
+        if (a === 'markauto') {
+          s.on = !s.on;
+          if (s.on && auto) at = open();
+        }
+        draw();
+        $('bar').querySelector(`[data-a="${a}"]`)?.focus({ preventScroll: true });
+      });
+      $('bar').addEventListener('change', (e) => {
+        if (e.target.id === 'auto') auto = e.target.checked;
+      });
+      document.querySelector('.ctl').addEventListener('click', (e) => {
+        const t = e.target.closest('button');
+        if (!t) return;
+        if (t.dataset.v) v = t.dataset.v;
+        if (t.dataset.o) o = +t.dataset.o;
+        if (t.id === 'dark') t.setAttribute('aria-pressed', $('m').classList.toggle('dark'));
+        if (t.id === 'reset') start();
+        draw();
+      });
+      draw();
+    </script>
+  </body>
+</html>

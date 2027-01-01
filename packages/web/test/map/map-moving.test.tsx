@@ -6,7 +6,7 @@ import {
   onScreen,
   pathButton,
   press,
-  showMap,
+  showStories,
   stopNamed,
   tabTo,
   tool,
@@ -57,7 +57,7 @@ afterEach(() => {
 
 describe('map: the first view', () => {
   it('is the whole map when that can be read, and else its top left at full size', () => {
-    showMap(SMALL);
+    showStories(SMALL);
 
     const whole = viewNow();
 
@@ -67,7 +67,7 @@ describe('map: the first view', () => {
     expect(onScreen(stopNamed(/^two/))[2]).toBeLessThanOrEqual(WINDOW - MARGIN);
     cleanup();
 
-    showMap(WIDE);
+    showStories(WIDE);
 
     expect(viewNow()).toEqual({ x: MARGIN, y: MARGIN, zoom: 1 });
   });
@@ -75,7 +75,7 @@ describe('map: the first view', () => {
 
 describe('map: moving and zooming', () => {
   it('zooms with its buttons, which say how far it is zoomed', () => {
-    showMap(packageOf({ stories: [LONG_STORY] }));
+    showStories(packageOf({ stories: [LONG_STORY] }));
 
     expect(zoomTools()).toEqual(['−', '100%', '+', 'Whole map']);
 
@@ -97,7 +97,7 @@ describe('map: moving and zooming', () => {
   });
 
   it('zooms with the events that only Safari has for a pinch, and keeps the page as it is', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const pinch = (type: string, scale: number): boolean =>
       fireEvent(
@@ -123,7 +123,7 @@ describe('map: moving and zooming', () => {
   });
 
   it('zooms no further than twice the full size, and out to a tenth', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     for (let times = 0; times < 5; times += 1) {
       press(tool('Zoom', 'Zoom in'));
@@ -144,7 +144,7 @@ describe('map: moving and zooming', () => {
     { keys: 'ArrowUp', x: 0, y: 80 },
     { keys: 'ArrowDown', x: 0, y: -80 },
   ])('moves with the arrow keys: $keys', ({ keys, x, y }) => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const isLeftToTheBrowser = fireEvent.keyDown(movingMap(), { key: keys });
 
@@ -153,7 +153,7 @@ describe('map: moving and zooming', () => {
   });
 
   it('zooms with plus, minus and 0, also when a card has the focus', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const card = stopNamed(/^a$/);
 
@@ -172,7 +172,7 @@ describe('map: moving and zooming', () => {
   });
 
   it('leaves other keys, and keys with Ctrl, Cmd or Alt, to the browser', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const before = viewNow();
     const left = [
@@ -190,7 +190,7 @@ describe('map: moving and zooming', () => {
   });
 
   it('leaves Space to the browser, which scrolls the page with it or presses a button', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const space = { key: ' ', code: 'Space' };
 
@@ -199,7 +199,7 @@ describe('map: moving and zooming', () => {
   });
 
   it('zooms out until the whole of a large map is there, and no further', () => {
-    showMap(bigChange(15));
+    showStories(bigChange(15));
     press(tool('Stories', 'Open all'));
     press(tool('Zoom', 'Whole map'));
 
@@ -215,7 +215,7 @@ describe('map: moving and zooming', () => {
   });
 
   it('can have the focus itself, with a name and how to move it', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const map = screen.getByRole('application', { name: 'Map', description: /arrow keys/i });
 
@@ -225,7 +225,7 @@ describe('map: moving and zooming', () => {
 
 describe('map: what stays where it is on the screen', () => {
   it('is the title of a story that is opened or closed', () => {
-    showMap(WIDE);
+    showStories(WIDE);
     press(tool('Stories', 'Close all'));
     fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
 
@@ -245,7 +245,7 @@ describe('map: what stays where it is on the screen', () => {
 
   it('is the title of any closed story that is opened to follow its path', () => {
     for (const number of [1, 2, 3]) {
-      showMap(WIDE);
+      showStories(WIDE);
       press(tool('Stories', 'Close all'));
 
       const title = stopNamed(new RegExp(`^Story ${String(number)}:`, 'u'));
@@ -262,7 +262,7 @@ describe('map: what stays where it is on the screen', () => {
   it('is the same after the path of an open story was picked, which moves nothing', () => {
     const viewAfter = (picked: readonly number[]): ReturnType<typeof viewNow> => {
       cleanup();
-      showMap(WIDE);
+      showStories(WIDE);
       fireEvent.keyDown(movingMap(), { key: 'ArrowDown' });
       picked.forEach((number) => {
         press(pathButton(number));
@@ -278,7 +278,7 @@ describe('map: what stays where it is on the screen', () => {
   });
 
   it('is the card nearest the middle of the window when all cards change', () => {
-    showMap(WIDE);
+    showStories(WIDE);
     fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
 
     const before = ['b', 'e', 'f'].map((name) => onScreen(stopNamed(new RegExp(`^${name}`, 'u'))));
@@ -294,7 +294,7 @@ describe('map: what stays where it is on the screen', () => {
 
 describe('map: a closed story that gets the focus', () => {
   it('comes into view as a whole, with what it says below its title', () => {
-    showMap(WIDE);
+    showStories(WIDE);
     press(stopNamed('Story 1: a'));
 
     const title = stopNamed('Story 1: a');
@@ -316,7 +316,7 @@ describe('map: a closed story that gets the focus', () => {
 
 describe('map: a story that is closed while its title is out of sight', () => {
   it('brings the title into view, so that the focus and the map stay in sight', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const title = stopNamed('Story 1: a');
 
@@ -335,7 +335,7 @@ describe('map: a story that is closed while its title is out of sight', () => {
   });
 
   it('comes back as a whole, with what it says below its title', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const title = stopNamed('Story 1: a');
 
@@ -353,7 +353,7 @@ describe('map: a story that is closed while its title is out of sight', () => {
 
 describe('map: what stays put after a story was opened or closed', () => {
   it('is again the card nearest the middle, for the next change', () => {
-    showMap(WIDE);
+    showStories(WIDE);
     fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
     press(stopNamed('Story 3: g'));
 
@@ -367,7 +367,7 @@ describe('map: what stays put after a story was opened or closed', () => {
 
 describe('map: the card to go to', () => {
   it('gets the focus and comes into view, once', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const card = stopNamed('d, read from c');
 
@@ -387,7 +387,7 @@ describe('map: the card to go to', () => {
   });
 
   it('gets it also in a story that was closed', () => {
-    showMap(WIDE);
+    showStories(WIDE);
     press(stopNamed('Story 1: a'));
     press(stopNamed(/^d, in story 1/));
 
@@ -395,7 +395,7 @@ describe('map: the card to go to', () => {
   });
 
   it('comes into view above the zoom buttons', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const card = stopNamed(/^g/);
 
@@ -405,7 +405,7 @@ describe('map: the card to go to', () => {
   });
 
   it('stays where the reviewer moved it when the window loses the focus and gets it back', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const card = stopNamed(/^c,/);
 
@@ -443,7 +443,7 @@ describe('map: the card to go to', () => {
   });
 
   it('comes into view when the keyboard stops at it, and stays put for a click', () => {
-    showMap(WIDE);
+    showStories(WIDE);
 
     const clicked = stopNamed('d, read from c');
 

@@ -5,6 +5,10 @@
   height: 100%;
 }
 
+[data-kind]:not([data-kind='unchanged']) > .face {
+  width: calc(100% - var(--press-small));
+}
+
 .row {
   display: flex;
   align-items: center;

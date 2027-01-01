@@ -20,6 +20,10 @@
   border-radius: calc(var(--corner-control) + var(--light-out));
 }
 
+.glow[data-on='square']::before {
+  border-radius: calc(var(--corner-mark) + var(--light-out));
+}
+
 .line {
   fill: none;
   stroke: var(--light-color);
@@ -46,4 +50,11 @@
 
 .frame[data-on='card'] {
   border-radius: var(--corner-control);
+}
+
+.frame[data-on='square'] {
+  box-sizing: content-box;
+  margin: calc(-1 * var(--stroke-lit));
+  border-width: var(--stroke-lit);
+  border-radius: var(--corner-mark);
 }

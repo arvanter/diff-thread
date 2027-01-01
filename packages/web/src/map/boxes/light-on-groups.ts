@@ -9,6 +9,7 @@ import { boxToShow, movedInto } from '../view.js';
 import { LineState, drawnWidth } from './box-line.js';
 import {
   isOpened,
+  findSquare,
   type FileLine,
   type GroupLayout,
   type GroupLine,
@@ -92,12 +93,30 @@ function linesInBox(box: PlacedGroup, { looksOf, spot }: PickOnGroups): LineOfLi
     }));
 }
 
+function findSquareOnMap(layout: GroupLayout, spot: FileSpot | undefined): Box | undefined {
+  if (spot === undefined || !('card' in spot)) {
+    return undefined;
+  }
+
+  const box = layout.groups.find(({ group }) => group === spot.group);
+  const file = box?.files.find((placed) => placed.file === spot.file);
+  const square = file && findSquare(file, spot.card);
+
+  return box && file && square && movedInto(box, movedInto(file, square));
+}
+
 /** An opened file has the corners of a box, and a closed one those of a card. */
 function thingAt(layout: GroupLayout, spot: FileSpot | undefined): Picked['thing'] {
   const place = spot && boxToShow(layout, spot);
 
   if (spot?.file === undefined) {
     return place && { frame: { place, kind: FrameKind.box }, isInBox: false };
+  }
+
+  const square = findSquareOnMap(layout, spot);
+
+  if (square !== undefined) {
+    return { frame: { place: square, kind: FrameKind.square }, isInBox: true };
   }
 
   const isOpenedFile = !('card' in spot) && isOpened(layout, spot.group);

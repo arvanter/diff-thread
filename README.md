@@ -34,8 +34,8 @@ repository it reads, and serves its page on your own machine only.
 
 - **Overview:** how much changed, warnings such as callers that were not updated, and
   the stories in reading order.
-- **Map:** the changed code as cards with lines between them, by story, by folder or in
-  boxes of files.
+- **Map:** the changed code in boxes of files that belong together, with lines for what
+  references what. Each story is there as cards in reading order too.
 - **Code:** each piece before and after the change, with what it references and what
   references it. Mark it as reviewed, or open it in your editor.
 - **Gaps and set-aside files:** what DiffThread couldn't follow and why, and the changed

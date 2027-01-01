@@ -1,0 +1,95 @@
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-inside);
+  min-width: 0;
+}
+
+.nothing {
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--text-control);
+  line-height: var(--text-control-line);
+  --text-code: var(--text-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.chip[data-has-pick='true'] {
+  border-radius: var(--corner-control);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.label {
+  display: flex;
+  min-width: 0;
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: var(--text-control-line);
+  --text-code: var(--text-label);
+}
+
+.chip[data-has-pick='true'] > .label {
+  padding-left: var(--space-inside);
+}
+
+.words {
+  flex: none;
+  white-space: pre;
+}
+
+.name {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 2ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name bdi {
+  white-space: pre;
+}
+
+/* A browser breaks there although the words around it don’t wrap. */
+.name wbr {
+  display: none;
+}
+
+.counts {
+  display: flex;
+  flex: none;
+  gap: var(--space-inside);
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: var(--text-control-line);
+  --text-code: var(--text-label);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-tight);
+}
+
+.count[data-pick-count='in'] {
+  color: var(--in);
+}
+
+.count[data-pick-count='out'] {
+  color: var(--out);
+}
+
+@media (forced-colors: active) {
+  .chip[data-has-pick='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

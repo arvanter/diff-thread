@@ -14,6 +14,7 @@ import {
   stopView,
   type RunningView,
 } from './helpers/installed-command.js';
+import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { openGroups } from './helpers/open-groups.js';
 import { logOf, refuseOthers } from './helpers/page-log.js';
 
@@ -67,6 +68,22 @@ function packageFiles(): string[] {
 
 function hackedIn(page: Page): Promise<unknown> {
   return page.evaluate(() => (globalThis as { hacked?: unknown }).hacked);
+}
+
+const { boxTitle, fileTitle } = SHARED_PARTS;
+
+/** Of what has the focus. The title of a box or of an opened file has its frame around all of that. */
+function framesOfFocus(page: Page): Promise<string[]> {
+  return page.locator(':focus').evaluateAll(
+    (all, titles) =>
+      all.map((each) => {
+        const framed = each.matches(titles) ? each.closest('[data-shows-links]') : each;
+        const { outlineStyle, outlineWidth } = getComputedStyle(framed ?? each);
+
+        return `${outlineStyle} ${outlineWidth}`;
+      }),
+    `${boxTitle}, ${fileTitle}`,
+  );
 }
 
 test.beforeAll(async () => {
@@ -129,7 +146,7 @@ test('every section shows hostile text as text, offline, accessible in light and
         violations: results.violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]),
       }).toEqual({ colorScheme, link, violations: [] });
       await expect(
-        page.locator('body :is(img, script, iframe, u, marquee), body svg:not(.story-lines)'),
+        page.locator('body :is(img, script, iframe, u, marquee, svg:not([aria-hidden="true"]))'),
       ).toHaveCount(0);
       expect(await hackedIn(page)).toBeUndefined();
     }
@@ -166,11 +183,8 @@ test('the page works by keyboard alone, with a visible focus', async ({ page }) 
     for (const name of await stops.allTextContents()) {
       await page.keyboard.press('Tab');
 
-      const focused = page.locator(':focus');
-
-      reached.push((await focused.textContent()) ?? '');
-      await expect(focused, name).toHaveCSS('outline-style', 'solid');
-      await expect(focused, name).toHaveCSS('outline-width', '3px');
+      reached.push((await page.locator(':focus').textContent()) ?? '');
+      await expect.poll(() => framesOfFocus(page), name).toEqual(['solid 3px']);
     }
 
     expect(reached).toEqual(await stops.allTextContents());

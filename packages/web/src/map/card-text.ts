@@ -15,6 +15,11 @@ export const CardMode = { compact: 'compact', detailed: 'detailed' } as const;
 
 export type CardMode = (typeof CardMode)[keyof typeof CardMode];
 
+export const CARD_WORDS: Readonly<Record<CardMode, string>> = {
+  [CardMode.compact]: 'Compact',
+  [CardMode.detailed]: 'Detailed',
+};
+
 export interface Size {
   width: number;
   height: number;

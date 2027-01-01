@@ -16,14 +16,24 @@ export function amountOfPieces(count: number): string {
   return amount(count, 'piece of code', 'pieces of code');
 }
 
+/** `2 of 5` */
+export function formatCount({ count, all }: ReviewedCount): string {
+  return `${numberInWords(count)} of ${numberInWords(all)}`;
+}
+
 /** `2 of 5 reviewed` */
-export function amountReviewed({ count, all }: ReviewedCount): string {
-  return `${numberInWords(count)} of ${numberInWords(all)} reviewed`;
+export function amountReviewed(reviewed: ReviewedCount): string {
+  return `${formatCount(reviewed)} reviewed`;
 }
 
 /** `2 of 5 pieces of code reviewed` */
 export function piecesReviewed({ count, all }: ReviewedCount): string {
   return `${numberInWords(count)} of ${amountOfPieces(all)} reviewed`;
+}
+
+/** `3 left` */
+export function formatAmountLeft(count: number): string {
+  return `${numberInWords(count)} left`;
 }
 
 export function callersNotLoaded(count: number): string {

@@ -1,4 +1,5 @@
 import { useId, type JSX, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { endsDoubleClick, pressOnceWhileHeld } from './second-press.js';
 import styles from './tool.module.css';
 
 interface ToolsProps {
@@ -39,12 +40,24 @@ interface ToolProps {
   isOn?: boolean;
   /** Can still be reached, so that the reader finds out why. */
   isOff?: boolean;
+  /** Has no frame until the pointer is on it. */
+  isBare?: boolean;
+  /** The one that the reader needs most. */
+  isMain?: boolean;
+  /** Stands on the color of the words, and not on that of the page. */
+  isOnInk?: boolean;
+  /** Is as wide as it is high. */
+  hasOnlyIcon?: boolean;
+  /** Only for a button that opens something beside it. */
+  isOpen?: boolean;
   /** Can still be pressed. One that is on doesn't look dimmed. */
   isDimmed?: boolean;
   /** Where something else counted it to be, in the nearest part around it that is positioned. */
   place?: { left: number; top: number; width?: number; height?: number };
   /** The id of what says more about it. */
   describedBy?: string;
+  /** Whether a double click, or a key that is held, is one press. */
+  countsOnce?: boolean;
   /** Absent only for a button that is off. */
   onPress?: (event: MouseEvent) => void;
   onFocus?: (button: Element) => void;
@@ -59,9 +72,15 @@ export const Tool = ({
   isFullRow,
   isOn,
   isOff = false,
+  isBare,
+  isMain,
+  isOnInk,
+  hasOnlyIcon,
+  isOpen,
   isDimmed,
   place,
   describedBy,
+  countsOnce = false,
   onPress,
   onFocus,
   ref,
@@ -74,26 +93,29 @@ export const Tool = ({
     data-size={isSmall ? 'small' : undefined}
     data-is-full-row={isFullRow}
     data-is-dimmed={isDimmed}
+    data-is-bare={isBare}
+    data-is-main={isMain}
+    data-is-on-ink={isOnInk}
+    data-has-only-icon={hasOnlyIcon}
     data-is-placed={place === undefined ? undefined : true}
     aria-label={name}
     title={title}
     aria-pressed={isOn}
+    aria-expanded={isOpen}
     aria-disabled={isOff ? true : undefined}
     aria-describedby={describedBy}
-    onClick={isOff ? undefined : onPress}
+    onClick={(event) => {
+      if (!isOff && !(countsOnce && endsDoubleClick(event))) {
+        onPress?.(event);
+      }
+    }}
+    onKeyDown={countsOnce ? pressOnceWhileHeld : undefined}
     onFocus={({ currentTarget }) => {
       onFocus?.(currentTarget);
     }}
   >
     {children}
   </button>
-);
-
-/** As large as the button that it stands for, so that nothing moves when that comes or goes. */
-export const RoomForTool = ({ children }: Pick<ToolProps, 'children'>): JSX.Element => (
-  <span aria-hidden="true" className={styles.button} data-is-room>
-    {children}
-  </span>
 );
 
 /** As much room as a tool with the longest words that it can have. */

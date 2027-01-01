@@ -14,6 +14,11 @@ export const GROUNDS = [
 /** What can be filled, with words in `bg` on it. */
 export const FILLED = ['ink', 'mute', 'path'];
 
+/** What has a color of its own for the marks on it. */
+export const ON_A_MARK: Readonly<Record<string, readonly string[]>> = {
+  done: ['on-done', 'warning-on-done'],
+};
+
 /** Red, green and blue, each from 0 to 255. */
 export type Rgb = readonly number[];
 

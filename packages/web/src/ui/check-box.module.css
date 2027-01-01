@@ -1,0 +1,67 @@
+.area {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-near);
+  min-width: var(--press-small);
+  height: var(--press-small);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-mark);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  line-height: var(--text-control-line);
+  --text-code: var(--text-label);
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.area[data-is-placed='true'] {
+  position: absolute;
+}
+
+.box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border: var(--stroke-link) solid var(--mute);
+  border-radius: var(--corner-mark);
+  background: var(--card);
+}
+
+.samples {
+  display: flex;
+  gap: var(--space-hair);
+}
+
+.area:hover .box {
+  border-color: var(--ink);
+}
+
+.box:not([data-checked='none']) {
+  border-color: var(--done-edge);
+  background: var(--done);
+  color: var(--on-done);
+}
+
+[data-is-dimmed='true'] + .area .box,
+[data-is-dimmed='true'] .area .box {
+  opacity: var(--strength-further);
+}
+
+@media (forced-colors: active) {
+  .box {
+    border-color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .box:not([data-checked='none']) {
+    border-color: CanvasText;
+  }
+}

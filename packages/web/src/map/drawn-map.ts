@@ -52,7 +52,10 @@ export interface MapByGroup {
   pick?: PickOnGroups;
 }
 
-export type ShownMap = MapByStory | MapByFolder | MapByGroup;
+/** Without boxes of files. */
+export type OlderMap = MapByStory | MapByFolder;
+
+export type ShownMap = OlderMap | MapByGroup;
 
 export function keyOf(map: ShownMap): MapKey {
   return map.kind === MapKind.group ? map.kind : map.level;

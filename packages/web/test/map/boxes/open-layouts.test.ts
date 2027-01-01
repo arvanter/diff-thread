@@ -410,7 +410,7 @@ function withoutLine(
 }
 
 describe.each([
-  [CardMode.compact, [2, 2, 2, 2, 2]],
+  [CardMode.compact, [3, 3, 3, 1]],
   [CardMode.detailed, [3, 3, 3, 1]],
 ])('boxes without a line, %s', (mode, rowsOfTen) => {
   /** With one box below two that have a line. */
@@ -427,10 +427,10 @@ describe.each([
       withoutLine(change, placedAnew(change, named(change, ...names), mode));
 
     expect(anew(flat).isBelow).toBe(true);
-    expect(anew(flat, 'OrdersAfterDeliveryPage.refund', 'oldRefund').isBelow).toBe(false);
+    expect(anew(flat, 'OrdersAfterDeliveryPage.refund').isBelow).toBe(false);
     expect(anew(loose).rows.map(({ length }) => length)).toEqual(rowsOfTen);
     expect(anew(loose, storyBox(3)).rows).not.toEqual(anew(loose).rows);
-    expect(anew(loose, storyBox(3), storyBox(7)).rows).not.toEqual(anew(loose).rows);
+    expect(anew(loose, storyBox(3), storyBox(5)).rows).not.toEqual(anew(loose).rows);
   });
 
   it.each([
@@ -452,8 +452,8 @@ describe.each([
 
   it.each([
     ['one is open', [3]],
-    ['two are open', [3, 7]],
-    ['the same two were opened the other way round', [7, 3]],
+    ['two are open', [3, 5]],
+    ['the same two were opened the other way round', [5, 3]],
   ])('keep their rows and shapes when none has a line and %s', (_, stories) => {
     const map = layoutsOf(loose);
     const closed = map(mode);

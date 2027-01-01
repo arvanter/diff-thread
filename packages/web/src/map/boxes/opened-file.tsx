@@ -1,5 +1,6 @@
 import type { JSX, ReactNode } from 'react';
-import { numberInWords } from '../../text/amounts.js';
+import type { ReviewedCount } from '../../model/reviewed.js';
+import { formatCount, numberInWords } from '../../text/amounts.js';
 import { visible } from '../../text/visible.js';
 import { BoxKind, GroupFrame, PLAIN, type FrameLook } from '../../ui/frame.js';
 import { isSecondPress, keepFocusOnSecondPress } from '../../ui/second-press.js';
@@ -18,6 +19,10 @@ interface OpenedFileProps extends FileActions {
   file: PlacedFile;
   mode: CardMode;
   look?: FrameLook;
+  /** Of its changed cards. */
+  reviewed: ReviewedCount;
+  /** None for a file with only unchanged code. */
+  checkBox: ReactNode;
   /** Such as the glow of a picked card. It is cut off at the edge of the file. */
   behind?: ReactNode;
   /** Its cards, whose places count from its corner. */
@@ -30,6 +35,8 @@ export const OpenedFile = ({
   file: { file, name, x, y, width, height },
   mode,
   look = PLAIN,
+  reviewed,
+  checkBox,
   behind,
   children,
   onPress,
@@ -37,6 +44,7 @@ export const OpenedFile = ({
 }: OpenedFileProps): JSX.Element => {
   const path = visible(file.path);
   const kind = kindOfFile(file);
+  const isBegun = reviewed.count > 0 && reviewed.count < reviewed.all;
 
   return (
     <GroupFrame
@@ -57,7 +65,7 @@ export const OpenedFile = ({
           type="button"
           id={id}
           className={styles.title}
-          aria-label={fileLabel(file, mode, look)}
+          aria-label={fileLabel(file, { mode, look, reviewed })}
           onMouseDown={keepFocusOnSecondPress}
           onClick={(event) => {
             if (!isSecondPress(event)) {
@@ -71,9 +79,10 @@ export const OpenedFile = ({
           <NameInBox name={{ shown: name, whole: path }} kind={kind} state={look.state} />
         </button>
         <span aria-hidden="true" className={styles.end}>
-          {numberInWords(file.cards.length)}
+          {isBegun ? formatCount(reviewed) : numberInWords(file.cards.length)}
           <WarningCount count={file.cardsWithWarning} isNumberShown={false} />
         </span>
+        {checkBox}
       </div>
       {children}
     </GroupFrame>

@@ -1,5 +1,5 @@
-import type { JSX, KeyboardEvent } from 'react';
-import { isSecondPress, keepFocusOnSecondPress } from './second-press.js';
+import type { JSX } from 'react';
+import { isSecondPress, keepFocusOnSecondPress, pressOnceWhileHeld } from './second-press.js';
 import styles from './round-button.module.css';
 
 export const RoundSign = { plus: 'plus', minus: 'minus' } as const;
@@ -10,13 +10,6 @@ const SIGN_LINES: Readonly<Record<RoundSign, string>> = {
   [RoundSign.plus]: 'M1 6h10M6 1v10',
   [RoundSign.minus]: 'M1 6h10',
 };
-
-/** A browser presses a button again and again while this key is held. */
-function pressOnceWhileHeld(event: KeyboardEvent): void {
-  if (event.repeat && event.key === 'Enter') {
-    event.preventDefault();
-  }
-}
 
 interface RoundButtonProps {
   id: string;

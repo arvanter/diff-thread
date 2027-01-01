@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { reviewOf } from '../../src/model/review.js';
-import { NOTHING_REVIEWED, countReviewed, toggleReviewed } from '../../src/model/reviewed.js';
+import {
+  NOTHING_REVIEWED,
+  getChangedPieces,
+  countLeft,
+  countReviewed,
+  markReviewed,
+  toggleAll,
+  toggleReviewed,
+} from '../../src/model/reviewed.js';
 import type { Piece } from '../../src/model/stories.js';
 import {
   added,
@@ -11,6 +19,7 @@ import {
   sharedStep,
   story,
   symbolAt,
+  unchanged,
 } from '../helpers/review-package.js';
 
 const pay = symbolAt('src/pay.ts', 'pay');
@@ -61,5 +70,84 @@ describe('reviewed pieces', () => {
     ]);
     expect(countReviewed(all, reviewed)).toEqual({ count: 2, all: 3 });
     expect(countReviewed(all, NOTHING_REVIEWED)).toEqual({ count: 0, all: 3 });
+  });
+});
+
+/** The file has `sent`, then the old `gone`, the unchanged `kept`, and `last`, which it leads to. */
+const review = reviewOf(
+  packageOf({
+    stories: [
+      story(
+        modified(symbolAt('src/mail.ts', 'sent')),
+        fullStep(removed(symbolAt('src/mail.ts', 'gone')), 1),
+        fullStep(modified(symbolAt('src/other.ts', 'other')), 1),
+        {
+          ...fullStep(modified(symbolAt('src/mail.ts', 'last')), 2),
+          via: [symbolAt('src/mail.ts', 'kept')],
+        },
+      ),
+    ],
+    context: {
+      symbols: [unchanged(symbolAt('src/mail.ts', 'kept'), 3)],
+      edges: [],
+      frontier: [],
+    },
+  }),
+);
+const cardsIn = (path: string): typeof review.cards =>
+  review.cards.filter(({ filePath }) => filePath === path);
+const inMail = getChangedPieces(cardsIn('src/mail.ts'));
+const [other] = getChangedPieces(cardsIn('src/other.ts'));
+
+describe('the changed cards of a file', () => {
+  it('are the changed and removed ones in reading order, without the unchanged ones', () => {
+    expect(cardsIn('src/mail.ts').map(({ node }) => node.code.symbol.qualifiedName)).toContain(
+      'kept',
+    );
+    expect(inMail.map(({ change }) => change.symbol.qualifiedName)).toEqual([
+      'sent',
+      'gone',
+      'last',
+    ]);
+    expect(
+      getChangedPieces(cardsIn('src/mail.ts').filter(({ node }) => node.code.piece === undefined)),
+    ).toEqual([]);
+  });
+
+  it('are all marked at once while any is not, and else all lose their mark', () => {
+    const some = new Set(inMail.slice(0, 1));
+
+    expect([...toggleAll(NOTHING_REVIEWED, inMail)]).toEqual(inMail);
+    expect(countReviewed(inMail, toggleAll(some, inMail))).toEqual({ count: 3, all: 3 });
+    expect(toggleAll(new Set(inMail), inMail).size).toBe(0);
+    expect(some.size).toBe(1);
+  });
+
+  it('leave the marks of other files as they are', () => {
+    const before = new Set(other === undefined ? [] : [other]);
+
+    expect(before.size).toBe(1);
+    expect([...toggleAll(toggleAll(before, inMail), inMail)]).toEqual([other]);
+  });
+});
+
+describe('going on', () => {
+  it('marks a piece, and never takes its mark away', () => {
+    const [first] = inMail;
+
+    if (first === undefined) {
+      throw new Error('no piece');
+    }
+
+    const once = markReviewed(NOTHING_REVIEWED, first);
+
+    expect([...once]).toEqual([first]);
+    expect([...markReviewed(once, first)]).toEqual([first]);
+    expect(NOTHING_REVIEWED.size).toBe(0);
+  });
+
+  it('counts how many are left in the whole change', () => {
+    expect(countLeft(review, NOTHING_REVIEWED)).toBe(4);
+    expect(countLeft(review, new Set(inMail))).toBe(1);
   });
 });

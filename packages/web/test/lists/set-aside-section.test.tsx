@@ -306,7 +306,7 @@ describe('set-aside section: the lines of a file', () => {
     ]);
     expect(screen.queryByRole('button', { name: 'pay' })).toBeNull();
 
-    fireEvent.click(button('Show the whole file'));
+    fireEvent.click(button('Whole file'));
 
     expect(cells().filter((row) => row.length > 1)).toHaveLength(39);
   });
@@ -416,7 +416,7 @@ describe('set-aside section: the lines of a file', () => {
       'Which lines changed isn’t known: the list of them was left out, because it is larger than 1 MB. A line without a sign can have changed too.',
     );
     expect(textOf(item)).not.toContain('belong to this code');
-    expect(button('Show the whole file')).toBeDefined();
+    expect(button('Whole file')).toBeDefined();
   });
 
   it('are next to each other once that was picked, in the next file as well', () => {

@@ -32,7 +32,9 @@ function countedIn(list: object): Counted[] {
 function differences(exported: object, styles: readonly StyleDeclaration[]): string[] {
   const drawn = new Map(
     styles
-      .filter(({ file, media }) => file === LIST && media.length === 0)
+      .filter(
+        ({ file, media, selector }) => file === LIST && selector === ':root' && media.length === 0,
+      )
       .map(({ property, value }) => [property, value]),
   );
 

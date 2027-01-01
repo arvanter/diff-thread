@@ -1,13 +1,15 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { endFurtherRight } from '../../src/map/drawn-map.js';
-import { MapKind, elementIdOf } from '../../src/map/map-state.js';
+import { elementIdOf, MapKind } from '../../src/map/map-state.js';
 import type { FileGroup, GroupFile } from '../../src/model/file-groups.js';
 import { reviewOf, type Review } from '../../src/model/review.js';
 import { standInForAnimations } from '../helpers/animations.js';
 import { found } from '../helpers/found.js';
 import { linksBetween } from '../helpers/linked.js';
 import {
+  goToFolders,
+  goToStories,
   inPanel,
   isOpen,
   movingMap,
@@ -159,7 +161,7 @@ describe('a press on a line between two files', () => {
   it('is named on the maps by story and by folder too', () => {
     show(threeFiles());
     pressFirst();
-    press(tool('Group', 'By folder'));
+    goToFolders();
 
     expect(status()).toContain('2 links between cart.ts and pay.ts');
   });
@@ -210,7 +212,7 @@ describe('a press on a line between two files', () => {
     expect(title()).toBe('src/cart/index.ts and src/pay/index.ts, 2 links');
     expect(status()).toBe('src/cart/index.ts and src/pay/index.ts, 2 links');
 
-    press(tool('Group', 'Boxes of files'));
+    goToStories();
 
     expect(status()).toContain('2 links between src/cart/index.ts and src/pay/index.ts');
   });

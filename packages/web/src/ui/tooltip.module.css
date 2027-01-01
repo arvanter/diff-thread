@@ -1,0 +1,33 @@
+/* The space around the words touches the button, so that the pointer can go onto them. */
+.tooltip {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: 320px;
+  margin: 0;
+  padding: var(--space-tight);
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--ink);
+}
+
+.words {
+  padding: var(--space-tight) var(--space-near);
+  border-radius: var(--corner-mark);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-label);
+  line-height: var(--text-label-line);
+  --text-code: var(--text-caption);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .words {
+    border: var(--stroke-frame) solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

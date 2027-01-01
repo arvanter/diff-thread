@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Marks 1: one square for each symbol on a closed file</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--background, #fff);
+        color: var(--foreground, #171717);
+        font: 15px/1.5 var(--font-sans, system-ui, sans-serif);
+      }
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 36px 0 4px;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 16px 0 6px;
+      }
+      p {
+        margin: 0 0 10px;
+        max-width: 75ch;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--border, #ddd);
+        border-radius: var(--radius, 8px);
+        box-sizing: border-box;
+      }
+      .map {
+        width: 100%;
+      }
+      summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Revision 1c: files that grow with their symbols</h1>
+      <p>
+        The first round. Green is reviewed. No number and no ring on a file any more. Each symbol
+        shows its own warning with a dot, also after it is reviewed. Only the selected symbol glows.
+      </p>
+      <h2>A. Few beside the name, many below it (chosen)</h2>
+      <p>
+        Up to 5 symbols stand beside the name, and the file stays low. With more they go below it,
+        in as many rows as they need.
+      </p>
+      <img
+        src="marks-1-squares-box.webp"
+        width="430"
+        alt="Box Folder. box-text.ts has five small boxes beside its name, the other files have one or two rows below the name"
+      />
+      <h3>The whole map fits at 75 %</h3>
+      <img class="map" src="marks-1-squares-map.webp" alt="The whole map with variant A" />
+      <h3>With a symbol selected</h3>
+      <img
+        class="map"
+        src="marks-1-squares-picked.webp"
+        alt="Variant A with FolderSize selected in folder-box.tsx"
+      />
+      <h3>In dark colors</h3>
+      <img
+        class="map"
+        src="marks-1-squares-picked-dark.webp"
+        alt="Variant A in dark colors with a symbol selected"
+      />
+      <h2>B. Always below the name</h2>
+      <p>Every file looks the same, but also those with one symbol get higher.</p>
+      <img
+        src="marks-1-squares-box-below.webp"
+        width="560"
+        alt="Box Folder with all small boxes below the names"
+      />
+      <p>The whole map fits at 68 % then.</p>
+    </main>
+  </body>
+</html>

@@ -6,6 +6,7 @@
 - Supersedes part of [0090 `diffthread view` analyses, then serves one review package](0090-diffthread-view-analyses-then-serves-one-review-package.md): what the reviewer's own copies of the files are gets an answer too
 - Partly superseded by [0098 The map, laid out by what uses what](0098-the-map-laid-out-by-what-uses-what.md): on the map a file counts its reviewed cards, in place of the marks on tags and the count in a story's box
 - Partly superseded by [0104 Two views of the map, and boxes that open](0104-two-views-of-the-map-and-boxes-that-open.md): a card and an opened file on the map have a check box that marks them, in place of a sign that only shows the mark
+- Partly superseded by [0122 One button marks and goes on](0122-one-button-marks-and-goes-on.md): the button that marks code is a check box "Reviewed", and a second one marks and goes on
 
 ## Context and Problem Statement
 

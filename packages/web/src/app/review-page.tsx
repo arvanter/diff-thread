@@ -42,6 +42,7 @@ export const ReviewPage = ({ review }: { review: Review }): JSX.Element => {
   useLayoutEffect(() => {
     if (focusedFor.current !== section) {
       focusedFor.current = section;
+      document.documentElement.scrollTop = 0;
       focusHeading();
     }
   }, [section]);

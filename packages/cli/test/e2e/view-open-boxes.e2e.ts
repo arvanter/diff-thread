@@ -13,17 +13,21 @@ import {
   symbolAt,
 } from '../../../web/test/helpers/review-package.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';
+import { closeBoxes } from './helpers/close-boxes.js';
 import { cutOrCovered } from './helpers/cut-or-covered.js';
 import { isFocusInSight } from './helpers/focus-in-sight.js';
 import { middleOfLine } from './helpers/middle-of-line.js';
 import { moveOf } from './helpers/move-of.js';
 import {
+  answerWith,
   button,
   closeChanges,
   mapOf,
   nextFrames,
   openChange,
   panelOf,
+  pressTool,
+  showMap,
   showMapOf,
   type Box,
   type OpenChange,
@@ -63,7 +67,6 @@ async function showBoxes(page: Page, reviewPackage: ReviewPackage): Promise<void
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('about:blank');
   await showMapOf(page, served, reviewPackage);
-  await button(page, 'Boxes of files').click();
   await expect(page.locator(group).first()).toBeVisible();
   await nextFrames(page);
 }
@@ -361,8 +364,11 @@ test('Tab brings each part of an opened box into sight, and scrolls no page', as
     await page.keyboard.press('Tab');
   }
 
-  expect(stops).toBeGreaterThan(5 + 68);
-  expect(stops).toBeLessThanOrEqual(5 + 68 + 6);
+  const checkBoxes = await box.locator(SHARED_PARTS.checkBox).count();
+
+  expect(checkBoxes).toBeGreaterThan(5);
+  expect(stops).toBeGreaterThan(5 + 68 + checkBoxes);
+  expect(stops).toBeLessThanOrEqual(5 + 68 + checkBoxes + 6);
 });
 
 test('an opened box shows its files, their cards and the lines between them, which the mouse opens', async ({
@@ -473,7 +479,7 @@ test('an opened box is accessible, with whole words, in light, dark and high con
     await openFolder(page);
 
     for (const press of ['Detailed', 'Compact']) {
-      await button(page, press).click();
+      await pressTool(page, press);
       await nextFrames(page);
       expect(await cutWords(page)).toEqual([]);
 
@@ -530,6 +536,8 @@ for (const width of [WIDE.width, 860, 480, 360]) {
         edgeUses: linked(...rest.map((name) => `${name} > ${first}`)),
       }),
     );
+
+    await closeBoxes(page);
 
     const round = page.locator(roundButton);
 
@@ -589,14 +597,18 @@ for (const { width, isOpen, withCode } of [
 
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await showMapOf(page, served, smallChange());
+    await answerWith(page, smallChange());
 
     if (withCode) {
+      await page.goto(served.address);
+      await page.getByRole('link', { name: /^Story 1 / }).click();
       await page.locator(SHARED_PARTS.card).first().press('Enter');
       await expect(panelOf(page)).toBeVisible();
+      await button(page, 'Back to Files').press('Enter');
+    } else {
+      await showMap(page, served);
     }
 
-    await button(page, 'Boxes of files').click();
     await expect(isOpen ? openNow : closedNow).toHaveCount(2);
     await nextFrames(page);
 
@@ -624,10 +636,12 @@ for (const { width, isOpen, withCode } of [
     await nextFrames(page);
     await expect(isOpen ? openNow : closedNow).toHaveCount(2);
 
-    await button(page, 'Boxes of files').click();
-    await expect(page.locator(group)).toHaveCount(0);
-    await button(page, 'Boxes of files').click();
-    await expect(isOpen ? openNow : closedNow).toHaveCount(2);
+    for (const map of ['Folders', 'Stories']) {
+      await pressTool(page, map);
+      await expect(page.locator(group)).toHaveCount(0);
+      await pressTool(page, 'Files');
+      await expect(isOpen ? openNow : closedNow).toHaveCount(2);
+    }
   });
 }
 

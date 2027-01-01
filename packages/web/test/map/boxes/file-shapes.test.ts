@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { cardInBox, type CardInBox } from '../../../src/map/boxes/card-in-box.js';
-import { cardPlaces, fileShapes, type FileShape } from '../../../src/map/boxes/file-shapes.js';
+import {
+  cardPlaces,
+  fileNameWidth,
+  fileShapes,
+  type FileShape,
+} from '../../../src/map/boxes/file-shapes.js';
 import { CardMode } from '../../../src/map/card-text.js';
+import { fileOfCards } from '../../helpers/cards-of-a-file.js';
+import { found } from '../../helpers/found.js';
 import { madeUpChange } from '../../helpers/made-up-change.js';
 
 const letterOf = (index: number): string => String.fromCharCode(65 + Math.floor(index / 26));
@@ -54,8 +61,8 @@ describe('the shapes of an opened file', () => {
 
   it('are as wide as the cards or the title need, and as high as the cards', () => {
     expect(sizesOf(fileShapes(fileWith(5), CardMode.compact))).toEqual([
-      '1: 139 × 200',
-      '2: 139 × 136',
+      '1: 135 × 200',
+      '2: 138 × 136',
       '3: 203 × 104',
       '5: 333 × 72',
     ]);
@@ -67,8 +74,23 @@ describe('the shapes of an opened file', () => {
 
   it('have room for a long name, its number of cards and a check box', () => {
     expect(sizesOf(fileShapes(fileWith(1, 'n'.repeat(30)), CardMode.compact))).toEqual([
-      '1: 352 × 72',
+      '1: 310 × 72',
     ]);
+  });
+
+  it.each([
+    { cards: 'c'.repeat(7), title: 86, holds: '6 of 7 and a check box' },
+    { cards: 'C'.repeat(7), title: 102, holds: 'the same and a ring' },
+    { cards: 'c'.repeat(28), title: 101, holds: '26 of 28 and a check box' },
+    { cards: 'C'.repeat(28), title: 117, holds: 'the same and a ring' },
+    { cards: 'c'.repeat(5) + 'u'.repeat(7), title: 86, holds: '12, or 4 of 5, and a check box' },
+    { cards: 'uu', title: 16, holds: 'the number of unchanged cards' },
+  ])('have room beside the name for $holds: $cards', ({ cards, title }) => {
+    const name = 'n'.repeat(60);
+    const file = { name, cards: fileOfCards(cards).cards.map((card) => cardInBox(card, () => 0)) };
+    const [shape] = fileShapes(file, CardMode.compact);
+
+    expect(Math.round(found(shape).width - fileNameWidth(name))).toBe(title);
   });
 });
 

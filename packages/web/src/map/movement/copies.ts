@@ -1,4 +1,6 @@
 import { BoxKind } from '../../ui/frame.js';
+import { PRESS } from '../../ui/values.js';
+import { BESIDE_CHECK_BOX } from '../boxes/file-shapes.js';
 import { PieceKind, type Piece } from './pieces.js';
 
 /** On the map while its boxes are seen moving above it, and it isn't seen itself. */
@@ -77,6 +79,25 @@ function elementOf({ id, kind }: Piece): Element | null {
   }
 }
 
+/** At the right end of its card, which has another width on the way. */
+function copyCheckBoxBeside(card: Element): HTMLElement[] {
+  const next = card.nextElementSibling;
+
+  if (next?.matches('[data-is-check-box]') !== true) {
+    return [];
+  }
+
+  const copy = copyOf(next);
+
+  Object.assign(copy.style, {
+    left: 'auto',
+    right: `${String(BESIDE_CHECK_BOX)}px`,
+    top: `calc(50% - ${String(PRESS['press-small'] / 2)}px)`,
+  });
+
+  return [copy];
+}
+
 /** Fills the piece that it is put in, and has the look that its element on the map has now. */
 export function copyFor(piece: Piece, map: Element): Copy | undefined {
   const element = elementOf(piece);
@@ -99,8 +120,14 @@ export function copyFor(piece: Piece, map: Element): Copy | undefined {
     removeAll(inIt);
   }
 
+  const layer = newLayer(asOnMap(copy, element, map));
+
+  if (kind === PieceKind.card) {
+    copy.after(...copyCheckBoxBeside(element));
+  }
+
   return {
-    element: newLayer(asOnMap(copy, element, map)),
+    element: layer,
     behind: kind === PieceKind.whole ? [] : all(copy, '[data-is-behind]'),
     cards: kind === PieceKind.file ? inIt : [],
   };

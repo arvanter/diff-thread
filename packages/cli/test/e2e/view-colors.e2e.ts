@@ -23,7 +23,7 @@ import {
   FILLED_BEHIND_WORDS,
   FILLED_OTHERWISE,
   FRAMED,
-  MAIN_BUTTON,
+  MAIN_BUTTONS,
   ALL_ON,
   contrastOfDrawn,
   drawnColors,
@@ -31,13 +31,15 @@ import {
   type DrawnColors,
 } from './helpers/drawn-colors.js';
 import {
-  HIGH,
   answerWith,
   button,
   closeChanges,
+  HIGH,
   nextFrames,
   openChange,
+  pressTool,
   showMapOf,
+  showStoriesOf,
   type OpenChange,
 } from './helpers/open-change.js';
 
@@ -73,13 +75,14 @@ const VIEWS = [
     change: smallChange,
     section: 'map',
     presses: [
+      'Stories',
       'Detailed',
       'Path of story 1',
       'Clear the path',
       /^Callers not updated \(/,
       /^pay, /,
       'Side by side',
-      'Mark as reviewed',
+      'Reviewed',
       'line 3: pay references log',
       /^Circular dependency: /,
       'Close all',
@@ -89,7 +92,7 @@ const VIEWS = [
     change: changeInFolders,
     section: 'map',
     presses: [
-      'By folder',
+      'Folders',
       'Close all',
       'Uses src/lib: 2 links',
       'Used src/money: 1 old link',
@@ -100,16 +103,24 @@ const VIEWS = [
   {
     change: everyKind,
     section: 'map',
-    presses: ['Boxes of files', /^src\/settle\.ts, /, 'Detailed'],
+    presses: [
+      'Files',
+      /^src\/settle\.ts, /,
+      'Next, and mark as reviewed',
+      'View',
+      'Detailed',
+      /^Open /,
+      /^Reviewed: src/,
+    ],
   },
-  { change: everyFile, section: 'map', presses: ['Boxes of files', 'Detailed'] },
+  { change: everyFile, section: 'map', presses: ['Files', 'Detailed'] },
   {
     change: aroundAPick,
     section: 'map',
-    presses: ['Boxes of files', /^p1$/, /^src\/p\.ts, /, 'line 3: p1 references b3', 'Clear'],
+    presses: ['Files', /^p1$/, /^src\/p\.ts, /, 'line 3: p1 references b3', 'Clear'],
   },
-  { change: () => linesOfEachKind(1), section: 'map', presses: ['Boxes of files'] },
-  { change: usedByMany, section: 'map', presses: ['Boxes of files', /lines behind boxes$/] },
+  { change: () => linesOfEachKind(1), section: 'map', presses: ['Files'] },
+  { change: usedByMany, section: 'map', presses: ['Files', /lines behind boxes$/] },
   { change: changeWithLostCode, section: 'gaps', presses: ['lost'] },
 ];
 
@@ -132,14 +143,16 @@ async function lookAround(
       await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
 
       if (section === 'map') {
-        await expect(page.locator(`${PARTS.card}, ${PARTS.box}`).first()).toBeVisible();
+        await expect(
+          page.locator(`${PARTS.card}, ${PARTS.box}, ${PARTS.group}`).first(),
+        ).toBeVisible();
       }
 
       await nextFrames(page);
       look(await drawnColors(page), `${colorScheme}, ${section}`);
 
       for (const press of presses) {
-        await button(page, press).first().press('Enter');
+        await pressTool(page, press);
 
         await closeBoxesAfter(page, press);
         await nextFrames(page);
@@ -176,6 +189,49 @@ test('what can be pressed has a frame that can be seen, in light and in dark', a
   });
 });
 
+test('the theme that is chosen in “View” looks like that of a system that asks for it', async ({
+  page,
+}) => {
+  const pictureWith = async (colorScheme: 'light' | 'dark', theme: string): Promise<Buffer> => {
+    await page.goto('about:blank');
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await showMapOf(page, served, everyKind());
+    await button(page, /^src\/settle\.ts, /).click();
+    await pressTool(page, theme);
+    await nextFrames(page);
+
+    return page.screenshot({ fullPage: true });
+  };
+
+  const schemeOfPage = (): Promise<string> =>
+    page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+
+  await page.setViewportSize(HIGH);
+
+  const [light, dark] = [await pictureWith('light', 'System'), await pictureWith('dark', 'System')];
+
+  expect(light.equals(dark)).toBe(false);
+  expect(dark.equals(await pictureWith('light', 'Dark'))).toBe(true);
+  expect(await schemeOfPage()).toBe('dark');
+  expect(light.equals(await pictureWith('dark', 'Light'))).toBe(true);
+  expect(await schemeOfPage()).toBe('light');
+});
+
+test('high contrast colors count over a theme that was chosen before', async ({ page }) => {
+  await page.setViewportSize(HIGH);
+  await showMapOf(page, served, smallChange());
+  await pressTool(page, 'Dark');
+  await page.emulateMedia({ forcedColors: 'active' });
+
+  const values = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+
+    return ['--bg', '--ink', '--strength-glow'].map((name) => style.getPropertyValue(name));
+  });
+
+  expect(values).toEqual(['Canvas', 'CanvasText', '0']);
+});
+
 function framesOf(found: Locator): Promise<string[]> {
   return found.evaluateAll((all) => [
     ...new Set(all.map((each) => getComputedStyle(each).borderTopColor)),
@@ -193,7 +249,7 @@ test('a frame says what a path and “Show only” leave out, on the map and in 
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, served, everyKind());
+  await showStoriesOf(page, served, everyKind());
 
   const map = page.getByRole('main');
 
@@ -230,7 +286,7 @@ test('a closed box that is left out has the frame that the legend shows for it',
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, served, everyKind());
+  await showStoriesOf(page, served, everyKind());
   await button(page, 'Close all').click();
 
   const boxes = page.locator(PARTS.box);
@@ -266,7 +322,8 @@ test('only the main button is blue, and all that is on has the color of words', 
       const ground = behind.at(-1);
       const isRight = isOn
         ? isDeepStrictEqual(ground, fills.ink)
-        : isDeepStrictEqual(ground, fills.path) === looks.includes(MAIN_BUTTON);
+        : isDeepStrictEqual(ground, fills.path) ===
+          MAIN_BUTTONS.some((each) => looks.includes(each));
 
       if (!isRight && !FILLED_OTHERWISE.some((each) => looks.includes(each))) {
         wrong.push(`${where}: “${what}”`);
@@ -276,7 +333,10 @@ test('only the main button is blue, and all that is on has the color of words', 
     }
   });
 
-  expect({ wrong, neverSeen: [MAIN_BUTTON, ...ALL_ON].filter((each) => !seen.has(each)) }).toEqual({
+  expect({
+    wrong,
+    neverSeen: [...MAIN_BUTTONS, ...ALL_ON].filter((each) => !seen.has(each)),
+  }).toEqual({
     wrong: [],
     neverSeen: [],
   });
@@ -351,7 +411,7 @@ test('the dot of a dimmed card is as gray as its words in high contrast colors',
 }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.setViewportSize(HIGH);
-  await showMapOf(page, served, smallChange());
+  await showStoriesOf(page, served, smallChange());
   await button(page, /^Callers not updated \(/).click();
 
   const dots = await page.locator(`${PARTS.card}${DIMMED}:has(${PARTS.dot})`).evaluateAll(
@@ -380,7 +440,7 @@ test('a closed box that a path leaves out says so in high contrast colors, also 
   await page.emulateMedia({ forcedColors: 'active' });
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, changeInFolders());
-  await button(page, 'By folder').click();
+  await pressTool(page, 'Folders');
   await button(page, 'Close all').click();
   await button(page, /^Gap \(/).click();
   await button(page, 'Uses src/lib: 2 links').click();
@@ -401,7 +461,7 @@ test('an open card that a path leaves out has the frame of the others there in h
 }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.setViewportSize(HIGH);
-  await showMapOf(page, served, smallChange());
+  await showStoriesOf(page, served, smallChange());
   await button(page, /^refund/).click();
   await button(page, 'Path of story 1').click();
 

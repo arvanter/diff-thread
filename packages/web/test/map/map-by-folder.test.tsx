@@ -1,22 +1,27 @@
 import { FactKind, MechanicalReason, type ReviewPackage } from '@diffthread/core/types';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { MapKind } from '../../src/map/map-state.js';
 import { changeInFolders } from '../helpers/change-in-folders.js';
 import { hostOf } from '../helpers/host.js';
 import { linksBetween } from '../helpers/linked.js';
 import {
   boxesOnMap,
   circleButtons,
+  goToFolders,
+  goToStories,
   inPanel,
   isOpen,
+  mapNow,
   movingMap,
   onScreen,
   panel,
   pathLines,
   press,
-  pressLine,
   pressableLines,
+  pressLine,
   showMap,
+  showStories,
   status,
   stopNamed,
   stopNames,
@@ -42,11 +47,9 @@ import {
 
 const COVERS = 'The map covers the change and the code near it, not the whole repository.';
 
-const byFolder = (): HTMLElement => tool('Group', 'By folder');
-
 function showFolders(reviewPackage = changeInFolders()): void {
   showMap(reviewPackage);
-  press(byFolder());
+  goToFolders();
 }
 
 const boxes = (): HTMLElement[] => [...movingMap().querySelectorAll<HTMLElement>(SHARED_PARTS.box)];
@@ -111,13 +114,13 @@ afterEach(() => {
 
 describe('the map by folder', () => {
   it('has a box for each folder, with each piece of code once and no tag', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
 
-    expect(byFolder().getAttribute('aria-pressed')).toBe('false');
+    expect(mapNow()).not.toBe(MapKind.folder);
 
-    press(byFolder());
+    goToFolders();
 
-    expect(byFolder().getAttribute('aria-pressed')).toBe('true');
+    expect(mapNow()).toBe(MapKind.folder);
     expect(titles()).toEqual(HIGHEST);
     expect(HIGHEST.map(cardsIn)).toEqual([
       ['log'],
@@ -142,36 +145,36 @@ describe('the map by folder', () => {
   });
 
   it('is not the map by story any more, which comes back as it was', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
     press(stopNamed('Story 2: refund'));
 
     const before = stopNames();
 
-    press(byFolder());
+    goToFolders();
     press(stopNamed('Folder src/lib'));
 
     const folders = stopNames();
 
-    press(byFolder());
+    goToStories();
 
     expect(stopNames()).toEqual(before);
     expect(screen.queryByRole('group', { name: 'Folders' })).toBeNull();
 
-    press(byFolder());
+    goToFolders();
 
     expect(stopNames()).toEqual(folders);
     expect(folders).not.toEqual(before);
   });
 
   it('keeps the kind of cards, the filter and what is followed', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
     press(tool('Cards', 'Detailed'));
     press(tool('Show only', /^Gap/));
     press(stopNamed(/^amount/));
 
     const followed = status();
 
-    press(byFolder());
+    goToFolders();
 
     expect(tool('Cards', 'Detailed').getAttribute('aria-pressed')).toBe('true');
     expect(tool('Show only', /^Gap/).getAttribute('aria-pressed')).toBe('true');
@@ -187,11 +190,11 @@ describe('the map by folder', () => {
     const moved = viewNow();
 
     press(tool('Folders', 'Level down'));
-    press(byFolder());
+    goToStories();
 
     expect(viewNow()).not.toEqual(moved);
 
-    press(byFolder());
+    goToFolders();
     press(tool('Folders', 'Level up'));
 
     expect(viewNow()).toEqual(moved);
@@ -199,7 +202,7 @@ describe('the map by folder', () => {
 
   it('is as it was after another section', async () => {
     await openMap(hostOf(changeInFolders()));
-    press(byFolder());
+    goToFolders();
     press(stopNamed('Folder src/money'));
     fireEvent.keyDown(movingMap(), { key: 'ArrowDown' });
 
@@ -252,7 +255,7 @@ describe('the map by folder', () => {
     expect(legend()).toContain('Links from one folder to another');
     expect(legend()).toContain('Links from one folder to another that only the old code had');
 
-    press(byFolder());
+    goToStories();
 
     expect(legend()).toMatch(/another story shows.*Read next/u);
     expect(legend()).not.toContain(COVERS);
@@ -283,11 +286,11 @@ describe('the map by folder', () => {
   });
 
   it('has no button for the links that are not in the reading order', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
 
     expect(screen.queryByRole('group', { name: 'Links' })).not.toBeNull();
 
-    press(byFolder());
+    goToFolders();
 
     expect(screen.queryByRole('group', { name: 'Links' })).toBeNull();
   });
@@ -299,7 +302,7 @@ describe('the map by folder', () => {
       via: [at('log')],
     });
 
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(at('a')), past('b')), story(modified(at('c')), past('d'))],
         context: { symbols: [unchanged(at('log'), 4)], edges: [], frontier: [] },
@@ -310,16 +313,16 @@ describe('the map by folder', () => {
 
     expect(status()).toBe('Widely used: on 2 cards.');
 
-    press(byFolder());
+    goToFolders();
 
     expect(tool('Show only', 'Widely used (1)').getAttribute('aria-pressed')).toBe('true');
     expect(status()).toBe('Widely used: on 1 card.');
   });
 
   it('keeps the card of the open code in sight', () => {
-    showMap(fourFolders());
+    showStories(fourFolders());
     press(stopNamed(/^d4/));
-    press(byFolder());
+    goToFolders();
 
     expect(isInSight(stopNamed(/^d4/))).toBe(true);
 
@@ -524,7 +527,7 @@ describe('the box of a folder', () => {
   it('counts what is reviewed, where some of it changed', () => {
     showFolders();
     press(stopNamed(/^tax/));
-    press(inPanel('Mark as reviewed'));
+    press(inPanel('Reviewed'));
 
     expect(
       HIGHEST.map((title) => boxOf(title).querySelector(SHARED_PARTS.reviewedCount)?.textContent),
@@ -742,13 +745,13 @@ describe('following a path by folder', () => {
 
 describe('the code panel beside the map by folder', () => {
   it('opens the code of a card, and closing it gives the card the focus back', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
     press(stopNamed(/^refund/));
     press(inPanel(/^Uses.*log|^log/u));
 
     expect(textOf(within(panel()).getByRole('heading', { level: 2 }))).toBe('log');
 
-    press(byFolder());
+    goToFolders();
 
     const log = stopNamed(/^log/u);
 
@@ -782,12 +785,12 @@ describe('the code panel beside the map by folder', () => {
 
   it('goes back to the map by story for a story of the overview', async () => {
     await openMap(hostOf(changeInFolders()));
-    press(byFolder());
+    goToFolders();
     await goToSection('Overview', 'feat/order-refunds');
     await goToSection(screen.getByRole('link', { name: 'Story 2 refund' }), 'Map of the change');
     await waitForMap();
 
-    expect(byFolder().getAttribute('aria-pressed')).toBe('false');
+    expect(mapNow()).not.toBe(MapKind.folder);
     expect(document.activeElement).toBe(stopNamed('Story 2: refund'));
   });
 });

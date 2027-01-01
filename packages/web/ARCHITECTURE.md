@@ -112,7 +112,7 @@ What isn't gets 24 pixels to spare. When the map has to move, `view.ts` has thes
   another section. Below 60 % it also makes the map larger, so that it can be read.
 - **`moveIntoView`** is for what the map only follows, such as the card or the file
   whose code is open, or the box further to the right of a line whose links are listed.
-- **`moveToMiddle`** is for "Previous" and "Next": DECISIONS.md, "'Previous' and
+- **`moveToMiddle`** is for going on, with "Next" and the arrows beside it: DECISIONS.md, "'Previous' and
   'Next' bring a card into the middle".
 - **`followEdge`** is for an edge of the map that is dragged. It moves the map only as far
   as something is cut off, because free room would make it jump there. It gives free room
@@ -154,7 +154,9 @@ the drawn map with what was counted.
 ### What the three maps share
 
 `drawn-map.ts` places the one of the three maps that the state asks for, and
-`story-map.tsx` draws it. What the three drawings share is in `both-maps.tsx`.
+`story-map.tsx` draws it. What the three drawings share is in `both-maps.tsx`. The page
+opens with the boxes of files. Only the overview leads to the map by story, and nothing to
+the map by folder. Tests go there through the state (`goToFolders`, `goToMap`).
 
 For the maps by story and by folder, `model/links-past.ts` finds which code with a card
 a link leads to through code without one, and `path-ways.ts` picks the two cards or
@@ -413,6 +415,11 @@ the file or the line that was pressed, and moves the map to its card, and in
 `map/map-and-panel.tsx`, which gives each its room. `code-place.ts` keeps what is read
 where it is on the screen. See DECISIONS.md, "The code panel".
 
+The panel never scrolls itself, so that the bar at its bottom and the list of the pieces
+of a file stay where they are. In a high window the code scrolls, and in a low one the
+head with it. Both stand before the code in the page, so that the keyboard doesn't go
+through all of the code to get there.
+
 ## Marks and the editor
 
 What is reviewed is a set of pieces in `app/page-memory.ts`, so it lasts until the page
@@ -421,12 +428,27 @@ on coming back to the page while one can't be opened. `model/editor-target.ts` s
 which file and line belong to a piece of code, or why there is none. See DECISIONS.md,
 "Reviewed marks and opening the editor".
 
+**The squares of a closed file** have one function for their places, `boxes/squares.ts`.
+The size of the file, the drawing, the glow and the light all use it. It gets the number
+of changed cards and never a mark, so a mark can't change the layout.
+
+**A check box on the map** stands beside the button of its card or file and not in it,
+because a button can't hold another one. So a press on it must not reach the map, and what
+moves as a copy while a box opens needs its check box copied with it.
+
+**Going on** is worked out in `code/going-on.ts`, from what is picked or else from the code
+that is open. `NextTools` draws its buttons above the map and in the code panel. They keep
+the room of their longest words, so that the button stays under the pointer. See
+DECISIONS.md, "One button marks and goes on".
+
 ## Styles
 
 The styles stand in three kinds of files:
 
 - **`ui/values.css` is the list of the page's values,** by name, for light, dark and
-  high contrast. No other style file gives one of these names a value, and
+  high contrast. The dark ones stand there twice, as a style can't share them between a
+  system that asks for them and a reviewer who chose them in "View" (`app/theme.ts`); a
+  test keeps the two equal. No other style file gives one of these names a value, and
   `test/page-styles.test.ts` checks it. What each is for stands in [the design
   system](../../docs/designs/design-system.md).
 - **`app/styles.css` has the rules for the whole page,** and for every part without a
@@ -497,7 +519,7 @@ mistyped one. What it lets pass stands in `STYLE_EXCEPTIONS` of
 
 - **Lint helps to keep the map the same on every computer.** In `src/map/boxes/`, in
   `map/fit-text.ts`, `map/layout.ts` and `map/pick/line-words.ts`, in `curve.ts` and
-  `pieces.ts` of `map/movement/`, and in five files of `model/` that groups and lines come
+  `pieces.ts` of `map/movement/`, and in six files of `model/` that groups and lines come
   from, it allows no clock, no chance, nothing that depends on a language and
   no sort without a comparator, and of `Math` only what every browser rounds the same.
   `eslint.config.js` names these files.

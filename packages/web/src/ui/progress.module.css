@@ -1,0 +1,37 @@
+.progress {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-near);
+  color: var(--mute);
+  font-size: var(--text-control);
+  line-height: var(--text-control-line);
+  --text-code: var(--text-label);
+}
+
+.bar {
+  overflow: hidden;
+  width: 84px;
+  height: 8px;
+  border: var(--stroke-frame) solid var(--wire);
+  border-radius: var(--corner-round);
+  background: var(--card);
+}
+
+.done {
+  height: 100%;
+  background: var(--done);
+}
+
+@media (max-width: 1039px) {
+  .bar {
+    width: 56px;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar,
+  .done {
+    forced-color-adjust: none;
+  }
+}

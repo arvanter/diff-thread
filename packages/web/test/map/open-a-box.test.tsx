@@ -9,7 +9,15 @@ import { reviewOf, type Review } from '../../src/model/review.js';
 import { standInForAnimations } from '../helpers/animations.js';
 import { found } from '../helpers/found.js';
 import { codeAt, linked } from '../helpers/made-up-change.js';
-import { inPanel, isOpen, movingMap, press, tool, viewNow } from '../helpers/map-page.js';
+import {
+  goToStories,
+  inPanel,
+  isOpen,
+  movingMap,
+  press,
+  tool,
+  viewNow,
+} from '../helpers/map-page.js';
 import {
   boxOnMap,
   buttonOf,
@@ -317,7 +325,7 @@ describe('the round button of a box', () => {
 
     const [view, places] = [viewNow(), placesNow()];
 
-    press(tool('Group', 'Boxes of files'));
+    goToStories();
     expect(screen.queryByRole('button', { name: 'Close used' })).toBeNull();
     changeMap((state) => ({ ...state, shown: MapKind.group }));
 
@@ -633,9 +641,7 @@ describe('what explains the map once a box is open', () => {
   const legend = (): HTMLElement => screen.getByRole('region', { name: 'What the marks mean' });
   const marks = (): string[] => within(legend()).getAllByRole('listitem').map(textOf);
   const mainText = (): string => textOf(screen.getByRole('main'));
-  const OPEN_HINT =
-    'Pick a box, a file or a card to see what references it, and what it references. Pick a file or a card to read its code.';
-  const LINES = 'A line shows which box or file references which.';
+  const NOTHING = 'Nothing selected';
   const OF_CARDS = ['On a card: this code has a warning', 'old Code that was removed'];
 
   /** A card with a warning, and a removed one in the same file. */
@@ -698,35 +704,17 @@ describe('what explains the map once a box is open', () => {
     );
   });
 
-  it('names files and cards above the map', () => {
+  it('says nothing above the map of how to pick, also with a box open', () => {
     showOpenBoxes(NONE);
 
-    expect(mainText()).not.toContain(OPEN_HINT);
-    expect(mainText()).toContain('A line shows which box references which.');
+    expect(mainText()).toContain(NOTHING);
 
     press(buttonOf('fg'));
 
-    expect(mainText()).toContain(`${OPEN_HINT} ${LINES}`);
+    expect(mainText()).toContain(NOTHING);
 
     press(buttonOf('fg'));
 
-    expect(mainText()).not.toContain(OPEN_HINT);
-  });
-
-  it('tells of lines there also when they are only between files', () => {
-    const review = reviewOf(
-      packageOf({
-        stories: [story(modified(codeAt('a/one')), fullStep(modified(codeAt('b/two')), 1))],
-        edgeUses: linked('a/one > b/two'),
-      }),
-    );
-
-    showOpenBoxes(review.groupedFiles.groups, review);
-
-    expect(mainText()).toContain(`${OPEN_HINT} ${LINES}`);
-
-    openOnly();
-
-    expect(mainText()).not.toContain('A line shows');
+    expect(mainText()).toContain(NOTHING);
   });
 });

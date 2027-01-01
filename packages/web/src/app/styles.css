@@ -6,6 +6,14 @@
   color: var(--ink);
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
@@ -515,23 +523,6 @@ li:last-child > .dot-cell::before {
   color: var(--ink);
 }
 
-.map-status[data-has-pick='true'] {
-  display: grid;
-  grid-template-columns: minmax(0, auto) auto minmax(40%, 1fr);
-}
-
-/* A screen reader hears all of it as one message. The button lies between its two parts. */
-.map-status[data-has-pick='true'] > [role='status'] {
-  display: grid;
-  grid-area: 1 / 1 / 2 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-}
-
-.map-status[data-has-pick='true'] > button {
-  grid-area: 1 / 2;
-}
-
 .map-and-panel {
   --above-map: 261px;
   --height: max(min(420px, calc(100vh - 88px)), calc(100vh - var(--above-map)));
@@ -540,7 +531,7 @@ li:last-child > .dot-cell::before {
 }
 
 .map-and-panel[data-map='group'] {
-  --above-map: 217px;
+  --above-map: 125px;
 }
 
 .map-and-panel[data-is-full='true'] {
@@ -928,13 +919,12 @@ button[data-kind] + button:not([data-kind]) {
   flex: 0 1 var(--panel-width);
   flex-direction: column;
   min-width: 340px;
-  overflow-y: auto;
+  overflow: hidden;
   border: var(--stroke-frame) solid var(--line);
   border-radius: var(--corner-box);
   background: var(--card);
 }
 
-.code-panel,
 .panel-body {
   overflow-anchor: none;
 }
@@ -943,62 +933,6 @@ button[data-kind] + button:not([data-kind]) {
   flex: 1;
   height: auto;
   min-height: 0;
-}
-
-.panel-head {
-  padding: var(--space-inside) var(--space-apart);
-  border-bottom: var(--stroke-frame) solid var(--line);
-}
-
-.panel-tools,
-.code-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-near);
-}
-
-.panel-tools > :nth-last-child(2) {
-  margin-left: auto;
-}
-
-:is(.panel-tools, .code-tools) > button[title] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.panel-tools > button[title] {
-  max-width: 11rem;
-}
-
-.code-tools > button[title] {
-  max-width: calc(50% - var(--space-near) / 2);
-}
-
-.panel-tools + * {
-  margin-top: var(--space-inside);
-}
-
-.panel-head h2 + .note {
-  margin-top: var(--space-hair);
-}
-
-.code-tools {
-  margin-top: var(--space-near);
-}
-
-.code-tools > [role='group'] {
-  margin-left: auto;
-}
-
-.tool-words {
-  flex-basis: 100%;
-  order: 1;
-}
-
-.tool-words:empty {
-  position: absolute;
 }
 
 /*
@@ -1012,15 +946,6 @@ button[data-kind] + button:not([data-kind]) {
 }
 
 .head-and-code {
-  display: contents;
-}
-
-/* Beside the list, what is above it scrolls in place of the panel, so the list covers nothing. */
-.code-panel:has(> [role='group']) {
-  overflow: hidden;
-}
-
-.code-panel:has(> [role='group']) > .head-and-code {
   position: relative;
   display: flex;
   flex: 1;
@@ -1142,11 +1067,6 @@ button[data-kind] + button:not([data-kind]) {
   margin-top: var(--space-inside);
 }
 
-.file-view > button {
-  margin-bottom: var(--space-near);
-}
-
-.file-view > * + button,
 .file-view > .note + .code-table,
 .file-view > .note + .part-of-code {
   margin-top: var(--space-near);
@@ -1319,6 +1239,11 @@ mark[data-place][data-gap] {
   outline: var(--stroke-strong) solid var(--path);
 }
 
+.visually-hidden:has(> h1:focus-visible) + [data-is-map-row] {
+  outline: var(--stroke-strong) solid var(--path);
+  outline-offset: var(--space-tight);
+}
+
 /* The tools above the map take one more row, at the same width whatever the font. */
 @media (max-width: 1260px) {
   .map-toolbar:has(~ .map-and-panel:not([data-map='group'])) > .map-tools {
@@ -1338,10 +1263,6 @@ mark[data-place][data-gap] {
   .map-and-panel:not([data-map='group']) {
     --above-map: 325px;
   }
-
-  .map-and-panel[data-map='group'] {
-    --above-map: 237px;
-  }
 }
 
 @media (max-width: 759px) {
@@ -1355,20 +1276,6 @@ mark[data-place][data-gap] {
 
   .map-and-panel[data-is-full='true'] {
     height: max(300px, calc(100vh - var(--above-map) - var(--space-near)));
-  }
-
-  .map-status[data-has-pick='true'] {
-    grid-template-columns: 1fr auto;
-  }
-
-  .map-status[data-has-pick='true'] > [role='status'] {
-    grid-row: 1 / 3;
-    grid-template-rows: subgrid;
-    justify-items: start;
-  }
-
-  .map-status[data-has-pick='true'] > button {
-    grid-area: 2 / 2;
   }
 }
 
@@ -1384,7 +1291,7 @@ mark[data-place][data-gap] {
   }
 
   .map-and-panel[data-map='group'] {
-    --above-map: 281px;
+    --above-map: 169px;
   }
 
   .map-and-panel {
@@ -1410,12 +1317,12 @@ mark[data-place][data-gap] {
   .code-panel {
     flex: none;
     min-width: 0;
-    height: max(300px, calc(var(--height) * 0.6));
+    height: max(350px, calc(var(--height) * 0.6));
   }
 }
 
 @media (max-height: 610px), (max-width: 879px) and (max-height: 870px) {
-  .code-panel:not(:has(.link-bar), :has(> [role='group'])) {
+  .code-panel:not(:has(.link-bar)) > .head-and-code {
     display: block;
   }
 
@@ -1435,32 +1342,6 @@ mark[data-place][data-gap] {
   }
 }
 
-/* A low window leaves little room for the code, so what stands above it takes less. */
-@media (max-height: 800px) {
-  .panel-head {
-    padding-block: var(--space-near);
-  }
-
-  .panel-head button {
-    min-height: var(--press-small);
-    padding-block: 0;
-  }
-
-  .panel-head > .note {
-    display: inline;
-    margin-right: var(--space-inside);
-  }
-
-  .panel-tools + *,
-  .code-tools {
-    margin-top: var(--space-near);
-  }
-
-  .code-tools {
-    row-gap: var(--space-tight);
-  }
-}
-
 @media (forced-colors: active) {
   .dot-cell::before,
   .panel-grip::before {
@@ -1474,7 +1355,10 @@ mark[data-place][data-gap] {
       [aria-pressed='true'],
       [aria-pressed='true'] *,
       :has(> [data-sign]),
-      [data-sign]
+      [data-sign],
+      [data-is-reviewed],
+      [data-is-reviewed] *,
+      [data-is-check-box] *
     ) {
     color: GrayText;
   }

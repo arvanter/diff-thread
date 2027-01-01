@@ -192,3 +192,5 @@ export const SYMBOL_WORDS: Readonly<Record<SymbolKind, string>> = {
   [SymbolKind.template]: 'template',
   [SymbolKind.styles]: 'styles',
 };
+
+export const HOW_LONG_MARKS_LAST = 'Marks last until this page is closed or loaded again.';

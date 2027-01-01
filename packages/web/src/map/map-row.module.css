@@ -1,0 +1,49 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-near) var(--space-apart);
+}
+
+.pick {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lines:empty {
+  display: none;
+}
+
+.view {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-inside);
+}
+
+/* The pick has the second row, whether something is picked or not. */
+@media (max-width: 879px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .view {
+    margin-left: auto;
+  }
+
+  .pick {
+    flex: 1 0 calc(100% - 14rem);
+    order: 1;
+  }
+
+  .lines {
+    order: 2;
+  }
+}
+
+/* Beside the room that is kept for the button, a name would have none. */
+@media (max-width: 479px) {
+  .pick {
+    flex-basis: 100%;
+    min-height: var(--press);
+  }
+}

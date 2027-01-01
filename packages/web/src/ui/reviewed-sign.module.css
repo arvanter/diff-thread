@@ -18,32 +18,11 @@
   left: calc(-1 * (var(--space-inside) + var(--space-near)));
 }
 
-[aria-pressed] .sign {
-  vertical-align: text-bottom;
-}
-
-/* An empty circle, as wide as the sign, so that a press moves nothing. */
-[aria-pressed='false'] .sign {
-  overflow: hidden;
-  background: none;
-  box-shadow: inset 0 0 0 var(--stroke-frame) var(--mute);
-  text-indent: 100%;
-}
-
-[aria-pressed='true'] .sign {
-  background: var(--bg);
-  color: var(--ink);
-}
-
 @media (forced-colors: active) {
   .sign {
     background: Highlight;
     color: HighlightText;
     outline: var(--stroke-frame) solid CanvasText;
     forced-color-adjust: none;
-  }
-
-  [aria-pressed='false'] .sign {
-    box-shadow: none;
   }
 }

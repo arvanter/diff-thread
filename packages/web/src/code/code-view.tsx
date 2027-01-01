@@ -1,6 +1,8 @@
 import type { JSX } from 'react';
 import { fileKey } from '../model/repo-files.js';
-import { Tool, Tools } from '../ui/tool.js';
+import { IconButton } from '../ui/icon-button.js';
+import { IconSign } from '../ui/icons.js';
+import { Joined } from '../ui/joined.js';
 import { FileView, canBeSideBySide, type FileViewProps } from './file-view.js';
 import type { OpenedPart, ShownRows } from './shown-rows.js';
 import { Columns } from './table-rows.js';
@@ -12,13 +14,16 @@ interface ColumnToolsProps {
 }
 
 export interface CodeViewProps
-  extends Omit<ColumnToolsProps, 'onColumns'>, Omit<FileViewProps, 'part' | 'isNamed' | 'shown'> {
+  extends ColumnToolsProps, Omit<FileViewProps, 'part' | 'isNamed' | 'shown' | 'tools'> {
   /** The path of a file that the page names already. */
   namedPath: string;
-  /** Left out where the page has the buttons for it in another place. */
-  onColumns?: ColumnToolsProps['onColumns'];
   shown: ShownRows;
 }
+
+const COLUMN_ICONS: Readonly<Record<Columns, IconSign>> = {
+  [Columns.one]: IconSign.oneColumn,
+  [Columns.two]: IconSign.twoColumns,
+};
 
 const COLUMN_WORDS: Readonly<Record<Columns, string>> = {
   [Columns.one]: 'One column',
@@ -26,21 +31,21 @@ const COLUMN_WORDS: Readonly<Record<Columns, string>> = {
 };
 
 /** Not there for code that is the same on both sides, or that only one side has. */
-export const ColumnTools = ({ parts, columns, onColumns }: ColumnToolsProps): JSX.Element | null =>
+const ColumnTools = ({ parts, columns, onColumns }: ColumnToolsProps): JSX.Element | null =>
   parts.some(({ file }) => canBeSideBySide(file)) ? (
-    <Tools title="Code">
+    <Joined name="Code">
       {Object.values(Columns).map((value) => (
-        <Tool
+        <IconButton
           key={value}
+          icon={COLUMN_ICONS[value]}
+          name={COLUMN_WORDS[value]}
           isOn={columns === value}
           onPress={() => {
             onColumns(value);
           }}
-        >
-          {COLUMN_WORDS[value]}
-        </Tool>
+        />
       ))}
-    </Tools>
+    </Joined>
   ) : null;
 
 export const CodeView = ({
@@ -52,16 +57,16 @@ export const CodeView = ({
   ...rest
 }: CodeViewProps): JSX.Element => (
   <div className="code-view">
-    {onColumns === undefined ? null : (
-      <ColumnTools parts={parts} columns={columns} onColumns={onColumns} />
-    )}
-    {parts.map((part) => (
+    {parts.map((part, index) => (
       <FileView
         key={fileKey(part.file)}
         part={part}
         columns={columns}
         isNamed={parts.length > 1 || part.file.filePath !== namedPath}
         shown={shown.get(part.file)}
+        tools={
+          index === 0 ? <ColumnTools parts={parts} columns={columns} onColumns={onColumns} /> : null
+        }
         {...rest}
       />
     ))}

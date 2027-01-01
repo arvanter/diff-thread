@@ -1,12 +1,18 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { RING, boxSizes, filePlaces } from '../../../src/map/boxes/box-sizes.js';
+import {
+  RING,
+  boxSizes,
+  filePlaces,
+  placeSquaresInFile,
+} from '../../../src/map/boxes/box-sizes.js';
 import { fileNames } from '../../../src/map/boxes/file-names.js';
 import { CardMode } from '../../../src/map/card-text.js';
 import { cardLinks } from '../../../src/model/card-links.js';
 import { fileGroups, type FileGroup, type GroupFile } from '../../../src/model/file-groups.js';
 import { Dot } from '../../../src/ui/dot.js';
+import { fileOfCards } from '../../helpers/cards-of-a-file.js';
 import { madeUpChange } from '../../helpers/made-up-change.js';
 import { mapByFolderChange } from '../../helpers/map-by-folder-change.js';
 
@@ -150,29 +156,109 @@ describe('the boxes of the change that brought the map by folder', () => {
   const groups = fileGroups(codes, cardLinks(codes, connections));
   const nameOf = fileNames(groups.flatMap(({ files }) => files.map(({ path }) => path)));
 
-  it('have the sizes that the places of the new map were tried with', () => {
+  it('have the sizes that the kept places of the map are for', () => {
     expect(groups.map((group) => sizesOf(group, CardMode.compact, nameOf))).toEqual([
-      ['211.04 × 230', '406.08 × 158', '601.12 × 122'],
-      ['227.42 × 338', '438.84 × 194', '650.26 × 158'],
-      ['237.4 × 158', '438.84 × 122', '650.26 × 86'],
-      ['211.04 × 194', '406.08 × 122', '406.08 × 122'],
-      ['209.05 × 86'],
-      ['235.99 × 338', '455.98 × 194', '675.97 × 158'],
-      ['260.18 × 338', '504.36 × 194', '748.54 × 158'],
-      ['246.85 × 230', '438.84 × 158', '650.26 × 122'],
-      ['256.3 × 86'],
+      ['191.09 × 292', '366.18 × 210', '541.27 × 164'],
+      ['226.42 × 358', '436.84 × 214', '647.26 × 178'],
+      ['237.4 × 188', '358.84 × 153', '530.26 × 96'],
+      ['232.04 × 215', '448.08 × 143', '448.08 × 143'],
+      ['209.05 × 107'],
+      ['235.99 × 358', '455.98 × 214', '675.97 × 178'],
+      ['248.18 × 348', '480.36 × 204', '712.54 × 168'],
+      ['246.85 × 230', '414.84 × 158', '614.26 × 122'],
+      ['256.3 × 96'],
     ]);
     expect(groups.map((group) => sizesOf(group, CardMode.detailed, nameOf))).toEqual([
-      ['198.9 × 310', '381.8 × 206', '564.7 × 154'],
-      ['209.05 × 466', '381.8 × 258', '564.7 × 206'],
-      ['237.4 × 206', '381.8 × 154', '564.7 × 102'],
-      ['206.46 × 258', '396.92 × 154', '396.92 × 154'],
-      ['209.05 × 102'],
-      ['227.95 × 466', '407.98 × 258', '603.97 × 206'],
-      ['220.18 × 466', '424.36 × 258', '628.54 × 206'],
-      ['246.85 × 310', '381.8 × 206', '564.7 × 154'],
-      ['256.3 × 102'],
+      ['191.09 × 372', '366.18 × 258', '541.27 × 196'],
+      ['226.42 × 486', '436.84 × 278', '647.26 × 226'],
+      ['237.4 × 236', '358.84 × 185', '530.26 × 112'],
+      ['232.04 × 279', '448.08 × 175', '448.08 × 175'],
+      ['209.05 × 123'],
+      ['227.95 × 486', '407.98 × 278', '603.97 × 226'],
+      ['248.18 × 476', '480.36 × 268', '712.54 × 216'],
+      ['246.85 × 310', '414.84 × 206', '614.26 × 154'],
+      ['256.3 × 112'],
     ]);
+  });
+});
+
+describe('a file with squares', () => {
+  const withCards = (cards: string, path = 'folder-box.tsx'): GroupFile => ({
+    ...fileOfCards(cards),
+    path,
+    lines: { added: 1, removed: 1 },
+  });
+  const widthOf = (cards: string, mode?: CardMode): string | undefined =>
+    sizesOf(groupOf('B', [withCards(cards)]), mode)[0]?.split(' ')[0];
+  const { compact, detailed } = CardMode;
+
+  /** What the name needs, and the room at both sides of it. */
+  const NAME = 114.66 + 16 + SIDES;
+
+  it('has room beside its name for up to five, and for the ring of a warning on unchanged code', () => {
+    expect(widthOf('c')).toBe(String(rounded(NAME + 8 + 9)));
+    expect(widthOf('ccCcc')).toBe(String(rounded(NAME + 8 + 53)));
+    expect(widthOf('cuU')).toBe(String(rounded(NAME + 8 + 9 + 16)));
+    expect(widthOf('ccCcc', detailed)).toBe(widthOf('ccCcc'));
+  });
+
+  it('is no wider for more of them, which stand below its name', () => {
+    expect(widthOf('cccccc')).toBe(String(rounded(NAME)));
+    expect(widthOf('c'.repeat(28))).toBe(String(rounded(NAME)));
+    expect(widthOf('c'.repeat(28), detailed)).toBe(String(rounded(NAME)));
+  });
+
+  it('is as high as its text with up to five, and has a row of 11 for each more that it needs', () => {
+    const heightOf = (count: number, mode: CardMode): number | undefined =>
+      filePlaces(groupOf('B', [withCards('c'.repeat(count))]), { width: 126, columns: 1 }, mode)[0]
+        ?.height;
+
+    expect([1, 5, 6, 8, 9, 28].map((count) => heightOf(count, compact))).toEqual([
+      28, 28, 38, 38, 49, 71,
+    ]);
+    expect([1, 5, 6, 8, 9, 28].map((count) => heightOf(count, detailed))).toEqual([
+      44, 44, 54, 54, 65, 87,
+    ]);
+  });
+
+  it.each([compact, detailed])('has them all inside it, and none on its text: %s', (mode) => {
+    const file = withCards('cCcucU'.repeat(5));
+    const [place] = filePlaces(groupOf('B', [file]), { width: 126, columns: 1 }, mode);
+    const squares = place === undefined ? [] : placeSquaresInFile(file, place, mode);
+
+    expect(squares).toHaveLength(20);
+    expect(Math.min(...squares.map(({ y }) => y))).toBe(mode === compact ? 25 : 41);
+    expect(Math.max(...squares.map(({ y, height }) => y + height))).toBe((place?.height ?? 0) - 4);
+    expect(Math.max(...squares.map(({ x, width }) => x + width))).toBeLessThanOrEqual(94);
+  });
+
+  it('moves the files below it in its column, and none beside it', () => {
+    const files = ['c'.repeat(9), 'c', 'c', 'c'].map((cards, i) =>
+      withCards(cards, `${String(i)}.ts`),
+    );
+
+    expect(
+      placesIn(groupOf('B', files), { width: 236, columns: 2 }).map(([, y, , height]) => [
+        y,
+        height,
+      ]),
+    ).toEqual([
+      [46, 49],
+      [103, 28],
+      [46, 28],
+      [82, 28],
+    ]);
+  });
+
+  it('has the rows of the width that its box gets on the grid of the map', () => {
+    const narrow = groupOf('B', [withCards('c'.repeat(11))]);
+    const [size] = boxSizes(narrow, (path) => path, compact);
+    const heightAt = (width: number): number | undefined =>
+      filePlaces(narrow, { width, columns: 1 }, compact)[0]?.height;
+
+    expect(size?.width).toBeCloseTo(NAME);
+    expect([size?.width ?? 0, 168].map(heightAt)).toEqual([49, 38]);
+    expect(size?.height).toBe(46 + 38 + 12);
   });
 });
 

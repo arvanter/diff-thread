@@ -8,15 +8,18 @@ import { linksBetween } from '../../../web/test/helpers/linked.js';
 import { SHARED_PARTS } from '../../../web/test/helpers/parts.js';
 import { modified, packageOf, story, symbolIn } from '../../../web/test/helpers/review-package.js';
 import {
-  HIGH,
   button,
   closeChanges,
+  goToMap,
+  HIGH,
   litCards,
   mapOf,
   nextFrames,
   openChange,
   panelOf,
+  pressTool,
   showMapOf,
+  showStoriesOf,
   statusOf,
   type OpenChange,
 } from './helpers/open-change.js';
@@ -58,7 +61,7 @@ function changeWithLongPaths(): ReviewPackage {
 
 async function showFolders(page: Page, reviewPackage: ReviewPackage): Promise<void> {
   await showMapOf(page, served, reviewPackage);
-  await button(page, 'By folder').click();
+  await pressTool(page, 'Folders');
   await expect(page.locator(SHARED_PARTS.folderBox).first()).toBeVisible();
 }
 
@@ -95,15 +98,12 @@ test('the map by folder is used with the keyboard alone, and by story all is as 
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, served, changeInFolders());
+  await showStoriesOf(page, served, changeInFolders());
   await tabTo(page, button(page, /^Story 2: refund/));
   await page.keyboard.press('Enter');
   await expect(button(page, /^Story 2: refund/)).toHaveAttribute('aria-expanded', 'false');
 
-  await tabTo(page, button(page, 'By folder'), 'Shift+Tab');
-  await page.keyboard.press('Space');
-  await expect(button(page, 'By folder')).toHaveAttribute('aria-pressed', 'true');
-
+  await goToMap(page, 'Folders');
   await tabTo(page, button(page, 'Level down'));
   await page.keyboard.press('Enter');
   await expect(page.getByText('Level 2 of 3')).toBeVisible();
@@ -128,8 +128,7 @@ test('the map by folder is used with the keyboard alone, and by story all is as 
   await page.keyboard.press('Enter');
   await expect(button(page, /^tax(,|$)/)).toBeFocused();
 
-  await tabTo(page, button(page, 'By folder'), 'Shift+Tab');
-  await page.keyboard.press('Space');
+  await goToMap(page, 'Stories');
   await expect(button(page, /^Story 1: pay/)).toHaveAttribute('aria-expanded', 'true');
   await expect(button(page, /^Story 2: refund/)).toHaveAttribute('aria-expanded', 'false');
   await expect(statusOf(page)).toHaveText(/^Path of tax/);
@@ -139,10 +138,10 @@ test('code opened from its second story has its one card by folder, which gets t
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, served, changeInFolders());
+  await showStoriesOf(page, served, changeInFolders());
   await page.locator(SHARED_PARTS.box).nth(1).getByRole('button', { name: /^log/ }).click();
   await expect(panelOf(page)).toBeVisible();
-  await button(page, 'By folder').click();
+  await pressTool(page, 'Folders');
 
   const card = button(page, /^log/).and(page.locator(SHARED_PARTS.card));
 
@@ -200,7 +199,7 @@ for (const { name, change } of [
       await expect(page.getByText(`Level ${String(level)} of ${String(levels)}`)).toBeVisible();
 
       for (const press of ['Open all', 'Detailed', 'Compact', 'Close all']) {
-        await button(page, press).click();
+        await pressTool(page, press);
         await nextFrames(page);
 
         expect({ level, press, overlaps: await overlaps(page) }).toEqual({
@@ -276,15 +275,15 @@ test('the zoom buttons are in the window, by story and by folder, however wide t
   for (const width of [1320, 1050, 1024, 960, 900]) {
     await page.setViewportSize({ width, height: 900 });
 
-    for (const isByFolder of [true, false]) {
-      await button(page, 'By folder').click();
-      await expect(page.locator(SHARED_PARTS.folderBox)).toHaveCount(isByFolder ? 3 : 0);
+    for (const map of ['Folders', 'Stories'] as const) {
+      await goToMap(page, map);
+      await expect(page.locator(SHARED_PARTS.folderBox)).toHaveCount(map === 'Folders' ? 3 : 0);
 
       const zoom = await button(page, 'Whole map').boundingBox();
 
-      expect({ width, isByFolder, isIn: (zoom?.y ?? NaN) + (zoom?.height ?? NaN) <= 900 }).toEqual({
+      expect({ width, map, isIn: (zoom?.y ?? NaN) + (zoom?.height ?? NaN) <= 900 }).toEqual({
         width,
-        isByFolder,
+        map,
         isIn: true,
       });
     }
@@ -332,7 +331,7 @@ test('the map by folder is accessible and offline in every state, in light and d
     await page.reload();
 
     for (const press of [
-      'By folder',
+      'Folders',
       'Detailed',
       'Level down',
       /^Gap \(/,
@@ -341,7 +340,7 @@ test('the map by folder is accessible and offline in every state, in light and d
       'Open all',
       /^refund/,
     ]) {
-      await button(page, press).first().click();
+      await pressTool(page, press);
 
       const { violations } = await new AxeBuilder({ page }).analyze();
 

@@ -147,24 +147,46 @@ About the command:
   can still have bugs.
 - **Map:** how the changed code hangs together. Pick something to see what references it
   and what it references. It covers the change and the code near it, not the whole
-  repository, and you can look at it in three ways:
-  - **By story,** which you see first: to follow the change in reading order.
-  - **By folder:** to see which parts of the project use each other.
-  - **Boxes of files:** to see which files belong together, and how those groups are linked.
-    It can't pick out stories or warnings yet.
+  repository. Files that belong together stand in one box, with lines between the boxes.
+  A story or a warning that you choose in the overview opens on a map of its own, with the
+  change story by story. "Back to Files" above that map leads back.
 - **Code, beside the map:** a piece of code before and after the change. From there you can
   go to what references it and what it references, or to the next piece in reading order.
 - **Marks:** mark code as reviewed to see how far you are. The marks are lost when you close
-  the page or load it again.
+  the page or load it again. See [Review one piece after the other](#review-one-piece-after-the-other).
 - **Gaps:** what DiffThread couldn't follow and why, and the limits on this run. Check
   these yourself.
 - **Set aside:** the changed files and lines that no story shows, such as tests, imports,
   configuration and formatting. Also code that the analysis didn't cover or couldn't
   place: check that yourself too.
 
+### Review one piece after the other
+
+"Map" is made for this. The row above it says how much of the change you have reviewed.
+"View" in that row has:
+
+- **Cards:** compact or detailed.
+- **Theme:** light or dark colors, or those of your system. The choice is for the whole
+  page, until you close it or load it again. With high contrast colors it isn't there.
+- **Shimmer:** stops the light that passes over what is picked.
+
+To go through the change:
+
+- **"✓ Next"** marks the code that is picked as reviewed, and goes to the next piece that
+  isn't. Press "Start" to begin: it opens the code of the first piece beside the map. If you
+  close the code, it stays closed while you go on. The arrows beside it go back and forth and mark nothing; point at one
+  to see which code it goes to.
+  The same buttons are at the bottom of the code panel.
+- **The check box** on a card, on a file in an open box and in the code panel marks without
+  going on, and takes the mark away again.
+- **The squares** on a file in a closed box stand for its changed code, one each: filled
+  when it is reviewed, with a dot when it has a warning.
+- **A button with only an icon** says what it does when you point at it, or reach it with
+  Tab.
+
 ### Open code in your editor
 
-"Open in editor" in the code panel opens the file in your copy of the
+"Open in editor" (`</>`) in the code panel opens the file in your copy of the
 repository, at the line the panel shows. For removed lines in code that is
 still there, that is the line that follows them.
 

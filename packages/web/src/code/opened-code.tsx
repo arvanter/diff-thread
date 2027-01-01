@@ -30,6 +30,7 @@ export const OpenedCode = ({
       parts={parts}
       namedPath={code.place.filePath}
       columns={columnsIn(panel)}
+      onColumns={actions.showColumns}
       shown={shown}
       onShow={(file, rows) => {
         changePanel((before) => showMore(before, file, rows));

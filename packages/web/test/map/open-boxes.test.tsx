@@ -342,14 +342,17 @@ describe('a pick on the map with open boxes', () => {
     }
   });
 
-  it('is on the file of the card once its box is closed', () => {
+  it('is on the square of the card, in its file, once its box is closed', () => {
     showOpenBoxes(OPEN);
     pickNow(CARD_PICKED);
     openOnly();
 
-    expect(shownLook(fileOnMap('a'))).toBe('isPicked');
-    expect(all(glow)[0]?.dataset.around).toBe('card');
-    expect(placeOf(found(all(glow)[0]))).toEqual(placeOf(fileOnMap('a'), EDGE));
+    const square = found(all(SHARED_PARTS.pickedSquare)[0]);
+
+    expect(shownLook(fileOnMap('a'))).toBe('isAround');
+    expect(fileOnMap('a').contains(square)).toBe(true);
+    expect(all(glow).map(({ dataset }) => dataset.around)).toEqual(['square']);
+    expect(placeOf(found(all(glow)[0]))).toEqual(placeOf(square));
   });
 });
 

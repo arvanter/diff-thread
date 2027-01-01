@@ -5,7 +5,20 @@
   height: 100%;
 }
 
+.face[data-has-rows='true'] {
+  justify-content: flex-start;
+  padding-top: calc(var(--space-tight) - var(--stroke-frame));
+}
+
+.glow {
+  position: absolute;
+  overflow: hidden;
+  inset: 0;
+  border-radius: inherit;
+}
+
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-near);
@@ -50,6 +63,7 @@
   display: flex;
   flex: none;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-tight);
   margin-left: auto;
 }

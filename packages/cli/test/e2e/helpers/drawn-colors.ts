@@ -4,9 +4,11 @@ import { laidOver, ratioOf, type Rgb } from '../../../../web/test/helpers/contra
 import type { MarksOfLine } from '../../../../web/test/helpers/lines-of-each-kind.js';
 import { KINDS_OF_FILE, PARTS } from './drawn-as-counted.js';
 
-export const MAIN_BUTTON = 'main h1 ~ a[href="#map"]';
+/** To the map, and on to the next card. */
+export const MAIN_BUTTONS = ['main h1 ~ a[href="#map"]', 'main button[data-is-main="true"]'];
 const TAB = 'nav a[aria-current]';
-const ON = 'main button[aria-pressed="true"]';
+const WITHOUT_FILL = `${PARTS.checkBox}, [data-is-bare]`;
+const ON = `main button[aria-pressed="true"]:not(${PARTS.checkBox})`;
 
 /** Whatever is on, in each of the styles that a button has. */
 export const ALL_ON = [
@@ -15,11 +17,10 @@ export const ALL_ON = [
   `${PARTS.folderLink}[aria-pressed="true"]`,
 ];
 
-const SIGN_IN_ON = `${ON} > [aria-hidden="true"]`;
 const OPEN_PLACE = 'mark[data-place="open"]';
 
 /** A sign with a ground of its own, and the place in the code where the reader is. */
-export const FILLED_OTHERWISE = [SIGN_IN_ON, OPEN_PLACE, PARTS.tick];
+export const FILLED_OTHERWISE = [OPEN_PLACE, PARTS.tick];
 
 /** What a path or “Show only” leaves out. */
 export const DIMMED = ':is([data-has-fact="false"], [data-is-on-path="false"])';
@@ -42,11 +43,13 @@ const LOOKS_OF_A_PICK = [PARTS.group, PARTS.file].flatMap((part) => [
 
 /** What has a frame of its own in the styles. */
 export const FRAMED = [
-  MAIN_BUTTON,
+  ...MAIN_BUTTONS,
   TAB,
   ...ALL_ON,
-  'main button[aria-pressed="false"]',
-  'main button[aria-disabled="true"]',
+  `main button[aria-pressed="false"]:not(${WITHOUT_FILL})`,
+  `main button[aria-disabled="true"]:not(${WITHOUT_FILL})`,
+  ...['none', 'some', 'all'].map((checked) => `[data-checked="${checked}"]`),
+  ...['false', 'true'].map((isReviewed) => `${PARTS.square}[data-is-reviewed="${isReviewed}"]`),
   PARTS.pathButton,
   PARTS.folderLink,
   `${PARTS.card}[data-kind="changed"]`,
@@ -68,7 +71,7 @@ export const FRAMED = [
 ];
 
 /** What is filled behind its words or its sign. */
-export const FILLED_BEHIND_WORDS = [MAIN_BUTTON, TAB, ...ALL_ON, ...FILLED_OTHERWISE];
+export const FILLED_BEHIND_WORDS = [...MAIN_BUTTONS, TAB, ...ALL_ON, ...FILLED_OTHERWISE];
 
 const ROW = '> span > span + span';
 
@@ -100,8 +103,9 @@ export interface Drawn extends Colored {
 }
 
 export interface DrawnColors {
-  /** Of what can be pressed, also a frame that should be there and isn’t. */
+  /** Of what can be pressed, of check boxes and of the squares on a closed file, also a frame that should be there and isn’t. */
   frames: Drawn[];
+  /** And the signs on buttons. */
   words: Drawn[];
   /** With their arrowheads and rings, on the map and in the legend. */
   lines: (Colored & { isOnPath: boolean; strength: number; betweenBoxes?: MarksOfLine })[];
@@ -122,7 +126,7 @@ export function contrastOfDrawn({ color, behind }: Drawn): number {
 
 export function drawnColors(page: Page): Promise<DrawnColors> {
   const names = {
-    pressable: `a, button, summary, ${PARTS.box}, ${PARTS.group}`,
+    pressable: `a, button, summary, ${PARTS.box}, ${PARTS.group}, [data-checked], ${PARTS.square}`,
     framed: FRAMED,
     looksOfWords: [...FILLED_BEHIND_WORDS, ...DIMMED_WORDS],
     dimmed: `${DIMMED}, ${DIMMED_BY_PICK}, ${DIMMED} + ${PARTS.circleButton}`,
@@ -259,9 +263,19 @@ export function drawnColors(page: Page): Promise<DrawnColors> {
         }
       }
 
+      const signs = Array.from(body.querySelectorAll<SVGElement>('button [data-icon]'))
+        .filter((sign) => sign.checkVisibility())
+        .map((sign) => ({
+          what: `the sign on ${sign.closest('button')?.ariaLabel ?? 'a button'}`,
+          color: colorOf(getComputedStyle(sign).color),
+          behind: groundsFrom(sign),
+          isDimmed: isDimmed(sign),
+          looks: looksOfWords.filter((look) => sign.closest(look) !== null),
+        }));
+
       return {
         frames,
-        words,
+        words: [...words, ...signs],
         lines,
         system: {
           CanvasText: colorNamed('CanvasText'),

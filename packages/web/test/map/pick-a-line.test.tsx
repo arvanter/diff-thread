@@ -9,8 +9,8 @@ import {
   isOpen,
   movingMap,
   press,
-  pressLine,
   pressableLines,
+  pressLine,
   showMap,
   status,
   stopNamed,
@@ -43,7 +43,6 @@ const countOf = (selector: string, state: FrameState): number =>
 
 function showBoxes(): void {
   showMap(aroundAPick());
-  press(tool('Group', 'Boxes of files'));
 }
 
 const clear = (): HTMLElement => screen.getByRole('button', { name: 'Clear' });

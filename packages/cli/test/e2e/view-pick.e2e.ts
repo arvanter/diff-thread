@@ -15,14 +15,18 @@ import { nearestTo } from './helpers/colors-in-picture.js';
 import { colorNamed, strengthOf } from './helpers/computed.js';
 import { middleOfLine } from './helpers/middle-of-line.js';
 import {
-  HIGH,
   boxOf,
   button,
   closeChanges,
+  HIGH,
   mapOf,
+  mapRowOf,
   nextFrames,
   openChange,
+  openView,
   panelOf,
+  pressShimmer,
+  pressTool,
   showMapOf,
   statusOf,
   type OpenChange,
@@ -54,13 +58,15 @@ const {
   wordsOnLine,
 } = SHARED_PARTS;
 
+/** Room for all of the map beside the code. */
+const WIDE = { width: 1800, height: 900 };
+
 const OLD_LINE = `${lineOfBoxes}[data-old-use="true"] > path`;
 
 async function showBoxes(page: Page): Promise<void> {
   await page.setViewportSize(HIGH);
   await page.goto('about:blank');
   await showMapOf(page, served, startsClosed(aroundAPick(), 'src/b.ts'));
-  await button(page, 'Boxes of files').click();
   await expect(page.locator(group).first()).toBeVisible();
 }
 
@@ -337,13 +343,23 @@ test('the bar keeps its height with a pick, also in a narrow window', async ({ p
   }
 });
 
-test('the bar shows all numbers of its longest words, at the same height', async ({ page }) => {
-  const numbers = ': referenced by code without a card, no reference from it found';
-  const after =
-    'It has no card on the map. At least 1,106 more further on, softer. The rest is faint';
+test('the row shows all of its two numbers at their longest, at the same height', async ({
+  page,
+}) => {
+  const makeLongest = (counts: (HTMLElement | SVGElement)[]): void => {
+    counts.forEach((count) => {
+      const [first, ...others] = Array.from(count.childNodes).filter(
+        (each) => each instanceof Text,
+      );
 
-  const write = (part: HTMLElement | SVGElement, text: string): void => {
-    part.textContent = text;
+      others.forEach((each) => {
+        each.data = '';
+      });
+
+      if (first !== undefined) {
+        first.data = '1,106+';
+      }
+    });
   };
 
   await showBoxes(page);
@@ -356,30 +372,44 @@ test('the bar shows all numbers of its longest words, at the same height', async
 
     await button(page, /^p1$/).click();
 
-    const label = statusOf(page).locator('[title]').locator('..');
-    const words = label.locator('> :last-child');
+    const counts = mapRowOf(page).locator(SHARED_PARTS.pickCount);
 
-    await words.evaluate(write, numbers);
-    await statusOf(page).locator('> :last-child').evaluate(write, after);
+    await expect(counts).toHaveCount(2);
+    await counts.evaluateAll(makeLongest);
 
-    const [around, inside] = [await boxOf(label), await boxOf(words)];
+    for (const count of await counts.all()) {
+      expect(await isWholeInRow(count), String(width)).toBe(true);
+    }
 
-    expect(
-      await words.evaluate(({ clientWidth, scrollWidth }) => scrollWidth - clientWidth),
-      String(width),
-    ).toBe(0);
-    expect(inside.x + inside.width, String(width)).toBeLessThanOrEqual(around.x + around.width);
-    expect(inside.y + inside.height, String(width)).toBeLessThanOrEqual(around.y + around.height);
     expect((await boxOf(mapOf(page))).y, String(width)).toBe(before.y);
 
     await button(page, 'Clear').click();
   }
 });
 
+/** Whether the row cuts nothing of it, and nothing in the row covers it. */
+function isWholeInRow(part: Locator): Promise<boolean> {
+  return part.evaluate((element, row) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const around = element.closest(row)?.getBoundingClientRect() ?? new DOMRect();
+    const isInside =
+      left >= around.left && right <= around.right && top >= around.top && bottom <= around.bottom;
+
+    return (
+      isInside &&
+      element.scrollWidth <= element.clientWidth &&
+      [left + 1, right - 1].every((x) => {
+        const there = document.elementFromPoint(x, (top + bottom) / 2);
+
+        return there !== null && (element.contains(there) || there.contains(element));
+      })
+    );
+  }, SHARED_PARTS.mapRow);
+}
+
 test('the name of a pick is whole where there is room for it', async ({ page }) => {
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, everyKind());
-  await button(page, 'Boxes of files').click();
   await closeBoxes(page);
   await button(page, /^src\/settle\.ts, /).click();
 
@@ -514,7 +544,7 @@ test('the light moves over a pick until the button stops it, and moves nothing e
       expect(await placesOn(page), `${String(what)}, with the light`).toEqual(before);
     }
 
-    await button(page, 'Moving light').click();
+    await pressShimmer(page);
     await expect(page.locator(light)).toHaveCount(0);
     expect(await runningAnimations(page), what).toBe(0);
     expect(await placesOn(page), `${String(what)}, without it`).toEqual(before);
@@ -544,7 +574,7 @@ test('the light lies right on what is picked, and lets a press through', async (
   }
 });
 
-test('the light is out while the map is zoomed, and the pick, its button and the tools stay', async ({
+test('the light is out while the map is zoomed, and the pick and the row above the map stay', async ({
   page,
 }) => {
   await showBoxes(page);
@@ -560,8 +590,7 @@ test('the light is out while the map is zoomed, and the pick, its button and the
     await page.locator(glow).count(),
     await statusOf(page).textContent(),
     await boxOf(mapOf(page)),
-    await boxOf(button(page, 'Moving light')),
-    await button(page, 'Moving light').getAttribute('aria-pressed'),
+    await boxOf(mapRowOf(page)),
   ];
 
   await press.click();
@@ -674,12 +703,14 @@ test('a reader who asked for less motion sees no light, also when that changes o
   await button(page, /^p1$/).click();
   await expect(page.locator(glow)).toHaveCount(1);
   await expect(page.locator(light)).toHaveCount(0);
-  await expect(button(page, 'Moving light')).toHaveCount(0);
+  await expect((await openView(page)).getByRole('switch')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   expect(await runningAnimations(page)).toBe(0);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator(light)).toHaveCount(3);
-  await expect(button(page, 'Moving light')).toHaveAttribute('aria-pressed', 'true');
+  await expect((await openView(page)).getByRole('switch')).toBeChecked();
+  await page.keyboard.press('Escape');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator(light)).toHaveCount(0);
@@ -818,7 +849,6 @@ test('a line and a link between two long names leave the bar and the map as they
       renamed(aroundAPick(), 'p1', to),
     ),
   );
-  await button(page, 'Boxes of files').click();
   await closeBoxes(page);
 
   const heights = async (): Promise<number[][]> => {
@@ -828,7 +858,7 @@ test('a line and a link between two long names leave the bar and the map as they
       await page.setViewportSize({ width, height: 900 });
       await nextFrames(page);
 
-      const [bar, map] = [await boxOf(statusOf(page).locator('..')), await boxOf(mapOf(page))];
+      const [bar, map] = [await boxOf(mapRowOf(page)), await boxOf(mapOf(page))];
 
       all.push([width, bar.height, map.y + (await page.evaluate(() => scrollY)), map.height]);
     }
@@ -859,7 +889,6 @@ test('a line and a link between two long names leave the bar and the map as they
 test('where a line runs behind a box, a press is for the box', async ({ page }) => {
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, usedByMany());
-  await button(page, 'Boxes of files').click();
   await closeBoxes(page);
   await expect(page.locator(group).first()).toBeVisible();
   await nextFrames(page);
@@ -898,7 +927,6 @@ test('where a line runs behind a box, a press is for the box', async ({ page }) 
 test('a press right on a line of a small map is not for the one beside it', async ({ page }) => {
   await page.setViewportSize(HIGH);
   await showMapOf(page, served, usedByMany(24));
-  await button(page, 'Boxes of files').click();
   await closeBoxes(page);
   await expect(page.locator(group).first()).toBeVisible();
   await zoomFarOut(page);
@@ -986,8 +1014,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     await page.emulateMedia({ colorScheme });
     await showBoxes(page);
+    await page.setViewportSize(WIDE);
     await button(page, /^src\/n\.ts, /).click();
     await expect(panelOf(page)).toBeVisible();
+    await button(page, 'Whole map').click();
     await nextFrames(page);
 
     for (const kind of [
@@ -1278,8 +1308,10 @@ test('the focus makes a very faint line the strongest one, with a line along bot
   const reader = await context.newPage();
 
   await showBoxes(page);
+  await page.setViewportSize(WIDE);
   await button(page, /^src\/n\.ts, /).click();
   await expect(panelOf(page)).toBeVisible();
+  await button(page, 'Whole map').click();
 
   const lines = linesOfBox(page, 'p1');
   const line = page.locator(`${lineWithFocus} > ${lineOfBoxes} > path`).first();
@@ -1439,9 +1471,8 @@ function manyLinks(): ReviewPackage {
 test('the links of a line and the reading order are each scrolled as they were', async ({
   page,
 }) => {
-  await page.setViewportSize(HIGH);
+  await page.setViewportSize({ width: HIGH.width, height: 650 });
   await showMapOf(page, served, manyLinks());
-  await button(page, 'Boxes of files').click();
   await closeBoxes(page);
 
   const pressLine = (): Promise<void> =>
@@ -1550,14 +1581,13 @@ for (const width of [1440, 600]) {
     await page.evaluate((font) => {
       document.documentElement.style.setProperty('--font-words', font);
     }, AS_WIDE_AS_COUNTED);
-    await button(page, 'Boxes of files').click();
     await nextFrames(page);
 
     const titles = page.locator(SHARED_PARTS.boxTitle);
     let count = 0;
 
     for (const press of ['Compact', 'Detailed', 'Open MapState', 'Compact']) {
-      await button(page, press).press('Enter');
+      await pressTool(page, press);
       await nextFrames(page);
 
       for (let index = 0; index < (await titles.count()); index += 1) {

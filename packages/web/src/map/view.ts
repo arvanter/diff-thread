@@ -4,12 +4,19 @@ import type { Size } from './card-text.js';
 import type { AnyLayout } from './both-maps.js';
 import { titleSize } from './folder-text.js';
 import { BOX_TOP, type Box, type PlacedBox, type PlacedStory } from './layout.js';
-import { spotsFrom, type FileSpot, type LineSpot, type MapSpot, type Spot } from './map-state.js';
+import {
+  spotsFrom,
+  type CheckBoxSpot,
+  type FileSpot,
+  type LineSpot,
+  type MapSpot,
+  type Spot,
+} from './map-state.js';
 import type { FileGroup, GroupFile } from '../model/file-groups.js';
 import type { Folder, FolderSpot } from '../model/folders.js';
 import type { PlacedCode } from '../model/placed-code.js';
 import { boxNameWidth, cornerButton, titleStripHeight } from './boxes/box-sizes.js';
-import { fileNameWidth } from './boxes/file-shapes.js';
+import { placeCheckBox, fileNameWidth } from './boxes/file-shapes.js';
 import { MARGIN, READABLE_ZOOM } from './boxes/readable-size.js';
 import {
   endAt,
@@ -373,7 +380,15 @@ function partAt({ inside }: MapBox, spot: Spot): PartOfBox | undefined {
   )[0];
 }
 
-/** Where a spot is on the map: a card, or else its file, or else the title of its box, or its button. */
+/** Undefined while its box is closed. */
+function findBoxOfCheckBox(found: MapBox, spot: CheckBoxSpot): Box | undefined {
+  const isOnCard = 'card' in spot;
+  const part = found.inside.find((there) => partOf(there.spot) === partOf(spot));
+
+  return part && (isOnCard || part.whole) ? placeCheckBox(part.box, isOnCard) : undefined;
+}
+
+/** Where a spot is on the map: a card, or else its file, or else the title of its box; or a button on one of them. */
 export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
   const found = boxWith(layout, spot);
 
@@ -381,7 +396,9 @@ export function boxOfSpot(layout: AnyLayout, spot: Spot): Box | undefined {
     return found && cornerButton(found.box);
   }
 
-  return found && (partAt(found, spot)?.box ?? found.title);
+  const checkBox = found && 'isCheckBox' in spot ? findBoxOfCheckBox(found, spot) : undefined;
+
+  return found && (checkBox ?? partAt(found, spot)?.box ?? found.title);
 }
 
 /** The same, but of the title of a box of files its name: the rest can reach far past the window. */
@@ -436,7 +453,7 @@ function nameInFocus(found: MapBox, spot: Spot): Box {
  * Of a title that can be wider than the window it is the name, so that one in sight doesn't move.
  */
 export function boxInFocus(layout: AnyLayout, spot: Spot): Box | undefined {
-  if ('isButton' in spot) {
+  if ('isButton' in spot || 'isCheckBox' in spot) {
     return boxOfSpot(layout, spot);
   }
 

@@ -21,7 +21,7 @@ import {
   toggleFact,
   toggleFolder,
   toggleFolders,
-  toggleGroups,
+  showGroups,
   spotsFrom,
   type FileSpot,
   type MapState,
@@ -83,9 +83,9 @@ function fileAt(group: FileGroup, index: number): GroupFile {
   return file;
 }
 
-const BY_STORY = firstMapState(REVIEW);
+const BY_STORY = leaveGroups(firstMapState(REVIEW));
 const BY_FOLDER = toggleFolders(BY_STORY, REVIEW);
-const BY_GROUP = toggleGroups(BY_STORY);
+const BY_GROUP = showGroups(BY_STORY);
 const CARD = { story: 1, card: '1-1' };
 
 describe('the map with boxes of files', () => {
@@ -99,18 +99,17 @@ describe('the map with boxes of files', () => {
   });
 
   it('takes the place of the map by folder, and the other way round', () => {
-    const fromFolders = toggleGroups(BY_FOLDER);
+    const fromFolders = showGroups(BY_FOLDER);
     const back = toggleFolders(fromFolders, REVIEW);
 
     expect(shownMap(fromFolders)).toBe(MapKind.group);
     expect(shownLevel(fromFolders)).toBeUndefined();
     expect(back).toEqual(BY_FOLDER);
-    expect(shownMap(toggleGroups(back))).toBe(MapKind.group);
+    expect(shownMap(showGroups(back))).toBe(MapKind.group);
   });
 
-  it('goes back by story when it is turned off, also after a while by folder', () => {
-    expect(toggleGroups(BY_GROUP)).toEqual(BY_STORY);
-    expect(shownMap(toggleGroups(toggleGroups(BY_FOLDER)))).toBe(MapKind.story);
+  it('goes back by story when it is left, also after a while by folder', () => {
+    expect(shownMap(leaveGroups(showGroups(BY_FOLDER)))).toBe(MapKind.story);
   });
 
   it('leaves the open stories and folders as they were', () => {
@@ -121,7 +120,7 @@ describe('the map with boxes of files', () => {
     }
 
     const left = toggleFolder(closeAll(BY_FOLDER), folder);
-    const away = toggleGroups(left);
+    const away = showGroups(left);
 
     expect(away.byFolder).toBe(left.byFolder);
     expect(away.openStories).toBe(left.openStories);
@@ -130,7 +129,7 @@ describe('the map with boxes of files', () => {
 });
 
 describe('going to a spot on the map with boxes of files', () => {
-  const closed = toggleGroups(closeAll(closeFolders(BY_FOLDER)));
+  const closed = showGroups(closeAll(closeFolders(BY_FOLDER)));
 
   it('leads to the file of a card, and opens no story and no folder', () => {
     const target = { target: CARD, arrival: Arrival.visit };
@@ -201,7 +200,7 @@ describe('a circle that is followed', () => {
     });
 
   it('leads by story from the overview, and opens the story of its card', () => {
-    const state = fromOverview(toggleGroups(closeAll(BY_STORY)));
+    const state = fromOverview(showGroups(closeAll(BY_STORY)));
 
     expect(shownMap(state)).toBe(MapKind.story);
     expect(state.picked).toEqual({ kind: PickedKind.circle, circle });

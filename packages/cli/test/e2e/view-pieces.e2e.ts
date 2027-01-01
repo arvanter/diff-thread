@@ -21,8 +21,10 @@ import {
   closeChanges,
   mapOf,
   nextFrames,
+  nextInPanel,
   openChange,
   panelOf,
+  previousInPanel,
   showMapOf,
   type OpenChange,
 } from './helpers/open-change.js';
@@ -73,6 +75,7 @@ const FILE = /^src\/requests\.ts, /;
 const LIST = { name: /pieces of code in/ };
 
 const listOf = (page: Page): Locator => panelOf(page).getByRole('group', LIST);
+const barOf = (page: Page): Locator => panelOf(page).locator(SHARED_PARTS.panelBar);
 const rowsOf = (page: Page): Locator => listOf(page).getByRole('button');
 const openRowOf = (page: Page): Locator => listOf(page).locator('[aria-current="true"]');
 const titleOf = (page: Page): Locator => panelOf(page).getByRole('heading', { level: 2 });
@@ -90,7 +93,6 @@ const WINDOWS = [
 async function showBoxes(page: Page): Promise<void> {
   await page.goto('about:blank');
   await showMapOf(page, served, manyPieces());
-  await button(page, 'Boxes of files').click();
   await closeBoxes(page);
   await expect(page.locator(SHARED_PARTS.group).first()).toBeVisible();
 }
@@ -175,7 +177,7 @@ test('the list moves nothing above the code when it comes or goes', async ({ pag
   const placesOf = async (): Promise<unknown> => [
     await boxOf(panelOf(page)),
     await boxOf(titleOf(page)),
-    await boxOf(button(page, /^Next: /)),
+    await boxOf(nextInPanel(page)),
     await boxOf(button(page, 'Full screen')),
     (await boxOf(codeOf(page))).y,
   ];
@@ -190,9 +192,9 @@ test('the list moves nothing above the code when it comes or goes', async ({ pag
 
     const withList = await placesOf();
 
-    await button(page, /^Previous: /).click();
+    await previousInPanel(page).click();
     await expect(listOf(page)).toHaveCount(0);
-    await button(page, /^Next: /).click();
+    await nextInPanel(page).click();
     await expect(titleOf(page)).toHaveText(nameAt(1));
     await nextFrames(page);
 
@@ -368,7 +370,7 @@ test('the way back to a piece in a low window leaves its code to the keyboard', 
   await expect.poll(placeOfCode).toBeGreaterThan(before);
 });
 
-test('the list takes a third of the panel at most, at its lower edge, and shows what is open', async ({
+test('the list takes a third of the panel at most, right above its bar, and shows what is open', async ({
   page,
 }) => {
   for (const [width, height] of WINDOWS) {
@@ -378,10 +380,12 @@ test('the list takes a third of the panel at most, at its lower edge, and shows 
     await expect(openRowOf(page)).toBeVisible();
 
     const [panel, list] = [await boxOf(panelOf(page)), await boxOf(listOf(page))];
+    const bar = await boxOf(barOf(page));
 
     expect(list.height, String(width)).toBeLessThanOrEqual(Math.ceil(panel.height / 3));
+    expect(Math.abs(bar.y - list.y - list.height), String(width)).toBeLessThanOrEqual(1);
     expect(
-      Math.abs(panel.y + panel.height - list.y - list.height),
+      Math.abs(panel.y + panel.height - bar.y - bar.height),
       String(width),
     ).toBeLessThanOrEqual(1);
     expect(await isOpenRowInSight(page), String(width)).toBe(true);
@@ -413,7 +417,10 @@ test('the list covers no code and nothing that has the focus', async ({ page }) 
     let count = 0;
 
     for (; await isInPanel(); count += 1) {
-      if ((await focused.count()) > 0 && (await listOf(page).locator(':focus').count()) === 0) {
+      const below = listOf(page).or(barOf(page)).locator(':focus');
+      const isInListOrBar = (await below.count()) > 0;
+
+      if ((await focused.count()) > 0 && !isInListOrBar) {
         const [stop, list] = [await boxOf(focused), await boxOf(listOf(page))];
 
         expect(stop.y + stop.height, `${String(width)}: ${String(count)}`).toBeLessThanOrEqual(

@@ -88,10 +88,15 @@
   --add-bg: #e2f3e7;
   --del: #a02e1b;
   --del-bg: #fbe7e2;
+  --done: #15632f;
+  --done-edge: var(--add);
+  --on-done: #ffffff;
+  --warning-on-done: #ffd34d;
 }
 
+/* Dark colors stand here twice: for a system that asks for them, and for a reviewer who does. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:where(:not([data-theme='light'])) {
     --strength-faint: 0.2;
     --strength-glow: 0.2;
 
@@ -116,7 +121,36 @@
     --add-bg: #23402f;
     --del: #ffb3a2;
     --del-bg: #4b2c27;
+    --done: #23703f;
   }
+}
+
+:root:where([data-theme='dark']) {
+  --strength-faint: 0.2;
+  --strength-glow: 0.2;
+
+  --bg: #1a2026;
+  --lane: #212930;
+  --card: #2a333b;
+  --ink: #e8edf0;
+  --mute: #a9b5be;
+  --line: #43505a;
+  --wire: #7a8b96;
+  --path: #a6bbff;
+  --path-bg: #2d3a63;
+  --out: #22b8b5;
+  --out-bg: #1e383b;
+  --both: #b981ff;
+  --both-bg: #352b52;
+  --circle: #f7a3d0;
+  --circle-bg: #55294a;
+  --risk: #f2c46d;
+  --risk-bg: #4a3a1c;
+  --add: #8fdda9;
+  --add-bg: #23402f;
+  --del: #ffb3a2;
+  --del-bg: #4b2c27;
+  --done: #23703f;
 }
 
 @media (forced-colors: active) {
@@ -146,5 +180,8 @@
     --add-bg: Canvas;
     --del: CanvasText;
     --del-bg: Canvas;
+    --done: Highlight;
+    --on-done: Canvas;
+    --warning-on-done: Canvas;
   }
 }

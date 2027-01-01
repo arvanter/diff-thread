@@ -188,6 +188,8 @@ function drawOpened({
           file={openedFile({ isRemoved, isUnchanged })}
           mode={CardMode.compact}
           look={LOOKS[look]}
+          reviewed={{ count: 0, all: 0 }}
+          checkBox={null}
           onPress={NOTHING}
           onFocus={NOTHING}
         >
@@ -313,11 +315,15 @@ describe('the look of a file with a state', () => {
     ['coming in', changed, ['in-bg with a stripe', 'in lit solid', 'ink']],
     ['further on', changed, ['card with a stripe', 'in link solid at further', 'ink']],
     ['an end', changed, ['path-bg with a stripe', 'path lit solid', 'ink']],
+    ['around', changed, ['card', 'path lit solid', 'ink']],
     ['picked', changed, ['card', 'path strong solid', 'ink']],
     ['picked', unchanged, ['card', 'path strong dashed', 'mute']],
-  ])('keeps the stripe of open code, but not on a pick: %s, %s', (look, kind, expected) => {
-    expect(drawn({ look, kind, isOpen: true })).toEqual(expected);
-  });
+  ])(
+    'keeps the stripe of open code, but not on a pick or around it: %s, %s',
+    (look, kind, expected) => {
+      expect(drawn({ look, kind, isOpen: true })).toEqual(expected);
+    },
+  );
 
   it('has its own frame only where no other is drawn over that, and as wide in each', () => {
     const files = Object.keys(LOOKS).map((look) => {
@@ -467,7 +473,7 @@ describe('a frame in high contrast colors', () => {
     }
   });
 
-  it('has a stripe on open code, but none on a pick, and the words stay in their place', () => {
+  it('has a stripe on open code, but none on a pick or around it, and the words stay in their place', () => {
     const files = ALL.map((look) => {
       const button = drawFile({ look, isOpen: true, rules: IN_HIGH_CONTRAST });
       const [left = '', own = '', ...room] = styled(button, [
@@ -478,7 +484,9 @@ describe('a frame in high contrast colors', () => {
     });
     const [[, , ...room] = []] = files;
 
-    expect(files).toEqual(ALL.map((look) => [look, look === 'picked' ? 'card' : 'path', ...room]));
+    expect(files).toEqual(
+      ALL.map((look) => [look, ['around', 'picked'].includes(look) ? 'card' : 'path', ...room]),
+    );
     expect(room).toEqual(['var(--stroke-stripe)', 'calc(var(--side) - var(--stroke-stripe))']);
   });
 });

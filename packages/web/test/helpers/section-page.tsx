@@ -5,7 +5,7 @@ import { usePageMemory, type PageMemory } from '../../src/app/page-memory.js';
 import type { SectionProps } from '../../src/app/section.js';
 
 const heading = createRef<HTMLHeadingElement>();
-const shown: { change?: PageMemory['change'] } = {};
+const shown: Partial<Pick<PageMemory, 'change' | 'changeReviewed'>> = {};
 
 /** Draws a section by itself, as on the first visit. */
 export function showSection(section: FunctionComponent<SectionProps>, review: Review): HTMLElement {
@@ -14,7 +14,8 @@ export function showSection(section: FunctionComponent<SectionProps>, review: Re
 
     useEffect(() => {
       shown.change = memory.change;
-    }, [memory.change]);
+      shown.changeReviewed = memory.changeReviewed;
+    }, [memory.change, memory.changeReviewed]);
 
     return createElement(section, { review, headingRef: heading, memory });
   };
@@ -28,5 +29,12 @@ export function showSection(section: FunctionComponent<SectionProps>, review: Re
 export function changeMap(...[next]: Parameters<PageMemory['change']>): void {
   act(() => {
     shown.change?.(next);
+  });
+}
+
+/** Changes the marks while the section is shown. */
+export function changeMarks(...[next]: Parameters<PageMemory['changeReviewed']>): void {
+  act(() => {
+    shown.changeReviewed?.(next);
   });
 }

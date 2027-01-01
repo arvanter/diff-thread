@@ -1,41 +1,26 @@
-import type { JSX } from 'react';
+import type { JSX, RefObject } from 'react';
 import { PanelButton } from '../code/panel-button.js';
-import { openStep } from '../code/panel-state.js';
-import { useWantsLight } from './pick/reader-wishes.js';
-import { RoomForTool, Tool, Tools } from '../ui/tool.js';
+import { Tool, Tools } from '../ui/tool.js';
 import { FACT_WORDS } from '../text/words.js';
-import { CardMode } from './card-text.js';
+import { CARD_WORDS, CardMode } from './card-text.js';
 import type { PageMemory } from '../app/page-memory.js';
-import { LinesBehindButton, RoomForLinesBehind } from './boxes/lines-behind-button.js';
-import type { LinesBehind } from './boxes/lines-behind.js';
 import { FolderTools } from './folder-tools.js';
 import {
   closeAll,
   MapKind,
-  keepInSight,
   openAll,
   showCards,
   shownFacts,
   shownMap,
   toggleFact,
-  toggleFolders,
-  toggleGroups,
-  toggleLight,
   toggleOthers,
-  type MapState,
 } from './map-state.js';
 import { MapStatus, type MapStatusProps } from './map-status.js';
-
-const CARD_WORDS: Readonly<Record<CardMode, string>> = {
-  [CardMode.compact]: 'Compact',
-  [CardMode.detailed]: 'Detailed',
-};
-
-const MOVING_LIGHT = 'Moving light';
+import { useGoBackToFiles } from './use-go-back-to-files.js';
 
 interface MapToolbarProps extends MapStatusProps {
   memory: PageMemory;
-  linesBehind: LinesBehind | undefined;
+  isFocusDueRef: RefObject<boolean>;
 }
 
 const ShowOnly = (props: MapToolbarProps): JSX.Element => {
@@ -43,11 +28,10 @@ const ShowOnly = (props: MapToolbarProps): JSX.Element => {
   const mapFacts = shownFacts(review, memory.state);
   const notGiven = review.facts.filter(({ lostImports }) => lostImports !== undefined);
   const { shownFact } = memory.state;
-  const isHidden = shownMap(memory.state) === MapKind.group;
 
   return (
     <div className="map-toolbar">
-      {isHidden || mapFacts.length + notGiven.length === 0 ? null : (
+      {mapFacts.length + notGiven.length === 0 ? null : (
         <Tools title="Show only">
           {mapFacts.map(({ kind, cards }) => (
             <Tool
@@ -124,66 +108,31 @@ const MoreTools = ({ review, memory }: BoxToolsProps): JSX.Element => {
   );
 };
 
-const LightTool = ({ memory: { state, change } }: Pick<MapToolbarProps, 'memory'>): JSX.Element =>
-  useWantsLight() ? (
-    <Tool
-      isOn={state.isLightOff === undefined}
-      onPress={() => {
-        change(toggleLight);
-      }}
-    >
-      {MOVING_LIGHT}
-    </Tool>
-  ) : (
-    <RoomForTool>{MOVING_LIGHT}</RoomForTool>
-  );
-
+/** Above the older maps. */
 export const MapToolbar = (props: MapToolbarProps): JSX.Element => {
-  const { review, memory, linesBehind } = props;
-  const { state, change, panel, placesRef } = memory;
-  const shown = shownMap(state);
-
-  const show = (next: (before: MapState) => MapState): void => {
-    change((before) => keepInSight(next(before), openStep(panel)?.card));
-  };
+  const { review, memory, isFocusDueRef } = props;
+  const shown = shownMap(memory.state);
+  const goBackToFiles = useGoBackToFiles(memory, isFocusDueRef);
 
   return (
     <>
       <div className="map-toolbar">
         <div className="map-tools">
-          <Tools title="Group">
-            <Tool
-              isOn={shown === MapKind.group}
-              onPress={() => {
-                if (placesRef.current.has(MapKind.group)) {
-                  show(toggleGroups);
-                } else {
-                  change(toggleGroups);
-                }
-              }}
-            >
-              Boxes of files
-            </Tool>
-            <Tool
-              isOn={shown === MapKind.folder}
-              onPress={() => {
-                show((before) => toggleFolders(before, review));
-              }}
-            >
-              By folder
-            </Tool>
-          </Tools>
+          <Tool
+            onPress={({ currentTarget }) => {
+              if (currentTarget instanceof Element) {
+                goBackToFiles(currentTarget);
+              }
+            }}
+          >
+            Back to Files
+          </Tool>
           {shown === MapKind.folder ? <FolderTools review={review} memory={memory} /> : null}
           {shown === MapKind.story ? <StoryTools review={review} memory={memory} /> : null}
-          {linesBehind && (
-            <LinesBehindButton memory={memory} count={linesBehind.count} isOnMap={false} />
-          )}
-          {shown === MapKind.group && linesBehind === undefined ? <RoomForLinesBehind /> : null}
         </div>
         <div className="map-tools">
           <MoreTools review={review} memory={memory} />
-          <PanelButton memory={memory} hasListButton={linesBehind !== undefined} />
-          {shown === MapKind.group ? <LightTool memory={memory} /> : null}
+          <PanelButton memory={memory} hasListButton={false} />
         </div>
       </div>
       <ShowOnly {...props} />

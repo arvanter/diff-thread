@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import type { Page } from '@playwright/test';
 import { CARD_SIDE } from '../../../../web/src/map/card-text.js';
-import { SPACE } from '../../../../web/src/ui/values.js';
+import { PRESS, SPACE } from '../../../../web/src/ui/values.js';
 import { COUNTED, SHARED_PARTS } from '../../../../web/test/helpers/parts.js';
 import { mapOf } from './open-change.js';
 
@@ -44,6 +44,7 @@ const THINGS: Part[] = [
   'file',
   'openedFile',
   'roundButton',
+  'square',
 ];
 
 const PLACES = {
@@ -58,6 +59,8 @@ const PLACES = {
   file: 'a file where it was counted to be',
   opened: 'an opened file where it was counted to be',
   inFile: 'a card in a file where it was counted to be',
+  square: 'a square in its file where it was counted to be',
+  check: 'a check box in an opened file where it was counted to be',
   corner: 'the round button of a box where it was counted to be',
   whole: 'all the words of a box of files and of a file',
 };
@@ -79,6 +82,9 @@ const FILES = [
   ...KINDS_OF_FILE,
   `${PARTS.file}[aria-current="true"]`,
   `${PARTS.file} ${PARTS.ring}`,
+  `${PARTS.file} ${PARTS.square}[data-has-warning="true"]`,
+  `${PARTS.file} ${PARTS.square}[data-has-warning="false"]`,
+  `${PARTS.file} ${PARTS.square}[data-is-reviewed="true"]`,
 ];
 
 /** Of two boxes of files. */
@@ -117,7 +123,7 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     })),
     things: THINGS.map((thing) => ({ thing, isWords: WORDS.includes(thing) })),
     places: PLACES,
-    sides: { card: CARD_SIDE, cardInFile: SPACE.near },
+    sides: { card: CARD_SIDE, cardInFile: SPACE.near, checkBox: PRESS['press-small'] },
     onPurpose: Object.keys(ON_PURPOSE),
     files: FILES,
     apart: APART,
@@ -250,11 +256,12 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
     const compareCards = (box: HTMLElement, side: number): void => {
       for (const words of all(box, parts.cardWords)) {
         const card = placeOf(words.parentElement ?? box);
+        const hasCheckBox = words.parentElement?.nextElementSibling?.matches(parts.checkBox);
         const { left, right } = placeOf(words);
 
         meet(places.words, words, [
           [left - card.left, side],
-          [card.right - right, side],
+          [card.right - right, hasCheckBox === true ? side + sides.checkBox : side],
         ]);
       }
 
@@ -322,12 +329,13 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
       ]);
     };
 
-    const compareCorner = (shown: HTMLElement): void => {
+    /** Its size doesn’t come from its `style`. */
+    const compareCorner = (what: string, shown: HTMLElement): void => {
       const around = shown.offsetParent ?? map;
       const { left, top } = placeOf(around);
       const drawn = placeOf(shown);
 
-      meet(places.corner, shown, [
+      meet(what, shown, [
         [drawn.left - left - pixels(around, 'border-left-width'), parseFloat(shown.style.left)],
         [drawn.top - top - pixels(around, 'border-top-width'), parseFloat(shown.style.top)],
       ]);
@@ -346,13 +354,21 @@ export function drawnMap(page: Page): Promise<DrawnMap> {
         [places.file, parts.file],
         [places.opened, parts.openedFile],
         [places.inFile, parts.cardInFile],
+        [places.square, parts.square],
       ] as const) {
         for (const shown of all(box, part)) {
           compareWithStyle(what, shown);
         }
       }
 
-      compareCorner(one(box, parts.roundButton));
+      compareCorner(places.corner, one(box, parts.roundButton));
+
+      for (const shown of all(box, parts.checkBox)) {
+        if (shown.previousElementSibling?.matches(parts.cardInFile) === true) {
+          compareCorner(places.check, shown);
+        }
+      }
+
       compareCards(box, sides.cardInFile);
 
       for (const words of all(box, 'span, p')) {

@@ -87,9 +87,10 @@ export async function widthsAlong(
         const [first, last] = (isLevel ? [start.x, end.x] : [start.y, end.y]).sort((a, b) => a - b);
         const middle = Math.floor(isLevel ? start.y : start.x);
         const around = 8;
+        const halfway = Math.floor(isLevel ? (start.x + end.x) / 2 : (start.y + end.y) / 2);
         const ground = isLevel
-          ? colorAt(Math.floor(start.x), middle - around)
-          : colorAt(middle - around, Math.floor(start.y));
+          ? colorAt(halfway, middle - around)
+          : colorAt(middle - around, halfway);
         const whole = full.map((part, index) => part - (ground[index] ?? NaN));
         const shareOf = (found: number[]): number =>
           whole.reduce((sum, part, i) => sum + part * ((found[i] ?? NaN) - (ground[i] ?? NaN)), 0) /

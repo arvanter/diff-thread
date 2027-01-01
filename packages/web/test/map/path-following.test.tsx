@@ -13,13 +13,14 @@ import {
   isOpen,
   linesOnMap,
   movingMap,
+  nextInPanel,
   panel,
   pathButton,
   pathLines,
   press,
-  pressLine,
   pressableLines,
-  showMap,
+  pressLine,
+  showStories,
   status,
   stopNamed,
   stops,
@@ -78,7 +79,7 @@ afterEach(() => {
 
 describe('path: nothing picked', () => {
   it('lights and dims nothing, and says what can be picked', () => {
-    const page = showMap(smallChange());
+    const page = showStories(smallChange());
 
     expect(cards().map(shortName)).toEqual(EVERYTHING);
     expect([lit(), dimmed()]).toEqual([[], []]);
@@ -91,7 +92,7 @@ describe('path: nothing picked', () => {
 
 describe('path: a card', () => {
   it('lights all that leads to it and all it leads to, and dims the rest', () => {
-    const page = showMap(smallChange());
+    const page = showStories(smallChange());
 
     pickCard(/^log,/);
 
@@ -103,7 +104,7 @@ describe('path: a card', () => {
   });
 
   it('says whose path it is, what is on it and where it may go on', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log,/);
 
     expect(status()).toBe(
@@ -112,7 +113,7 @@ describe('path: a card', () => {
   });
 
   it('is told to a screen reader on each card that is on it, and on no other', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^fee/);
 
     const described = cards().filter(
@@ -126,7 +127,7 @@ describe('path: a card', () => {
   });
 
   it('draws its own lines over the others, also those between two stories', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const before = linesOnMap().length;
 
@@ -144,7 +145,7 @@ describe('path: a card', () => {
 
 describe('path: a story', () => {
   it('lights its cards and what they lead to, and opens no code', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(pathButton(2));
 
     expect(lit()).toEqual(EVERYTHING);
@@ -160,7 +161,7 @@ describe('path: a story', () => {
   });
 
   it('has the uses that only the old code had apart', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(pathButton(2));
 
     const drawn = (isOldUse: boolean): (number | undefined)[] =>
@@ -176,7 +177,7 @@ describe('path: a story', () => {
   });
 
   it('is let go when its button is pressed again', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(pathButton(1));
     press(pathButton(1));
 
@@ -185,7 +186,7 @@ describe('path: a story', () => {
   });
 
   it('is still picked after a double click on its button', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(pathButton(1));
     fireEvent.click(pathButton(1), { detail: 2 });
 
@@ -194,7 +195,7 @@ describe('path: a story', () => {
   });
 
   it('is opened when it was closed', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(tool('Stories', 'Close all'));
     press(pathButton(1));
 
@@ -203,7 +204,7 @@ describe('path: a story', () => {
   });
 
   it('leaves the code that is open as it is', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^fee/);
     press(pathButton(1));
 
@@ -216,7 +217,7 @@ describe('path: the button of an open story', () => {
   it('has room beside a title that is too long for its box', () => {
     const name = 'RefundNotificationController.loadEverythingThatStepOneNeeds';
 
-    showMap(packageOf({ stories: [story(modified(symbolAt('src/refund.ts', name)))] }));
+    showStories(packageOf({ stories: [story(modified(symbolAt('src/refund.ts', name)))] }));
     press(tool('Stories', 'Open all'));
 
     const title = stopNamed(`Story 1: ${name}`);
@@ -234,7 +235,7 @@ describe('path: closed stories', () => {
   const sizes = (): string[] => [...movingMap().querySelectorAll('.story-size')].map(textOf);
 
   it('are marked when they are on it, with how many of their pieces are', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(stopNamed('Story 2: refund'));
     pickCard(/^log,/);
 
@@ -254,7 +255,7 @@ describe('path: closed stories', () => {
   ])('say so when only their code in between is on it: $what', ({ setAside, words }) => {
     const { repoId, filePath } = log;
 
-    showMap(
+    showStories(
       packageOf({
         stories: [
           story(modified(now)),
@@ -273,7 +274,7 @@ describe('path: closed stories', () => {
   });
 
   it('are dimmed when nothing in them is on it', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(stopNamed('Story 2: refund'));
     press(pathButton(1));
 
@@ -282,7 +283,7 @@ describe('path: closed stories', () => {
   });
 
   it('say their size when they are not on it, also with a kind of fact picked', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(stopNamed('Story 2: refund'));
     press(tool('Show only', /^Gap/));
 
@@ -294,7 +295,7 @@ describe('path: closed stories', () => {
   });
 
   it('stay closed or open while another path is picked', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log,/);
     press(tool('Stories', 'Close all'));
 
@@ -342,7 +343,7 @@ describe('path: nothing is followed any more', () => {
   ];
 
   it.each(ways)('after $way, and the open code and the filter stay', ({ clear }) => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(tool('Show only', /^Widely used/));
     pickCard(/^log,/);
 
@@ -358,7 +359,7 @@ describe('path: nothing is followed any more', () => {
   });
 
   it('is not what a key means that is still held down', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log,/);
     fireEvent.keyDown(movingMap(), { key: 'Escape', repeat: true });
 
@@ -366,7 +367,7 @@ describe('path: nothing is followed any more', () => {
   });
 
   it('gives the focus to the map, since the button is gone', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log,/);
     press(screen.getByRole('button', { name: 'Clear the path' }));
 
@@ -374,7 +375,7 @@ describe('path: nothing is followed any more', () => {
   });
 
   it('is not what Escape means in the code panel, which it closes', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log,/);
     escapeOn(within(panel()).getByRole('heading', { level: 2 }));
 
@@ -385,7 +386,7 @@ describe('path: nothing is followed any more', () => {
 
 describe('path: with a kind of fact picked too', () => {
   it('is what dims the cards, while those with the fact keep their mark', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(tool('Show only', /^Gap/));
 
     const marks = (): (string | undefined)[] => cards().map(({ dataset }) => dataset.hasFact);
@@ -400,7 +401,7 @@ describe('path: with a kind of fact picked too', () => {
   });
 
   it('gives way when another kind is asked for', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^fee/);
     press(tool('Show only', /^Gap/));
 
@@ -411,13 +412,14 @@ describe('path: with a kind of fact picked too', () => {
 
 describe('path: the code panel', () => {
   it('goes along with the code that opens there, by its buttons and its lists', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log,/);
-    press(inPanel('Next: tick'));
+    press(nextInPanel());
+    press(nextInPanel());
 
     expect(status()).toMatch(/^Path of tick: /);
 
-    press(inPanel('Next: refund'));
+    press(nextInPanel());
 
     expect(status()).toMatch(/^Path of refund: /);
 
@@ -432,7 +434,7 @@ describe('path: the code panel', () => {
   });
 
   it('follows the code that Back returns to, also when nothing was followed any more', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^refund$/);
     press(inPanel('fee'));
     press(screen.getByRole('button', { name: 'Clear the path' }));
@@ -442,7 +444,7 @@ describe('path: the code panel', () => {
   });
 
   it('stays on the path when it closes, and when it shows the reading order', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log,/);
     press(inPanel('Reading order'));
 
@@ -459,7 +461,7 @@ describe('path: the code panel', () => {
   });
 
   it('is not changed by a tag, which only leads to its card', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^fee/);
     pickCard(/^pay, in story 1/);
 
@@ -478,7 +480,7 @@ describe('path: a link', () => {
     });
 
   it('is picked by a press on its line, and lights only the two cards at its ends', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pressLine(0);
 
     expect(lit()).toEqual(['pay', 'log']);
@@ -490,7 +492,7 @@ describe('path: a link', () => {
   });
 
   it('can be picked on every line of the map, also on those of the other links', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const ofTheStories = [
       'pay references log',
@@ -517,7 +519,7 @@ describe('path: a link', () => {
       symbolAt('src/page.ts', 'Page'),
     ];
 
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(template), fullStep(modified(page), 1))],
         edgeUses: [{ edge: call(template, page), uses: [] }],
@@ -533,7 +535,7 @@ describe('path: a link', () => {
   });
 
   it('is picked by its lines in the panel, also when nothing was followed any more', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard('refund');
     escapeOn(movingMap());
     press(inPanel('line 8: refund references pay'));
@@ -546,7 +548,7 @@ describe('path: a link', () => {
     const { walkthrough, ...rest } = smallChange();
     const [first, ...others] = walkthrough.edgeUses;
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -570,7 +572,7 @@ describe('path: a link', () => {
     ) as [SymbolId, SymbolId, SymbolId, SymbolId];
     const pastLog = (to: SymbolId): StoryStep => ({ ...fullStep(modified(to), 1), via: [log] });
 
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(first), pastLog(second)), story(modified(third), pastLog(fourth))],
         edgeUses: [
@@ -601,7 +603,7 @@ describe('path: a link', () => {
   });
 
   it('gives way to the code at its other end, and is followed again on the way back', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pressLine(0);
     press(inPanel('Open log'));
 
@@ -617,7 +619,7 @@ describe('path: a link at a place far into a very long line', () => {
   it('shows as much of the line as holds the place', () => {
     const file = markedFile('src/pay.ts', [`+${' '.repeat(2500)}log();${'x'.repeat(3000)}`]);
 
-    showMap(
+    showStories(
       packageOf(
         {
           stories: [story(modified(pay, file.hunk(0, 0)), fullStep(modified(log), 1))],
@@ -646,7 +648,7 @@ describe('path: a link at a place far into a very long line', () => {
 
 describe('path: the way back between two links of one piece', () => {
   it('names the link, and then all of the code', () => {
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(pay), fullStep(modified(log), 1), fullStep(modified(refund), 1))],
         edgeUses: [
@@ -668,7 +670,7 @@ describe('path: the way back between two links of one piece', () => {
   });
 
   it('names the other code when the link leads there', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^log(,|$)/);
     press(inPanel(/pay references log$/));
 
@@ -689,7 +691,7 @@ describe('path: a circle', () => {
     movingMap().querySelector<HTMLElement>('.stories')?.dataset.picked;
 
   it('is picked by its chip, and lights only the code that is part of it', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCircle();
 
     expect(lit()).toEqual(['now', 'tick']);
@@ -701,7 +703,7 @@ describe('path: a circle', () => {
   });
 
   it('is told apart from the path of a card by how it is drawn', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCard(/^tick,/);
 
     expect(drawnAs()).toBe('code');
@@ -712,7 +714,7 @@ describe('path: a circle', () => {
   });
 
   it('marks its chip while it is lit, and no card as the one that is open', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const current = (): (string | null)[] =>
       [...stops(), ...circleButtons()]
@@ -743,7 +745,7 @@ describe('path: a circle', () => {
       path: [to, from, to],
     }));
 
-    showMap({ ...rest, walkthrough: { ...walkthrough, facts } });
+    showStories({ ...rest, walkthrough: { ...walkthrough, facts } });
     pickCircle();
 
     expect(circleButtons().map((chip) => chip.getAttribute('aria-current'))).toEqual([
@@ -753,7 +755,7 @@ describe('path: a circle', () => {
   });
 
   it('dims its chip with the card that it lies on', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const looks = (): (string | undefined)[] =>
       circleButtons().map(({ dataset }) => dataset.isDimmed);
@@ -776,13 +778,13 @@ describe('path: a circle', () => {
       uses: uses.map((use) => ({ ...use, exact: false as const })),
     }));
 
-    showMap(smallChange());
+    showStories(smallChange());
     pickCircle();
 
     expect(within(panel()).getAllByRole('table')).toHaveLength(2);
 
     cleanup();
-    showMap({ ...rest, walkthrough: { ...walkthrough, edgeUses } });
+    showStories({ ...rest, walkthrough: { ...walkthrough, edgeUses } });
     pickCircle();
 
     expect(within(panel()).queryAllByRole('table')).toHaveLength(0);
@@ -790,7 +792,7 @@ describe('path: a circle', () => {
   });
 
   it('gives way to the code of one of its steps, and is lit again on the way back', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pickCircle();
     press(inPanel('src/clock.ts, line 2: now references tick'));
 
@@ -812,7 +814,7 @@ describe('path: a circle', () => {
       path: [pay, from, pay],
     }));
 
-    showMap({ ...rest, walkthrough: { ...walkthrough, facts } });
+    showStories({ ...rest, walkthrough: { ...walkthrough, facts } });
     pickCircle();
 
     expect(lit()).toEqual(['pay', 'log']);
@@ -828,7 +830,7 @@ describe('path: the legend', () => {
   const legend = (): HTMLElement => screen.getByRole('region', { name: 'What the marks mean' });
 
   it('says while there is one why it can be longer than what is lit', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const why =
       'A path can be longer than what is lit: for unchanged code, the analysis doesn’t list the uses it couldn’t follow.';
@@ -846,7 +848,7 @@ describe('path: the legend', () => {
   });
 
   it('doesn’t say so of a link, which has nothing beyond its two ends', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     pressLine(0);
 
     expect(textOf(legend())).toContain('On the path');
@@ -854,7 +856,7 @@ describe('path: the legend', () => {
   });
 
   it('says so of a link with unchanged code at one end, where the path goes on', () => {
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(pay), { ...fullStep(modified(refund), 1), via: [log] })],
         context: { symbols: [unchanged(log, 3)], edges: [], frontier: [] },
@@ -874,7 +876,7 @@ describe('path: the legend', () => {
   it('says that links off the path are still not drawn, when they go through unchanged code', () => {
     const offThePath = 'Off the path, links through unchanged code';
 
-    showMap(smallChange());
+    showStories(smallChange());
 
     expect(textOf(legend())).not.toContain(offThePath);
 
@@ -884,7 +886,7 @@ describe('path: the legend', () => {
   });
 
   it('has words of their own for a circle', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const before = entries();
 
@@ -901,7 +903,7 @@ describe('path: the legend', () => {
     const words = 'On the path, a use that only the old code had';
     const old = { side: Side.base };
 
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(pay), fullStep(modified(refund), 1))],
         edgeUses: [{ edge: call(pay, refund), uses: [useAt(3, old)] }],
@@ -920,7 +922,7 @@ describe('path: the legend', () => {
     itemsOf(screen.getByRole('region', { name: 'What the marks mean' }));
 
   it('explains the path and what is dimmed only while there is one', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const before = entries();
 

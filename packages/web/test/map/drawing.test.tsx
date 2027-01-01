@@ -20,6 +20,7 @@ import {
   press,
   pressableLines,
   showMap,
+  showStories,
   stopNamed,
   tabTo,
   tool,
@@ -54,7 +55,7 @@ afterEach(cleanup);
 
 describe('the open code', () => {
   it('is not drawn again for what changes on the map alone', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(stopNamed(/^refund/));
 
     expect(drawnFiles).toHaveBeenCalled();
@@ -69,7 +70,6 @@ describe('the open code', () => {
 
   it('is not drawn again for what changes on the map with lines behind boxes', () => {
     showMap(usedByMany());
-    press(tool('Group', 'Boxes of files'));
     drawnPanel.mockClear();
     press(stopNamed(/^src\/settings\.ts, /));
 
@@ -88,7 +88,6 @@ describe('the open code', () => {
 describe('the map with boxes of files', () => {
   it('draws only that line again for a line under the mouse, and no box', () => {
     showMap(aroundAPick());
-    press(tool('Group', 'Boxes of files'));
 
     const [line] = pressableLines();
 
@@ -110,7 +109,6 @@ describe('the map with boxes of files', () => {
 describe('the map with lines behind boxes', () => {
   it('is not drawn again when their list opens or closes', () => {
     showMap(usedByMany());
-    press(tool('Group', 'Boxes of files'));
 
     const button = screen.getByRole('button', { name: /lines behind boxes$/ });
 
@@ -131,7 +129,6 @@ describe('the map with lines behind boxes', () => {
 describe('the other boxes of files', () => {
   it('are not drawn again when a line gets the focus', () => {
     showMap(aroundAPick());
-    press(tool('Group', 'Boxes of files'));
 
     const [first, second] = movingMap().querySelectorAll<HTMLElement>(
       `${SHARED_PARTS.lineStops}:has(> :nth-child(2)) > button`,
@@ -151,7 +148,7 @@ describe('the other boxes of files', () => {
 
 describe('the cards of the map', () => {
   it('are not drawn again for what changes in the code panel alone', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     drawn.mockClear();
     press(stopNamed(/^refund/));
 
@@ -161,7 +158,7 @@ describe('the cards of the map', () => {
 
     drawn.mockClear();
 
-    for (const name of ['Show the whole file', 'Side by side', 'One column']) {
+    for (const name of ['Whole file', 'Side by side', 'One column']) {
       press(panel.getByRole('button', { name }));
     }
 

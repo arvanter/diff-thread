@@ -2,20 +2,29 @@ import { FactKind, type ReviewPackage } from '@diffthread/core/types';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { placeLinkedBoxes } from '../../src/map/boxes/linked-boxes.js';
+import { MapKind } from '../../src/map/map-state.js';
 import { changeInFolders } from '../helpers/change-in-folders.js';
 import { everyKind } from '../helpers/every-kind.js';
+import { found } from '../helpers/found.js';
 import { walkthroughOfFixture } from '../helpers/fixtures.js';
 import { hostOf } from '../helpers/host.js';
 import { linkedFiles } from '../helpers/linked-files.js';
 import {
   boxOrFile,
+  goToFiles,
+  goToFolders,
+  goToStories,
   inPanel,
   isOpen,
+  mapNow,
   movingMap,
+  nextInPanel,
   onScreen,
+  openView,
   panel,
   press,
   showMap,
+  showStories,
   status,
   stopNamed,
   stopNames,
@@ -23,7 +32,7 @@ import {
   tool,
   viewNow,
 } from '../helpers/map-page.js';
-import { goToSection, openMap, waitForMap } from '../helpers/map-of-app.js';
+import { goToSection, openMap, openStory, waitForMap } from '../helpers/map-of-app.js';
 import { partNamed, textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import {
@@ -43,14 +52,10 @@ vi.mock(import('../../src/map/boxes/linked-boxes.js'), async (importOriginal) =>
   return { ...original, placeLinkedBoxes: vi.fn(original.placeLinkedBoxes) };
 });
 
-const HINT = 'Pick a file to read its code. A line shows which box references which.';
-
-const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
-const byFolder = (): HTMLElement => tool('Group', 'By folder');
+const HINT = 'Nothing selected';
 
 function showGroups(reviewPackage: ReviewPackage): void {
   showMap(reviewPackage);
-  press(byGroup());
 }
 
 const boxes = (): HTMLElement[] => within(movingMap()).getAllByRole('group');
@@ -106,32 +111,16 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('the button for boxes of files', () => {
-  it('stands before the one for folders, and only one of the two is on', () => {
+describe('the map that the page opens with', () => {
+  it('is the one with boxes of files, and nothing on it leads to another one', () => {
     showMap(smallChange());
 
-    const isOn = (): (string | null)[] =>
-      [byGroup(), byFolder()].map((button) => button.getAttribute('aria-pressed'));
+    expect(boxNames()[0]).toMatch(/^Group /u);
 
-    expect(
-      within(screen.getByRole('group', { name: 'Group' }))
-        .getAllByRole('button')
-        .map(textOf),
-    ).toEqual(['Boxes of files', 'By folder']);
-    expect(isOn()).toEqual(['false', 'false']);
+    openView();
 
-    press(byGroup());
-
-    expect(isOn()).toEqual(['true', 'false']);
-
-    press(byFolder());
-
-    expect(isOn()).toEqual(['false', 'true']);
-
-    press(byGroup());
-    press(byGroup());
-
-    expect(isOn()).toEqual(['false', 'false']);
+    expect(screen.queryByRole('button', { name: /Folders|Stories|By folder/u })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Back to Files' })).toBeNull();
   });
 });
 
@@ -160,10 +149,10 @@ describe('the map with boxes of files', () => {
     expect(edges.flat().every((edge) => edge >= 0 && edge <= 500)).toBe(true);
   });
 
-  it('is there as a whole too when code at the bottom of it was open before', () => {
+  it('is there as a whole too when code at the bottom of it was open before', async () => {
     const change = linkedFiles(
-      ['a', 'b', 'c', 'd', 'e'],
-      ...['b', 'c', 'd', 'e'].map((file) => `a/a1 > ${file}/${file}1`),
+      ['a', 'b', 'c', 'd'],
+      ...['b', 'c', 'd'].map((file) => `${file}/${file}1 > a/a1`),
     );
 
     showGroups(change);
@@ -172,10 +161,12 @@ describe('the map with boxes of files', () => {
     const atTheBottom = boxes().findIndex((box) => Math.max(...onScreen(box)) === lowest);
     const code = /^Group (\w+)/u.exec(boxNames()[atTheBottom] ?? '')?.[1] ?? '';
 
+    expect(lowest).toBeGreaterThan(470);
+
     cleanup();
-    showMap(change);
+    await openStory(hostOf(change), /^Story 1 /u);
     press(stopNamed(new RegExp(`^${code}, `, 'u')));
-    press(byGroup());
+    goToFiles();
 
     expect(openFiles()).toHaveLength(1);
     expect(viewNow()).toEqual(whole);
@@ -183,15 +174,14 @@ describe('the map with boxes of files', () => {
 
   it('has the file of the open code in sight again when it comes back', () => {
     showMap(linkedFiles(['a', 'b'], 'a/a1 > b/b1'));
-    press(byGroup());
 
     for (let times = 0; times < 20; times += 1) {
       fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
     }
 
-    press(byGroup());
+    goToStories();
     press(stopNamed(/^b1, /));
-    press(byGroup());
+    goToFiles();
 
     const [left = NaN, , right = NaN] = onScreen(boxes()[1] ?? document.body);
 
@@ -214,15 +204,17 @@ describe('the map with boxes of files', () => {
 
     const [box = document.body] = boxes();
 
-    expect(filesIn(box).map(textOf)).toEqual([
-      'pay/index.ts1 card+7 −21',
-      'cart/index.ts1 card+3 −0',
-    ]);
+    expect(filesIn(box).map(textOf)).toEqual(['pay/index.ts+7 −2', 'cart/index.ts+3 −0']);
     expect(filesIn(box).map((file) => file.querySelectorAll(SHARED_PARTS.ring).length)).toEqual([
-      1, 0,
+      0, 0,
     ]);
+    expect(
+      filesIn(box).map((file) =>
+        [...file.querySelectorAll(SHARED_PARTS.square)].map((square) => square.childElementCount),
+      ),
+    ).toEqual([[1], [0]]);
     expect(textOf(box)).toMatch(/^Files on their own2 cards1/u);
-    expect(box.querySelectorAll(SHARED_PARTS.ring)).toHaveLength(2);
+    expect(box.querySelectorAll(SHARED_PARTS.ring)).toHaveLength(1);
   });
 
   it.each([
@@ -324,7 +316,6 @@ describe('the map with boxes of files', () => {
 
   it('is worked out once for each kind of cards, also after another section', async () => {
     await openMap(hostOf(smallChange()));
-    press(byGroup());
     press(tool('Cards', 'Detailed'));
 
     expect(placeLinkedBoxes).toHaveBeenCalledTimes(2);
@@ -333,17 +324,17 @@ describe('the map with boxes of files', () => {
     await goToSection('Map', 'Map of the change');
     await waitForMap();
     press(tool('Cards', 'Compact'));
-    press(byGroup());
-    press(byGroup());
+    goToStories();
+    goToFiles();
 
     expect(boxNames().length).toBeGreaterThan(0);
     expect(placeLinkedBoxes).toHaveBeenCalledTimes(2);
   });
 
-  it('is not worked out before it is asked for', () => {
-    showMap(smallChange());
-    press(byFolder());
+  it('is not worked out for a story that the overview leads to', async () => {
+    await openStory(hostOf(smallChange()), /^Story 1 /u);
 
+    expect(mapNow()).toBe(MapKind.story);
     expect(placeLinkedBoxes).not.toHaveBeenCalled();
   });
 });
@@ -360,12 +351,12 @@ describe('a file on the map', () => {
   it('stays marked for other code of the same file, and gives the mark to another one', () => {
     showGroups(twoBoxes('a/a1 > b/b1'));
     press(stopNamed(/^src\/a\.ts,/));
-    press(inPanel(/^Next: /));
+    press(nextInPanel());
 
     expect(textOf(within(panel()).getByRole('heading', { level: 2 }))).toBe('a2');
     expect(openFiles()).toEqual(['src/a.ts']);
 
-    press(inPanel(/^Next: /));
+    press(nextInPanel());
 
     expect(openFiles()).toEqual(['src/b.ts']);
   });
@@ -404,11 +395,11 @@ describe('a file on the map', () => {
 describe('the boxes of files with the keyboard', () => {
   const [BOX, PAY, LOG, FEE, NOW, CLOCK] = [
     'Group refund, 3 files, 4 cards, 1 with a warning',
-    'src/pay.ts, 2 cards, 1 with a warning',
-    'src/log.ts, 1 card',
-    'src/fee.ts, 1 card, removed',
+    'src/pay.ts, 2 cards, 0 of 2 reviewed, 1 with a warning',
+    'src/log.ts, 1 card, 0 of 1 reviewed',
+    'src/fee.ts, 1 card, 0 of 1 reviewed, removed',
     'Group now, 1 file, 2 cards, 1 with a warning',
-    'src/clock.ts, 2 cards, 1 with a warning',
+    'src/clock.ts, 2 cards, 0 of 1 reviewed, 1 with a warning',
   ];
   const focused = (): string => labelOf(boxOrFile(document.activeElement ?? document.body));
 
@@ -509,10 +500,11 @@ describe('the bar above the boxes of files', () => {
   it('has only what this map can do', () => {
     showGroups(everyKind());
 
-    const groups = ['Group', 'Cards', 'Stories', 'Folders', 'Links', 'Show only'];
+    openView();
+
+    const groups = ['Cards', 'Stories', 'Folders', 'Links', 'Show only'];
 
     expect(groups.filter((name) => screen.queryByRole('group', { name }) !== null)).toEqual([
-      'Group',
       'Cards',
     ]);
     expect(tool('Cards', 'Compact').getAttribute('aria-pressed')).toBe('true');
@@ -521,23 +513,14 @@ describe('the bar above the boxes of files', () => {
     expect(status()).toBe('');
   });
 
-  it('explains the lines only where there is one', () => {
-    showGroups(linkedFiles(['a', 'b']));
-
-    const page = textOf(screen.getByRole('main'));
-
-    expect(page).toContain('Pick a file to read its code.');
-    expect(page).not.toContain('A line shows');
-  });
-
   it('says nothing about a path or a warning that another map shows', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
     press(tool('Show only', /^Gap/));
     press(stopNamed(/^amount/));
 
     expect(status()).not.toBe('');
 
-    press(byGroup());
+    goToFiles();
 
     expect(status()).toMatch(/^amount: /);
     expect(screen.queryByRole('button', { name: 'Clear the path' })).toBeNull();
@@ -545,16 +528,16 @@ describe('the bar above the boxes of files', () => {
   });
 
   it('says in the empty panel that a file can be picked', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(screen.getByRole('button', { name: 'Code panel' }));
 
     expect(textOf(panel())).toContain('or a card on the map, to read its code.');
 
-    press(byGroup());
+    goToFiles();
 
     expect(textOf(panel())).toContain('Pick a piece here, or a file on the map, to read its code.');
 
-    press(byFolder());
+    goToFolders();
 
     expect(textOf(panel())).toContain('or a card on the map, to read its code.');
   });
@@ -573,7 +556,7 @@ describe('the bar above the boxes of files', () => {
     expect(live()).toHaveLength(1);
     expect(live()[0]).toContain('circle 2 of 2');
 
-    press(byGroup());
+    goToStories();
 
     expect(within(panel()).queryAllByText(/circle 2 of 2/u)).toHaveLength(1);
     expect(panel().querySelectorAll('[aria-live="polite"]')).toHaveLength(0);
@@ -582,7 +565,7 @@ describe('the bar above the boxes of files', () => {
 
 describe('the other maps after a visit to the boxes of files', () => {
   it('are as the reviewer left them, by story and by folder, with what was picked', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
     press(stopNamed('Story 2: refund'));
     press(tool('Show only', /^Gap/));
     press(stopNamed(/^send, /));
@@ -591,26 +574,26 @@ describe('the other maps after a visit to the boxes of files', () => {
 
     const byStory = [stopNames(), status(), viewNow()];
 
-    press(byGroup());
-    press(byGroup());
+    goToFiles();
+    goToStories();
 
     expect([stopNames(), status(), viewNow()]).toEqual(byStory);
 
-    press(byFolder());
+    goToFolders();
     press(stopNamed('Folder src/lib'));
 
     const inFolders = [stopNames(), status(), viewNow()];
 
-    press(byGroup());
-    press(byFolder());
+    goToFiles();
+    goToFolders();
 
     expect([stopNames(), status(), viewNow()]).toEqual(inFolders);
   });
 
-  it('do not lend their place to this one, which has its own', () => {
-    showMap(changeInFolders());
+  it('do not lend their place to this one, which has its own', async () => {
+    await openStory(hostOf(changeInFolders()), /^Story 1 /u);
     fireEvent.keyDown(movingMap(), { key: 'ArrowRight' });
-    press(byGroup());
+    goToFiles();
 
     const whole = viewNow();
 
@@ -620,11 +603,11 @@ describe('the other maps after a visit to the boxes of files', () => {
 
     expect(moved).not.toEqual(whole);
 
-    press(byGroup());
+    goToStories();
 
     expect(viewNow()).not.toEqual(moved);
 
-    press(byGroup());
+    goToFiles();
 
     expect(viewNow()).toEqual(moved);
 
@@ -649,7 +632,6 @@ describe('the other maps after a visit to the boxes of files', () => {
     },
   ])('are where “$name” in the overview leads', async ({ role, name, part, says }) => {
     await openMap(hostOf(smallChange()));
-    press(byGroup());
     await goToSection('Overview', 'feat/order-refunds');
 
     const details = partNamed(part);
@@ -658,10 +640,7 @@ describe('the other maps after a visit to the boxes of files', () => {
     await goToSection(within(details).getByRole(role, { name }), 'Map of the change');
     await waitForMap();
 
-    expect([byGroup(), byFolder()].map((each) => each.getAttribute('aria-pressed'))).toEqual([
-      'false',
-      'false',
-    ]);
+    expect(mapNow()).toBe(MapKind.story);
     expect(screen.getAllByRole('status').map(textOf).join(' ')).toMatch(says);
   });
 });
@@ -669,6 +648,10 @@ describe('the other maps after a visit to the boxes of files', () => {
 const EACH_REFERENCES_THE_OTHER = 'Each references the other';
 const ONE_WAY = 'The arrowhead points at the box that is referenced. At a dot the line only starts';
 const THICK = 'More links';
+const SQUARES =
+  'A card with changed code in a closed file: filled once it is reviewed, with a dot when it has a warning';
+const CHECK_BOX =
+  'The check box for reviewed code: not yet, some of the cards of a file, or all of it';
 const OLD = 'Links that only the old code had';
 const THROUGH = 'Links that run through unchanged code without a card';
 
@@ -688,14 +671,53 @@ describe('the legend of the boxes of files', () => {
   it('explains only the numbers of a map without anything else', () => {
     showGroups(twoBoxes());
 
-    expect(marks()).toEqual(['3 How many cards a file or a box has']);
+    expect(marks()).toEqual(['3 How many cards a file or a box has', SQUARES]);
 
     press(tool('Cards', 'Detailed'));
 
     expect(marks()).toEqual([
       '3 How many cards a file or a box has',
+      SQUARES,
       '+3 −1 The lines added and removed in the file',
     ]);
+  });
+
+  it('explains the squares while there is one, and the check box while there is one, whatever is marked', () => {
+    showGroups(twoBoxes('a/a1 > b/b1'));
+
+    const roundButtons = (): HTMLElement[] => [
+      ...movingMap().querySelectorAll<HTMLElement>(SHARED_PARTS.roundButton),
+    ];
+
+    expect(marks()).toContain(SQUARES);
+    expect(marks()).not.toContain(CHECK_BOX);
+
+    press(found(roundButtons()[0]));
+
+    expect(marks()).toEqual(expect.arrayContaining([SQUARES, CHECK_BOX]));
+
+    press(found(roundButtons()[1]));
+
+    const before = legend();
+
+    expect(marks()).not.toContain(SQUARES);
+    expect(marks()).toContain(CHECK_BOX);
+
+    press(found([...movingMap().querySelectorAll<HTMLElement>(SHARED_PARTS.checkBox)][0]));
+
+    expect(legend()).toBe(before);
+  });
+
+  it('says how to mark code and go on, and how to change the cards and the theme', () => {
+    showGroups(twoBoxes());
+
+    expect(legend()).toContain('“Next” marks the code that is picked as reviewed');
+    expect(legend()).toContain('“View” changes how the cards look, and the theme of the page');
+    expect(legend()).not.toContain('Space');
+
+    press(found(movingMap().querySelector<HTMLElement>(SHARED_PARTS.roundButton) ?? undefined));
+
+    expect(legend()).toContain('press its check box, or Space on it');
   });
 
   it('explains a ring when a card has a warning, and its number only when that is there', () => {
@@ -795,16 +817,16 @@ describe('the legend of the boxes of files', () => {
   });
 
   it('is not that of the other maps, which have their own', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const byStory = legend();
 
-    press(byGroup());
+    goToFiles();
 
     expect(legend()).not.toBe(byStory);
     expect(legend()).not.toMatch(/Bigger means|Read next|Show only/u);
 
-    press(byGroup());
+    goToStories();
 
     expect(legend()).toBe(byStory);
   });
@@ -838,6 +860,7 @@ describe('the legend of the boxes of files', () => {
 
     expect(heard).toEqual([
       'How many cards a file or a box has',
+      SQUARES,
       'It has a card with a warning. The number beside it says how many',
       'The lines added and removed in the file',
     ]);
@@ -860,15 +883,15 @@ describe('the legend of the boxes of files', () => {
 
 describe('a box of files, a story and a folder', () => {
   it('can be told apart by their words, also without seeing them', () => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
 
     expect(stopNames()[0]).toMatch(/^Story 1/u);
 
-    press(byFolder());
+    goToFolders();
 
     expect(stopNames()[0]).toMatch(/^Folder src\/lib/u);
 
-    press(byGroup());
+    goToFiles();
 
     expect(boxNames()[0]).toMatch(/^Group /u);
   });

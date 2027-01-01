@@ -7,6 +7,8 @@
 - Supersedes part of [0098 The map, laid out by what uses what](0098-the-map-laid-out-by-what-uses-what.md): every change opens as boxes of files, a small one with every box opened, a box opens in its place or in a view of its own with two buttons on it, Focus opens only a card, what counts as small, and the switch has two choices
 - Partly superseded by [0110 A box that opens keeps its title in place](0110-a-box-that-opens-keeps-its-title-in-place.md): what stays where it is in the window when a box opens or closes in its place
 - Partly superseded by [0112 Which boxes start open is asked in the real window](0112-which-boxes-start-open-is-asked-in-the-real-window.md): whether every box starts open is asked in the reviewer's own window and not in a fixed room
+- Partly superseded by [0119 One square for each symbol on a closed file](0119-one-square-for-each-symbol-on-a-closed-file.md): a closed file shows its marks as one square for each changed card, in place of a tick and a count
+- Partly superseded by [0122 One button marks and goes on](0122-one-button-marks-and-goes-on.md): going on opens and closes no box
 
 ## Context and Problem Statement
 
@@ -97,8 +99,9 @@ the numbers.
 **On 2026-12-27, when this was decided, the page didn't work this way yet.**
 Until the stories of
 [DT-053 (#104)](https://github.com/arvanter/diff-thread/issues/104) are
-built, the older records describe it. The map by folder stays as
-[0097](0097-the-map-by-folder.md) says until
+built, the older records describe it. Since DT-066 every change opens with
+"Files". The map by story is reached from the overview only, and nothing leads
+to the map by folder; its code goes with
 [DT-058 (#109)](https://github.com/arvanter/diff-thread/issues/109).
 
 ### Consequences

@@ -12,9 +12,12 @@ import {
   button,
   closeChanges,
   mapOf,
+  mapRowOf,
   nextFrames,
+  nextInPanel,
   openChange,
   panelOf,
+  pressTool,
   showMapOf,
   statusOf,
   type Box,
@@ -53,7 +56,6 @@ async function showHeld(
   await page.setViewportSize(WIDE);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await showMapOf(page, served, reviewPackage);
-  await button(page, 'Boxes of files').click();
   await expect(page.locator(group).first()).toBeVisible();
   await nextFrames(page);
   await page.clock.install();
@@ -73,7 +75,7 @@ async function goOnSlowly(page: Page, time: number): Promise<void> {
 const titleOf = (page: Page, name: string): Locator =>
   page.locator(`${ON_MAP} > ${group}[aria-label^="Group ${name}, "] ${boxTitle}`);
 
-const nextIn = (page: Page): Locator => panelOf(page).getByRole('button', { name: /^Next/ });
+const nextIn = (page: Page): Locator => nextInPanel(page);
 
 const isMoving = async (page: Page): Promise<boolean> =>
   (await page.locator(belowMovement).count()) > 0;
@@ -200,7 +202,7 @@ for (const { cards, name } of [
     await showHeld(page);
 
     if (cards === 'Detailed') {
-      await button(page, cards).click();
+      await pressTool(page, cards);
       await goOn(page, 2 * OPENING);
     }
 
@@ -279,7 +281,7 @@ const pictureOf = async (page: Page): Promise<Buffer> =>
 for (const { look, prepare } of [
   { look: 'nothing picked', prepare: () => Promise.resolve() },
   { look: 'a box picked', prepare: (page: Page) => titleOf(page, 'MapState').press('Enter') },
-  { look: 'detailed cards', prepare: (page: Page) => button(page, 'Detailed').press('Enter') },
+  { look: 'detailed cards', prepare: (page: Page) => pressTool(page, 'Detailed') },
 ]) {
   test(`the map looks as before when a movement begins, and as after it when it ends, with ${look}`, async ({
     page,
@@ -383,19 +385,19 @@ test('a press on what is seen moving counts, and a press beside all lets go', as
 
   await button(page, 'Close AnyLayout').press('Enter');
   await goOn(page, 100);
-  await pressAt(page, await seenFile('fit-text.ts'));
-  await expect(statusOf(page)).toContainText('fit-text.ts');
+  await pressAt(page, await seenFile('page-memory.ts'));
+  await expect(statusOf(page)).toContainText('page-memory.ts');
   await expect(panelOf(page)).toBeVisible();
   await goOn(page, 2 * OPENING);
 
   await button(page, 'Open AnyLayout').press('Enter');
   await goOn(page, 100);
-  await expect(statusOf(page)).toContainText('fit-text.ts');
+  await expect(statusOf(page)).toContainText('page-memory.ts');
 
   const map = await boxOf(mapOf(page));
 
   await pressAt(page, [map.x + 6, map.y + 6]);
-  await expect(statusOf(page)).not.toContainText('fit-text.ts');
+  await expect(statusOf(page)).not.toContainText('page-memory.ts');
 });
 
 test('a file that the code would cover is pressed on the way, and all goes to its new place evenly', async ({
@@ -553,7 +555,7 @@ test('boxes, files and cards are seen going to their new places when the cards b
   for (const cards of ['Detailed', 'Compact']) {
     const before = { file: await placeNowOf(parts.file), card: await placeNowOf(parts.card) };
     const pictures = await picturesOf(page, async () => {
-      await button(page, cards).press('Enter');
+      await pressTool(page, cards);
       expect(await isMoving(page), cards).toBe(true);
 
       for (const part of ['file', 'card'] as const) {
@@ -712,7 +714,7 @@ test('with less motion everything is at its new place at once', async ({ page })
     expect(await moveOf(page), act).toEqual(place);
   }
 
-  await button(page, 'Detailed').click();
+  await pressTool(page, 'Detailed');
   expect(await isMoving(page)).toBe(false);
 });
 
@@ -903,6 +905,67 @@ test('“Next” brings a card into the middle area of the map, seen sliding, an
   expect(slides).toBeGreaterThan(0);
 });
 
+test('going on above the map brings the file of the next card into the middle area, and opens no box', async ({
+  page,
+}) => {
+  await showHeld(page);
+  await button(page, 'Zoom in').click();
+  await button(page, 'Zoom in').click();
+  await button(page, 'Zoom in').click();
+  await goOn(page, 2 * OPENING);
+
+  const next = mapRowOf(page).getByRole('button', { name: 'Next, and mark as reviewed' });
+  const pickedFile = page.locator(`${ON_MAP} ${file}`, {
+    has: page.locator(SHARED_PARTS.pickedSquare),
+  });
+  const openBoxes = page.getByRole('button', { name: /^Close / });
+  const isInMiddle = (part: number, edge: number): boolean => part > edge && part < 1 - edge;
+  const before = await openBoxes.count();
+  let [slides, stays] = [0, 0];
+
+  await mapRowOf(page).getByRole('button', { name: 'Start' }).press('Enter');
+  await slideOf(page);
+
+  const besidePanel = await boxOf(mapOf(page));
+  const [startX, startY] = await middleOf(pickedFile);
+
+  expect(isInMiddle((startX - besidePanel.x) / besidePanel.width, 0.23), 'Start').toBe(true);
+  expect(isInMiddle((startY - besidePanel.y) / besidePanel.height, 0.23), 'Start').toBe(true);
+
+  await panelOf(page).getByRole('button', { name: 'Close', exact: true }).press('Enter');
+  await goOn(page, 2 * OPENING);
+
+  for (let press = 1; press <= 8; press += 1) {
+    await next.press('Enter');
+
+    const places = await slideOf(page);
+    const [first = { x: 0, y: 0 }, last = first] = [places[0], places.at(-1)];
+    const map = await boxOf(mapOf(page));
+    const [x, y] = await middleOf(pickedFile);
+    const sides = [
+      { at: x - map.x, moved: last.x - first.x, length: map.width },
+      { at: y - map.y, moved: last.y - first.y, length: map.height },
+    ];
+    const hasSlid = sides.some(({ moved }) => moved !== 0);
+    const wasInMiddle = sides.every(({ at, moved, length }) =>
+      isInMiddle((at - moved) / length, 0.27),
+    );
+
+    slides += hasSlid ? 1 : 0;
+    stays +=
+      wasInMiddle && sides.some(({ at, length }) => Math.abs(at / length - 0.5) > 0.02) ? 1 : 0;
+    expect(hasSlid && wasInMiddle, String(press)).toBe(false);
+    expect(
+      sides.every(({ at, length }) => isInMiddle(at / length, 0.23)),
+      String(press),
+    ).toBe(true);
+  }
+
+  expect(slides).toBeGreaterThan(0);
+  expect(stays).toBeGreaterThan(0);
+  expect(await openBoxes.count()).toBe(before);
+});
+
 test('nothing is seen moving after a pick, and also with high contrast something is when a box opens', async ({
   page,
 }) => {
@@ -913,6 +976,30 @@ test('nothing is seen moving after a pick, and also with high contrast something
   await page.emulateMedia({ forcedColors: 'active' });
   await button(page, 'Open AnyLayout').press('Enter');
   expect(await isMoving(page)).toBe(true);
+});
+
+test('squares and check boxes are seen on the way when a box opens and closes', async ({
+  page,
+}) => {
+  await showHeld(page);
+
+  const seen = (part: string): Locator => page.locator(`${movement} ${group} ${part}`);
+
+  await button(page, 'Open AnyLayout').press('Enter');
+  await goOn(page, 50);
+  expect(await isMoving(page)).toBe(true);
+  expect(await seen(SHARED_PARTS.square).count()).toBeGreaterThan(5);
+  await goOn(page, OPENING / 2);
+  expect(await isMoving(page)).toBe(true);
+  expect(await seen(SHARED_PARTS.checkBox).count()).toBeGreaterThan(5);
+  await goOn(page, 2 * OPENING);
+
+  await button(page, 'Close AnyLayout').press('Enter');
+  await goOn(page, 50);
+  expect(await seen(SHARED_PARTS.checkBox).count()).toBeGreaterThan(5);
+  await goOn(page, OPENING / 2);
+  expect(await isMoving(page)).toBe(true);
+  expect(await seen(SHARED_PARTS.square).count()).toBeGreaterThan(5);
 });
 
 test('leaving the map on the way ends all, and shows the end afterwards', async ({ page }) => {

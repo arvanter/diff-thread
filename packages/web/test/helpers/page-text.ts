@@ -34,3 +34,14 @@ export function itemsOf(part: HTMLElement): string[] {
     .filter((item) => !items.some((other) => other !== item && other.contains(item)))
     .map(textOf);
 }
+
+/** As a screen reader hears it, without the words that only keep room. */
+export function nameOfButton(button: HTMLElement): string {
+  const heard = button.cloneNode(true) as HTMLElement;
+
+  heard.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
+    hidden.remove();
+  });
+
+  return button.getAttribute('aria-label') ?? textOf(heard);
+}

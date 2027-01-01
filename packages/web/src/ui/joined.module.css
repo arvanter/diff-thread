@@ -1,0 +1,24 @@
+.joined {
+  display: inline-flex;
+  flex: none;
+}
+
+.joined > button:has(~ button) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.joined > button ~ button {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* Filled ones have no frame that could part them. The gap stays when they aren't filled, so that nothing moves. */
+.joined:has(> [data-is-main]) {
+  gap: var(--space-hair);
+}
+
+.joined > [data-is-main='false'] ~ button {
+  border-left: var(--stroke-frame) solid var(--wire);
+}

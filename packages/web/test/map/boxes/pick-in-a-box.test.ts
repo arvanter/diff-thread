@@ -149,10 +149,10 @@ describe('a card that is picked in an opened box', () => {
 describe('a card that is picked in a closed box', () => {
   const pick = pickedAs({ kind: PickedKind.code, code: codeOf('f/user') });
 
-  it('has its whole file picked, with the box around it', () => {
+  it('is picked alone, on its square, with its file and its box around it', () => {
     expect(shownInClosed(pick)).toEqual({
       box: 'around',
-      files: { f: 'picked', g: 'out 1' },
+      files: { f: 'around', g: 'out 1' },
       lines: {},
     });
   });

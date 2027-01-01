@@ -33,6 +33,7 @@ import { cornerButton, titleStripHeight } from './box-sizes.js';
 import type { FileNameOf } from './file-names.js';
 import {
   isOpened,
+  findSquare,
   type FileLine,
   type GroupLayout,
   type GroupLine,
@@ -159,6 +160,23 @@ function eachForItself(
     lookOfLine: (line) => litLine(line, lit),
     words,
   };
+}
+
+/** The card of the pick, where its box is open or a square stands for it. */
+export function findShownCard(
+  layout: GroupLayout,
+  spot: FileSpot | undefined,
+): PlacedCode | undefined {
+  if (spot === undefined || !('card' in spot)) {
+    return undefined;
+  }
+
+  const { group, card } = spot;
+  const hasSquare = layout.groups
+    .filter((placed) => placed.group === group)
+    .some(({ files }) => files.some((file) => findSquare(file, card) !== undefined));
+
+  return hasSquare || isOpened(layout, group) ? card : undefined;
 }
 
 /** The card is picked where it can be seen, and else its file. */
@@ -307,7 +325,9 @@ function piecesOnGroups(
         return IN_PICKED_BOX;
       }
 
-      return aroundPick('card' in spot && isOpened(layout, group) ? spot : { file }, each);
+      const card = findShownCard(layout, spot);
+
+      return aroundPick({ file, ...(card && { card }) }, each);
     },
     lookOfLine: (line) => litLine(line, lit),
     standingOf: (line) => standingIn(line, lit),

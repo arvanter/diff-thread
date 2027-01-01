@@ -1,19 +1,20 @@
 import { FactKind } from '@diffthread/core/types';
-import type { JSX, ReactNode, Ref } from 'react';
+import { useId, type JSX, type ReactNode, type Ref } from 'react';
+import { MapKind } from '../map/map-state.js';
+import type { CodeRef } from '../model/code-refs.js';
+import type { Review } from '../model/review.js';
 import { amountOfLines } from '../text/amounts.js';
 import { CodeLine, CodeName, PlaceText } from '../text/code-text.js';
-import { kindInWords, nameInWords } from '../text/code-words.js';
-import { MapKind } from '../map/map-state.js';
-import { codeKey, type CodeRef } from '../model/code-refs.js';
-import type { Review } from '../model/review.js';
-import { Tool } from '../ui/tool.js';
+import { kindInWords } from '../text/code-words.js';
 import { FACT_WORDS } from '../text/words.js';
-import { ColumnTools } from './code-view.js';
-import { EditorTool } from './editor-tool.js';
+import { IconButton } from '../ui/icon-button.js';
+import { IconSign } from '../ui/icons.js';
+import { BackTool } from './back-tool.js';
+import { EditorTool, EditorWords, useEditor } from './editor-tool.js';
 import type { PanelActions } from './panel-actions.js';
-import { PanelLayout, columnsIn, neighbours, openStep, type PanelState } from './panel-state.js';
+import { PanelLayout, openStep, type PanelState } from './panel-state.js';
 import { ReviewedTool, type Marks } from './reviewed-tool.js';
-import type { OpenedPart } from './shown-rows.js';
+import styles from './panel-head.module.css';
 
 function whatItIs(code: CodeRef): string {
   const kind = kindInWords(code);
@@ -38,175 +39,115 @@ interface PanelHeadProps {
   mapKind: MapKind;
   panel: PanelState;
   list: PanelList | undefined;
-  /** Of the open code. */
-  parts: readonly OpenedPart[];
   actions: PanelActions;
   marks: Marks;
   /** Of the heading, which gets the focus when something else opens. */
   titleRef: Ref<HTMLHeadingElement>;
 }
 
-const ToolsForCode = ({
-  review,
-  panel,
-  marks,
-}: Pick<PanelHeadProps, 'review' | 'panel' | 'marks'>): JSX.Element | null => {
-  const { code, circle, spot } = openStep(panel) ?? {};
+const WhereAndWhat = ({ code }: { code: CodeRef }): JSX.Element => (
+  <>
+    <PlaceText place={code.place} />
+    {code.piece === undefined ? null : `, story ${String(code.piece.storyNumber)}`}{' '}
+    <span className={styles.what}>{whatItIs(code)}</span>
+  </>
+);
 
-  return code === undefined || circle !== undefined ? null : (
-    <>
-      {code.piece === undefined ? null : (
-        <ReviewedTool review={review} piece={code.piece} marks={marks} />
-      )}
-      <EditorTool toOpen={review.details.toOpen(code, spot)} />
-    </>
-  );
-};
-
-const CodeTools = ({
-  review,
+function getTitleAndAbout({
   panel,
-  parts,
-  marks,
-  actions: { goOn, showColumns },
-}: Omit<PanelHeadProps, 'titleRef' | 'mapKind' | 'list'>): JSX.Element => {
-  const { previous, next } = neighbours(review.stories, panel);
+  list,
+  mapKind,
+}: Pick<PanelHeadProps, 'panel' | 'list' | 'mapKind'>): Pick<PanelList, 'title' | 'about'> {
+  const { code, circle } = openStep(panel) ?? {};
+
+  if (list !== undefined) {
+    return list;
+  }
+
+  if (code === undefined) {
+    const onMap = mapKind === MapKind.group ? 'file' : 'card';
+
+    return {
+      title: 'Reading order',
+      about: `Pick a piece here, or a ${onMap} on the map, to read its code.`,
+    };
+  }
+
+  return circle === undefined
+    ? { title: <CodeName symbol={code.symbol} />, about: <WhereAndWhat code={code} /> }
+    : {
+        title: FACT_WORDS[FactKind.circularDependency].title,
+        about: (
+          <>
+            It closes at <CodeLine code={code} />
+          </>
+        ),
+      };
+}
+
+interface PanelButtonsProps extends Pick<PanelHeadProps, 'panel' | 'list' | 'actions'> {
+  /** The button for the editor, where there is code to open. */
+  children: ReactNode;
+}
+
+const PanelButtons = ({ panel, list, actions, children }: PanelButtonsProps): JSX.Element => {
+  const isFull = panel.layout === PanelLayout.full;
 
   return (
-    <div className="code-tools">
-      <ToolsForCode review={review} panel={panel} marks={marks} />
-      {previous === undefined ? null : (
-        <Tool
-          title={nameInWords(previous.change.symbol)}
-          onPress={() => {
-            goOn(previous);
-          }}
-        >
-          Previous: <CodeName symbol={previous.change.symbol} />
-        </Tool>
-      )}
-      {next === undefined ? null : (
-        <Tool
-          title={nameInWords(next.change.symbol)}
-          onPress={() => {
-            goOn(next);
-          }}
-        >
-          Next: <CodeName symbol={next.change.symbol} />
-        </Tool>
-      )}
-      <ColumnTools parts={parts} columns={columnsIn(panel)} onColumns={showColumns} />
+    <div className={styles.buttons}>
+      {children}
+      <IconButton
+        icon={IconSign.list}
+        name="Reading order"
+        isBare
+        isOn={list === undefined && openStep(panel) === undefined}
+        onPress={actions.showOrder}
+      />
+      <IconButton
+        icon={isFull ? IconSign.notFull : IconSign.full}
+        name={isFull ? 'Back to the map' : 'Full screen'}
+        isBare
+        onPress={actions.toggleFull}
+      />
+      <IconButton icon={IconSign.close} name="Close" isBare onPress={actions.close} />
     </div>
   );
 };
 
-const BackTool = ({
-  panel,
-  actions,
-}: Pick<PanelHeadProps, 'panel' | 'actions'>): JSX.Element | null => {
-  const before = panel.trail.at(-2);
-  const step = openStep(panel);
-
-  if (before === undefined) {
-    return step === undefined || panel.openLine === undefined ? null : (
-      <Tool onPress={actions.back}>Back to the links</Tool>
-    );
-  }
-
-  if (before.circle !== undefined) {
-    return <Tool onPress={actions.back}>Back to the circle</Tool>;
-  }
-
-  const isSameCode = step !== undefined && codeKey(step.code) === codeKey(before.code);
-
-  if (isSameCode && before.link !== undefined) {
-    return <Tool onPress={actions.back}>Back to the link before</Tool>;
-  }
-
-  return (
-    <Tool title={nameInWords(before.code.symbol)} onPress={actions.back}>
-      Back to <CodeName symbol={before.code.symbol} />
-      {isSameCode && step.link !== undefined ? ' as a whole' : null}
-    </Tool>
-  );
-};
-
-const WhereAndWhat = ({ code }: { code: CodeRef }): JSX.Element => (
-  <>
-    <p className="note">
-      <PlaceText place={code.place} />
-      {code.piece === undefined ? null : `, story ${String(code.piece.storyNumber)}`}
-    </p>{' '}
-    <p className="note">{whatItIs(code)}</p>
-  </>
-);
-
-const AboutShown = ({ titleRef, mapKind, list, ...props }: PanelHeadProps): JSX.Element => {
-  const { code, circle } = openStep(props.panel) ?? {};
-
-  if (list !== undefined) {
-    return (
-      <>
-        <h2 ref={titleRef} tabIndex={-1}>
-          {list.title}
-        </h2>{' '}
-        <p className="note">{list.about}</p>
-      </>
-    );
-  }
-
-  if (code === undefined) {
-    return (
-      <p className="note">
-        Pick a piece here, or a {mapKind === MapKind.group ? 'file' : 'card'} on the map, to read
-        its code.
-      </p>
-    );
-  }
-
-  return (
-    <>
-      <h2 ref={titleRef} tabIndex={-1}>
-        {circle === undefined ? (
-          <CodeName symbol={code.symbol} />
-        ) : (
-          FACT_WORDS[FactKind.circularDependency].title
-        )}
-      </h2>{' '}
-      {circle === undefined ? (
-        <WhereAndWhat code={code} />
-      ) : (
-        <p className="note">
-          It closes at <CodeLine code={code} />
-        </p>
-      )}
-      <CodeTools {...props} />
-    </>
-  );
-};
-
 /** What is open and where to go from there. */
-export const PanelHead = (props: PanelHeadProps): JSX.Element => {
-  const { panel, list, actions, titleRef } = props;
-  const isOrder = list === undefined && openStep(panel) === undefined;
+export const PanelHead = ({
+  review,
+  mapKind,
+  panel,
+  list,
+  actions,
+  marks,
+  titleRef,
+}: PanelHeadProps): JSX.Element => {
+  const { code, circle, spot } = openStep(panel) ?? {};
+  const ownCode = list === undefined && circle === undefined ? code : undefined;
+  const editor = useEditor(ownCode && review.details.toOpen(ownCode, spot));
+  const editorWordsId = useId();
+  const { title, about } = getTitleAndAbout({ panel, list, mapKind });
 
   return (
-    <div className="panel-head">
-      <div className="panel-tools">
-        {isOrder ? (
+    <div className={styles.head}>
+      <div className={styles.top}>
+        <div className={styles.name}>
+          <BackTool panel={panel} onBack={actions.back} />
           <h2 ref={titleRef} tabIndex={-1}>
-            Reading order
-          </h2>
-        ) : (
-          <Tool onPress={actions.showOrder}>Reading order</Tool>
-        )}
-        <BackTool panel={panel} actions={actions} />
-        <Tool onPress={actions.toggleFull}>
-          {panel.layout === PanelLayout.full ? 'Back to the map' : 'Full screen'}
-        </Tool>
-        <Tool onPress={actions.close}>Close</Tool>
+            {title}
+          </h2>{' '}
+        </div>
+        <PanelButtons panel={panel} list={list} actions={actions}>
+          {editor === undefined ? null : <EditorTool editor={editor} wordsId={editorWordsId} />}
+        </PanelButtons>
       </div>
-      <AboutShown {...props} />
+      <div className={styles.about}>
+        <p className="note">{about}</p>{' '}
+        {ownCode?.piece === undefined ? null : <ReviewedTool piece={ownCode.piece} marks={marks} />}
+      </div>
+      {editor === undefined ? null : <EditorWords id={editorWordsId} editor={editor} />}
     </div>
   );
 };

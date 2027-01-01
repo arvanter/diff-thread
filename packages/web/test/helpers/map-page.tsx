@@ -1,7 +1,18 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ReviewPackage } from '@diffthread/core/types';
+import type { PageMemory } from '../../src/app/page-memory.js';
+import { openStep } from '../../src/code/panel-state.js';
 import { MapSection } from '../../src/map/map-section.js';
-import { reviewOf } from '../../src/model/review.js';
+import {
+  MapKind,
+  keepInSight,
+  leaveGroups,
+  shownMap,
+  toggleFolders,
+  type MapState,
+} from '../../src/map/map-state.js';
+import { reviewOf, type Review } from '../../src/model/review.js';
+import { findPageMemory } from './find-page-memory.js';
 import { textOf } from './page-text.js';
 import { SHARED_PARTS } from './parts.js';
 import { standInForResizeObserver } from './resize-observer.js';
@@ -12,6 +23,46 @@ export function showMap(reviewPackage: ReviewPackage): HTMLElement {
   standInForResizeObserver();
 
   return showSection(MapSection, reviewOf(reviewPackage));
+}
+
+/** With the card of the open code in sight, as the way back to “Files” has it. */
+function goToHiddenMap(next: (state: MapState, review: Review) => MapState): void {
+  const { memory, review } = findPageMemory() as { memory: PageMemory; review: Review };
+
+  act(() => {
+    memory.change((state) => keepInSight(next(state, review), openStep(memory.panel)?.card));
+  });
+}
+
+/** Without what leads there from the overview. */
+export function goToStories(): void {
+  goToHiddenMap((state, review) =>
+    shownMap(state) === MapKind.folder ? toggleFolders(state, review) : leaveGroups(state),
+  );
+}
+
+/** No button of the page leads there any more. */
+export function goToFolders(): void {
+  goToHiddenMap((state, review) =>
+    shownMap(state) === MapKind.folder ? state : toggleFolders(state, review),
+  );
+}
+
+export function goToFiles(): void {
+  press(screen.getByRole('button', { name: 'Back to Files' }));
+}
+
+export function mapNow(): string | undefined {
+  return document.querySelector<HTMLElement>('[data-map]')?.dataset.map;
+}
+
+/** Draws the section by itself, with the map by story. */
+export function showStories(reviewPackage: ReviewPackage): HTMLElement {
+  const section = showMap(reviewPackage);
+
+  goToStories();
+
+  return section;
 }
 
 /** The part of the map that moves. */
@@ -41,6 +92,15 @@ export function isOpen(): boolean {
 
 export function inPanel(name: string | RegExp): HTMLElement {
   return within(panel()).getByRole('button', { name });
+}
+
+/** The arrows in the bar of the panel, which mark nothing. */
+export function nextInPanel(): HTMLElement {
+  return inPanel('Next, without a mark');
+}
+
+export function previousInPanel(): HTMLElement {
+  return inPanel('Previous');
 }
 
 /** What the keyboard stops at on the map, in the order of the page, apart from the buttons for a path or a circle. */
@@ -86,9 +146,28 @@ export function tabTo(stop: HTMLElement): void {
   });
 }
 
-/** A button beside the map, by the name of its group. */
+export function viewButton(): HTMLElement {
+  return screen.getByRole('button', { name: 'View' });
+}
+
+/** The panel of “View”, which this opens. */
+export function openView(): HTMLElement {
+  if (viewButton().getAttribute('aria-expanded') !== 'true') {
+    press(viewButton());
+  }
+
+  return screen.getByRole('group', { name: 'View of the map' });
+}
+
+const IN_VIEW = ['Cards', 'Theme'];
+
+/** A button beside the map, by the name of its group. Above the boxes of files it is in “View”, which this opens. */
 export function tool(group: string, name: string | RegExp): HTMLElement {
-  return within(screen.getByRole('group', { name: group })).getByRole('button', { name });
+  const isInView =
+    IN_VIEW.includes(group) && screen.queryByRole('button', { name: 'View' }) !== null;
+  const around = isInView ? within(openView()) : screen;
+
+  return within(around.getByRole('group', { name: group })).getByRole('button', { name });
 }
 
 export function press(button: HTMLElement): void {
@@ -132,10 +211,10 @@ export function pressLine(index: number): void {
   fireEvent.click(line);
 }
 
-/** Each line and arrow head as an SVG path. */
+/** Each line and arrow head as an SVG path, without the icons of buttons. */
 export function linesOnMap(): string[] {
-  return [...movingMap().querySelectorAll(`svg path:not(${PRESSABLE})`)].flatMap((path) =>
-    (path.getAttribute('d') ?? '').split(/(?=M)/u),
+  return [...movingMap().querySelectorAll(`svg:not(button svg) path:not(${PRESSABLE})`)].flatMap(
+    (path) => (path.getAttribute('d') ?? '').split(/(?=M)/u),
   );
 }
 

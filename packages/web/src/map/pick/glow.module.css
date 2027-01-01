@@ -37,3 +37,11 @@
 .glow[data-around='card']::after {
   border-radius: calc(var(--corner-control) + var(--glow-near-out));
 }
+
+.glow[data-around='square']::before {
+  border-radius: calc(var(--corner-mark) + var(--glow-far-out));
+}
+
+.glow[data-around='square']::after {
+  border-radius: calc(var(--corner-mark) + var(--glow-near-out));
+}

@@ -1,11 +1,12 @@
 import { memo, type JSX } from 'react';
 import type { PlacedCode } from '../../model/placed-code.js';
-import { CardFrame, FrameState, PLAIN, isSameLook, type FrameLook } from '../../ui/frame.js';
+import { CardFrame, FrameState, PLAIN, type FrameLook } from '../../ui/frame.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { STROKE } from '../../ui/values.js';
 import { CardMode } from '../card-text.js';
 import { LineEnd } from '../pick/line-end.js';
 import { DetailKind, labelInBox, type CardDetail } from './card-in-box.js';
+import { isDrawnTheSame } from './drawn-the-same.js';
 import type { PlacedCardInBox } from './file-shapes.js';
 import { NameInBox } from './name-in-box.js';
 import { WarningCount } from './warning-count.js';
@@ -77,15 +78,5 @@ const Card = ({
   </CardFrame>
 );
 
-function saysTheSame(before: CardButtonProps, after: CardButtonProps): boolean {
-  const names = Object.keys({ ...before, ...after }) as (keyof CardButtonProps)[];
-
-  return names.every((name) =>
-    name === 'look'
-      ? isSameLook(before.look ?? PLAIN, after.look ?? PLAIN)
-      : before[name] === after[name],
-  );
-}
-
 /** Stands in the frame of its file, inside the line of that. */
-export const CardButton = memo(Card, saysTheSame);
+export const CardButton = memo(Card, isDrawnTheSame);
