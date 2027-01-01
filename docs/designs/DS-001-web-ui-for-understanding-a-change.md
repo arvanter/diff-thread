@@ -8,7 +8,7 @@
 **Docs copy:** `docs/designs/DS-001-web-ui-for-understanding-a-change.md`
 **Author:** Jj Van Stone (jjvanstone)
 **Created:** 2026-12-15
-**Updated:** 2026-12-31
+**Updated:** 2027-01-01
 
 ---
 
@@ -138,7 +138,7 @@ The look is calm and code-first: mostly neutral, with color used only where it m
 
 - **Options considered:** A — only callers not updated, circular dependency and gap; B — any of the five facts; C — the reviewer picks
 - **Chosen:** A
-- **Why:** if most cards carry a warning, it tells the reviewer nothing: with B, 7 of the mockup's 12 cards had one. "Widely used" and "no test updated" stay as labels and filters. C is one more thing to set up before starting.
+- **Why:** if most cards carry a warning, it tells the reviewer nothing: with B, 7 of the mockup's 12 cards had one. "Widely used" and "no test updated" stay as labels and filters. C is one more thing to set up before starting. Confirmed on 2026-12-31 on six real changes, DT-042 (#91): 27 of 358 changed pieces have at least one of the three warnings (8%), between 3% and 20% for each change. With B it would be at least 113 (32%). Recorded in [0123 Three facts warn, and two kinds of caller still count](../decisions/0123-three-facts-warn-and-two-kinds-of-caller-still-count.md).
 
 ### D8 — How the map opens on a big change
 
@@ -153,7 +153,7 @@ The look is calm and code-first: mostly neutral, with color used only where it m
 | The map is too crowded on a big change: the mockup has 12 cards, the largest change tried 293                      | Skimming, the main goal, fails where it matters most                                                  | A big change opens as boxes of files (D8). Tried on seven real changes on 2026-12-24: the largest fits in one window with 29 lines. Tried again on six real changes once it is built |
 | A busy card's path lights most of a large map (D4). This came true on 2026-12-24, with the whole path lit the same | The highlight stops telling the reviewer anything                                                     | Direct links are lit in full and what is further on is softer (D4), and Focus shows one card with only what is linked with it                                                        |
 | A reviewer reads "no warning" as "safe"                                                                            | A real bug is waved through                                                                           | The page says that warnings are facts, not a verdict, that code without one can still have bugs, and it never shows an all-clear                                                     |
-| Warnings are more common on real changes than in the mockup                                                        | The mark stops standing out                                                                           | Count all five facts on the six real changes before settling D7                                                                                                                      |
+| Warnings are more common on real changes than in the mockup                                                        | The mark stops standing out                                                                           | They are rare: 8% of the changed pieces on six real changes, DT-042 (#91). "Callers not updated" and circles do mark code with nothing wrong: DT-072 (#257) is to correct that       |
 | Links are missing from the map (gaps, or reads not linked yet, DT-015 (#24))                                       | A path looks complete when it isn't                                                                   | Gaps are shown with reasons (R8); DT-015 lands before the UI is judged                                                                                                               |
 | The page shows code from a change nobody has checked yet                                                           | Text in that code could run in the page, or another website could read the code from the local server | Treat all code as plain text, and only answer requests from the page itself                                                                                                          |
 | It works on our own pull requests but not on AI-written ones, which may be larger or messier                       | The main use case isn't met                                                                           | Judge it on real pull requests written with AI tools, as the success signals say                                                                                                     |
@@ -207,3 +207,4 @@ Signed off by the user, not by Claude. When every item is ticked and signed off,
 | 2026-12-28 | Jj Van Stone (jjvanstone) | From trying DT-056 (#107): R17 says what stays when a box opens or closes, with [0110 A box that opens keeps its title in place](../decisions/0110-a-box-that-opens-keeps-its-title-in-place.md). Jj agreed to the exact sentence                                                             |
 | 2026-12-30 | Jj Van Stone (jjvanstone) | From DT-067 (#211): R2, D8 and open question 5 ask in the reviewer's own window whether the boxes start open, and R6 and two sentences say "references" in place of "uses". Jj agreed to the exact sentences                                                                                  |
 | 2026-12-31 | Jj Van Stone (jjvanstone) | Out of scope no longer names opening a pull request from its GitHub link: DT-063 (#198) does that. The maintainer agreed to the exact sentence                                                                                                                                                |
+| 2027-01-01 | Jj Van Stone (jjvanstone) | D7 is confirmed on six real changes, DT-042 (#91), and the risk about common warnings says what was found. The maintainer decided it. No requirement changed                                                                                                                                  |
