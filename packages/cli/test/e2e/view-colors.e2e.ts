@@ -42,6 +42,7 @@ import {
   showStoriesOf,
   type OpenChange,
 } from './helpers/open-change.js';
+import { pixelsOf } from './helpers/picture.js';
 
 /** What the command serves; the tests give the page the data of made-up changes. */
 let served: OpenChange;
@@ -189,10 +190,51 @@ test('what can be pressed has a frame that can be seen, in light and in dark', a
   });
 });
 
+/** One picture of the whole page would give the map another size for a moment, and the map may slide. */
+async function windowsOf(page: Page): Promise<[Buffer, Buffer]> {
+  const top = await page.screenshot();
+  const leftOut = await page.evaluate(() => {
+    const { scrollHeight, clientHeight } = document.documentElement;
+
+    window.scrollTo(0, scrollHeight);
+
+    return scrollHeight - 2 * clientHeight;
+  });
+
+  expect(leftOut).toBeLessThanOrEqual(0);
+  await nextFrames(page);
+
+  return [top, await page.screenshot()];
+}
+
+/** The browser may draw the edge of a curve a little differently when only a part is drawn again. */
+const UNSEEN_PIXELS = 50;
+
+async function looksLike(reader: Page, one: Buffer, other: Buffer): Promise<boolean> {
+  const pictures = [await pixelsOf(reader, one), await pixelsOf(reader, other)] as const;
+  const different = await reader.evaluate(([one, other]) => {
+    const [left, right] = [one, other].map(({ data }) => new Uint32Array(data.buffer));
+
+    return left?.length === right?.length
+      ? left?.reduce((count, pixel, at) => count + (pixel === right?.[at] ? 0 : 1), 0)
+      : undefined;
+  }, pictures);
+
+  return different !== undefined && different <= UNSEEN_PIXELS;
+}
+
 test('the theme that is chosen in “View” looks like that of a system that asks for it', async ({
   page,
+  context,
 }) => {
-  const pictureWith = async (colorScheme: 'light' | 'dark', theme: string): Promise<Buffer> => {
+  const reader = await context.newPage();
+
+  await page.bringToFront();
+
+  const picturesWith = async (
+    colorScheme: 'light' | 'dark',
+    theme: string,
+  ): Promise<[Buffer, Buffer]> => {
     await page.goto('about:blank');
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await showMapOf(page, served, everyKind());
@@ -200,20 +242,29 @@ test('the theme that is chosen in “View” looks like that of a system that as
     await pressTool(page, theme);
     await nextFrames(page);
 
-    return page.screenshot({ fullPage: true });
+    return windowsOf(page);
   };
 
   const schemeOfPage = (): Promise<string> =>
     page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
 
+  const lookAlike = async (
+    some: readonly [Buffer, Buffer],
+    others: readonly [Buffer, Buffer],
+  ): Promise<boolean[]> => [
+    await looksLike(reader, some[0], others[0]),
+    await looksLike(reader, some[1], others[1]),
+  ];
+
   await page.setViewportSize(HIGH);
 
-  const [light, dark] = [await pictureWith('light', 'System'), await pictureWith('dark', 'System')];
+  const light = await picturesWith('light', 'System');
+  const dark = await picturesWith('dark', 'System');
 
-  expect(light.equals(dark)).toBe(false);
-  expect(dark.equals(await pictureWith('light', 'Dark'))).toBe(true);
+  expect(await lookAlike(light, dark)).toEqual([false, false]);
+  expect(await lookAlike(dark, await picturesWith('light', 'Dark'))).toEqual([true, true]);
   expect(await schemeOfPage()).toBe('dark');
-  expect(light.equals(await pictureWith('dark', 'Light'))).toBe(true);
+  expect(await lookAlike(light, await picturesWith('dark', 'Light'))).toEqual([true, true]);
   expect(await schemeOfPage()).toBe('light');
 });
 
