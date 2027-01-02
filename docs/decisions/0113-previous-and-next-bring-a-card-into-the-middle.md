@@ -4,6 +4,7 @@
 - **Date:** 2026-12-30 (DT-067).
 - Supersedes part of [0098 The map, laid out by what uses what](0098-the-map-laid-out-by-what-uses-what.md): "Previous" and "Next" slide the map until the card is in its middle area, also when it was in sight
 - Supersedes part of [0094 Following a path](0094-following-a-path.md): "Previous" and "Next" move the map also when the card is in sight, but outside the middle area
+- Partly superseded by [0122 One button marks and goes on](0122-one-button-marks-and-goes-on.md): "Next" leads to the next card without a mark, and the two stand above the map too
 
 ## Context and Problem Statement
 

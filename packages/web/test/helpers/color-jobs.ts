@@ -1,4 +1,4 @@
-import { FILLED, MARKS, WORDS } from './contrast.js';
+import { FILLED, MARKS, ON_A_MARK, WORDS } from './contrast.js';
 import {
   HIGH_CONTRAST,
   LIST,
@@ -63,12 +63,16 @@ const EXCEPTIONS = [
   },
 ];
 
-function fillsItsGround(style: StyleDeclaration, styles: readonly StyleDeclaration[]): boolean {
+function fillsItsGround(
+  style: StyleDeclaration,
+  styles: readonly StyleDeclaration[],
+  grounds: readonly string[],
+): boolean {
   return styles.some(
     (other) =>
       isInSameRule(other, style) &&
       other.property === 'background' &&
-      FILLED.some((name) => other.value === `var(--${name})`),
+      grounds.some((name) => other.value === `var(--${name})`),
   );
 }
 
@@ -121,8 +125,11 @@ export function colorsInTheWrongJob(styles: readonly StyleDeclaration[]): string
       return false;
     }
 
-    const isOnFilledGround =
-      style.property === 'color' && color === 'bg' && fillsItsGround(style, styles);
+    const grounds =
+      color === 'bg'
+        ? FILLED
+        : Object.keys(ON_A_MARK).filter((ground) => ON_A_MARK[ground]?.includes(color));
+    const isOnFilledGround = style.property === 'color' && fillsItsGround(style, styles, grounds);
     const isRingInAFrame = style.property === '--frame' && color === 'lane';
 
     return !isOnFilledGround && !isRingInAFrame;

@@ -4,16 +4,17 @@ import { PanelLayout, leaveFull } from '../code/panel-state.js';
 import { countInChange } from '../model/reviewed.js';
 import type { SectionProps } from '../app/section.js';
 import { whyNoStories } from '../text/why-no-stories.js';
-import { STATUS_ID } from './map-state.js';
+import { MapKind, STATUS_ID, shownMap } from './map-state.js';
 import { StoryMap } from './story-map.js';
 
 export const MapSection = ({ review, headingRef, memory }: SectionProps): JSX.Element => {
   const hasMap = review.stories.length > 0;
   const isFull = memory.panel.layout === PanelLayout.full;
+  const isHidden = isFull || (hasMap && shownMap(memory.state) === MapKind.group);
 
   return (
     <main className="map-section">
-      <div className={isFull ? 'visually-hidden' : 'map-title'}>
+      <div className={isHidden ? 'visually-hidden' : 'map-title'}>
         <h1
           ref={headingRef}
           tabIndex={-1}
@@ -26,7 +27,7 @@ export const MapSection = ({ review, headingRef, memory }: SectionProps): JSX.El
         >
           Map of the change
         </h1>
-        {isFull || memory.reviewed.size === 0 ? null : (
+        {isHidden || memory.reviewed.size === 0 ? null : (
           <>
             {' '}
             <p className="note">{piecesReviewed(countInChange(review, memory.reviewed))}</p>

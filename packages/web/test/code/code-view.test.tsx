@@ -12,7 +12,7 @@ import type { Piece } from '../../src/model/stories.js';
 import { line, lines, partOf } from '../helpers/code-rows.js';
 import { gapIn } from '../helpers/gap-mark.js';
 import { linkAt, placeAt } from '../helpers/link-places.js';
-import { textOf } from '../helpers/page-text.js';
+import { nameOfButton, textOf } from '../helpers/page-text.js';
 import { hunkOf, modified, packageOf, story, symbolAt } from '../helpers/review-package.js';
 import { cells, heads, showCode } from '../helpers/shown-code.js';
 
@@ -512,10 +512,10 @@ describe('lines that are not shown', () => {
   it('are shown a part at a time, or all of them', () => {
     showCode([partOf(long, { owner: own })]);
 
-    expect(screen.getAllByRole('button').map(textOf)).toEqual([
+    expect(screen.getAllByRole('button').map(nameOfButton)).toEqual([
+      'Whole file',
       'One column',
       'Side by side',
-      'Show the whole file',
       'Show 20 after line 5',
       'Show 20 before line 56',
       'Show all 50, from line 6 to line 55',
@@ -535,19 +535,17 @@ describe('lines that are not shown', () => {
   it('are shown up to the whole file, and hidden again', () => {
     showCode([partOf(long, { owner: own })]);
 
-    pressTheFocused('Show the whole file');
+    pressTheFocused('Whole file');
     expect(cells()).toHaveLength(121);
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Show only this code' }),
-    );
-    press('Show only this code');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Only this code' }));
+    press('Only this code');
     expect(hiddenRows()).toHaveLength(2);
   });
 
   it('need no button when the whole file is shown at first', () => {
     showCode([partOf(lines(3))]);
 
-    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Show|Whole file|Only this code)/ })).toBeNull();
   });
 
   it('are named by their old numbers where the new code doesn’t have them', () => {
@@ -636,7 +634,7 @@ describe('the files of a piece', () => {
 
     expect(screen.getByText(/^The analysis doesn’t know which lines of this file/)).toBeDefined();
     expect(screen.getByRole('button', { name: 'Show 20 from the start' })).toBeDefined();
-    press('Show the whole file');
+    press('Whole file');
     expect(cells()).toHaveLength(30);
   });
 });
@@ -754,9 +752,9 @@ describe('a file that isn’t there as a whole', () => {
 
     showCode([part, { ...part, file: { ...part.file, filePath: 'src/log.ts' } }]);
 
-    expect(screen.getAllByRole('button', { name: /^Show the whole file/ }).map(textOf)).toEqual([
-      'Show the whole file, src/pay.ts',
-      'Show the whole file, src/log.ts',
+    expect(screen.getAllByRole('button', { name: /^Whole file/ }).map(textOf)).toEqual([
+      'Whole file, src/pay.ts',
+      'Whole file, src/log.ts',
     ]);
   });
 

@@ -76,6 +76,7 @@ describe('the glow of a pick', () => {
   it.each([
     [FrameKind.box, '--corner-box'],
     [FrameKind.card, '--corner-control'],
+    [FrameKind.square, '--corner-mark'],
   ])('has the corners of a %s, as much larger as each part reaches out', (kind, corner) => {
     const ofKind = `[data-around='${kind}']`;
 

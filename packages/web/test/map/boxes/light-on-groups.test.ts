@@ -239,11 +239,22 @@ describe('what the light passes over with boxes opened', () => {
     expect(inside.lines.map(({ color }) => color)).toEqual(between.lines.map(({ color }) => color));
   });
 
-  it('is the file of a card in a closed box, as before', () => {
+  it('is the square of a card in a closed box', () => {
+    const light = ofCard('a/near', CLOSED);
+    const box = found(CLOSED.groups.find(({ group }) => group === boxOf('abch')));
+    const file = found(box.files.find((each) => each.file === inBoxes.fileOf('a')));
+    const [, second] = found(file.squares);
+
+    expect(light.thing).toEqual({
+      frame: { place: movedInto(box, movedInto(file, found(second))), kind: FrameKind.square },
+      isInBox: true,
+    });
+    expect(second).toMatchObject({ width: 9, height: 9 });
+  });
+
+  it('has the lines of the box around a card in a closed box, as before', () => {
     const light = ofCard('a/pick', CLOSED);
 
-    expect(nameAt(found(light.thing).frame.place, CLOSED)).toBe('abch: a');
-    expect(light.thing).toMatchObject({ frame: { kind: FrameKind.card }, isInBox: true });
     expect(linesOf(light, CLOSED)).toEqual(['abch – dei, out', 'abch – fg, in']);
   });
 });

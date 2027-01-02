@@ -80,7 +80,18 @@ const FONT = /^(\S+) (var\(\S+\)) \/ (var\(\S+\)) (var\(\S+\))$/;
 
 const SIZES_OF_THE_CONTENT = [
   ...['width', 'min-width', 'max-width', 'height', 'min-height', 'max-height'],
-  ...['top', 'right', 'bottom', 'left', 'inset', 'flex', 'flex-basis', 'transform', 'clip-path'],
+  ...[
+    'top',
+    'right',
+    'bottom',
+    'left',
+    'inset',
+    'flex',
+    'flex-basis',
+    'transform',
+    'clip-path',
+    'r',
+  ],
   ...['z-index', 'order', 'text-indent', 'tab-size', '--height', '--above-map'],
   ...['grid-area', 'grid-column', 'grid-row', 'grid-template-columns', 'grid-template-rows'],
 ];
@@ -191,6 +202,20 @@ const EXCEPTIONS = [
     why: 'A shape 3 larger than the pick, which nothing else has.',
   },
   {
+    file: 'map/pick/moving-light.module.css',
+    selector: ".glow[data-on='square']::before",
+    property: 'border-radius',
+    value: 'calc(var(--corner-mark) + var(--light-out))',
+    why: 'A shape 3 larger than the pick, which nothing else has.',
+  },
+  {
+    file: 'map/pick/moving-light.module.css',
+    selector: ".frame[data-on='square']",
+    property: 'margin',
+    value: 'calc(-1 * var(--stroke-lit))',
+    why: 'The line of a picked square is around it, so its light is too.',
+  },
+  {
     file: 'map/pick/pointed-line.module.css',
     selector: '.band',
     property: 'stroke-width',
@@ -241,17 +266,17 @@ const EXCEPTIONS = [
   },
   {
     file: 'ui/tool.module.css',
-    selector: ".button[data-is-room='true']",
-    property: 'visibility',
-    value: 'hidden',
-    why: 'Keeps the room of a button that isn’t there, so that nothing moves for it.',
-  },
-  {
-    file: 'ui/tool.module.css',
     selector: ".button[data-is-place-kept='true']",
     property: 'visibility',
     value: 'hidden',
     why: 'Keeps the room of a button that comes with a box, so that nothing moves for it.',
+  },
+  {
+    file: 'ui/kept-room.module.css',
+    selector: '.longest',
+    property: 'visibility',
+    value: 'hidden',
+    why: 'Keeps the room of the longest words, so that nothing beside it moves.',
   },
 ];
 

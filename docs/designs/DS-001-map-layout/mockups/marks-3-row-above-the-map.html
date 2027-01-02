@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Marks 3: the controls above the map</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--background, #fff);
+        color: var(--foreground, #171717);
+        font: 15px/1.5 var(--font-sans, system-ui, sans-serif);
+      }
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 36px 0 4px;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 16px 0 6px;
+      }
+      p,
+      ul {
+        margin: 0 0 10px;
+        max-width: 75ch;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--border, #ddd);
+        border-radius: var(--radius, 8px);
+        box-sizing: border-box;
+      }
+      .map {
+        width: 100%;
+      }
+      summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Marks 3: the controls above the map</h1>
+      <p>The third round. The same in all three:</p>
+      <ul>
+        <li>The split button comes first.</li>
+        <li>The selected symbol has its name, with × to let go.</li>
+        <li>
+          →▯ 1 means "referenced by 1", ▯→ 5+ means "references at least 5", in the colors of the
+          lines. Pointing at them shows the words.
+        </li>
+        <li>The progress is a small bar with "65 of 278".</li>
+      </ul>
+
+      <h2>A. One row, icons only</h2>
+      <p>Everything is one press away, but what six icons mean has to be learned.</p>
+      <img
+        class="map"
+        src="marks-3-row-above-the-map-a.webp"
+        alt="Variant A, one row with icon buttons"
+      />
+      <h2>B. Two rows, short words</h2>
+      <p>Everything is visible and clear. It takes one more row, so the map gets less room.</p>
+      <img
+        class="map"
+        src="marks-3-row-above-the-map-b.webp"
+        alt="Variant B, two rows with short words"
+      />
+      <h2>C. One row, with a View menu (chosen)</h2>
+      <p>
+        What is used all the time stays in sight. What is set now and then is behind "View", with
+        words.
+      </p>
+      <img
+        class="map"
+        src="marks-3-row-above-the-map-c.webp"
+        alt="Variant C, one row with a View button"
+      />
+      <h3>The View menu open, with the code panel</h3>
+      <img
+        class="map"
+        src="marks-3-row-above-the-map-c-view.webp"
+        alt="The View menu with Files or Folders, Compact or Detailed, and Moving light"
+      />
+      <p>
+        The buttons in the code panel are still the old ones here. “Moving light” is called
+        “Shimmer” since.
+      </p>
+      <h3>Nothing selected</h3>
+      <img
+        class="map"
+        src="marks-3-row-above-the-map-c-nothing.webp"
+        alt="With nothing selected the split button is one button, Start"
+      />
+      <h3>In a window of 880 wide it still is one row</h3>
+      <img
+        src="marks-3-row-above-the-map-c-880.webp"
+        width="700"
+        alt="Variant C at a width of 880"
+      />
+    </main>
+  </body>
+</html>

@@ -6,6 +6,7 @@ import { LINK_ENDS } from '../model/followed-code.js';
 import type { MapFact } from '../model/map-facts.js';
 import { PickedKind, type Picked, type PickedLine } from '../model/paths.js';
 import type { Review } from '../model/review.js';
+import { getChangedPieces } from '../model/reviewed.js';
 import type { Piece, ReviewStory } from '../model/stories.js';
 import { MapNodeKind, type StoryTree } from '../model/story-tree.js';
 import { CardMode } from './card-text.js';
@@ -30,11 +31,28 @@ export interface ButtonSpot extends Pick<GroupSpot, 'group'> {
   isButton: true;
 }
 
-export type Spot = MapSpot | FolderSpot | FileSpot | LineSpot | ButtonSpot;
+/** The check box of a card in an opened box, or of a file in it. */
+export type CheckBoxSpot = (GroupSpot | Pick<GroupSpot, 'group' | 'file'>) & { isCheckBox: true };
+
+export type Spot = MapSpot | FolderSpot | FileSpot | LineSpot | ButtonSpot | CheckBoxSpot;
 
 export interface MapTarget extends MapSpot {
   /** To go to in its place on the map with boxes of files. */
   inBoxes?: LineSpot | FileSpot | ButtonSpot;
+}
+
+/** None for unchanged code, and for a file with nothing else. */
+export function getCheckBoxSpot(spot: FileSpot): CheckBoxSpot | undefined {
+  const { group, file } = spot;
+
+  if (file === undefined) {
+    return undefined;
+  }
+
+  const ofFile = { group, file, ...('card' in spot && { card: spot.card }) };
+  const cards = 'card' in spot ? [spot.card] : file.cards;
+
+  return getChangedPieces(cards).length === 0 ? undefined : { ...ofFile, isCheckBox: true };
 }
 
 /** The title of the box that a spot is in. */
@@ -46,10 +64,10 @@ export function titleSpot(spot: Spot): Spot {
   return 'folder' in spot ? { folder: spot.folder } : { story: spot.story };
 }
 
-/** The spot, and then all that it is in: the file of a card or a line, and last the title of the box. */
+/** The spot, and then all that it is in: the file of a card, a line or a check box, and last the title of the box. */
 export function spotsFrom(spot: Spot): Spot[] {
   const fileAround =
-    'file' in spot && ('card' in spot || 'line' in spot)
+    'file' in spot && ('card' in spot || 'line' in spot || 'isCheckBox' in spot)
       ? [{ group: spot.group, file: spot.file }]
       : [];
 
@@ -93,6 +111,10 @@ function lineElementId({ group, file, line: { first, second } }: LineSpot): stri
 export function elementIdOf(spot: Spot): string {
   if ('isButton' in spot) {
     return `${boxElementId(spot.group)}-button`;
+  }
+
+  if ('isCheckBox' in spot) {
+    return `${fileElementId(spot)}-check-box`;
   }
 
   if ('line' in spot) {
@@ -177,6 +199,7 @@ function numbersOf(stories: readonly ReviewStory[]): ReadonlySet<number> {
 
 export function firstMapState(review: Review): MapState {
   return {
+    shown: MapKind.group,
     openStories: numbersOf(hasBoxesOpen(review) ? review.stories : []),
     mode: CardMode.compact,
     areOthersShown: false,
@@ -236,11 +259,8 @@ export function toggleFolders(state: MapState, review: Review): MapState {
   return byFolder === undefined ? state : { ...state, shown: MapKind.folder, byFolder };
 }
 
-/** Between the map by story and the one with boxes of files. */
-export function toggleGroups(state: MapState): MapState {
-  return shownMap(state) === MapKind.group
-    ? showStories(state)
-    : { ...state, shown: MapKind.group };
+export function showGroups(state: MapState): MapState {
+  return { ...state, shown: MapKind.group };
 }
 
 /** Opens a box of files, or closes it, on the map that shows these open. */

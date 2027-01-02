@@ -24,17 +24,20 @@ import {
 } from '../../../web/test/helpers/review-package.js';
 import { pay, smallChange } from '../../../web/test/helpers/small-change.js';
 import {
-  HIGH,
   answerWith,
   boxOf,
   button,
   closeChanges,
+  goToMap,
+  HIGH,
   mapOf,
   nextFrames,
+  nextInPanel,
   openChange,
   panelOf,
-  showMap,
-  showMapOf,
+  showStories,
+  showStoriesOf,
+  type Box,
   type OpenChange,
 } from './helpers/open-change.js';
 import { openAllIn } from './helpers/open-groups.js';
@@ -70,11 +73,20 @@ async function pressAll(page: Page, ...names: string[]): Promise<void> {
   }
 }
 
-/** The code, or all of the panel: what scrolls depends on the height of the window. */
+/** For a button that scrolls with the code, which a mouse would bring into sight first. */
+async function pressWithoutScrolling(page: Page, name: string): Promise<void> {
+  await button(page, name).evaluate((element: HTMLElement) => {
+    element.click();
+  });
+}
+
+/** The code, or all above the bar of the panel: what scrolls depends on the height of the window. */
 async function boxOfCode(page: Page): Promise<Locator> {
   const isCode = await codeOf(page).evaluate((code) => getComputedStyle(code).overflowY === 'auto');
 
-  return isCode ? codeOf(page) : panelOf(page);
+  return isCode
+    ? codeOf(page)
+    : panelOf(page).locator(`> div:not(${SHARED_PARTS.panelBar}):has(h2)`);
 }
 
 interface EdgeOfCode {
@@ -108,7 +120,7 @@ async function movedFrom(page: Page, before: EdgeOfCode): Promise<number> {
 const PART_OF_A_ROW = 12;
 
 async function readFarDown(page: Page): Promise<EdgeOfCode> {
-  await showMapOf(page, signatureChange, longCode());
+  await showStoriesOf(page, signatureChange, longCode());
   await button(page, /^long/).click();
   await (
     await boxOfCode(page)
@@ -143,7 +155,7 @@ async function goToTheEnd(page: Page): Promise<Locator> {
 }
 
 async function readToTheEnd(page: Page): Promise<Locator> {
-  await showMapOf(page, signatureChange, longCode());
+  await showStoriesOf(page, signatureChange, longCode());
   await button(page, /^long/).click();
 
   return goToTheEnd(page);
@@ -202,9 +214,9 @@ const ZOOMED = { width: 880, height: 600 };
 const CHANGES_OF_SIZE: readonly ChangeOfSize[] = [
   { what: 'a wider panel, by dragging', change: (page) => dragGrip(page, -180) },
   NARROWER,
-  { what: 'two columns', change: (page) => pressAll(page, 'Side by side') },
+  { what: 'two columns', change: (page) => pressWithoutScrolling(page, 'Side by side') },
   { what: 'full screen', change: (page) => pressAll(page, 'Full screen') },
-  { what: 'one column', change: (page) => pressAll(page, 'One column') },
+  { what: 'one column', change: (page) => pressWithoutScrolling(page, 'One column') },
   { what: 'the map again', change: (page) => pressAll(page, 'Back to the map') },
   OTHER_SECTION,
   { what: 'a larger page', change: (page) => page.setViewportSize(ZOOMED) },
@@ -263,7 +275,7 @@ test('the grip follows the pointer, and the panel gets the width that the map lo
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, longCode(100));
+  await showStoriesOf(page, signatureChange, longCode(100));
   await button(page, /^long/).click();
 
   const layout = async (): Promise<number[]> => {
@@ -301,7 +313,7 @@ async function shareOfPanel(page: Page): Promise<number> {
 test('the grip says the width that the panel has, also where the map gives no more', async ({
   page,
 }) => {
-  await showMapOf(page, signatureChange, longCode(100));
+  await showStoriesOf(page, signatureChange, longCode(100));
   await page.setViewportSize({ width: 1000, height: 900 });
   await button(page, /^long/).click();
   await gripOf(page).focus();
@@ -317,7 +329,7 @@ test('the grip says the width that the panel has, also where the map gives no mo
 });
 
 test('a press with Ctrl, which opens a menu on a Mac, doesn’t grab the grip', async ({ page }) => {
-  await showMapOf(page, signatureChange, longCode(100));
+  await showStoriesOf(page, signatureChange, longCode(100));
   await button(page, /^long/).click();
 
   const before = await boxOf(panelOf(page));
@@ -332,7 +344,7 @@ test('a press with Ctrl, which opens a menu on a Mac, doesn’t grab the grip', 
 test('neither the map nor the panel gets too narrow, and no text is marked on the way', async ({
   page,
 }) => {
-  await showMapOf(page, signatureChange, longCode(100));
+  await showStoriesOf(page, signatureChange, longCode(100));
   await button(page, /^long/).click();
 
   const widths = async (): Promise<number[]> =>
@@ -359,7 +371,7 @@ test('neither the map nor the panel gets too narrow, and no text is marked on th
 test('Escape leaves full screen and closes the panel, also after a click in it', async ({
   page,
 }) => {
-  await showMapOf(page, signatureChange, longCode(100));
+  await showStoriesOf(page, signatureChange, longCode(100));
   await button(page, /^long/).click();
   await pressAll(page, 'Full screen');
   await page.getByText('function, changed, 200 lines added').click();
@@ -383,7 +395,7 @@ test('the code scrolls in the panel, and the page has only its own height to scr
   const isMoreThanWindow = (): Promise<boolean> =>
     page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
 
-  await showMapOf(page, signatureChange, longCode(100));
+  await showStoriesOf(page, signatureChange, longCode(100));
   await button(page, /^long/).click();
 
   for (const [width, height] of [
@@ -436,7 +448,7 @@ function longNames(): ReviewPackage {
 test('there is room for code in a low window, whatever the names around it take', async ({
   page,
 }) => {
-  await showMapOf(page, signatureChange, longNames());
+  await showStoriesOf(page, signatureChange, longNames());
   await button(page, /^RefundRequestDetailsComponent\.checkTheWholeRequest, read/).click();
   await button(page, 'RefundRequestDetailsComponent.sendTheWholeRequest').last().click();
   await expect(button(page, /^Back to RefundRequest/)).toBeVisible();
@@ -455,10 +467,65 @@ test('there is room for code in a low window, whatever the names around it take'
   }
 });
 
+test('the bar stays at the bottom of the panel, whatever scrolls or opens', async ({ page }) => {
+  await showStoriesOf(page, signatureChange, longCode());
+
+  /** In the panel, since a press can scroll a low page. */
+  const barInPanel = async (): Promise<Box> => {
+    const bar = await boxOf(page.locator(SHARED_PARTS.panelBar));
+    const { x, y } = await boxOf(panelOf(page));
+
+    return { ...bar, x: bar.x - x, y: bar.y - y };
+  };
+
+  for (const [width, height] of [
+    [1320, 900],
+    [1280, 560],
+    [480, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await button(page, /^long/).first().press('Enter');
+    await nextFrames(page);
+
+    const before = await barInPanel();
+    const { height: panelHeight } = await boxOf(panelOf(page));
+    const size = `${String(width)} by ${String(height)}`;
+
+    expect(Math.abs(panelHeight - before.y - before.height), size).toBeLessThan(2);
+
+    await (
+      await boxOfCode(page)
+    ).evaluate((box) => {
+      box.scrollTop = 400;
+    });
+    await nextFrames(page);
+    expect(await barInPanel(), `${size}, scrolled`).toEqual(before);
+
+    await nextInPanel(page).press('Enter');
+    await nextFrames(page);
+    expect(await barInPanel(), `${size}, other code`).toEqual(before);
+  }
+
+  const expectAtTheBottom = async (where: string): Promise<void> => {
+    await nextFrames(page);
+
+    const { height } = await boxOf(panelOf(page));
+    const bar = await barInPanel();
+
+    expect(Math.abs(height - bar.y - bar.height), where).toBeLessThan(2);
+  };
+
+  await button(page, 'Full screen').press('Enter');
+  await expectAtTheBottom('full screen');
+  await button(page, 'Back to the map').press('Enter');
+  await button(page, 'Back to Files').press('Enter');
+  await expectAtTheBottom('beside the boxes of files');
+});
+
 test('the reading order is where the reviewer left it, after code and other sections', async ({
   page,
 }) => {
-  await showMapOf(page, signatureChange, bigChange(12));
+  await showStoriesOf(page, signatureChange, bigChange(12));
   await pressAll(page, 'Code panel');
 
   const order = page.getByRole('group', { name: 'Pieces in reading order' });
@@ -488,8 +555,9 @@ test('a card opens its code beside the map, by click and by keyboard, and stays 
     { by: 'click', open: (card: Locator) => card.click() },
     { by: 'keyboard', open: (card: Locator) => card.press('Enter') },
   ]) {
-    await showMap(page, signatureChange);
+    await showStories(page, signatureChange);
     await page.reload();
+    await goToMap(page, 'Stories');
     await mapOf(page).hover();
     await page.mouse.wheel(-900, 0);
 
@@ -515,7 +583,7 @@ test('a card opens its code beside the map, by click and by keyboard, and stays 
 
 test('the card whose code is open stays in sight when the map gets smaller', async ({ page }) => {
   await page.setViewportSize(HIGH);
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
   await mapOf(page).hover();
   await page.mouse.wheel(-900, 0);
   await button(page, /^quote/).click();
@@ -540,7 +608,7 @@ test('the card whose code is open stays in sight when the map gets smaller', asy
 
 test('in a window too narrow for both, the code opens below the map', async ({ page }) => {
   await page.setViewportSize({ width: 860, height: 900 });
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
   await button(page, /^quote/).click();
   await expect(titleOf(page)).toBeFocused();
 
@@ -557,7 +625,7 @@ test('the map goes along with the code and keeps its zoom, also when keys open a
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, bigChange(12));
+  await showStoriesOf(page, signatureChange, bigChange(12));
   await pressAll(page, 'Open all', 'Whole map');
 
   const opened = page.locator(`${SHARED_PARTS.card}[aria-current="true"]`);
@@ -573,8 +641,8 @@ test('the map goes along with the code and keeps its zoom, also when keys open a
   for (let count = 0; count < 3; count += 1) {
     const before = await opened.getAttribute('id');
 
-    await button(page, /^Next: /).press('Enter');
-    await expect(titleOf(page)).toBeFocused();
+    await nextInPanel(page).press('Enter');
+    await expect(nextInPanel(page)).toBeFocused();
     await expect(opened).not.toHaveAttribute('id', before ?? '');
     expect(await zoomOf(opened)).toBeCloseTo(zoom, 3);
     expect(await isOpenedCardInSight(page)).toBe(true);
@@ -589,7 +657,7 @@ test('the map goes along with the code and keeps its zoom, also when keys open a
 });
 
 test('a drag that starts on a card moves the map, and opens no code', async ({ page }) => {
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
 
   const card = button(page, /^quote/);
   const { x, y } = await boxOf(card);
@@ -632,7 +700,7 @@ test('a gap far down in the list opens with its label in sight, on a page seen f
 
 test('in a small window the page stays when code opens', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 800 });
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
   await button(page, /^quote/).click();
   await expect(titleOf(page)).toBeFocused();
   await expect(titleOf(page)).toBeInViewport({ ratio: 1 });
@@ -648,7 +716,7 @@ test('the way back gives the focus to something in sight', async ({ page }) => {
   for (const size of [HIGH, LOW]) {
     await page.setViewportSize(size);
     await page.goto('about:blank');
-    await showMap(page, signatureChange);
+    await showStories(page, signatureChange);
     await button(page, /^long/).click();
     await (await goToTheEnd(page)).click();
     await button(page, 'Back to long').click();
@@ -681,7 +749,7 @@ test('the way back to a gap that was left behind gives the focus to the title', 
 
 test('the code panel works by keyboard alone, with a visible focus', async ({ page }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
   await button(page, /^refund/).press('Enter');
   await expect(titleOf(page)).toBeFocused();
 
@@ -709,7 +777,7 @@ test('the code panel works by keyboard alone, with a visible focus', async ({ pa
 const PLACES_OF_CODE = [
   { place: 'code with a gap', go: (page: Page) => button(page, /, Gap/).first().press('Enter') },
   { place: 'two columns', go: (page: Page) => pressAll(page, 'Side by side') },
-  { place: 'the next piece', go: (page: Page) => button(page, /^Next: /).click() },
+  { place: 'the next piece', go: (page: Page) => nextInPanel(page).click() },
   { place: 'full screen', go: (page: Page) => pressAll(page, 'Full screen') },
   { place: 'the reading order', go: (page: Page) => pressAll(page, 'Reading order') },
   { place: 'the set-aside files', go: (page: Page) => openAllIn(page, /^Set aside/) },
@@ -759,7 +827,7 @@ test('code is accessible and offline wherever it opens, in light and dark', asyn
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
       await page.goto('about:blank');
-      await showMap(page, change);
+      await showStories(page, change);
 
       const before = requests.length;
 
@@ -796,7 +864,7 @@ test('a theme with forced colors still tells which card is open, and what is wri
   const code = markedFile(pay.filePath, ['+pay(\u202e1);']);
 
   await page.emulateMedia({ forcedColors: 'active' });
-  await showMapOf(
+  await showStoriesOf(
     page,
     signatureChange,
     packageOf({ stories: [story(modified(pay, code.hunk()))] }, { sources: [code.source] }),
@@ -829,9 +897,9 @@ test('the longest file a package can hold opens as a whole without a long wait',
     }),
   );
   const lines = page.locator('.code-panel tr[data-now]');
-  const tool = (name: string): Locator => page.locator('.code-panel button', { hasText: name });
+  const tool = (name: string): Locator => panelOf(page).getByRole('button', { name });
 
-  await showMapOf(
+  await showStoriesOf(
     page,
     signatureChange,
     packageOf({ stories: [story(modified(pay, code.hunk()))] }, { sources: [code.source] }),
@@ -840,7 +908,7 @@ test('the longest file a package can hold opens as a whole without a long wait',
   await expect(lines).toHaveCount(1_000, NO_LONG_WAIT);
 
   for (const shown of [11_000, 21_000, count]) {
-    await tool('of the file').or(tool('the whole file')).click(NO_LONG_WAIT);
+    await tool('of the file').or(tool('Whole file')).click(NO_LONG_WAIT);
     await expect(lines).toHaveCount(shown, NO_LONG_WAIT);
   }
 
@@ -856,7 +924,7 @@ test('a line with very many characters that hide opens as a whole without a long
   const count = 150_000;
   const code = markedFile(pay.filePath, [`+${'a\u200b'.repeat(count)}`]);
 
-  await showMapOf(
+  await showStoriesOf(
     page,
     signatureChange,
     packageOf({ stories: [story(modified(pay, code.hunk()))] }, { sources: [code.source] }),

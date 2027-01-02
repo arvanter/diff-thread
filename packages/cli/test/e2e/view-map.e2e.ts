@@ -11,8 +11,10 @@ import {
   closeChanges,
   mapOf,
   openChange,
+  pressTool,
   showMap,
-  showMapOf,
+  showStories,
+  showStoriesOf,
   type OpenChange,
 } from './helpers/open-change.js';
 import { isFocusInSight } from './helpers/focus-in-sight.js';
@@ -35,7 +37,7 @@ test('Tab goes through the map in reading order, and brings each stop into sight
   page,
 }) => {
   await page.setViewportSize({ width: 560, height: 520 });
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
   await mapOf(page).focus();
 
   const stops = page.locator(`${SHARED_PARTS.box} :is(h2 button, ${SHARED_PARTS.card})`);
@@ -70,7 +72,7 @@ test('Tab goes through the map in reading order, and brings each stop into sight
 });
 
 test('dragging and scrolling move the map, and Ctrl with scrolling zooms it', async ({ page }) => {
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
 
   const card = page.locator(SHARED_PARTS.card).first();
   const start = await boxOf(card);
@@ -104,7 +106,7 @@ test('a card has the focus while it is pressed, and nothing moves until its code
   page,
 }) => {
   await page.setViewportSize({ width: 560, height: 520 });
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
 
   const title = page.locator(`${SHARED_PARTS.box} h2 button`).first();
   const card = page.locator(SHARED_PARTS.card).first();
@@ -131,7 +133,7 @@ test('a card has the focus while it is pressed, and nothing moves until its code
 
 test('a double click on the map doesn’t zoom it', async ({ page }) => {
   await page.clock.install();
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
 
   const card = page.locator(SHARED_PARTS.card).first();
   const place = await boxOf(card);
@@ -166,7 +168,7 @@ test('a story picked with the mouse is marked, also where its box doesn’t have
 
 test('a tag goes to the card it stands for', async ({ page }) => {
   await page.setViewportSize({ width: 560, height: 520 });
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
   await button(page, 'Close all').click();
   await button(page, 'Whole map').click();
   await button(page, 'Story 3: start').click();
@@ -181,7 +183,7 @@ test('a tag goes to the card it stands for', async ({ page }) => {
 });
 
 test('the lines are there at first, and after switching the cards', async ({ page }) => {
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
 
   const lines = page.locator(`${SHARED_PARTS.box} .line`);
   const shortest = (): Promise<number> =>
@@ -190,7 +192,7 @@ test('the lines are there at first, and after switching the cards', async ({ pag
   await expect(lines).toHaveCount(2);
   expect(await shortest()).toBeGreaterThan(20);
 
-  await button(page, 'Detailed').click();
+  await pressTool(page, 'Detailed');
   await expect(lines).toHaveCount(2);
   expect(await shortest()).toBeGreaterThan(20);
 });
@@ -199,7 +201,7 @@ test('a theme with forced colors still tells apart what is pressed, picked and c
   page,
 }) => {
   await page.emulateMedia({ forcedColors: 'active' });
-  await showMap(page, signatureChange);
+  await showStories(page, signatureChange);
   await button(page, /^Callers not updated/).click();
 
   const backgroundOf = (locator: Locator): Promise<string> =>
@@ -229,14 +231,14 @@ test('a theme with forced colors still tells apart what is pressed, picked and c
 test('every text fits its place, a long name too, on closed stories and on both kinds of card', async ({
   page,
 }) => {
-  await showMapOf(page, signatureChange, bigChange());
+  await showStoriesOf(page, signatureChange, bigChange());
 
   for (const { press, cards } of [
     { press: 'Close all', cards: 0 },
     { press: 'Open all', cards: 359 },
     { press: 'Detailed', cards: 359 },
   ]) {
-    await button(page, press).click();
+    await pressTool(page, press);
     await expect(page.locator(SHARED_PARTS.card)).toHaveCount(cards);
 
     const tooLarge = await textsTooLarge(page);
@@ -246,8 +248,8 @@ test('every text fits its place, a long name too, on closed stories and on both 
 });
 
 test('every kind of row fits its card, with large numbers and long texts', async ({ page }) => {
-  await showMapOf(page, signatureChange, everyKind());
-  await button(page, 'Detailed').click();
+  await showStoriesOf(page, signatureChange, everyKind());
+  await pressTool(page, 'Detailed');
 
   for (const words of [
     'template of',
@@ -269,7 +271,7 @@ test('every kind of row fits its card, with large numbers and long texts', async
 test('the overview and the map say it when the mark for untested code can’t be given', async ({
   page,
 }) => {
-  const { address } = await openChange('lost-test-import');
+  const { address, repoRoot } = await openChange('lost-test-import');
 
   await page.setViewportSize({ width: 360, height: 800 });
 
@@ -289,7 +291,7 @@ test('the overview and the map say it when the mark for untested code can’t be
     ]);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-    await page.goto(`${address}#map`);
+    await showStories(page, { address, repoRoot });
     await expect(button(page, 'No changed test (not given)')).toBeDisabled();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
@@ -300,7 +302,7 @@ test('a name that is cut on a closed story is whole when the mouse points at it'
 }) => {
   const name = 'x'.repeat(300);
 
-  await showMapOf(
+  await showStoriesOf(
     page,
     signatureChange,
     packageOf({ stories: [story(modified(symbolAt('src/a.ts', name)))] }),
@@ -323,7 +325,7 @@ test('the map stays where it is when a fact is picked, and leaves room to scroll
   const picked = button(page, /^Callers not updated/);
   const status = page.locator('.map-status [role="status"]');
 
-  await showMapOf(page, signatureChange, everyKind());
+  await showStoriesOf(page, signatureChange, everyKind());
 
   for (const width of [1280, 560]) {
     await page.setViewportSize({ width, height: 380 });
@@ -342,7 +344,7 @@ test('the map stays where it is when a fact is picked, and leaves room to scroll
 });
 
 test('a line and a card look like what they stand for', async ({ page }) => {
-  await showMapOf(page, signatureChange, everyKind());
+  await showStoriesOf(page, signatureChange, everyKind());
   await button(page, /^Other links/).click();
 
   const box = page.locator(SHARED_PARTS.box).first();
@@ -373,7 +375,7 @@ test.describe('on a Mac', () => {
   test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' });
 
   test('Cmd with scrolling zooms the map', async ({ page }) => {
-    await showMap(page, signatureChange);
+    await showStories(page, signatureChange);
 
     const card = page.locator(SHARED_PARTS.card).first();
     const { width } = await boxOf(card);
@@ -394,8 +396,11 @@ test('the map is accessible and offline in every state, in light and dark', asyn
   const { messages, requests } = logOf(page);
 
   for (const { change, presses } of [
-    { change: hostileText, presses: ['Detailed', /^Other links/, /^Gap/, 'Close all'] },
-    { change: signatureChange, presses: ['Detailed', /^Callers not updated/, 'Close all'] },
+    { change: hostileText, presses: ['Stories', 'Detailed', /^Other links/, /^Gap/, 'Close all'] },
+    {
+      change: signatureChange,
+      presses: ['Stories', 'Detailed', /^Callers not updated/, 'Close all'],
+    },
   ]) {
     await refuseOthers(page, change.address);
 
@@ -405,7 +410,7 @@ test('the map is accessible and offline in every state, in light and dark', asyn
       await page.reload();
 
       for (const press of presses) {
-        await button(page, press).click();
+        await pressTool(page, press);
 
         const { violations } = await new AxeBuilder({ page }).analyze();
 

@@ -9,7 +9,8 @@ import type { Connection } from '../model/connections.js';
 import type { GroupFile } from '../model/file-groups.js';
 import { PickedKind, type Picked, type PickedLine } from '../model/paths.js';
 import type { RowRun } from '../model/row-runs.js';
-import type { Piece, ReviewStory } from '../model/stories.js';
+import type { Piece } from '../model/stories.js';
+import type { Turn } from '../model/turn.js';
 import type { CodePlace } from './code-place.js';
 import { withRows, type ShownRows } from './shown-rows.js';
 import { Columns } from './table-rows.js';
@@ -25,11 +26,6 @@ export const PanelLayout = {
 export type PanelLayout = (typeof PanelLayout)[keyof typeof PanelLayout];
 
 type OpenLayout = Exclude<PanelLayout, typeof PanelLayout.closed>;
-
-/** To another place of a link, or another circle. */
-export const Turn = { next: 1, previous: -1 } as const;
-
-export type Turn = (typeof Turn)[keyof typeof Turn];
 
 /** What the reviewer wants to see. */
 export interface CodeGoal {
@@ -285,17 +281,12 @@ export function giveFocus(state: PanelState): PanelState {
   return { ...state, isFocusDue: false };
 }
 
-/** The pieces before and after the last one that was opened, across stories. */
-export function neighbours(
-  stories: readonly ReviewStory[],
-  { lastPiece }: PanelState,
-): { previous?: Piece; next?: Piece } {
-  const pieces = stories.flatMap((story) => story.pieces);
-  const index = lastPiece === undefined ? -1 : pieces.indexOf(lastPiece);
-  const [previous, next] = [pieces[index - 1], pieces[index + 1]];
+/** Opens code, also in a closed panel, with the focus left where it is. */
+export function startAt(state: PanelState, goal: CodeGoal): PanelState {
+  return giveFocus(openCode(state, goal));
+}
 
-  return {
-    ...(previous === undefined ? {} : { previous }),
-    ...(next === undefined ? {} : { next }),
-  };
+/** The same, but a closed panel stays closed. */
+export function goOnTo(state: PanelState, goal: CodeGoal): PanelState {
+  return state.layout === PanelLayout.closed ? state : startAt(state, goal);
 }

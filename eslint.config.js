@@ -245,7 +245,7 @@ export default tseslint.config(
       'packages/web/src/map/{fit-text,layout}.ts',
       'packages/web/src/map/movement/{curve,pieces}.ts',
       'packages/web/src/map/pick/line-words.ts',
-      'packages/web/src/model/{card-links,file-groups,group-links,links-past,placed-code}.ts',
+      'packages/web/src/model/{card-links,file-groups,group-links,links-past,placed-code,reviewed}.ts',
     ],
     rules: {
       'no-restricted-syntax': [

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Marks 5: everything that was chosen, together</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--background, #fff);
+        color: var(--foreground, #171717);
+        font: 15px/1.5 var(--font-sans, system-ui, sans-serif);
+      }
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 36px 0 4px;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 16px 0 6px;
+      }
+      p,
+      ul {
+        margin: 0 0 10px;
+        max-width: 75ch;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--border, #ddd);
+        border-radius: var(--radius, 8px);
+        box-sizing: border-box;
+      }
+      .map {
+        width: 100%;
+      }
+      summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Marks 5: everything that was chosen, together</h1>
+      <ul>
+        <li>
+          One small square for each symbol on a closed file: green is reviewed, a dot is a warning.
+          Only the selected one glows.
+        </li>
+        <li>One row above the map, with ← and the split button "✓ Next | →".</li>
+        <li>
+          In the code panel: icons with a tooltip, a check box "Reviewed", and the split button at
+          the bottom.
+        </li>
+      </ul>
+      <img
+        class="map"
+        src="marks-5-together-page.webp"
+        alt="The map with small squares, the one row above it, and the code panel with icons and the split button at the bottom"
+      />
+      <h2>In full screen</h2>
+      <img
+        class="map"
+        src="marks-5-together-full-screen.webp"
+        alt="The code panel in full screen, with the split button at the bottom"
+      />
+      <h2>After following a link in the code</h2>
+      <img
+        src="marks-5-together-back.webp"
+        width="590"
+        alt="The code panel with a button that goes back to FolderBox"
+      />
+      <h2>In dark colors</h2>
+      <img class="map" src="marks-5-together-page-dark.webp" alt="The same in dark colors" />
+    </main>
+  </body>
+</html>

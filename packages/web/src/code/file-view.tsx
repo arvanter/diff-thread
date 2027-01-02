@@ -1,5 +1,5 @@
 import { Side } from '@diffthread/core/types';
-import { useMemo, useRef, type JSX } from 'react';
+import { useMemo, useRef, type JSX, type ReactNode } from 'react';
 import { numberInWords } from '../text/amounts.js';
 import type { CodeFile } from '../model/code-files.js';
 import type { CodeRow } from '../model/code-rows.js';
@@ -17,6 +17,7 @@ import { limitWords } from './limit-words.js';
 import { PlaceState, type MarkedSpot } from './line-text.js';
 import { firstRows, hiddenRuns, showRows, wholeFile, type OpenedPart } from './shown-rows.js';
 import { Columns, TableRowKind, tableRows, type TableRow } from './table-rows.js';
+import styles from './file-view.module.css';
 
 const ROWS_PER_TABLE = 500;
 const LINE_HEIGHT = TEXT.label.line;
@@ -140,7 +141,7 @@ const WholeFileButton = (props: WholeFileButtonProps): JSX.Element | null => {
   const left = rowCount - rowsInRuns(shown);
   const next = wholeFile(shown, rowCount);
   const added = rowsInRuns(next) - rowsInRuns(shown);
-  const all = isWholeIn(file) ? 'the whole file' : 'all lines that are here';
+  const all = isWholeIn(file) ? 'Whole file' : 'Show all lines that are here';
 
   return (
     <Tool
@@ -152,8 +153,8 @@ const WholeFileButton = (props: WholeFileButtonProps): JSX.Element | null => {
         }
       }}
     >
-      {left === 0 ? 'Show only this code' : null}
-      {left > 0 && added === left ? `Show ${all}` : null}
+      {left === 0 ? 'Only this code' : null}
+      {left > 0 && added === left ? all : null}
       {added < left ? `Show ${numberInWords(added)} more lines of the file` : null}
       {isNamed ? <span className="visually-hidden">, {visible(file.filePath)}</span> : null}
     </Tool>
@@ -214,6 +215,8 @@ export interface FileViewProps {
   onOpen?: (piece: Piece) => void;
   /** The place it was opened for, which is always shown. */
   spot?: CodeSpot;
+  /** More buttons, in the row above its lines. */
+  tools?: ReactNode;
 }
 
 function useLook(
@@ -257,7 +260,7 @@ function useLook(
 }
 
 export const FileView = (props: FileViewProps): JSX.Element => {
-  const { part, isNamed, shown: more, onShow, onReset, spot } = props;
+  const { part, isNamed, shown: more, onShow, onReset, spot, tools } = props;
   const { file } = part;
   const rowCount = file.rows.length;
   const box = useRef<HTMLElement>(null);
@@ -298,18 +301,21 @@ export const FileView = (props: FileViewProps): JSX.Element => {
         </p>
       )}
       {unknown === '' ? null : <p className="note">{unknown}</p>}
-      <WholeFileButton
-        file={file}
-        isNamed={isNamed}
-        shown={shown}
-        atFirst={atFirst}
-        onShow={(next) => {
-          onShow(file, next);
-        }}
-        onReset={() => {
-          onReset(file);
-        }}
-      />
+      <div className={styles.tools}>
+        <WholeFileButton
+          file={file}
+          isNamed={isNamed}
+          shown={shown}
+          atFirst={atFirst}
+          onShow={(next) => {
+            onShow(file, next);
+          }}
+          onReset={() => {
+            onReset(file);
+          }}
+        />
+        {tools}
+      </div>
       <Tables path={file.filePath} rows={rows} look={look} />
     </section>
   );

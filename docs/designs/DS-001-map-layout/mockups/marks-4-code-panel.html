@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Marks 4: the controls in the code panel</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--background, #fff);
+        color: var(--foreground, #171717);
+        font: 15px/1.5 var(--font-sans, system-ui, sans-serif);
+      }
+      main {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 36px 0 4px;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 16px 0 6px;
+      }
+      p,
+      ul {
+        margin: 0 0 10px;
+        max-width: 75ch;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--border, #ddd);
+        border-radius: var(--radius, 8px);
+        box-sizing: border-box;
+      }
+      .map {
+        width: 100%;
+      }
+      summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+      .trio {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 24px;
+        align-items: start;
+      }
+      .trio img {
+        width: 100%;
+      }
+      .trio h2 {
+        margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Marks 4: the controls in the code panel</h1>
+      <p>The fourth round. The same in all three:</p>
+      <ul>
+        <li>
+          Four quiet icons at the top right: open in editor, reading order, full screen, close.
+          Pointing at one shows its words.
+        </li>
+        <li>
+          A check box "Reviewed", in place of the button "Mark as reviewed". It marks without going
+          on, and takes a mark away.
+        </li>
+        <li>The file and the kind of change are on one line.</li>
+      </ul>
+      <div class="trio">
+        <section>
+          <h2>Before, for comparison</h2>
+          <p>Seven buttons with words. The top part is 259 px high.</p>
+          <img
+            src="marks-4-code-panel-before.webp"
+            alt="The code panel as it was before, with seven buttons with words"
+          />
+        </section>
+        <section>
+          <h2>A. No split button in the panel</h2>
+          <p>The least in the panel: 93 px. Going on is only in the bar above the map.</p>
+          <img
+            src="marks-4-code-panel-a.webp"
+            alt="Variant A, the name with four icons and a check box"
+          />
+        </section>
+        <section>
+          <h2>B. Split button at the top</h2>
+          <p>The button is next to the code, always in the same place: 109 px.</p>
+          <img
+            src="marks-4-code-panel-b.webp"
+            alt="Variant B, the split button at the top of the panel"
+          />
+        </section>
+        <section>
+          <h2>C. Split button at the bottom (chosen)</h2>
+          <p>After reading down the button is there. It takes a bar at the bottom as well.</p>
+          <img
+            src="marks-4-code-panel-c.webp"
+            alt="Variant C, the split button in a bar at the bottom of the panel"
+          />
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

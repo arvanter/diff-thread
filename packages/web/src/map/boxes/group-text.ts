@@ -3,8 +3,10 @@ import { isFile, type FileGroup, type GroupFile } from '../../model/file-groups.
 import { LinkWay } from '../../model/link-way.js';
 import { fileName } from '../../model/names.js';
 import type { PickedLine } from '../../model/paths.js';
+import type { PlacedCode } from '../../model/placed-code.js';
 import { isDirect, type ReachedTogether } from '../../model/reach.js';
-import { amount, amountOfLines, numberInWords } from '../../text/amounts.js';
+import type { ReviewedCount } from '../../model/reviewed.js';
+import { amount, amountOfLines, amountReviewed, numberInWords } from '../../text/amounts.js';
 import {
   nameWords,
   plainWords,
@@ -152,14 +154,27 @@ export function kindOfFile({ isRemoved, isUnchanged }: GroupFile): CardKind {
   return isUnchanged ? CardKind.unchanged : CardKind.changed;
 }
 
+interface ShownFile {
+  mode: CardMode;
+  look: FrameLook;
+  reviewed?: ReviewedCount;
+  /** One of its cards, while its box is closed. */
+  pickedCard?: PlacedCode | undefined;
+}
+
 /** For a screen reader, with the whole path. */
-export function fileLabel(file: GroupFile, mode: CardMode, look: FrameLook): string {
+export function fileLabel(
+  file: GroupFile,
+  { mode, look, reviewed, pickedCard }: ShownFile,
+): string {
   return [
     visible(file.path),
     cardCount(file),
+    ...(reviewed === undefined || reviewed.all === 0 ? [] : [amountReviewed(reviewed)]),
     ...warningWords(file.cardsWithWarning),
     ...stateWords(file),
     ...(mode === CardMode.compact || file.isUnchanged ? [] : [amountOfLines(file.lines)]),
     ...lookWords(look),
+    ...(pickedCard === undefined ? [] : [`${plainWords([pickedCard.node.code.symbol])} picked`]),
   ].join(', ');
 }

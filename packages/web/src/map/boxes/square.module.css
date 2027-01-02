@@ -1,0 +1,49 @@
+.square {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--stroke-frame) solid var(--wire);
+  border-radius: calc(var(--corner-mark) / 2);
+  background: var(--card);
+}
+
+.square[data-has-warning='true'] {
+  border-color: var(--risk);
+  background: var(--risk-bg);
+  color: var(--risk);
+}
+
+.square[data-is-reviewed='true'] {
+  border-color: var(--done-edge);
+  background: var(--done);
+  color: var(--warning-on-done);
+}
+
+.square[data-is-picked='true'] {
+  outline: var(--stroke-lit) solid var(--path);
+}
+
+[data-is-dimmed='true'] .square {
+  opacity: var(--strength-further);
+}
+
+.dot {
+  width: 100%;
+  height: 100%;
+  fill: currentcolor;
+}
+
+.dot > circle {
+  r: 28%;
+}
+
+@media (forced-colors: active) {
+  .square {
+    forced-color-adjust: none;
+  }
+
+  .square[data-is-picked='true'] {
+    outline-color: CanvasText;
+  }
+}

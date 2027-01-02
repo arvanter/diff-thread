@@ -16,17 +16,18 @@ import {
 } from '../../../web/test/helpers/review-package.js';
 import { smallChange } from '../../../web/test/helpers/small-change.js';
 import {
-  HIGH,
   boxOf,
   button,
   closeChanges,
+  HIGH,
   litCards,
   mapOf,
   nextFrames,
   openChange,
   panelOf,
-  showMap,
-  showMapOf,
+  pressTool,
+  showStories,
+  showStoriesOf,
   statusOf,
   type OpenChange,
 } from './helpers/open-change.js';
@@ -50,7 +51,7 @@ test('a story, a card, a link and a circle are followed and let go with the keyb
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
   await mapOf(page).focus();
 
   await tabTo(page, button(page, 'Path of story 1'));
@@ -84,7 +85,7 @@ test('a story, a card, a link and a circle are followed and let go with the keyb
 
 test('the buttons for a path and a circle come into sight with the focus', async ({ page }) => {
   await page.setViewportSize({ width: 560, height: 520 });
-  await showMapOf(page, signatureChange, everyKind());
+  await showStoriesOf(page, signatureChange, everyKind());
   await mapOf(page).focus();
 
   const stops = page.locator(`${SHARED_PARTS.box} button`);
@@ -113,7 +114,7 @@ test('the button for the path of a story comes into sight when the focus goes ba
   page,
 }) => {
   await page.setViewportSize({ width: 560, height: 520 });
-  await showMapOf(page, signatureChange, everyKind());
+  await showStoriesOf(page, signatureChange, everyKind());
 
   const pathButton = page.locator(SHARED_PARTS.pathButton).first();
   const firstCard = page.locator(SHARED_PARTS.box).first().locator(SHARED_PARTS.card).first();
@@ -133,7 +134,7 @@ test('the button for a path comes into sight past the end of a long title', asyn
   const steps = [fullStep(at('b'), 1), fullStep(at('c'), 2), fullStep(at('d'), 3)];
 
   await page.setViewportSize({ width: 560, height: 520 });
-  await showMapOf(page, signatureChange, packageOf({ stories: [story(long, ...steps)] }));
+  await showStoriesOf(page, signatureChange, packageOf({ stories: [story(long, ...steps)] }));
   await mapOf(page).focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -166,7 +167,7 @@ function longCodeWithUses(...lines: number[]): ReviewPackage {
 
 test('a press on a line opens its code at the place, far down in a long file', async ({ page }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, longCodeWithUses(702));
+  await showStoriesOf(page, signatureChange, longCodeWithUses(702));
 
   const { x, y } = await middleOfLine(page.locator('.pressable-line').first());
 
@@ -193,7 +194,7 @@ for (const { width, height } of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await showMapOf(page, signatureChange, longCodeWithUses(41, 701));
+    await showStoriesOf(page, signatureChange, longCodeWithUses(41, 701));
     await button(page, /^long(,|$)/).click();
     await panelOf(page)
       .getByRole('button', { name: 'lines 41, 701: long references helper' })
@@ -222,7 +223,7 @@ test('a drag keeps the path, and a press on an empty part of the map or a box le
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
 
   const path = button(page, 'Path of story 2');
   const map = await boxOf(mapOf(page));
@@ -254,7 +255,7 @@ test('letting go of a closed story’s path doesn’t move the map at the next c
   page,
 }) => {
   await page.setViewportSize({ width: 560, height: 520 });
-  await showMapOf(page, signatureChange, everyKind());
+  await showStoriesOf(page, signatureChange, everyKind());
 
   const pathButton = page.locator(SHARED_PARTS.pathButton).first();
   const title = page.locator(`${SHARED_PARTS.box} h2 button`).first();
@@ -266,7 +267,7 @@ test('letting go of a closed story’s path doesn’t move the map at the next c
   await mapOf(page).hover();
   await page.mouse.wheel(0, 300);
   await expect(title).not.toBeInViewport();
-  await button(page, 'Detailed').click();
+  await pressTool(page, 'Detailed');
   await expect(button(page, 'Detailed')).toHaveAttribute('aria-pressed', 'true');
   await nextFrames(page);
   await expect(title).not.toBeInViewport();
@@ -276,7 +277,7 @@ test('a line can be pressed beside it, also when the map is too small to read', 
   page,
 }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
 
   for (let steps = 0; steps < 5; steps += 1) {
     await button(page, 'Zoom out').click();
@@ -295,7 +296,7 @@ test('a line can be pressed beside it, also when the map is too small to read', 
 
 test('a double click does what one click does', async ({ page }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
 
   const [title, pathButton] = [button(page, /^Story 1: /), button(page, 'Path of story 1')];
 
@@ -307,7 +308,7 @@ test('a double click does what one click does', async ({ page }) => {
 });
 
 test('the map stays where it is when a path is picked and let go', async ({ page }) => {
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
 
   for (const width of [1280, 560]) {
     await page.setViewportSize({ width, height: 700 });
@@ -334,7 +335,7 @@ function topInPage(element: Element): number {
 test('the map stays where it is with a path of many words, however wide the page is', async ({
   page,
 }) => {
-  await showMapOf(page, signatureChange, everyKind());
+  await showStoriesOf(page, signatureChange, everyKind());
 
   for (const width of [1280, 1040, 1000, 880, 800, 700, 560]) {
     await page.setViewportSize({ width, height: 700 });
@@ -365,7 +366,7 @@ const STATES: readonly PathState[] = [
     go: (page) => page.locator('.code-links li button[aria-label]').first().click(),
   },
   { state: 'a circle', go: (page) => page.locator(SHARED_PARTS.circleButton).first().click() },
-  { state: 'detailed cards', go: (page) => button(page, 'Detailed').click() },
+  { state: 'detailed cards', go: (page) => pressTool(page, 'Detailed') },
   {
     state: 'a kind of fact too',
     go: async (page) => {
@@ -392,8 +393,8 @@ test('a path is accessible and offline in every state, in light and dark', async
       await page.emulateMedia({ colorScheme });
       await page.goto('about:blank');
       await (reviewPackage === undefined
-        ? showMap(page, change)
-        : showMapOf(page, change, reviewPackage));
+        ? showStories(page, change)
+        : showStoriesOf(page, change, reviewPackage));
 
       const before = requests.length;
 
@@ -426,7 +427,7 @@ test('a path is accessible and offline in every state, in light and dark', async
 test('forced colors tell apart what is on a path, what isn’t, and a circle', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
 
   const on = litCards(page).and(page.locator(':not([aria-current])')).first();
   const off = page.locator(`${SHARED_PARTS.card}[data-is-on-path="false"]`).first();
@@ -457,10 +458,10 @@ test('every text on the map fits its place while a path is lit', async ({ page }
 
   for (const reviewPackage of [everyKind(), bigChange()]) {
     await page.goto('about:blank');
-    await showMapOf(page, signatureChange, reviewPackage);
+    await showStoriesOf(page, signatureChange, reviewPackage);
 
     for (const press of [/^Path of story 1$/, 'Detailed', 'Close all']) {
-      await button(page, press).click();
+      await pressTool(page, press);
       await expect(page.locator('.stories[data-picked="story"]')).toHaveCount(1);
       expect({ press, tooLarge: await textsTooLarge(page) }).toEqual({ press, tooLarge: [] });
     }
@@ -471,7 +472,7 @@ test('every text on the map fits its place while a path is lit', async ({ page }
 
 test('lit cards look different from the others, and a circle from a path', async ({ page }) => {
   await page.setViewportSize(HIGH);
-  await showMapOf(page, signatureChange, smallChange());
+  await showStoriesOf(page, signatureChange, smallChange());
 
   const looks = async (): Promise<{ frame: string; dashes: string; color: string }> => {
     const card = page

@@ -2,19 +2,23 @@ import type { ReviewPackage } from '@diffthread/core/types';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as linkedBoxes from '../../src/map/boxes/linked-boxes.js';
+import { MapKind } from '../../src/map/map-state.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import { linkedFiles } from '../helpers/linked-files.js';
 import {
+  goToFolders,
+  goToStories,
   inPanel,
   isOpen,
+  mapNow,
   movingMap,
+  nextInPanel,
   panel,
   press,
   pressLine,
   showMap,
   status,
   stopNamed,
-  tool,
 } from '../helpers/map-page.js';
 import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
@@ -55,7 +59,6 @@ const LINKS = [
 
 function showBoxes(reviewPackage = aroundAPick()): void {
   showMap(reviewPackage);
-  press(tool('Group', 'Boxes of files'));
 }
 
 const LIST = { name: 'Links behind the line' };
@@ -320,7 +323,7 @@ describe('the list of the links', () => {
       what: 'the next piece',
       go: () => {
         pressLink('p1 references b3');
-        press(inPanel(/^Next/u));
+        press(nextInPanel());
       },
       shows: 'p2',
     },
@@ -377,24 +380,26 @@ describe('the list of the links', () => {
     expect(hasList()).toBe(false);
   });
 
-  it.each(['Boxes of files', 'By folder'])(
-    'stays on the other maps, as does a link from it, after “%s”',
-    (map) => {
-      showBoxes();
-      pressLine(TO_B);
-      press(tool('Group', map));
+  it.each([
+    { map: 'by story', goThere: goToStories, kind: MapKind.story },
+    { map: 'by folder', goThere: goToFolders, kind: MapKind.folder },
+  ])('stays on the map $map, as does a link from it', ({ goThere, kind }) => {
+    showBoxes();
+    pressLine(TO_B);
+    goThere();
 
-      expect(links()).toEqual(LINKS);
+    expect(links()).toEqual(LINKS);
 
-      pressLink('p2 references b4');
+    pressLink('p2 references b4');
 
-      expect(title()).toBe('p2');
+    expect(title()).toBe('p2');
+    expect(mapNow()).toBe(kind);
 
-      press(backToLinks());
+    press(backToLinks());
 
-      expect(links()).toEqual(LINKS);
-    },
-  );
+    expect(links()).toEqual(LINKS);
+    expect(mapNow()).toBe(kind);
+  });
 
   it('is there in full screen too', () => {
     showBoxes();

@@ -1,0 +1,80 @@
+.head {
+  padding: var(--space-inside) var(--space-apart);
+  border-bottom: var(--stroke-frame) solid var(--line);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-near);
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-tight) var(--space-near);
+  min-width: 0;
+  min-height: var(--press);
+}
+
+.name > h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name > button {
+  overflow: hidden;
+  max-width: 11rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name > button > svg {
+  display: inline-block;
+  margin-right: var(--space-tight);
+  vertical-align: text-bottom;
+}
+
+.buttons {
+  display: flex;
+  flex: none;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-tight) var(--space-inside);
+  margin-top: var(--space-tight);
+}
+
+.about > p {
+  min-width: 0;
+}
+
+.what::before {
+  content: '· ';
+}
+
+.about > button {
+  margin-left: auto;
+}
+
+/* A low window leaves little room for the code, so what stands above it takes less. */
+@media (max-height: 800px) {
+  .head {
+    padding-block: var(--space-near);
+  }
+
+  .head button {
+    min-height: var(--press-small);
+    padding-block: 0;
+  }
+
+  .name {
+    min-height: var(--press-small);
+  }
+}

@@ -125,9 +125,9 @@ describe('what a screen reader says of a box of files', () => {
     const files = filesIn(renderGroup(placed()));
 
     expect(files.map((file) => file.getAttribute('aria-label'))).toEqual([
-      'src/pay.ts, 2 cards',
-      'src/shop.ts, 1 card',
-      'src/cart.ts, 1 card',
+      'src/pay.ts, 2 cards, 0 of 2 reviewed',
+      'src/shop.ts, 1 card, 0 of 1 reviewed',
+      'src/cart.ts, 1 card, 0 of 1 reviewed',
     ]);
   });
 });
@@ -155,7 +155,7 @@ describe('what a box of files shows', () => {
 
     expect(titleOf(box)).toBe(shown);
     expect(rings.filter((ring) => ring.closest(SHARED_PARTS.file) === null)).toHaveLength(1);
-    expect(rings).toHaveLength(3);
+    expect(rings).toHaveLength(1);
   });
 
   it('is a long name without its end, and the whole of it for the pointer', () => {

@@ -4,13 +4,14 @@ import { aroundAPick } from '../helpers/around-a-pick.js';
 import { found } from '../helpers/found.js';
 import {
   boxesOnMap,
+  goToStories,
   inPanel,
   isOpen,
   movingMap,
   panel,
   press,
-  pressLine,
   pressableLines,
+  pressLine,
   showMap,
   status,
   stopNamed,
@@ -32,7 +33,6 @@ const labelOf = (element: Element | null): string => element?.getAttribute('aria
 
 function showBoxes(): void {
   showMap(aroundAPick());
-  press(tool('Group', 'Boxes of files'));
 }
 
 const linesOf = (box: string): HTMLElement[] =>
@@ -300,7 +300,7 @@ describe('the way back to a line', () => {
       press(inPanel(open));
     }
 
-    press(tool('Group', 'Boxes of files'));
+    goToStories();
     press(tool('Stories', 'Open all'));
     escapePanel();
     expect(focused().split(',')[0]).toBe(card);

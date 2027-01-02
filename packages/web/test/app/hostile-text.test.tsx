@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/app.js';
 import { OpenAnswer } from '../../src/host/review-host.js';
 import { reviewOf } from '../../src/model/review.js';
+import { goToFolders, goToStories, tool } from '../helpers/map-page.js';
 import { hostOf } from '../helpers/host.js';
 import { showOpenBoxes } from '../helpers/open-boxes-page.js';
 import { markedFile } from '../helpers/marked-file.js';
@@ -222,7 +223,7 @@ afterEach(() => {
 });
 
 function* viewsOfBoxes(): Generator<string> {
-  fireEvent.click(screen.getByRole('button', { name: 'Boxes of files' }));
+  fireEvent.click(tool('Cards', 'Detailed'));
   yield 'Boxes of files';
 
   for (const file of document.body.querySelectorAll(SHARED_PARTS.file)) {
@@ -253,13 +254,16 @@ async function* views(): AsyncGenerator<string> {
   }
 
   fireEvent.click(screen.getByRole('link', { name: 'Map' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Detailed' }));
+  await screen.findByRole('application');
+  yield* viewsOfBoxes();
+
+  goToStories();
   yield 'Map, detailed';
 
   for (const card of document.body.querySelectorAll(SHARED_PARTS.card)) {
     fireEvent.click(card);
 
-    for (const button of screen.queryAllByRole('button', { name: 'Show the whole file' })) {
+    for (const button of screen.queryAllByRole('button', { name: 'Whole file' })) {
       fireEvent.click(button);
     }
 
@@ -285,15 +289,13 @@ async function* views(): AsyncGenerator<string> {
   fireEvent.click(screen.getByRole('button', { name: 'Reading order' }));
   yield 'Reading order';
 
-  fireEvent.click(screen.getByRole('button', { name: 'By folder' }));
+  goToFolders();
   yield 'Map by folder';
 
   for (const row of document.body.querySelectorAll(SHARED_PARTS.folderLink)) {
     fireEvent.click(row);
     yield 'The links to another folder';
   }
-
-  yield* viewsOfBoxes();
 }
 
 describe('hostile text on the page', () => {
@@ -306,7 +308,8 @@ describe('hostile text on the page', () => {
 
     render(<App host={hostOf(hostilePackage(), { openInEditor })} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
-    await screen.findByRole('button', { name: 'Detailed' });
+    await screen.findByRole('application');
+    goToStories();
     fireEvent.click(document.body.querySelector(SHARED_PARTS.card) ?? document.body);
 
     const button = screen.getByRole('button', { name: /^Open in editor/ });
@@ -325,7 +328,7 @@ describe('hostile text on the page', () => {
   it('is shown as the characters it is in the names of the boxes of files', async () => {
     render(<App host={hostOf(hostilePackage())} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+    await screen.findByRole('application');
 
     const labelsOf = (part: string): string =>
       [...document.body.querySelectorAll(part)]
@@ -372,7 +375,7 @@ describe('hostile text on the page', () => {
   it('is shown as the characters it is in the names of the lines between boxes', async () => {
     render(<App host={hostOf(hostilePackage())} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+    await screen.findByRole('application');
 
     const { lineStops } = SHARED_PARTS;
     const labels = [...document.body.querySelectorAll(`${lineStops}, ${lineStops} > button`)].map(
@@ -388,7 +391,7 @@ describe('hostile text on the page', () => {
   it('is shown as the characters it is in the list of the pieces of a file', async () => {
     render(<App host={hostOf(hostilePackage())} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+    await screen.findByRole('application');
 
     const file = [...document.body.querySelectorAll(SHARED_PARTS.file)].find((element) =>
       element.getAttribute('aria-label')?.includes('piece path'),
@@ -407,7 +410,7 @@ describe('hostile text on the page', () => {
   it('is shown as the characters it is above a box or a file that is picked', async () => {
     render(<App host={hostOf(hostilePackage())} />);
     fireEvent.click(await screen.findByRole('link', { name: 'Map' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Boxes of files' }));
+    await screen.findByRole('application');
 
     const { boxTitle, file } = SHARED_PARTS;
 
@@ -417,7 +420,23 @@ describe('hostile text on the page', () => {
       return document.getElementById('map-status')?.textContent ?? '';
     };
 
-    const said = [...document.body.querySelectorAll(`${boxTitle}, ${file}`)].map(saidOf).join('\n');
+    const titles: string[] = [];
+    const said = [...document.body.querySelectorAll(`${boxTitle}, ${file}`)]
+      .map((button) => {
+        const words = saidOf(button);
+
+        titles.push(
+          ...[...document.body.querySelectorAll(`${SHARED_PARTS.mapRow} [title]`)].map(
+            (element) => element.getAttribute('title') ?? '',
+          ),
+        );
+
+        return words;
+      })
+      .join('\n');
+
+    expect(titles.some((title) => title.includes(SHOWN))).toBe(true);
+    expect(titles.filter((title) => HIDDEN.test(title))).toEqual([]);
 
     expect(said).toContain('<img src=x onerror=alert(1)>');
     expect(said).not.toMatch(/[\p{Cf}\p{Zl}\p{Zp}]/u);

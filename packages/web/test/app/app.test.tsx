@@ -9,10 +9,14 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/app.js';
 import { NoAnswerError } from '../../src/host/review-host.js';
+import { MapKind, STATUS_ID } from '../../src/map/map-state.js';
 import { bigChange } from '../helpers/big-change.js';
 import { hostWith } from '../helpers/host.js';
-import { goToSection } from '../helpers/map-of-app.js';
+import { goToSection, waitForMap } from '../helpers/map-of-app.js';
 import {
+  goToStories,
+  mapNow,
+  nextInPanel,
   onScreen,
   press,
   stopNamed,
@@ -323,6 +327,7 @@ describe('page: from the overview to the map, and back', () => {
   it('keeps what was chosen on the map while the page is open', async () => {
     await open(Promise.resolve(CHANGE));
     await goToSection('Map', 'Map of the change');
+    goToStories();
 
     press(tool('Cards', 'Detailed'));
     press(tool('Links', /^Other links/));
@@ -343,6 +348,27 @@ describe('page: from the overview to the map, and back', () => {
     ).toEqual(['Detailed', 'Other links', 'Gap']);
   });
 
+  it('keeps the theme that was chosen on the map in each section, until the page is loaded again', async () => {
+    await open(Promise.resolve(CHANGE));
+
+    await goToSection('Map', 'Map of the change');
+    press(tool('Theme', 'Dark'));
+    await goToSection('Gaps (6)', 'What DiffThread couldn’t work out');
+
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    await goToSection('Map', 'Map of the change');
+
+    expect(tool('Theme', 'Dark').getAttribute('aria-pressed')).toBe('true');
+
+    cleanup();
+    await open(Promise.resolve(CHANGE));
+    await waitForMap();
+
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(tool('Theme', 'System').getAttribute('aria-pressed')).toBe('true');
+  });
+
   describe('with code open', () => {
     const inPanel = (name: string): HTMLElement =>
       within(screen.getByRole('region', { name: 'Code panel' })).getByRole('button', { name });
@@ -359,7 +385,9 @@ describe('page: from the overview to the map, and back', () => {
 
     it('comes back to it as it was, also in full screen, after a visit to another section', async () => {
       await openInFull();
-      press(inPanel('Next: Story1Service.loadEverythingThatStep1Needs'));
+      press(nextInPanel());
+      press(nextInPanel());
+      press(nextInPanel());
       await goToSection('Gaps (6)', 'What DiffThread couldn’t work out');
       press(screen.getByRole('link', { name: 'Gaps (6)' }));
       await goToSection('Map', 'Map of the change');
@@ -405,6 +433,10 @@ describe('page: from the overview to the map, and back', () => {
       fireEvent.click(screen.getByRole('link', { name: 'Story 2 Story1Service.handle0' }), keys);
       await screen.findByRole('heading', { level: 1, name: 'Map of the change' });
 
+      expect(mapNow()).toBe(MapKind.group);
+
+      goToStories();
+
       expect(stopNames()).toEqual(FIRST_STOPS);
     },
   );
@@ -418,6 +450,10 @@ describe('page: from the overview to the map, and back', () => {
     await screen.findByRole('heading', { level: 1, name: 'Map of the change' });
 
     expect(document.activeElement).toBe(heading());
+    expect(mapNow()).toBe(MapKind.group);
+
+    goToStories();
+
     expect(stopNames()).toEqual(FIRST_STOPS);
   });
 });
@@ -451,6 +487,13 @@ describe('page: from a warning or a gap to its code', () => {
 
       expect(textOf(title())).toBe(name);
       expect(document.activeElement).toBe(title());
+      expect(mapNow()).toBe(MapKind.group);
+      expect(document.getElementById(STATUS_ID)?.textContent).toMatch(
+        new RegExp(`^${name}: `, 'u'),
+      );
+
+      goToStories();
+
       expect(markedCards()).toEqual([stopNamed(card)]);
     },
   );
@@ -482,7 +525,18 @@ describe('page: from a warning or a gap to its code', () => {
         walkthrough: { ...walkthrough, facts: [{ kind: FactKind.callersNotUpdated, symbol }] },
       }),
     );
+    await goToSection('Map', MAP);
+    goToStories();
+
+    const storyOfCode = (): HTMLElement => stopNamed(/^Story 4: /u);
+
+    expect(storyOfCode().getAttribute('aria-expanded')).toBe('false');
+
+    await goToSection('Overview', 'feat/order-refunds');
     await goToSection(linkIn('Callers not updated 1', symbol.qualifiedName), MAP);
+
+    expect(mapNow()).toBe(MapKind.story);
+    expect(storyOfCode().getAttribute('aria-expanded')).toBe('true');
 
     const [card, ...others] = markedCards();
     const [left = NaN, top = NaN, right = NaN, bottom = NaN] =
@@ -535,6 +589,7 @@ describe('page: from a warning or a gap to its code', () => {
   it('is left with Escape in full screen too, right after another section', async () => {
     await open(Promise.resolve(smallChange()));
     await goToSection('Map', MAP);
+    goToStories();
     press(stopNamed(/^pay, Callers/));
     press(within(panel()).getByRole('button', { name: 'Full screen' }));
     await goToSection('Gaps (1)', GAPS);
@@ -550,6 +605,7 @@ describe('page: from a warning or a gap to its code', () => {
 
     await open(Promise.resolve(smallChange()));
     await goToSection('Map', MAP);
+    goToStories();
     press(stopNamed(/^refund/));
     press(inPanel('pay'));
     press(inPanel('Full screen'));

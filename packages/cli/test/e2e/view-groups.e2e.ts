@@ -21,14 +21,15 @@ import { cutOrCovered } from './helpers/cut-or-covered.js';
 import { isFocusInSight } from './helpers/focus-in-sight.js';
 import { longestPiece, widthsAlong } from './helpers/line-in-picture.js';
 import {
-  HIGH,
   boxOf,
   button,
   closeChanges,
+  HIGH,
   mapOf,
   nextFrames,
   openChange,
   panelOf,
+  pressTool,
   showMap,
   showMapOf,
   type Box,
@@ -58,7 +59,6 @@ async function showBoxes(page: Page, reviewPackage?: ReviewPackage): Promise<voi
   await (reviewPackage === undefined
     ? showMap(page, served)
     : showMapOf(page, served, reviewPackage));
-  await button(page, 'Boxes of files').click();
   await closeBoxes(page);
   await expect(page.locator(group).first()).toBeVisible();
 }
@@ -196,7 +196,7 @@ test('each box stays in its column, with the same boxes above it, when it is det
 
   const [compact, places] = [await columns(), await placesOf(page)];
 
-  await button(page, 'Detailed').click();
+  await pressTool(page, 'Detailed');
   await nextFrames(page);
 
   expect(await columns()).toEqual(compact);
@@ -233,13 +233,13 @@ test('the file nearest to the middle of the map stays there when the cards chang
     await showBoxes(page, changeInFolders());
 
     await (isWhole
-      ? button(page, 'Detailed').click()
+      ? pressTool(page, 'Detailed')
       : button(page, 'Zoom in').click({ clickCount: 2, delay: 400 }));
 
     for (const cards of isWhole ? ['Compact', 'Detailed'] : ['Detailed', 'Compact', 'Detailed']) {
       const { path, x, y } = await nearestFile();
 
-      await button(page, cards).click();
+      await pressTool(page, cards);
       await nextFrames(page);
 
       const now = await page
@@ -543,9 +543,12 @@ test('Tab to a card that is all in sight moves nothing by story and by folder ei
 
   const second = page.locator(card).nth(1);
 
-  for (const presses of [['Open all'], ['By folder', 'Open all']]) {
+  for (const presses of [
+    ['Stories', 'Open all'],
+    ['Folders', 'Open all'],
+  ]) {
     for (const press of presses) {
-      await button(page, press).click();
+      await pressTool(page, press);
     }
 
     await tabTo(page, second);
@@ -792,8 +795,8 @@ test('the boxes of files are accessible and offline, in light and dark', async (
     await showMap(page, served);
     await page.reload();
 
-    for (const press of ['Boxes of files', 'Detailed', /^src\/legacy\.ts, /]) {
-      await button(page, press).click();
+    for (const press of ['Files', 'Detailed', /^src\/legacy\.ts, /]) {
+      await pressTool(page, press);
 
       await closeBoxesAfter(page, press);
 
@@ -827,7 +830,7 @@ test('the boxes of files are accessible with a removed, an unchanged and an unli
     await expect(page.getByRole('group', { name: /^Files on their own, / })).toBeVisible();
 
     for (const press of ['Detailed', 'Compact']) {
-      await button(page, press).click();
+      await pressTool(page, press);
 
       const { violations } = await new AxeBuilder({ page }).analyze();
 
@@ -1050,7 +1053,8 @@ interface Strength {
 const meanOf = (widths: readonly number[]): number =>
   widths.reduce((sum, width) => sum + width, 0) / widths.length;
 
-function leastSwing(widths: readonly number[], length: number): number {
+function leastSwing(widths: readonly number[], most: number): number {
+  const length = Math.min(most, widths.length);
   const swings = widths.slice(length - 1).map((_, start) => {
     const stretch = widths.slice(start, start + length);
 
@@ -1061,7 +1065,7 @@ function leastSwing(widths: readonly number[], length: number): number {
 }
 
 const SHORTEST_PIECE = 10;
-const STRETCH = 8;
+const STRETCH = 12;
 
 async function strengthsOf(
   page: Page,

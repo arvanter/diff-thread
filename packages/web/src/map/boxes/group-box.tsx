@@ -1,9 +1,12 @@
 import type { JSX, ReactNode } from 'react';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
+import type { PlacedCode } from '../../model/placed-code.js';
+import { NOTHING_REVIEWED, getChangedPieces, type Reviewed } from '../../model/reviewed.js';
 import { SourceText } from '../../text/source-text.js';
 import { GroupFrame, PLAIN, type FrameLook } from '../../ui/frame.js';
 import { isSecondPress, keepFocusOnSecondPress } from '../../ui/second-press.js';
 import { CardMode } from '../card-text.js';
+import type { MovingLight } from '../pick/moving-light.js';
 import { FileButton, type FileActions } from './file-button.js';
 import type { PlacedGroup } from './group-layout.js';
 import {
@@ -102,6 +105,10 @@ interface GroupBoxProps extends FileActions {
   openFile: string | undefined;
   look?: GroupLook;
   lookOfFile?: (file: GroupFile) => FrameLook;
+  reviewed?: Reviewed;
+  /** In a closed box, where its square has the glow. */
+  pickedCard?: PlacedCode | undefined;
+  moving?: MovingLight | undefined;
   /** Without it the title is no button. With it that has the id, because it gets the focus. */
   title?: TitleActions;
   /** On its corner, after its title in the order of Tab. */
@@ -122,6 +129,9 @@ export const GroupBox = ({
   openFile,
   look = PLAIN,
   lookOfFile = () => PLAIN,
+  reviewed = NOTHING_REVIEWED,
+  pickedCard,
+  moving,
   title,
   button,
   behind,
@@ -162,6 +172,8 @@ export const GroupBox = ({
           mode={mode}
           isOpen={file.file.path === openFile}
           look={lookOfFile(file.file)}
+          marks={getChangedPieces(file.file.cards).map((piece) => reviewed.has(piece))}
+          {...(pickedCard && file.file.cards.includes(pickedCard) && { pickedCard, moving })}
           onPress={onPress}
           onFocus={onFocus}
         />

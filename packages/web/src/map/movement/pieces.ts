@@ -1,10 +1,18 @@
 import type { FileGroup } from '../../model/file-groups.js';
 import { cornerButton } from '../boxes/box-sizes.js';
+import { placeCheckBox } from '../boxes/file-shapes.js';
 import { isOpenBox, type GroupLayout, type PlacedGroup } from '../boxes/group-layout.js';
 import { ofBox, type Point } from '../boxes/lane-grid.js';
 import type { Size } from '../card-text.js';
 import type { Box } from '../layout.js';
-import { elementIdOf, type Spot } from '../map-state.js';
+import {
+  getCheckBoxSpot,
+  elementIdOf,
+  type ButtonSpot,
+  type CheckBoxSpot,
+  type FileSpot,
+  type Spot,
+} from '../map-state.js';
 import { ROUNDING, boxOfFiles, movedInto, onScreen, type MapPlace } from '../view.js';
 import { shareOf } from './curve.js';
 
@@ -182,16 +190,18 @@ export function placeOf({ from, to }: Pick<Piece, 'from' | 'to'>, way: number): 
   };
 }
 
-/** Where a part of a piece is, by where both end. One as wide as the piece stays as wide. */
+/** Where a part of a piece is, by where both end. One as wide or as high as the piece stays so. */
 function carriedBy({ from, to }: Piece, end: SeenPlace, way: number): Box {
   const now = placeOf({ from, to }, way);
   const larger = now.zoom / to.zoom;
+  const getSize = (side: 'width' | 'height'): number =>
+    Math.abs(end[side] - to[side]) < ROUNDING ? now[side] : end[side] * larger;
 
   return {
     x: now.x + (end.x - to.x) * larger,
     y: now.y + (end.y - to.y) * larger,
-    width: Math.abs(end.width - to.width) < ROUNDING ? now.width : end.width * larger,
-    height: end.height * larger,
+    width: getSize('width'),
+    height: getSize('height'),
   };
 }
 
@@ -206,30 +216,80 @@ interface MovingMap {
   way: number;
 }
 
-/** What is seen at a point of the window. The ground of a box is the empty map. */
-export function spotAt(point: Point, { after, pieces, way }: MovingMap): Spot | undefined {
+/** A card that moves on its own is the piece, and what is in a piece is carried by it. */
+function getPlaceInPiece(piece: Piece, end: SeenPlace, way: number): SeenPlace {
+  const now = placeOf(piece, way);
+
+  return piece.kind === PieceKind.card ? now : { ...carriedBy(piece, end, way), zoom: now.zoom };
+}
+
+/** At the right end of its card or title, however wide that is on the way. */
+function isAtCheckBox(point: Point, { zoom, ...place }: SeenPlace, isOnCard: boolean): boolean {
+  const atFullSize = { x: 0, y: 0, width: place.width / zoom, height: place.height / zoom };
+
+  return isAt(
+    { x: (point.x - place.x) / zoom, y: (point.y - place.y) / zoom },
+    placeCheckBox(atFullSize, isOnCard),
+  );
+}
+
+interface SpotToSee {
+  spot: FileSpot | ButtonSpot;
+  box: Box;
+  /** Of a card, or of an opened file. */
+  checkBox?: CheckBoxSpot | undefined;
+}
+
+function listSpotsToSee(placed: PlacedGroup): SpotToSee[] {
+  const { group } = placed;
+  const { title, inside } = boxOfFiles(placed);
+
+  return [
+    { spot: { group }, box: title },
+    { spot: { group, isButton: true }, box: cornerButton(placed) },
+    ...inside.map(({ spot, box }) => ({
+      spot,
+      box,
+      checkBox: isOpenBox(placed) ? getCheckBoxSpot(spot) : undefined,
+    })),
+  ];
+}
+
+interface SeenPieces extends MovingMap {
+  byId: ReadonlyMap<string, Piece>;
+}
+
+/** Undefined for what isn't easy to see yet. */
+function findPlaceOfSpot(
+  { spot, box }: SpotToSee,
+  { byId, after, way }: SeenPieces,
+): SeenPlace | undefined {
+  const { group } = spot;
+  const own = byId.get(elementIdOf(spot));
+  const ofFile = 'file' in spot ? byId.get(elementIdOf({ group, file: spot.file })) : undefined;
+  const piece = own ?? ofFile ?? byId.get(elementIdOf({ group }));
   const isNewLookSeen = shareOf(way, 0, NEW_LOOK_IS_THERE) > EASY_TO_SEE;
-  const byId = new Map(pieces.map((piece) => [piece.id, piece]));
+  const isSeen = own !== undefined || piece?.kind === PieceKind.whole || isNewLookSeen;
 
-  return after.layout.groups
-    .flatMap((placed) => {
-      const { group } = placed;
-      const { title, inside } = boxOfFiles(placed);
+  return piece && isSeen ? getPlaceInPiece(piece, seen(box, after.place), way) : undefined;
+}
 
-      return [
-        { spot: { group }, box: title },
-        { spot: { group, isButton: true } as const, box: cornerButton(placed) },
-        ...inside,
-      ];
+/** What is seen at a point of the window. The ground of a box is the empty map. */
+export function spotAt(point: Point, map: MovingMap): Spot | undefined {
+  const seenPieces = { ...map, byId: new Map(map.pieces.map((piece) => [piece.id, piece])) };
+
+  const onTop = map.after.layout.groups
+    .flatMap(listSpotsToSee)
+    .flatMap(({ checkBox, ...toSee }) => {
+      const place = findPlaceOfSpot(toSee, seenPieces);
+
+      return place && isAt(point, place) ? [{ spot: toSee.spot, checkBox, place }] : [];
     })
-    .filter(({ spot, box }) => {
-      const { group } = spot;
-      const own = byId.get(elementIdOf(spot));
-      const ofFile = 'file' in spot ? byId.get(elementIdOf({ group, file: spot.file })) : undefined;
-      const piece = own ?? ofFile ?? byId.get(elementIdOf({ group }));
-      const isSeen = own !== undefined || piece?.kind === PieceKind.whole || isNewLookSeen;
+    .at(-1);
 
-      return piece && isSeen && isAt(point, carriedBy(piece, seen(box, after.place), way));
-    })
-    .at(-1)?.spot;
+  if (onTop?.checkBox && isAtCheckBox(point, onTop.place, 'card' in onTop.checkBox)) {
+    return onTop.checkBox;
+  }
+
+  return onTop?.spot;
 }

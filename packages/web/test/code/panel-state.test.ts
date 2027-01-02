@@ -7,7 +7,7 @@ import {
   followCode,
   giveFocus,
   goBack,
-  neighbours,
+  goOnTo,
   nextPlace,
   openCode,
   openReadingOrder,
@@ -254,31 +254,24 @@ describe('a link that is open', () => {
   });
 });
 
-describe('the pieces before and after', () => {
-  const [pay, log, send] = ['pay', 'log', 'send'].map(pieceNamed);
+describe('going on to other code', () => {
+  it('opens it in place of what is open, from its top, and leaves the focus where it is', () => {
+    const read = followCode(PAY, goalOf('send'));
+    const state = goOnTo(read, goalOf('log'));
 
-  it('are those of the reading order, across stories', () => {
-    expect(neighbours(stories, PAY)).toEqual({ next: log });
-    expect(neighbours(stories, openCode(PAY, goalOf('log')))).toEqual({
-      previous: pay,
-      next: send,
-    });
-    expect(neighbours(stories, openCode(PAY, goalOf('send')))).toEqual({ previous: log });
+    expect(namesIn(state)).toEqual(['log']);
+    expect(openStep(state)?.placeRef.current).toBeUndefined();
+    expect(state.isFocusDue).toBe(false);
+    expect(state.lastPiece).toBe(pieceNamed('log'));
+    expect(goOnTo(state, UNCHANGED).lastPiece).toBe(pieceNamed('log'));
   });
 
-  it('are those of the last changed piece while unchanged code is open', () => {
-    const followed = followCode(openCode(PAY, goalOf('log')), UNCHANGED);
+  it('stays in full screen, and leaves a closed panel as it is', () => {
+    const inFull = toggleFull(PAY);
+    const isClosed = closePanel(PAY);
 
-    expect(neighbours(stories, followed)).toEqual({ previous: pay, next: send });
-    expect(neighbours(stories, openCode(followed, UNCHANGED))).toEqual({
-      previous: pay,
-      next: send,
-    });
-    expect(neighbours(stories, openCode(FIRST_PANEL_STATE, UNCHANGED))).toEqual({ next: pay });
-  });
-
-  it('are those of the open piece after going back to it', () => {
-    expect(neighbours(stories, goBack(followCode(PAY, goalOf('send'))))).toEqual({ next: log });
+    expect(goOnTo(inFull, goalOf('log')).layout).toBe(full);
+    expect(goOnTo(isClosed, goalOf('log'))).toBe(isClosed);
   });
 });
 
@@ -310,7 +303,7 @@ describe('a circle that is open', () => {
   });
 
   it('counts as a visit to the piece where it closes', () => {
-    expect(neighbours(stories, opened).next).toBe(pieceNamed('log'));
+    expect(opened.lastPiece).toBe(pieceNamed('pay'));
   });
 });
 

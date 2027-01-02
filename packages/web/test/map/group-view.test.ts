@@ -21,12 +21,12 @@ import {
 } from '../../src/map/drawn-map.js';
 import type { Box } from '../../src/map/layout.js';
 import {
+  leaveGroups,
   MapKind,
   firstMapState,
   pick,
   showCards,
   toggleFolders,
-  toggleGroups,
   type FileSpot,
   type MapState,
   type Spot,
@@ -248,8 +248,14 @@ describe('what stays where it is on the map with boxes of files, with nothing pi
     return [0, 1].map((axis) => Math.round(((is[axis] ?? NaN) - (was[axis] ?? NaN)) * 100) / 100);
   }
 
+  const isAtMargin = (start: number, length: number, room: number): boolean => {
+    const margin = length > room ? 24 : Math.min(24, (room - length) / 2);
+
+    return [start, room - start - length].some((side) => Math.abs(side - margin) < 0.01);
+  };
+
   it.each(cases)(
-    'is the file nearest to the middle, from the whole map to $to cards in $window.width pixels',
+    'is the file nearest to the middle, but for new empty space, from the whole map to $to cards in $window.width pixels',
     ({ before, after, window }) => {
       const place = firstView(before, window);
       const middle = [window.width / 2, window.height / 2];
@@ -267,19 +273,17 @@ describe('what stays where it is on the map with boxes of files, with nothing pi
         .sort((one, other) => one.far - other.far);
       const move = { place, window, before, after };
 
-      expect(moveOf(found(files[0]).spot, move, placeAfter(move, undefined))).toEqual([0, 0]);
+      const next = placeAfter(move, undefined);
+      const [across, down] = moveOf(found(files[0]).spot, move, next);
+
+      expect(across === 0 || isAtMargin(next.x, after.width * next.zoom, window.width)).toBe(true);
+      expect(down === 0 || isAtMargin(next.y, after.height * next.zoom, window.height)).toBe(true);
     },
   );
 
   it.each(cases)(
     'stays, or the map slides up to its margin in a window $window.width wide, wherever it is dragged: $to',
     ({ before, after, window }) => {
-      const isAtMargin = (start: number, length: number, room: number): boolean => {
-        const margin = length > room ? 24 : Math.min(24, (room - length) / 2);
-
-        return [start, room - start - length].some((side) => Math.abs(side - margin) < 0.01);
-      };
-
       const wrong: string[] = [];
       let slides = 0;
 
@@ -695,6 +699,37 @@ describe('the map with a box opened', () => {
       }
     });
 
+    it('has a check box at the right end of a card and of the title of a file, seen by itself', () => {
+      for (const [spots, inset] of [
+        [cardsIn(placed), 2],
+        [filesIn(placed), 8],
+      ] as const) {
+        for (const spot of spots) {
+          const { x, y, width, height } = found(boxOfSpot(before, spot));
+          const box = {
+            x: x + width - inset - 24,
+            y: y + (height - 24) / 2,
+            width: 24,
+            height: 24,
+          };
+          const checkBox = { ...spot, isCheckBox: true } as const;
+
+          expect(boxOfSpot(before, checkBox)).toEqual(box);
+          expect(boxInFocus(before, checkBox)).toEqual(box);
+        }
+      }
+    });
+
+    it('has the file in place of a check box when its box is closed', () => {
+      const closed = layoutWith(from, new Set());
+
+      for (const spot of [...filesIn(placed), ...cardsIn(placed)]) {
+        expect(boxOfSpot(closed, { ...spot, isCheckBox: true })).toEqual(
+          boxOfSpot(closed, { group, file: spot.file }),
+        );
+      }
+    });
+
     it('keeps a card, the title of a file and that of the box where they are, there and back', () => {
       const window = { width: 1000, height: 600 };
 
@@ -821,7 +856,7 @@ describe('the map with boxes of files that is drawn', () => {
       ],
     }),
   );
-  const state = toggleGroups(firstMapState(review));
+  const state = firstMapState(review);
 
   it('is the kept one, compact or detailed, for as long as the page is open', () => {
     const { result, rerender } = renderHook(() => {
@@ -866,7 +901,7 @@ describe('the map with boxes of files that is drawn', () => {
     return renderHook(() => useDrawnMap(review, shown, groupLayoutOf)).result.current.map;
   }
 
-  const byStory = firstMapState(review);
+  const byStory = leaveGroups(firstMapState(review));
   const maps = [byStory, toggleFolders(byStory, review), state].map(mapFor);
   const [level] = review.folderLevels;
 

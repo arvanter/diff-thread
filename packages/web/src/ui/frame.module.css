@@ -159,7 +159,7 @@
   --ground: var(--both-bg);
 }
 
-.card[data-shows-links='true'][data-is-picked='true'] {
+.card[data-shows-links='true']:is([data-is-picked='true'], [data-is-around='true']) {
   --ground: var(--card);
 }
 
@@ -219,7 +219,7 @@
   z-index: 1;
 }
 
-.card[data-shows-links='true'][aria-current='true'][data-is-picked='false'] {
+.card[data-shows-links='true'][aria-current='true'][data-is-picked='false'][data-is-around='false'] {
   border-left-color: var(--path);
   background: linear-gradient(
       to right,
@@ -229,7 +229,7 @@
     border-box;
 }
 
-.card[data-shows-links='true'][aria-current='true']::after {
+.card[data-shows-links='true'][aria-current='true'][data-is-around='false']::after {
   border-left: 0;
 }
 

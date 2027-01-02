@@ -1,4 +1,4 @@
-import { memo, useId, type ComponentProps, type JSX } from 'react';
+import { memo, useId, useRef, type ComponentProps, type JSX } from 'react';
 import { CodePanel } from '../code/code-panel.js';
 import { useMapActions, type MapActions } from '../code/panel-actions.js';
 import { PanelLayout, lineBeside, openStep, type PanelState } from '../code/panel-state.js';
@@ -15,8 +15,10 @@ import { MapAndPanel, RoomForBoxes } from './map-and-panel.js';
 import { MapLegend } from './map-legend.js';
 import type { PageMemory } from '../app/page-memory.js';
 import { MapKind, clearPicked, shownMap, type MapSpot, type MapState } from './map-state.js';
+import { MapRow } from './map-row.js';
 import { MapToolbar } from './map-toolbar.js';
 import { MapView } from './map-view.js';
+import type { ShownPath } from './shown-path.js';
 import { StoriesOnMap } from './stories-on-map.js';
 
 /** Whether it is asked yet which boxes of files have room to start open. */
@@ -24,7 +26,8 @@ function isRoomKnown({ kind }: ShownMap, { openGroups }: MapState): boolean {
   return kind !== MapKind.group || openGroups !== undefined;
 }
 
-interface DrawnMapProps extends Omit<OnMapProps, 'openedCard'>, Pick<PageMemory, 'groupLayoutOf'> {
+interface DrawnMapProps
+  extends Omit<OnMapProps, 'openedCard'>, Pick<PageMemory, 'groupLayoutOf' | 'changeReviewed'> {
   review: Review;
   map: ShownMap;
   /** The card of what is open beside the map: its code, or a link or a circle there. */
@@ -51,6 +54,7 @@ const DrawnMap = memo(
     onOpenCardInBox,
     onOpenGroupLine,
     groupLayoutOf,
+    changeReviewed,
     ...props
   }: DrawnMapProps): JSX.Element => {
     if (!isRoomKnown(map, props.state)) {
@@ -83,6 +87,7 @@ const DrawnMap = memo(
             {...onMap}
             map={map}
             spotOf={review.groupedFiles.spotOf}
+            changeReviewed={changeReviewed}
             onOpenFile={onOpenFile}
             onOpenCardInBox={onOpenCardInBox}
             onOpenLine={onOpenGroupLine}
@@ -132,6 +137,7 @@ const OpenedPanel = ({ review, memory, linesBehind }: OpenedPanelProps): JSX.Ele
   return (
     <CodePanel
       review={review}
+      picked={state.picked}
       mapKind={shownMap(state)}
       list={panel.list === undefined ? undefined : linesBehind?.list}
       panel={panel}
@@ -156,6 +162,21 @@ function openedBeside(panel: PanelState): OpenedBeside {
   };
 }
 
+interface AboveMapProps extends OpenedPanelProps {
+  map: ShownMap;
+  shownPath: ShownPath | undefined;
+}
+
+const AboveMap = ({ map, shownPath, linesBehind, ...props }: AboveMapProps): JSX.Element => {
+  const isFocusDueRef = useRef(false);
+
+  return map.kind === MapKind.group ? (
+    <MapRow map={map} linesBehind={linesBehind} isFocusDueRef={isFocusDueRef} {...props} />
+  ) : (
+    <MapToolbar map={map} shownPath={shownPath} isFocusDueRef={isFocusDueRef} {...props} />
+  );
+};
+
 export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
   const { state, change, placesRef, groupLayoutOf, panel, reviewed } = memory;
   const helpId = useId();
@@ -168,15 +189,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
 
   return (
     <>
-      {isFull ? null : (
-        <MapToolbar
-          review={review}
-          memory={memory}
-          map={map}
-          shownPath={shownPath}
-          linesBehind={linesBehind}
-        />
-      )}
+      {isFull ? null : <AboveMap {...{ review, memory, map, shownPath, linesBehind }} />}
       <MapAndPanel
         kind={map.kind}
         panelWidthRef={memory.panelWidthRef}
@@ -187,6 +200,7 @@ export const StoryMap = ({ review, memory }: StoryMapProps): JSX.Element => {
               groupLayoutOf={groupLayoutOf}
               change={change}
               reviewed={reviewed}
+              changeReviewed={memory.changeReviewed}
               placesRef={placesRef}
               {...opened}
               {...actions}

@@ -34,7 +34,7 @@ function bringIntoWindow(panel: Element): void {
 
 /**
  * On the way back the title can be out of sight, in a window so low that it scrolls with the code.
- * Then the focus goes to where the keys scroll that: the panel, or the code beside a list.
+ * Then the focus goes to where the keys scroll that: the code.
  */
 function titleOrPanel(title: HTMLElement, panel: HTMLElement): HTMLElement {
   const box = boxAround(title);
@@ -44,7 +44,7 @@ function titleOrPanel(title: HTMLElement, panel: HTMLElement): HTMLElement {
     return title;
   }
 
-  return (box === panel ? null : box.querySelector<HTMLElement>('.panel-body')) ?? panel;
+  return box.querySelector<HTMLElement>('.panel-body') ?? panel;
 }
 
 /**

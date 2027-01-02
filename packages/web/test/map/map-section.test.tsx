@@ -16,7 +16,7 @@ import {
   linesOnMap,
   movingMap,
   press,
-  showMap,
+  showStories,
   stopNamed,
   stopNames,
   stops,
@@ -117,7 +117,7 @@ afterEach(() => {
 
 describe('map: a change without stories', () => {
   it('says that there is no map, and why', () => {
-    const page = showMap(
+    const page = showStories(
       packageOf({
         mechanicalChanges: [
           { repoId: REPO, filePath: 'pnpm-lock.yaml', reason: MechanicalReason.lockfile },
@@ -134,7 +134,7 @@ describe('map: a change without stories', () => {
 
 describe('map: stories and cards', () => {
   it('has each story with its number and name, then its cards in reading order', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     expect(stopNames()).toEqual([
       'Story 1: OrdersController.refund',
@@ -153,7 +153,7 @@ describe('map: stories and cards', () => {
   });
 
   it('puts every box and card where the layout says', () => {
-    showMap(WITHOUT_CIRCLES);
+    showStories(WITHOUT_CIRCLES);
 
     expect(boxesOnMap(SHARED_PARTS.box)).toEqual([
       [0, 0, 1104, 194],
@@ -170,7 +170,7 @@ describe('map: stories and cards', () => {
   });
 
   it('draws the links of the reading order, and the others when they are asked for', () => {
-    showMap(WITHOUT_CIRCLES);
+    showStories(WITHOUT_CIRCLES);
 
     const readingOrder = [
       'M240 82H296',
@@ -191,7 +191,7 @@ describe('map: stories and cards', () => {
     );
     expect(others.getAttribute('aria-pressed')).toBe('true');
     cleanup();
-    showMap(PACKAGE);
+    showStories(PACKAGE);
     press(tool('Links', 'Other links (1)'));
 
     expect(stopNames()[1]).toBe(
@@ -200,14 +200,14 @@ describe('map: stories and cards', () => {
   });
 
   it('has no button for other links when there are none', () => {
-    showMap(packageOf({ stories: [story(modified(refund))] }));
+    showStories(packageOf({ stories: [story(modified(refund))] }));
 
     expect(tool('Cards', 'Compact')).toBeDefined();
     expect(screen.queryByRole('group', { name: 'Links' })).toBeNull();
   });
 
   it('shows the names on the cards, and a word on what isn’t a changed piece of the story', () => {
-    showMap(WITHOUT_CIRCLES);
+    showStories(WITHOUT_CIRCLES);
 
     expect([...movingMap().querySelectorAll(SHARED_PARTS.card)].map(textOf)).toEqual([
       'OrdersController.refund',
@@ -225,7 +225,9 @@ describe('map: stories and cards', () => {
   ])('does not call code on the way unchanged when its file changed: $reason', (row) => {
     const { repoId, filePath } = orderClosed;
 
-    showMap(packageOf({ ...PARTS, mechanicalChanges: [{ repoId, filePath, reason: row.reason }] }));
+    showStories(
+      packageOf({ ...PARTS, mechanicalChanges: [{ repoId, filePath, reason: row.reason }] }),
+    );
 
     expect(stopNames()[2]).toBe(`orderClosed, ${row.words}, read from OrdersController.refund`);
     expect(textOf(stopNamed(/^orderClosed/))).toBe(`orderClosed${row.words}`);
@@ -236,7 +238,7 @@ describe('map: stories and cards', () => {
   });
 
   it('marks only the cards with a warning, by a ring', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     const ringed = [...movingMap().querySelectorAll(SHARED_PARTS.card)].map(
       (card) => card.querySelector(SHARED_PARTS.ring) !== null,
@@ -258,7 +260,7 @@ describe('map: stories and cards', () => {
       },
     ];
 
-    showMap(packageOf({ ...PARTS, facts }));
+    showStories(packageOf({ ...PARTS, facts }));
 
     const card = stopNamed(/^orderClosed/);
 
@@ -295,7 +297,7 @@ describe('map: a use that only the old code had', () => {
     );
 
   it('has a line of its own look, in the reading order and among the other links', () => {
-    showMap(packageOf(changed));
+    showStories(packageOf(changed));
 
     expect(oldLines()).toEqual(['M240 82H296']);
 
@@ -307,7 +309,7 @@ describe('map: a use that only the old code had', () => {
   });
 
   it('is told to a screen reader as something of the old code', () => {
-    showMap(packageOf(changed));
+    showStories(packageOf(changed));
     press(tool('Links', 'Other links (3)'));
 
     expect(stopNames().slice(1)).toEqual([
@@ -319,7 +321,7 @@ describe('map: a use that only the old code had', () => {
   });
 
   it('is explained in the legend, which also says that such links are on the map', () => {
-    showMap(packageOf(changed));
+    showStories(packageOf(changed));
 
     const legend = screen.getByRole('region', { name: 'What the marks mean' });
 
@@ -329,7 +331,7 @@ describe('map: a use that only the old code had', () => {
   });
 
   it('is in the legend too when only another link is one', () => {
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(refund), fullStep(modified(settle), 1))],
         edgeUses: [
@@ -348,7 +350,7 @@ describe('map: a use that only the old code had', () => {
 
 describe('map: compact and detailed cards', () => {
   it('switches all cards, and back', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     const compact = movingMap().innerHTML;
 
@@ -369,7 +371,7 @@ describe('map: compact and detailed cards', () => {
   });
 
   it('says on a detailed card where the code is, what changed, its facts and where loading stopped', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
     press(tool('Cards', 'Detailed'));
 
     expect(stopNames().slice(1, 6)).toEqual([
@@ -392,7 +394,7 @@ describe('map: compact and detailed cards', () => {
   it('gives a screen reader the whole of a text that is cut, and a tooltip', () => {
     const long = symbolAt('src/long.ts', 'doEverything'.repeat(12));
 
-    showMap(packageOf({ stories: [story(modified(long))] }));
+    showStories(packageOf({ stories: [story(modified(long))] }));
 
     const card = stopNamed(long.qualifiedName);
 
@@ -409,7 +411,7 @@ describe('map: a circular dependency', () => {
   it.each([{ mode: 'Compact' }, { mode: 'Detailed' }])(
     'has a chip on the card where it closes, and is written out below it: $mode',
     ({ mode }) => {
-      showMap(PACKAGE);
+      showStories(PACKAGE);
       press(tool('Cards', mode));
 
       const chips = [...movingMap().querySelectorAll(SHARED_PARTS.chip)].map(textOf);
@@ -437,7 +439,7 @@ describe('map: a circular dependency', () => {
       path: [refund, other, refund],
     }));
 
-    showMap(packageOf({ ...PARTS, facts }));
+    showStories(packageOf({ ...PARTS, facts }));
 
     expect(textOf(stopNamed(/^OrdersController/))).toBe(
       'OrdersController.refund2 circular dependencies',
@@ -449,7 +451,7 @@ describe('map: a circular dependency', () => {
   });
 
   it('has its button over the chip and the names, inside the card', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     expect(boxesOnMap(SHARED_PARTS.card).slice(0, 1)).toEqual([[24, 58, 216, 120]]);
     expect(boxesOnMap(SHARED_PARTS.circleButton).slice(0, 1)).toEqual([[36, 102, 192, 72]]);
@@ -468,7 +470,7 @@ describe('map: a circular dependency', () => {
       },
     ];
 
-    showMap(packageOf({ ...PARTS, facts }));
+    showStories(packageOf({ ...PARTS, facts }));
 
     expect(textOf(circleButtons()[0] ?? document.body)).toContain('→ 6 more→ OrdersController');
     expect(buttonNames()[0]).toBe(
@@ -483,7 +485,7 @@ describe('map: names and texts', () => {
   const longName = symbolAt('src/long.ts', 'doEverything'.repeat(12));
 
   it('calls a template after its component, on its card and on its story', () => {
-    showMap(
+    showStories(
       packageOf({ stories: [story(modified(symbolAt('src/card.html', 'Card.<template>')))] }),
     );
 
@@ -501,7 +503,7 @@ describe('map: names and texts', () => {
     const hint = `this.${'sink.'.repeat(12)}write(...)`;
     const edge = gap(settleAll, hint, UnresolvedReason.callbackProperty);
 
-    showMap(
+    showStories(
       packageOf({
         stories: [
           story(modified(settleAll, hunkOf(filePath, 2, 1)), fullStep(modified(refund), 1)),
@@ -524,7 +526,7 @@ describe('map: names and texts', () => {
   });
 
   it('has a tooltip for the name of an open story that is cut', () => {
-    showMap(packageOf({ stories: [story(modified(longName))] }));
+    showStories(packageOf({ stories: [story(modified(longName))] }));
 
     const title = stopNamed(/^Story 1/);
 
@@ -533,7 +535,7 @@ describe('map: names and texts', () => {
   });
 
   it('gives every line on a card the height that the layout counted for it', () => {
-    showMap(
+    showStories(
       packageOf({
         ...PARTS,
         stories: [...(PARTS.stories ?? []), story(modified(longName))],
@@ -558,7 +560,7 @@ describe('map: names and texts', () => {
     const withLines = (name: string, count: number): StoryStep =>
       fullStep(modified(symbolAt('src/a.ts', name), hunkOf('src/a.ts', count, 0)), 1);
 
-    showMap(
+    showStories(
       packageOf({ stories: [story(modified(refund), withLines('a', 4), withLines('b', 9000))] }),
     );
 
@@ -570,7 +572,7 @@ describe('map: names and texts', () => {
   });
 
   it('is read out once: each card by its name, and only the filter speaks by itself', () => {
-    const page = showMap(PACKAGE);
+    const page = showStories(PACKAGE);
 
     expect(
       within(movingMap())
@@ -588,7 +590,7 @@ describe('map: names and texts', () => {
   });
 
   it('names the other links only on the cards that have them', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
     press(tool('Links', 'Other links (1)'));
 
     expect(stopNames().filter((name) => name.includes('also uses'))).toHaveLength(1);
@@ -597,7 +599,7 @@ describe('map: names and texts', () => {
 
 describe('map: showing one kind of fact', () => {
   it('has a button for each kind that something has, with the number of cards', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     expect(
       within(screen.getByRole('group', { name: 'Show only' }))
@@ -614,7 +616,7 @@ describe('map: showing one kind of fact', () => {
   it('picks out the code that no changed test imports, without marking it as a warning', () => {
     const facts = [{ kind: FactKind.noChangedTest, symbol: settle }];
 
-    showMap({ ...PACKAGE, walkthrough: { ...PACKAGE.walkthrough, facts } });
+    showStories({ ...PACKAGE, walkthrough: { ...PACKAGE.walkthrough, facts } });
 
     const card = stopNamed(/^RefundService\.settle/);
 
@@ -632,7 +634,7 @@ describe('map: showing one kind of fact', () => {
   });
 
   it('dims the chip of a circle with the card that it lies on', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     const looks = (): (string | undefined)[] =>
       circleButtons().map(({ dataset }) => dataset.isDimmed);
@@ -649,7 +651,7 @@ describe('map: showing one kind of fact', () => {
   it('says that the mark for untested code is not given, so that it doesn’t look as if all is tested', () => {
     const lost = { repoId: settle.repoId, filePath: 'src/a.test.ts', specifier: '@app/a' };
 
-    showMap({
+    showStories({
       ...PACKAGE,
       walkthrough: { ...PACKAGE.walkthrough, unresolvedTestImports: [lost] },
     });
@@ -665,14 +667,14 @@ describe('map: showing one kind of fact', () => {
   });
 
   it('has none of these buttons when there are no facts', () => {
-    showMap(packageOf({ stories: [story(modified(refund))] }));
+    showStories(packageOf({ stories: [story(modified(refund))] }));
 
     expect(tool('Cards', 'Compact')).toBeDefined();
     expect(screen.queryByRole('group', { name: 'Show only' })).toBeNull();
   });
 
   it('dims the other cards, says how many have it, and shows everything when it is picked again', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     const widelyUsed = tool('Show only', /^Widely used/);
 
@@ -700,18 +702,18 @@ describe('map: showing one kind of fact', () => {
   });
 
   it('is also said with the heading, which has the focus after a click in the overview', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     const describedBy = screen.getByRole('heading', { level: 1 }).getAttribute('aria-describedby');
 
     expect(document.getElementById(describedBy ?? '')).toBe(screen.getByRole('status'));
     cleanup();
-    showMap(packageOf({}));
+    showStories(packageOf({}));
     expect(screen.getByRole('heading', { level: 1 }).hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('says on a closed story how many of its cards have the fact', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
     press(tool('Stories', 'Close all'));
     press(tool('Show only', /^Callers not updated/));
 
@@ -726,7 +728,7 @@ describe('map: showing one kind of fact', () => {
   it('says how many of the facts are in code that is not on the map', () => {
     const elsewhere = symbolAt('src/elsewhere.ts', 'elsewhere');
 
-    showMap(
+    showStories(
       packageOf({
         ...PARTS,
         facts: [
@@ -745,7 +747,7 @@ describe('map: showing one kind of fact', () => {
 
 describe('map: closed stories', () => {
   it('start closed above 20 changed pieces, each with its pieces, lines and warnings', () => {
-    showMap(largePackage());
+    showStories(largePackage());
 
     expect(stopNames()).toEqual(['Story 1: OrdersController.refund', 'Story 2: Money']);
     expect(
@@ -769,7 +771,7 @@ describe('map: closed stories', () => {
   });
 
   it('open and close one by one, by the same button', () => {
-    showMap(largePackage());
+    showStories(largePackage());
 
     const title = stopNamed('Story 2: Money');
 
@@ -791,7 +793,7 @@ describe('map: closed stories', () => {
   });
 
   it('open and close all together', () => {
-    showMap(largePackage());
+    showStories(largePackage());
     press(tool('Stories', 'Open all'));
 
     expect(movingMap().querySelectorAll(SHARED_PARTS.card)).toHaveLength(22);
@@ -802,7 +804,7 @@ describe('map: closed stories', () => {
   });
 
   it('open when the reviewer picks a tag for one of its cards', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
     press(stopNamed('Story 2: Money'));
 
     expect(stopNames()).not.toContain('Money, Circular dependency');
@@ -823,7 +825,7 @@ describe('map: the legend', () => {
     (part) => {
       const shared = symbolAt('src/shared.css', part);
 
-      showMap(
+      showStories(
         packageOf({
           stories: [story(modified(shared), fullStep(modified(card), 1))],
           edgeUses: [{ edge: { ...call(shared, card), kind: EdgeKind.reference }, uses: [] }],
@@ -837,7 +839,7 @@ describe('map: the legend', () => {
   );
 
   it('explains the frame of a card that has what was picked, and that a tag never gets it', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     expect(textOf(screen.getByRole('region', { name: 'What the marks mean' }))).toContain(
       'Under “Show only”, a card that has what you picked gets a thick frame. A tag never does: look at the card it leads to.',
@@ -845,7 +847,7 @@ describe('map: the legend', () => {
   });
 
   it('says where unchanged code has a card, and that code without one says nothing', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     const legend = textOf(screen.getByRole('region', { name: 'What the marks mean' }));
 
@@ -856,7 +858,7 @@ describe('map: the legend', () => {
   });
 
   it.each(['<module>', 'Card.<template>'])('doesn’t say so for the links of %s', (name) => {
-    showMap(
+    showStories(
       packageOf({
         stories: [story(modified(symbolAt('src/card.ts', name)), fullStep(modified(card), 1))],
       }),
@@ -868,7 +870,7 @@ describe('map: the legend', () => {
   });
 
   it('explains every mark and line, and says what is not on the map', () => {
-    showMap(PACKAGE);
+    showStories(PACKAGE);
 
     const legend = screen.getByRole('region', { name: 'What the marks mean' });
 

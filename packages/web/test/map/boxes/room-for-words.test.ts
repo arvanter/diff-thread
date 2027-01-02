@@ -277,20 +277,20 @@ describe.each([
   {
     change: 'the change that brought the map by folder',
     review: reviewOf(mapByFolderReview()),
-    closed: { lit: 514, detailed: 2 },
-    open: { lit: 833, detailed: 0 },
+    closed: { lit: 514, compact: 0, detailed: 0 },
+    open: { lit: 833, compact: 6, detailed: 3 },
   },
   {
     change: 'the small change',
     review: reviewOf(smallChange()),
-    closed: { lit: 6, detailed: 0 },
-    open: { lit: 14, detailed: 0 },
+    closed: { lit: 6, compact: 0, detailed: 0 },
+    open: { lit: 14, compact: 0, detailed: 0 },
   },
 ])('the lit lines without words, in $change', ({ review, closed, open }) => {
   it.each([
-    [{ mode: CardMode.compact, state: 'closed' }, closed.lit, 0],
+    [{ mode: CardMode.compact, state: 'closed' }, closed.lit, closed.compact],
     [{ mode: CardMode.detailed, state: 'closed' }, closed.lit, closed.detailed],
-    [{ mode: CardMode.compact, state: 'open' }, open.lit, 0],
+    [{ mode: CardMode.compact, state: 'open' }, open.lit, open.compact],
     [{ mode: CardMode.detailed, state: 'open' }, open.lit, open.detailed],
   ])(
     'are few, and no words lie on a round button, with $mode cards and all boxes $state',

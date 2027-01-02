@@ -1,11 +1,13 @@
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
 import type { FileLink, GroupLink, LinkBetween } from '../../model/group-links.js';
+import type { PlacedCode } from '../../model/placed-code.js';
 import type { GroupedFiles } from '../../model/review.js';
+import { getChangedCards } from '../../model/reviewed.js';
 import { CardMode, type Size } from '../card-text.js';
 import type { Box } from '../layout.js';
 import type { BoxLink } from './arrangement-cost.js';
 import type { BoxLine } from './box-lines.js';
-import { boxSizes, filePlaces } from './box-sizes.js';
+import { boxSizes, filePlaces, placeSquaresInFile } from './box-sizes.js';
 import {
   placeInRows,
   placeWithoutLine,
@@ -27,6 +29,8 @@ export interface PlacedFile extends Readonly<Box> {
   readonly name: string;
   /** Only in an opened box. */
   readonly cards?: readonly PlacedCardInBox[];
+  /** Only in a closed box: one for each changed card, counted from the corner of the file. */
+  readonly squares?: readonly Readonly<Box>[];
 }
 
 /** Runs from the first of the two that it links to the second. */
@@ -61,6 +65,14 @@ export function isOpenBox({ lines }: PlacedGroup): boolean {
 
 export function isOpened({ groups }: GroupLayout, group: FileGroup): boolean {
   return groups.some((placed) => placed.group === group && isOpenBox(placed));
+}
+
+/** None for a card that isn't in the file, for unchanged code, and in an opened box. */
+export function findSquare(
+  { file, squares = [] }: PlacedFile,
+  card: PlacedCode,
+): Readonly<Box> | undefined {
+  return squares[getChangedCards(file.cards).indexOf(card)];
 }
 
 /** Those between its boxes, and then those in each opened box. */
@@ -203,7 +215,12 @@ function place(
       files: places.map((at, i) => {
         const file = ofBox(group.files, i);
 
-        return { file, name: nameOf(file.path), ...at };
+        return {
+          file,
+          name: nameOf(file.path),
+          ...at,
+          squares: placeSquaresInFile(file, at, mode),
+        };
       }),
     };
   };

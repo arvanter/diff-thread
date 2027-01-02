@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState, type JSX, type RefObject } from 'react';
+import type { PageMemory } from '../../app/page-memory.js';
 import type { MapActions } from '../../code/panel-actions.js';
 import type { GroupSpot } from '../../model/file-groups.js';
 import { PickedKind, type PickedLine } from '../../model/paths.js';
@@ -31,13 +32,15 @@ import { lightOnGroups } from './light-on-groups.js';
 import { LineStops, type LineStopsProps } from './line-stops.js';
 import { LinesInBox, type LinesInBoxProps } from './lines-in-box.js';
 import { LinesOfGroups } from './lines-of-groups.js';
-import type { LooksOfGroup, PickOnGroups } from './pick-on-groups.js';
+import { useMarks, type MarkActions } from './mark-box.js';
+import { findShownCard, type LooksOfGroup, type PickOnGroups } from './pick-on-groups.js';
 
-/** A card stands for itself only while its box is open. */
-function pickedPart(pick: PickOnGroups | undefined, isOpen: boolean): Partial<GroupSpot> {
-  const { file, card }: Partial<GroupSpot> = pick?.spot ?? {};
+/** The card where it can be seen, and else its file. */
+function pickedPart({ layout, pick }: MapByGroup): Partial<Pick<GroupSpot, 'file' | 'card'>> {
+  const card = findShownCard(layout, pick?.spot);
+  const file = pick?.spot?.file;
 
-  return { ...(file && { file }), ...(isOpen && card && { card }) };
+  return card ? { card } : { ...(file && { file }) };
 }
 
 const WordsOnLines = ({ words }: Pick<PickOnGroups, 'words'>): JSX.Element => (
@@ -48,7 +51,8 @@ const WordsOnLines = ({ words }: Pick<PickOnGroups, 'words'>): JSX.Element => (
   </>
 );
 
-interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpen' | 'onOpenLine'> {
+interface GroupsOnMapProps
+  extends Omit<OnMapProps, 'onOpen' | 'onOpenLine'>, Pick<PageMemory, 'changeReviewed'> {
   map: MapByGroup;
   spotOf: GroupedFiles['spotOf'];
   onOpenFile: MapActions['onOpenFile'];
@@ -58,20 +62,21 @@ interface GroupsOnMapProps extends Omit<OnMapProps, 'reviewed' | 'onOpen' | 'onO
 
 interface BoxOnMapProps extends Pick<
   GroupsOnMapProps,
-  'map' | 'state' | 'change' | 'onOpenFile' | 'onOpenCardInBox' | 'onOpenLine'
+  'map' | 'state' | 'change' | 'reviewed' | 'onOpenFile' | 'onOpenCardInBox' | 'onOpenLine'
 > {
   box: PlacedGroup;
   /** Whose code the panel shows. */
   opened: GroupSpot | undefined;
   moving: MovingLight | undefined;
   showFocused: ShownFocus['showFocused'];
+  ofMarks: MarkActions;
   onFocusCard: (card: PlacedCode, button: Element) => void;
   onToggle: (button: ButtonSpot) => void;
   onFocusLine: (line: PickedLine['line'] | undefined) => void;
 }
 
 interface BehindFilesProps extends LinesInBoxProps {
-  /** The file that is picked, or in a closed box the file of the card that is. */
+  /** Also that of a picked card which nothing in a closed box stands for. */
   pickedFile: PlacedFile | undefined;
 }
 
@@ -137,6 +142,8 @@ const OpenedFiles = ({ ofBox, onFocusLine, ...ofFiles }: OpenedFilesProps): JSX.
       mode={state.mode}
       moving={moving}
       ofCards={{ onPress: ofBox.onOpenCardInBox, onFocus: ofBox.onFocusCard }}
+      reviewed={ofBox.reviewed}
+      ofMarks={ofBox.ofMarks}
       lineStopsOf={(placed) => (
         <Stops
           {...ofBox}
@@ -158,13 +165,13 @@ const BoxOnMap = (props: BoxOnMapProps): JSX.Element => {
   const { group, files } = box;
   const isOpen = isOpenBox(box);
   const looks = useMemo(() => shownPick?.looksOf(group), [shownPick, group]);
-  const { file: fileOfPick, card: pickedCard } = pickedPart(shownPick, isOpen);
-  const pickedFile = pickedCard ? undefined : files.find(({ file }) => file === fileOfPick);
+  const { file: fileOfPick, card: pickedCard } = pickedPart(map);
+  const pickedFile = files.find(({ file }) => file === fileOfPick);
   const ofFiles: FileActions = {
     onPress: props.onOpenFile,
-    onFocus: (file, button) => {
+    onFocus: useSameFunction((file, button) => {
       showFocused(button, boxInFocus(layout, { group, file }));
-    },
+    }),
   };
 
   return (
@@ -174,6 +181,8 @@ const BoxOnMap = (props: BoxOnMapProps): JSX.Element => {
       group={box}
       mode={state.mode}
       openFile={opened?.file.path}
+      reviewed={props.reviewed}
+      {...{ pickedCard, moving }}
       title={{
         onPress: () => {
           change((before) => pick(before, { kind: PickedKind.group, group }));
@@ -237,11 +246,14 @@ export const GroupsOnMap = ({
   spotOf,
   openedCard,
   placesRef,
+  changeReviewed,
   ...actions
 }: GroupsOnMapProps): JSX.Element => {
   const { layout, pick: shownPick } = map;
   const { state, change, onOpenLine } = actions;
-  const { onBlur, showFocused } = useShowFocused(state, layout);
+  const ofFocus = useShowFocused(state, layout);
+  const { showFocused } = ofFocus;
+  const { onBlur, ...ofMarks } = useMarks(layout, changeReviewed, ofFocus);
   const lit = useMemo(() => shownPick && lightOnGroups(layout, shownPick), [layout, shownPick]);
 
   const onFocusCard = useSameFunction((card: PlacedCode, button: Element) => {
@@ -267,7 +279,7 @@ export const GroupsOnMap = ({
 
   const moving = useLightOfPick(lit, state);
   const onToggle = useToggleBox({ layout, keptRef, change });
-  const ofBoxes = { ...actions, map, moving, showFocused, onFocusCard, onToggle };
+  const ofBoxes = { ...actions, map, moving, showFocused, ofMarks, onFocusCard, onToggle };
 
   return (
     <BoxesOnMap

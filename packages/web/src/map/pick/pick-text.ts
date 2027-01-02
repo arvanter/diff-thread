@@ -19,6 +19,8 @@ export interface PickText {
   label: WordsNamesAndPaths;
   /** What else there is to know, such as how many are further on. */
   after?: string;
+  /** Absent for a link. */
+  counts?: Pick<PickCounts, 'usedBy' | 'uses'>;
 }
 
 export interface PickFacts {
@@ -71,6 +73,7 @@ export function piecesText(
   const { furtherOn } = counts;
 
   return {
+    counts,
     label: [nameOf(picked, nameOfFile), `: ${linksInWords(counts)}`],
     after: [
       ...(hasCard ? [] : ['It has no card on the map']),

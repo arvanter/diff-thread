@@ -2,8 +2,16 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startsOpen } from '../../src/map/boxes/starts-open.js';
 import { hostOf } from '../helpers/host.js';
-import { inPanel, movingMap, press, showMap, tool, viewNow } from '../helpers/map-page.js';
-import { goToSection, openMap } from '../helpers/map-of-app.js';
+import {
+  goToFiles,
+  inPanel,
+  movingMap,
+  press,
+  showMap,
+  tool,
+  viewNow,
+} from '../helpers/map-page.js';
+import { goToSection, openMap, openStory } from '../helpers/map-of-app.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { smallChange } from '../helpers/small-change.js';
 
@@ -22,8 +30,6 @@ const buttons = (sign: 'Open' | 'Close'): HTMLElement[] =>
 const pickedCards = (): (string | null)[] =>
   all(`${cardInFile}[data-is-picked="true"]`).map((card) => card.getAttribute('aria-label'));
 
-const byFile = (): HTMLElement => tool('Group', 'Boxes of files');
-
 beforeEach(() => {
   vi.mocked(startsOpen).mockClear();
 });
@@ -33,7 +39,6 @@ afterEach(cleanup);
 describe('a small change on the map with boxes of files', () => {
   it('shows every card at once', () => {
     showMap(smallChange());
-    press(byFile());
 
     expect(all(cardInFile).length).toBeGreaterThan(3);
     expect(all(file)).toEqual([]);
@@ -41,22 +46,21 @@ describe('a small change on the map with boxes of files', () => {
     expect(buttons('Close').length).toBeGreaterThan(0);
   });
 
-  it('does so when “Detailed” was chosen before the map was first shown', () => {
-    showMap(smallChange());
+  it('does so when “Detailed” was chosen before the map was first shown', async () => {
+    await openStory(hostOf(smallChange()), /^Story 1 /u);
     press(tool('Cards', 'Detailed'));
-    press(byFile());
+    goToFiles();
 
     expect(all(file)).toEqual([]);
     expect(all(cardInFile).length).toBeGreaterThan(3);
   });
 
   it('is asked about when that map is first shown, and never again', async () => {
-    await openMap(hostOf(smallChange()));
-    press(tool('Group', 'By folder'));
+    await openStory(hostOf(smallChange()), /^Story 1 /u);
 
     expect(startsOpen).not.toHaveBeenCalled();
 
-    press(byFile());
+    goToFiles();
     press(tool('Cards', 'Detailed'));
     await goToSection('Overview', 'feat/order-refunds');
     await goToSection('Map', 'Map of the change');
@@ -67,7 +71,6 @@ describe('a small change on the map with boxes of files', () => {
 
   it('keeps a box closed that was closed, with the pick and the place of the map', async () => {
     await openMap(hostOf(smallChange()));
-    press(byFile());
 
     const [first] = buttons('Close');
     const before = buttons('Close').length;

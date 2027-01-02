@@ -13,7 +13,15 @@ export const DOCUMENT = 'docs/designs/design-system.md';
 export const DARK_COLORS = '(prefers-color-scheme: dark)';
 export const HIGH_CONTRAST = '(forced-colors: active)';
 export const SYSTEM_COLORS = ['Canvas', 'CanvasText', 'GrayText', 'Highlight'] as const;
-const PLACES_IN_THE_LIST = [':root', `${DARK_COLORS} :root`, `${HIGH_CONTRAST} :root`];
+const ALWAYS = ':root';
+const WHERE_SYSTEM_IS_DARK = `${DARK_COLORS} :root:where(:not([data-theme='light']))`;
+const WHERE_DARK_IS_CHOSEN = ":root:where([data-theme='dark'])";
+const PLACES_IN_THE_LIST = [
+  ALWAYS,
+  WHERE_SYSTEM_IS_DARK,
+  WHERE_DARK_IS_CHOSEN,
+  `${HIGH_CONTRAST} :root`,
+];
 const LOCAL_NAMES = [
   ...['--above-map', '--frame', '--ground', '--height', '--lit', '--side', '--text-code'],
   ...['--dashes', '--edge', '--strength', '--width'],
@@ -205,6 +213,7 @@ export function valuesOfTheList(
 ): Record<string, string> {
   const given = Object.fromEntries(
     namesInTheList(styles)
+      .filter((style) => whereItCounts(style) !== WHERE_DARK_IS_CHOSEN)
       .filter(({ media }) => media.every((each) => each === condition))
       .map(({ property, value }) => [property.slice(2), value]),
   );
@@ -266,13 +275,36 @@ export function namesOutsideTheList(styles: readonly StyleDeclaration[]): string
 
 export function namesOnlyUnderACondition(styles: readonly StyleDeclaration[]): string[] {
   const names = namesInTheList(styles);
-  const always = names.filter(({ media }) => media.length === 0).map(({ property }) => property);
+  const always = names
+    .filter((style) => whereItCounts(style) === ALWAYS)
+    .map(({ property }) => property);
 
   return names
     .filter(({ property }) => !always.includes(property))
     .map(
       (style) =>
         `${placeOf(style)} gives ${style.property} a value for ${style.media.join(' and ')} alone.`,
+    );
+}
+
+/** The dark colors stand there twice, as no style can share them between a condition and a choice. */
+export function differencesInDark(styles: readonly StyleDeclaration[]): string[] {
+  const valuesWhere = (place: string): Map<string, string> =>
+    new Map(
+      namesInTheList(styles)
+        .filter((style) => whereItCounts(style) === place)
+        .map(({ property, value }) => [property, value]),
+    );
+  const [ofSystem, chosen] = [WHERE_SYSTEM_IS_DARK, WHERE_DARK_IS_CHOSEN].map(valuesWhere);
+  const names = [...new Set([...(ofSystem?.keys() ?? []), ...(chosen?.keys() ?? [])])].sort(
+    (one, other) => (one < other ? -1 : 1),
+  );
+
+  return names
+    .filter((name) => ofSystem?.get(name) !== chosen?.get(name))
+    .map(
+      (name) =>
+        `${name} is ${ofSystem?.get(name) ?? 'missing'} where the system is dark, and ${chosen?.get(name) ?? 'missing'} where the reviewer chose dark.`,
     );
 }
 

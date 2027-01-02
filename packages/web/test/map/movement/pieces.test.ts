@@ -226,6 +226,15 @@ describe('what is seen at a point on the way', () => {
     expect(seenOn(file, 0)).toEqual(file);
   });
 
+  it('is a file down to its lower edge, while its box closes', () => {
+    const spot = { group: box, file: fileOf('a') };
+    const closing = piecesBetween(after, before, { window: EVERYTHING });
+    const { x, y, width, height } = placeOf(pieceWith(closing, spot), 0.3);
+    const at = { x: x + width / 2, y: y + height - 2 };
+
+    expect(spotAt(at, { after: before, pieces: closing, way: 0.3 })).toEqual(spot);
+  });
+
   it('is what is in a box that moves as a whole', () => {
     const other = boxOf('fg');
     const now = placeOf(pieceWith(pieces, { group: other }), 0.5);
@@ -265,6 +274,56 @@ describe('what is seen at a point on the way', () => {
 
     expect(spotAt(at(0.1), { after, pieces, way: 0.1 })).not.toMatchObject({ card });
     expect(spotAt(at(0.8), { after, pieces, way: 0.8 })).toEqual({ group, file, card });
+  });
+
+  describe('on a check box', () => {
+    const file = fileOf('a');
+    const card = found(file.cards.find(({ node }) => node.code === codeOf('a/pick')));
+    const [compact, detailed] = [CardMode.compact, CardMode.detailed].map((mode) => ({
+      layout: smallLayout(mode, new Set([box])),
+      place: FULL,
+    }));
+    const [start, end] = [found(compact), found(detailed)];
+    const betweenCards = piecesBetween(start, end, { window: EVERYTHING });
+
+    const seenAt = (spot: Spot, fromRight: number, way: number): Spot | undefined => {
+      const now = placeOf(pieceWith(betweenCards, spot), way);
+      const y = 'card' in spot ? now.y + now.height / 2 : now.y + 18;
+
+      return spotAt(
+        { x: now.x + now.width - fromRight, y },
+        { after: end, pieces: betweenCards, way },
+      );
+    };
+
+    it.each([0, 0.5, 1])('is that, at the right end of a card and of a title: %s', (way) => {
+      for (const spot of [
+        { group: box, file, card },
+        { group: box, file },
+      ]) {
+        expect(seenAt(spot, 14, way)).toEqual({ ...spot, isCheckBox: true });
+        expect(seenAt(spot, 40, way)).toEqual(spot);
+      }
+
+      expect(seenAt({ group: box, file, card }, 1, way)).toEqual({ group: box, file, card });
+    });
+
+    it('is as large as the map is on the way', () => {
+      const smaller = { ...end, place: { x: 0, y: 0, zoom: 0.5 } };
+      const pieces = piecesBetween({ ...start, place: smaller.place }, smaller, {
+        window: EVERYTHING,
+      });
+      const spot = { group: box, file, card };
+      const now = placeOf(pieceWith(pieces, spot), 0.5);
+      const at = (fromRight: number): Spot | undefined =>
+        spotAt(
+          { x: now.x + now.width - fromRight, y: now.y + now.height / 2 },
+          { after: smaller, pieces, way: 0.5 },
+        );
+
+      expect(at(7)).toEqual({ ...spot, isCheckBox: true });
+      expect(at(15)).toEqual(spot);
+    });
   });
 
   it('is the title of a box, and nothing beside it and below it', () => {

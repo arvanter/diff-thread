@@ -1,10 +1,12 @@
 import { memo, useId, type JSX, type ReactNode } from 'react';
 import { linkCount } from '../../model/group-links.js';
 import { LinkWay } from '../../model/link-way.js';
+import { getChangedCards } from '../../model/reviewed.js';
 import { MapNodeKind } from '../../model/story-tree.js';
 import { capitalized } from '../../text/amounts.js';
-import { REFERENCE_WORDS } from '../../text/words.js';
+import { HOW_LONG_MARKS_LAST, REFERENCE_WORDS } from '../../text/words.js';
 import { CardKind, CardSample, FrameState, isFurtherOn, type FrameLook } from '../../ui/frame.js';
+import { CheckBoxSamples } from '../../ui/check-box.js';
 import { LineCounts } from '../../ui/line-counts.js';
 import { useKeptHeight } from '../../ui/use-kept-height.js';
 import { CardMode } from '../card-text.js';
@@ -18,6 +20,7 @@ import {
 } from './group-layout.js';
 import { LineWidth, widthFor, type DrawnLine } from './line-shape.js';
 import type { PickOnGroups } from './pick-on-groups.js';
+import { SquareSamples } from './square-samples.js';
 import { WarningCount } from './warning-count.js';
 
 const SAMPLE_SIZE = { width: 32, height: 14 };
@@ -266,6 +269,36 @@ const LineMarks = ({ lines, hasOpenBox, isPicked }: LineMarksProps): JSX.Element
   );
 };
 
+type PlacedGroups = Pick<GroupLayout, 'groups'>;
+
+function hasSquare({ groups }: PlacedGroups): boolean {
+  return groups.some(({ files }) => files.some(({ squares = [] }) => squares.length > 0));
+}
+
+function hasCheckBox({ groups }: PlacedGroups): boolean {
+  return groups.some(({ files }) =>
+    files.some(({ file, cards }) => cards !== undefined && getChangedCards(file.cards).length > 0),
+  );
+}
+
+/** Of what is on the map, whatever is marked, so that a mark never changes the legend. */
+const ReviewedMarks = (layout: PlacedGroups): JSX.Element => (
+  <>
+    {hasSquare(layout) ? (
+      <Mark
+        sample={<SquareSamples />}
+        words="A card with changed code in a closed file: filled once it is reviewed, with a dot when it has a warning"
+      />
+    ) : null}
+    {hasCheckBox(layout) ? (
+      <Mark
+        sample={<CheckBoxSamples />}
+        words="The check box for reviewed code: not yet, some of the cards of a file, or all of it"
+      />
+    ) : null}
+  </>
+);
+
 type FileMarksProps = Pick<GroupLegendProps, 'mode'> & Pick<GroupLayout, 'groups'>;
 
 /** Of what only an opened box shows. */
@@ -301,6 +334,7 @@ const FileMarks = ({ groups, mode }: FileMarksProps): JSX.Element => {
   return (
     <>
       <Mark sample="3" words="How many cards a file or a box has" />
+      <ReviewedMarks groups={groups} />
       {files.some(({ cardsWithWarning }) => cardsWithWarning > 0) ? (
         <Mark
           sample={<WarningCount count={2} isNumberShown={isDetailed} />}
@@ -409,11 +443,12 @@ const LegendOf = ({ layout, pick, mode, hasOpenFile, helpId }: GroupLegendProps)
         it references. Escape, or a press beside the boxes, lets go. Point at a line to see which
         two {hasOpenBox ? 'boxes or files' : 'boxes'} it links, and press it to read the links
         behind it. Tab goes to the files of a box, and then to its lines. The arrow keys go from
-        line to line. From the code, Escape closes that first. Press the round button + on a box to
-        see its cards, and − to close it. On the keyboard, Enter does the same on a box that is
-        picked.
+        line to line. From the code, Escape closes that first. “Next” marks the code that is picked
+        as reviewed and goes to the next that isn’t. {HOW_LONG_MARKS_LAST} “View” changes how the
+        cards look, and the theme of the page. Press the round button + on a box to see its cards,
+        and − to close it. On the keyboard, Enter does the same on a box that is picked.
         {hasOpenBox
-          ? ' In an open box, Tab also goes to the cards of a file, and then to its lines.'
+          ? ' In an open box, Tab also goes to the cards of a file, and then to its lines. To mark a card or a whole file as reviewed, press its check box, or Space on it.'
           : ''}
       </p>
       <p id={titleId}>

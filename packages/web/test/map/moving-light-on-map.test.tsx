@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standInForAnimations, type AskedAnimation } from '../helpers/animations.js';
 import { HIGHEST_ZOOM } from '../../src/map/view.js';
@@ -7,14 +7,19 @@ import { aroundAPick } from '../helpers/around-a-pick.js';
 import { hostOf } from '../helpers/host.js';
 import { linkedFiles } from '../helpers/linked-files.js';
 import {
+  goToFiles,
+  goToFolders,
+  goToStories,
   inPanel,
   movingMap,
+  nextInPanel,
+  openView,
   press,
   pressLine,
   showMap,
+  showStories,
   status,
   stopNamed,
-  tool,
   viewNow,
 } from '../helpers/map-page.js';
 import { goToSection, openMap, waitForMap } from '../helpers/map-of-app.js';
@@ -23,17 +28,24 @@ import { ReaderWish, readerWishes } from '../helpers/reader-wishes.js';
 
 vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 
-const NAME = 'Moving light';
+const NAME = 'Shimmer';
 const { glow, group, layerOfLines, light, lineOfBoxes } = SHARED_PARTS;
 
-const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
-const lightButton = (): HTMLElement => screen.getByRole('button', { name: NAME });
-const hasButton = (): boolean => screen.queryByRole('button', { name: NAME }) !== null;
-const isOn = (): boolean => lightButton().getAttribute('aria-pressed') === 'true';
+const lightButton = (): HTMLElement => within(openView()).getByRole('switch', { name: NAME });
+
+/** In “View”, where there is one. */
+const hasButton = (): boolean => {
+  if (screen.queryByRole('button', { name: 'View' }) !== null) {
+    openView();
+  }
+
+  return screen.queryByRole('switch', { name: NAME }) !== null;
+};
+
+const isOn = (): boolean => lightButton().getAttribute('aria-checked') === 'true';
 
 function showGroups(): void {
   showMap(aroundAPick());
-  press(byGroup());
 }
 
 const boxStop = (code: string): HTMLElement => stopNamed(new RegExp(`^Group ${code}, `, 'u'));
@@ -130,7 +142,6 @@ describe('the button for the moving light', () => {
 
   it('stays off after a visit to the overview and to another map', async () => {
     await openMap(hostOf(aroundAPick()));
-    press(byGroup());
     press(lightButton());
     await goToSection('Overview', 'feat/order-refunds');
     await goToSection('Map', 'Map of the change');
@@ -138,35 +149,28 @@ describe('the button for the moving light', () => {
 
     expect(isOn()).toBe(false);
 
-    press(byGroup());
-    press(byGroup());
+    goToStories();
+    goToFiles();
 
     expect(isOn()).toBe(false);
   });
 
   it('is not there by story, nor by folder', () => {
-    showMap(aroundAPick());
+    showStories(aroundAPick());
 
     expect(hasButton()).toBe(false);
 
-    press(tool('Group', 'By folder'));
+    goToFolders();
 
     expect(hasButton()).toBe(false);
   });
 
-  it('comes after all other buttons of its row, so that it moves none of them', () => {
+  it('comes last in “View”, so that it moves nothing there', () => {
     showGroups();
 
-    const names = screen.getAllByRole('button').map(({ textContent }) => textContent);
+    const names = [...openView().querySelectorAll('button')].map(({ textContent }) => textContent);
 
-    expect(names.slice(0, names.indexOf(NAME) + 1)).toEqual([
-      'Boxes of files',
-      'By folder',
-      'Compact',
-      'Detailed',
-      'Code panel',
-      NAME,
-    ]);
+    expect(names).toEqual(['Compact', 'Detailed', 'System', 'Light', 'Dark', NAME]);
   });
 
   it.each(Object.values(ReaderWish))('is not there for a reader with %s', (wish) => {
@@ -240,6 +244,29 @@ describe('the light on the map', () => {
     expect(litFrames()).toContain(boxPlace('p'));
   });
 
+  it('passes over the square of a card that is picked in a closed box, and not over its file', () => {
+    showGroups();
+    press(fileStop('p'));
+    press(nextInPanel());
+
+    const [file, around] = [fileStop('p'), boxAround('p')];
+    const [square] = all(SHARED_PARTS.pickedSquare);
+    const corners = [around, file, square].map((each) => placeOf(each ?? document.body));
+    const inMap = [0, 1].map((side) =>
+      corners.reduce((sum, corner) => sum + (corner[side] ?? NaN), 2 * STROKE.frame),
+    );
+    const onGlow = all('[data-light="glow"]');
+
+    expect(onGlow.map((each) => [each.dataset.on, each.closest('button')])).toEqual([
+      ['square', file],
+    ]);
+    expect(litFrames()).toContain([...inMap, 9, 9].join(' '));
+    expect(litFrames()).toContain(boxPlace('p'));
+    expect(
+      litFrames().filter((place) => place.endsWith(` ${placeOf(file).slice(2).join(' ')}`)),
+    ).toEqual([]);
+  });
+
   it('lies above the lines and below the boxes, and its frames above the boxes', () => {
     showGroups();
     press(boxStop('p1'));
@@ -284,7 +311,6 @@ describe('the light on the map', () => {
 
   it('is not there for a pick without a card, which has no place and no line in full', () => {
     showMap(linkedFiles(['a', 'b'], 'a/a1 > x/x', 'x/x > b/b1'));
-    press(byGroup());
     press(fileStop('a'));
 
     expect(all(light)).toHaveLength(3);
@@ -486,8 +512,8 @@ describe('the light on the map', () => {
       all.map(({ steps, options }) => ({ steps, duration: options.duration }));
     const before = timesOf(running());
 
-    press(byGroup());
-    press(byGroup());
+    goToStories();
+    goToFiles();
 
     expect(before.length).toBeGreaterThan(0);
     expect(timesOf(running())).toEqual(before);
@@ -519,11 +545,10 @@ describe('the light on the map', () => {
 
   it('leaves nothing on another map and in another section, and is back after it', async () => {
     await openMap(hostOf(aroundAPick()));
-    press(byGroup());
     press(boxStop('p1'));
-    press(byGroup());
+    goToStories();
     expectNothingLeft();
-    press(byGroup());
+    goToFiles();
 
     expect(all(light)).toHaveLength(3);
 

@@ -4,12 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as linkedBoxes from '../../src/map/boxes/linked-boxes.js';
 import { linkedFiles } from '../helpers/linked-files.js';
 import {
+  goToFiles,
+  goToFolders,
   inPanel,
   isOpen,
   movingMap,
   panel,
   press,
   showMap,
+  showStories,
   status,
   stopNamed,
   tool,
@@ -41,7 +44,6 @@ const threeBoxes = (): ReviewPackage =>
 
 function showBoxes(reviewPackage = threeBoxes()): void {
   showMap(reviewPackage);
-  press(tool('Group', 'Boxes of files'));
 }
 
 const BEHIND = /^[\d,]+ lines? behind boxes$/u;
@@ -98,15 +100,15 @@ describe('the button for lines behind boxes', () => {
   });
 
   it('is only on the map with boxes of files', () => {
-    showMap(threeBoxes());
+    showStories(threeBoxes());
 
     expect(hasListButton()).toBe(false);
 
-    press(tool('Group', 'Boxes of files'));
+    goToFiles();
 
     expect(hasListButton()).toBe(true);
 
-    press(tool('Group', 'By folder'));
+    goToFolders();
 
     expect(hasListButton()).toBe(false);
   });
@@ -134,11 +136,14 @@ describe('the button for lines behind boxes', () => {
 });
 
 describe('the place of the button for lines behind boxes', () => {
+  const isInView = (button: HTMLElement): boolean =>
+    screen.queryByRole('group', { name: 'View of the map' })?.contains(button) === true;
+
   const buttons = (): string[] =>
     screen
       .getAllByRole('button')
-      .filter((button) => !movingMap().contains(button))
-      .map(textOf);
+      .filter((button) => !movingMap().contains(button) && !isInView(button))
+      .map((button) => textOf(button) || (button.getAttribute('aria-label') ?? ''));
 
   const around = (): string[] => {
     const at = buttons().findIndex((name) => BEHIND.test(name));
@@ -155,7 +160,7 @@ describe('the place of the button for lines behind boxes', () => {
 
     press(tool('Cards', 'Detailed'));
 
-    expect(around()).toEqual(['Clear', '1 line behind boxes', '−']);
+    expect(around()).toEqual(['Code panel', '1 line behind boxes', '−']);
     expect(buttons().filter((name) => !BEHIND.test(name))).toEqual(before);
 
     press(tool('Cards', 'Compact'));
@@ -186,7 +191,7 @@ describe('the place of the button for lines behind boxes', () => {
 
     const isOnMap = (): boolean => listButton().closest('[data-map]') !== null;
 
-    it('is among the tools, at the end of their first row, where it moves none of them', () => {
+    it('is among the tools, last in the row, where it moves none of them', () => {
       withoutWay.compact = [];
       showBoxes();
 
@@ -194,7 +199,7 @@ describe('the place of the button for lines behind boxes', () => {
 
       press(tool('Cards', 'Detailed'));
 
-      expect(around()).toEqual(['By folder', '1 line behind boxes', 'Compact']);
+      expect(around()).toEqual(['Code panel', '1 line behind boxes', '−']);
       expect(isOnMap()).toBe(false);
       expect(buttons().filter((name) => !BEHIND.test(name))).toEqual(before);
     });
@@ -360,20 +365,28 @@ describe('the list of lines behind boxes', () => {
   });
 
   it.each([
-    { to: 'another map', group: 'Group', name: 'By folder', back: 'Boxes of files' },
-    { to: 'cards without such a line', group: 'Cards', name: 'Detailed', back: 'Compact' },
-  ])('makes place for the reading order on $to', ({ group, name, back }) => {
+    { to: 'another map', leave: goToFolders, goBack: goToFiles },
+    {
+      to: 'cards without such a line',
+      leave: () => {
+        press(tool('Cards', 'Detailed'));
+      },
+      goBack: () => {
+        press(tool('Cards', 'Compact'));
+      },
+    },
+  ])('makes place for the reading order on $to', ({ leave, goBack }) => {
     withoutWay.detailed = [];
     showBoxes();
     openList();
-    press(tool(group, name));
+    leave();
 
     expect(hasListButton()).toBe(false);
     expect(textOf(title())).toBe('Reading order');
     expect(within(panel()).queryByText(SENTENCE)).toBeNull();
     expect(isOn(orderButton())).toBe(true);
 
-    press(tool(group, back));
+    goBack();
 
     expect(textOf(title())).toBe('Lines behind boxes');
   });
@@ -426,13 +439,18 @@ describe('the focus after the list closes', () => {
   });
 
   it.each([
-    { from: 'another map', group: 'Group', name: 'By folder' },
-    { from: 'cards without such a line', group: 'Cards', name: 'Detailed' },
-  ])('is on “Code panel” when its button is gone, on $from', ({ group, name }) => {
+    { from: 'another map', leave: goToFolders },
+    {
+      from: 'cards without such a line',
+      leave: () => {
+        press(tool('Cards', 'Detailed'));
+      },
+    },
+  ])('is on “Code panel” when its button is gone, on $from', ({ leave }) => {
     withoutWay.detailed = [];
     showBoxes();
     openList();
-    press(tool(group, name));
+    leave();
     press(inPanel('Close'));
 
     expect(isOpen()).toBe(false);

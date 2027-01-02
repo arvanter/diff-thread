@@ -1,11 +1,15 @@
 import type { ChangedLines } from '../../model/changed-lines.js';
 import type { FileGroup, GroupFile } from '../../model/file-groups.js';
-import { PRESS, SPACE, TEXT } from '../../ui/values.js';
+import { hasWarning } from '../../model/map-facts.js';
+import { getChangedPieces } from '../../model/reviewed.js';
+import { PRESS, SPACE, STROKE, TEXT } from '../../ui/values.js';
 import { CardMode, type Size } from '../card-text.js';
 import { widthOf, widthOfWords } from '../fit-text.js';
 import type { Box } from '../layout.js';
+import { sizeOnGrid } from './columns.js';
 import type { FileNameOf } from './file-names.js';
 import { groupTitle, titleInWords } from './group-text.js';
+import { getHeightBelowName, placeSquares, getWidthBesideName } from './squares.js';
 
 /** The round button of a box, with its middle on the upper right corner. */
 export function cornerButton({ x, y, width }: Box): Box {
@@ -46,16 +50,45 @@ export function widthOfLines({ added, removed }: ChangedLines): number {
   return widthOf(`+${String(added)} −${String(removed)}`, TEXT.caption.size);
 }
 
-function compactWidth(name: string, { cardsWithWarning }: GroupFile): number {
+/** A file without one shows its number of cards. */
+export function hasSquares({ cards }: Pick<GroupFile, 'cards'>): boolean {
+  return getChangedPieces(cards).length > 0;
+}
+
+/** For a warning that no square shows. */
+export function hasRing({ cards }: Pick<GroupFile, 'cards'>): boolean {
+  return cards.some(({ node }) => node.code.piece === undefined && hasWarning(node));
+}
+
+/** For the squares and the ring at the end of the row with the name. */
+export function getRoomBesideName(file: Pick<GroupFile, 'cards'>): number {
   return (
-    widthOf(name, TEXT.label.size) +
-    3 * SPACE.near +
-    SPACE.apart +
-    (cardsWithWarning === 0 ? 0 : ROOM_FOR_RING)
+    getWidthBesideName(getChangedPieces(file.cards).length) + (hasRing(file) ? ROOM_FOR_RING : 0)
   );
 }
 
-function detailedWidth(name: string, { lines, cardsWithWarning }: GroupFile): number {
+function getWidthWithSquares(name: string, file: GroupFile): number {
+  const beside = getRoomBesideName(file);
+
+  return widthOf(name, TEXT.label.size) + 2 * SPACE.near + (beside === 0 ? 0 : SPACE.near + beside);
+}
+
+function compactWidth(name: string, file: GroupFile): number {
+  return hasSquares(file)
+    ? getWidthWithSquares(name, file)
+    : widthOf(name, TEXT.label.size) +
+        3 * SPACE.near +
+        SPACE.apart +
+        (file.cardsWithWarning === 0 ? 0 : ROOM_FOR_RING);
+}
+
+function detailedWidth(name: string, file: GroupFile): number {
+  const { lines, cardsWithWarning } = file;
+
+  if (hasSquares(file)) {
+    return Math.max(getWidthWithSquares(name, file), widthOfLines(lines) + 2 * SPACE.near);
+  }
+
   return Math.max(
     widthOf(name, TEXT.label.size) + 2 * SPACE.near,
     ROOM_FOR_CARDS +
@@ -97,9 +130,34 @@ function mostColumns({ namedAfter, files }: FileGroup): number {
   return namedAfter === undefined ? files.length : Math.min(MOST_COLUMNS, files.length);
 }
 
+/** With more squares than stand beside its name, a file has rows of them below its text. */
+export function getTopOfRows(mode: CardMode): number {
+  return ROW_HEIGHTS[mode] - SPACE.tight + STROKE.frame;
+}
+
+function getFileHeight({ cards }: GroupFile, width: number, mode: CardMode): number {
+  const rows = getHeightBelowName(getChangedPieces(cards).length, width);
+
+  return rows === 0 ? ROW_HEIGHTS[mode] : getTopOfRows(mode) + rows - SPACE.hair + SPACE.tight;
+}
+
+/** From the corner of the file, one for each changed card in reading order. */
+export function placeSquaresInFile(
+  file: GroupFile,
+  { width }: Pick<Box, 'width'>,
+  mode: CardMode,
+): Box[] {
+  return placeSquares(getChangedPieces(file.cards).length, {
+    width,
+    below: getTopOfRows(mode),
+    atEnd: hasRing(file) ? ROOM_FOR_RING : 0,
+  });
+}
+
 /**
  * With its files in one column, in two and in three, but never more columns than files. The files
- * on their own can have any number of columns.
+ * on their own can have any number of columns. The heights are those of a width on the grid of the
+ * map, because that is what a box gets.
  */
 export function boxSizes(group: FileGroup, nameOf: FileNameOf, mode: CardMode): SizeInColumns[] {
   const { files } = group;
@@ -107,19 +165,18 @@ export function boxSizes(group: FileGroup, nameOf: FileNameOf, mode: CardMode): 
 
   return Array.from({ length: mostColumns(group) }, (_, index) => {
     const columns = index + 1;
-    const { rows, filled } = gridOf(files.length, columns);
+    const { filled } = gridOf(files.length, columns);
+    const width = Math.max(
+      boxNameWidth(group) + ROOM_FOR_WORDS_OF_BOX,
+      filled * widest + (filled - 1) * BETWEEN_FILES + 2 * BOX_SIDE,
+    );
+    const onGrid = sizeOnGrid({ width, height: 0 });
+    const places = filePlaces(group, { width: onGrid.width, columns }, mode);
 
     return {
       columns,
-      width: Math.max(
-        boxNameWidth(group) + ROOM_FOR_WORDS_OF_BOX,
-        filled * widest + (filled - 1) * BETWEEN_FILES + 2 * BOX_SIDE,
-      ),
-      height:
-        titleStripHeight(group) +
-        rows * ROW_HEIGHTS[mode] +
-        (rows - 1) * BETWEEN_FILES +
-        SPACE.inside,
+      width,
+      height: Math.max(...places.map(({ y, height }) => y + height)) + SPACE.inside,
     };
   });
 }
@@ -132,12 +189,25 @@ export function filePlaces(
 ): Box[] {
   const { rows, filled } = gridOf(group.files.length, columns);
   const fileWidth = (width - 2 * BOX_SIDE - (filled - 1) * BETWEEN_FILES) / filled;
-  const height = ROW_HEIGHTS[mode];
+  const top = titleStripHeight(group);
+  let y = top;
 
-  return group.files.map((_, index) => ({
-    x: BOX_SIDE + Math.floor(index / rows) * (fileWidth + BETWEEN_FILES),
-    y: titleStripHeight(group) + (index % rows) * (height + BETWEEN_FILES),
-    width: fileWidth,
-    height,
-  }));
+  return group.files.map((file, index) => {
+    const height = getFileHeight(file, fileWidth, mode);
+
+    if (index % rows === 0) {
+      y = top;
+    }
+
+    const place = {
+      x: BOX_SIDE + Math.floor(index / rows) * (fileWidth + BETWEEN_FILES),
+      y,
+      width: fileWidth,
+      height,
+    };
+
+    y += height + BETWEEN_FILES;
+
+    return place;
+  });
 }

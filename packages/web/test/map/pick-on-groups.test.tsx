@@ -8,6 +8,7 @@ import {
   type PickSources,
 } from '../../src/map/boxes/pick-on-groups.js';
 import { CardMode } from '../../src/map/card-text.js';
+import { MapKind, pick } from '../../src/map/map-state.js';
 import { nextWider, widthFor } from '../../src/map/boxes/line-shape.js';
 import { wordsOnLines } from '../../src/map/pick/line-words.js';
 import { cardLinks } from '../../src/model/card-links.js';
@@ -15,6 +16,7 @@ import { fileGroups, groupSpots } from '../../src/model/file-groups.js';
 import { groupLinks } from '../../src/model/group-links.js';
 import { PickedKind, pickedCode, type PickedPieces } from '../../src/model/paths.js';
 import { codeReach, isDirect } from '../../src/model/reach.js';
+import { reviewOf } from '../../src/model/review.js';
 import { nameInWords } from '../../src/text/code-words.js';
 import { FrameState } from '../../src/ui/frame.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
@@ -26,14 +28,20 @@ import { codeAt, linked } from '../helpers/made-up-change.js';
 import { mapByFolderChange } from '../helpers/map-by-folder-change.js';
 import {
   circleButtons,
+  goToFiles,
+  goToFolders,
+  goToStories,
   inPanel,
   isOpen,
+  mapNow,
   movingMap,
+  nextInPanel,
   onScreen,
   panel,
   pathButton,
   press,
   showMap,
+  showStories,
   status,
   stopNamed,
   tool,
@@ -41,7 +49,8 @@ import {
 } from '../helpers/map-page.js';
 import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
-import { fullStep, modified, packageOf, story } from '../helpers/review-package.js';
+import { fullStep, modified, packageOf, story, unchanged } from '../helpers/review-package.js';
+import { changeMap } from '../helpers/section-page.js';
 
 vi.mock('../../src/map/boxes/starts-open.js', () => ({ startsOpen: () => false }));
 vi.mock('../../src/map/pick/line-words.js', { spy: true });
@@ -49,14 +58,10 @@ vi.mock('../../src/map/pick/line-words.js', { spy: true });
 const { boxTitle, file, glow, group, layerOfLines, lineEnd, lineOfBoxes, wordsOnLine } =
   SHARED_PARTS;
 
-const HOW_TO_PICK = 'Pick a box or a file to see what references it, and what it references.';
-
-const byGroup = (): HTMLElement => tool('Group', 'Boxes of files');
-const byFolder = (): HTMLElement => tool('Group', 'By folder');
+const HOW_TO_PICK = 'Nothing selected';
 
 function showGroups(reviewPackage: ReviewPackage): void {
   showMap(reviewPackage);
-  press(byGroup());
 }
 
 const labelOf = (element: Element): string => element.getAttribute('aria-label') ?? '';
@@ -185,7 +190,7 @@ describe('a press on a file', () => {
 
     expect(title()).toBe('p1');
     expect(status()).toMatch(/^p\.ts: referenced by /u);
-    expect(picked()).toEqual(['src/p.ts, 3 cards, picked']);
+    expect(picked()).toEqual(['src/p.ts, 3 cards, 0 of 3 reviewed, picked']);
     expect(only(glow).dataset.around).toBe('card');
     expect(only(glow).closest(group)).toBe(boxAround('p'));
     expect(boxAround('p').getAttribute('data-is-around')).toBe('true');
@@ -216,18 +221,104 @@ describe('a press on a file', () => {
     press(fileNamed('p'));
     press(fileNamed('p'));
 
-    expect(picked()).toEqual(['src/p.ts, 3 cards, picked']);
+    expect(picked()).toEqual(['src/p.ts, 3 cards, 0 of 3 reviewed, picked']);
     expect(wordsOnLines).toHaveBeenCalledTimes(1);
   });
 
   it('makes the code the pick when the reviewer goes on in the panel', () => {
     showGroups(aroundAPick());
     press(fileNamed('p'));
-    press(inPanel(/^Next: /));
+    press(nextInPanel());
 
     expect(title()).toBe('p2');
     expect(status()).toMatch(/^p2: referenced by /u);
-    expect(picked()).toEqual(['src/p.ts, 3 cards, picked']);
+    expect(picked()).toEqual([]);
+    expect(labelOf(fileNamed('p'))).toBe('src/p.ts, 3 cards, 0 of 3 reviewed, p2 picked');
+  });
+});
+
+describe('a card that is picked in a closed box', () => {
+  const pickSecondCard = (): void => {
+    showGroups(aroundAPick());
+    press(fileNamed('p'));
+    press(nextInPanel());
+
+    expect(status()).toMatch(/^p2: /u);
+  };
+
+  const squares = (): HTMLElement[] => [
+    ...fileNamed('p').querySelectorAll<HTMLElement>(SHARED_PARTS.square),
+  ];
+
+  it('has the glow around its square, on its file, which has only a thin frame', () => {
+    pickSecondCard();
+
+    expect(squares().map(({ dataset }) => dataset.isPicked)).toEqual(['false', 'true', 'false']);
+    expect(only(glow).dataset.around).toBe('square');
+    expect(only(glow).closest(file)).toBe(fileNamed('p'));
+    expect(fileNamed('p').dataset.isAround).toBe('true');
+    expect(only(glow).style.cssText).toBe(squares()[1]?.style.cssText);
+    expect(boxAround('p').getAttribute('data-is-around')).toBe('true');
+  });
+
+  it('has the glow under the squares and the name', () => {
+    pickSecondCard();
+
+    const drawn = only(glow);
+    const name = within(fileNamed('p')).getByTitle('src/p.ts');
+
+    for (const above of [name, ...squares()]) {
+      expect(drawn.compareDocumentPosition(above) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    }
+  });
+
+  it('leaves the glow to the file when that is picked', () => {
+    showGroups(aroundAPick());
+    press(fileNamed('p'));
+
+    expect(all(SHARED_PARTS.pickedSquare)).toEqual([]);
+    expect(only(glow).dataset.around).toBe('card');
+  });
+
+  it('is on its card while the box is open, and on its square again when that closes', () => {
+    pickSecondCard();
+
+    const before = labelOf(fileNamed('p'));
+    const index = all(group).findIndex((box) => box === boxAround('p'));
+
+    const toggle = (): void => {
+      press(all(SHARED_PARTS.roundButton)[index] ?? document.body);
+    };
+
+    toggle();
+
+    expect(all(SHARED_PARTS.pickedSquare)).toEqual([]);
+    expect(only(glow).dataset.around).toBe('card');
+    expect(labelOf(only(`${SHARED_PARTS.cardInFile}[data-is-picked="true"]`))).toMatch(/^p2/u);
+
+    toggle();
+
+    expect(labelOf(fileNamed('p'))).toBe(before);
+    expect(all(SHARED_PARTS.pickedSquare)).toHaveLength(1);
+  });
+
+  it('has its whole file picked when it is unchanged, because it has no square', () => {
+    const [user, used] = [codeAt('a/one'), codeAt('b/kept')];
+
+    const reviewPackage = packageOf({
+      stories: [story(modified(user), { ...fullStep(modified(codeAt('b/two')), 1), via: [used] })],
+      edgeUses: linked('a/one > b/kept', 'b/kept > b/two'),
+      context: { symbols: [unchanged(used, 1)], edges: [], frontier: [] },
+    });
+    const { code } = found(
+      reviewOf(reviewPackage).cards.find(({ node }) => node.code.symbol.qualifiedName === 'kept'),
+    ).node;
+
+    showGroups(reviewPackage);
+    changeMap((state) => pick(state, { kind: PickedKind.code, code }));
+
+    expect(picked()).toEqual(['src/b.ts, 2 cards, 0 of 1 reviewed, picked']);
+    expect(all(SHARED_PARTS.pickedSquare)).toEqual([]);
   });
 });
 
@@ -247,7 +338,7 @@ describe('what the code panel leads to', () => {
     press(inPanel(/^Back/u));
 
     expect(status()).toMatch(/^a1: /u);
-    expect(picked()).toHaveLength(1);
+    expect(all(SHARED_PARTS.pickedSquare)).toHaveLength(1);
   });
 
   it('is a link inside one file, which has no line', () => {
@@ -305,20 +396,21 @@ describe('a pick and the other maps', () => {
 
     const before = [status(), picked(), all(glow).length];
 
-    press(byFolder());
-    press(byGroup());
+    goToFolders();
+    goToFiles();
 
     expect([status(), picked(), all(glow).length]).toEqual(before);
   });
 
-  it('is shown here as its file when it is a card that was picked there', () => {
-    showMap(aroundAPick());
+  it('is shown here on its square when it is a card that was picked there', () => {
+    showStories(aroundAPick());
     press(tool('Stories', 'Open all'));
     press(stopNamed(/^p2, /u));
-    press(byGroup());
+    goToFiles();
 
     expect(status()).toMatch(/^p2: referenced by /u);
-    expect(picked()).toEqual(['src/p.ts, 3 cards, picked']);
+    expect(picked()).toEqual([]);
+    expect(labelOf(fileNamed('p'))).toBe('src/p.ts, 3 cards, 0 of 3 reviewed, p2 picked');
   });
 
   const pressFirst = (selector: string): void => {
@@ -341,27 +433,26 @@ describe('a pick and the other maps', () => {
     {
       what: 'the links between two folders',
       pickIt: () => {
-        press(byFolder());
+        goToFolders();
         pressFirst(SHARED_PARTS.folderLink);
       },
     },
   ])('shows nothing of $what here, and leaves it picked there', ({ pickIt }) => {
-    showMap(changeInFolders());
+    showStories(changeInFolders());
     pickIt();
 
     const before = status();
-    const isByFolder = byFolder().getAttribute('aria-pressed') === 'true';
-    const goBack = isByFolder ? byFolder : byGroup;
+    const goBack = mapNow() === MapKind.folder ? goToFolders : goToStories;
 
     expect(before).not.toBe('');
 
-    press(byGroup());
+    goToFiles();
 
     expect(isPlain()).toBe(true);
     expect(status()).toBe('');
 
     escape();
-    press(goBack());
+    goBack();
 
     expect(status()).toBe(before);
   });
@@ -487,9 +578,9 @@ describe('a pick from “Compact” to “Detailed”', () => {
 
     const [left, top] = onScreen(boxNamed('o1'));
 
-    press(byFolder());
+    goToFolders();
     press(tool('Cards', 'Detailed'));
-    press(byGroup());
+    goToFiles();
 
     expect(onScreen(boxNamed('o1')).slice(0, 2)).toEqual([left, top]);
   });
@@ -659,8 +750,8 @@ describe('a line that is lit', () => {
 
     expect(widthBeside()).toBe(nextWider(widthFor(5)));
 
-    press(inPanel(/^Next: /));
-    press(inPanel(/^Next: /));
+    press(nextInPanel());
+    press(nextInPanel());
 
     expect(status()).toMatch(/^p3: /u);
     expect(widthBeside()).toBe(nextWider(widthFor(1)));
@@ -734,7 +825,7 @@ describe('the bar above a pick', () => {
     expect(status()).toBe('n.ts: no link found. The rest is faint');
   });
 
-  it('says how to pick before anything is, and then no more', () => {
+  it('says that nothing is picked, and then no more', () => {
     showGroups(aroundAPick());
 
     const page = (): string => textOf(screen.getByRole('main'));

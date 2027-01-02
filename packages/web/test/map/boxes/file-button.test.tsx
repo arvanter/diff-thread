@@ -1,13 +1,14 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { placeSquaresInFile as placesOfSquares } from '../../../src/map/boxes/box-sizes.js';
 import { FileButton } from '../../../src/map/boxes/file-button.js';
 import { CardMode } from '../../../src/map/card-text.js';
-import { fileGroups, type GroupFile } from '../../../src/model/file-groups.js';
+import type { GroupFile } from '../../../src/model/file-groups.js';
 import { LinkWay } from '../../../src/model/link-way.js';
 import { FrameState, PLAIN, type FrameLook } from '../../../src/ui/frame.js';
+import { fileOfCards } from '../../helpers/cards-of-a-file.js';
 import { HIDDEN_TEXT } from '../../helpers/hidden-text.js';
-import { madeUpChange } from '../../helpers/made-up-change.js';
 import { SHARED_PARTS } from '../../helpers/parts.js';
 
 afterEach(cleanup);
@@ -16,13 +17,9 @@ const NOTHING = (): void => undefined;
 const PLACE = { x: 12, y: 46, width: 180, height: 28 };
 const PATH = 'packages/web/src/model/folders.ts';
 
-function fileWith(cards: number, about: Partial<GroupFile> = {}): GroupFile {
-  const names = Array.from({ length: cards }, (_, i) => `any/card${String(i)}`);
-  const [file] = fileGroups(madeUpChange(names).codes, []).flatMap(({ files }) => files);
-
-  if (file === undefined) {
-    throw new Error('A file needs a card');
-  }
+/** With so many cards, or with one for each letter, as `fileOfCards` reads them. */
+function fileWith(cards: number | string, about: Partial<GroupFile> = {}): GroupFile {
+  const file = fileOfCards(typeof cards === 'string' ? cards : 'c'.repeat(cards));
 
   return { ...file, path: PATH, lines: { added: 31, removed: 4 }, ...about };
 }
@@ -36,7 +33,12 @@ function renderFile(file: GroupFile, props: FileProps = {}): HTMLElement {
   render(
     <FileButton
       id={fileIdOf(file)}
-      file={{ file, name: 'model/folders.ts', ...PLACE }}
+      file={{
+        file,
+        name: 'model/folders.ts',
+        ...PLACE,
+        squares: placesOfSquares(file, PLACE, props.mode ?? CardMode.compact),
+      }}
       mode={CardMode.compact}
       isOpen={false}
       onPress={NOTHING}
@@ -50,57 +52,90 @@ function renderFile(file: GroupFile, props: FileProps = {}): HTMLElement {
 
 const { compact, detailed } = CardMode;
 const REMOVED = { isRemoved: true, lines: { added: 0, removed: 40 } };
-const UNCHANGED = { isUnchanged: true, lines: { added: 0, removed: 0 } };
+const NO_LINES = { lines: { added: 0, removed: 0 } };
+
+/** `x` for one that is filled, and `!` for a dot. */
+const squaresIn = (file: HTMLElement): string[] =>
+  [...file.querySelectorAll<HTMLElement>(SHARED_PARTS.square)].map(
+    (square) =>
+      `${square.dataset.isReviewed === 'true' ? 'x' : ''}${square.childElementCount === 0 ? '' : '!'}`,
+  );
+
+const ringsIn = (file: HTMLElement): number => file.querySelectorAll(SHARED_PARTS.ring).length;
 
 describe('what a file in a box shows', () => {
   it.each([
-    { what: 'compact', mode: compact, cards: 22, warnings: 0, shown: 'model/folders.ts22' },
-    {
-      what: 'compact, with a warning',
-      mode: compact,
-      cards: 22,
-      warnings: 3,
-      shown: 'model/folders.ts22',
-    },
+    { what: 'compact', mode: compact, cards: 'c'.repeat(22), shown: 'model/folders.ts' },
+    { what: 'compact, with warnings', mode: compact, cards: 'cCcC', shown: 'model/folders.ts' },
     {
       what: 'detailed',
       mode: detailed,
-      cards: 22,
-      warnings: 0,
-      shown: 'model/folders.ts22 cards+31 −4',
+      cards: 'c'.repeat(22),
+      shown: 'model/folders.ts+31 −4',
     },
     {
       what: 'detailed, with warnings',
       mode: detailed,
-      cards: 22,
-      warnings: 3,
-      shown: 'model/folders.ts22 cards+31 −43',
+      cards: 'cCcC',
+      shown: 'model/folders.ts+31 −4',
     },
-    {
-      what: 'detailed, of one card',
-      mode: detailed,
-      cards: 1,
-      warnings: 1,
-      shown: 'model/folders.ts1 card+31 −41',
-    },
-  ])('is its short name and its numbers: $what', ({ mode, cards, warnings, shown }) => {
-    const file = renderFile(fileWith(cards, { cardsWithWarning: warnings }), { mode });
+  ])('is its short name, and a square for each card: $what', ({ mode, cards, shown }) => {
+    const file = renderFile(fileWith(cards), { mode });
 
     expect(file.textContent).toBe(shown);
-    expect(file.querySelectorAll(SHARED_PARTS.ring)).toHaveLength(warnings === 0 ? 0 : 1);
+    expect(squaresIn(file)).toEqual(cards.split('').map((card) => (card === 'C' ? '!' : '')));
+    expect(ringsIn(file)).toBe(0);
+  });
+
+  it('is a filled square for each card that was reviewed, in reading order', () => {
+    const file = renderFile(fileWith('cCCc'), { marks: [false, false, true, true] });
+
+    expect(squaresIn(file)).toEqual(['', '!', 'x!', 'x']);
+  });
+
+  it('is no square for unchanged code, whose warning keeps the ring', () => {
+    const file = renderFile(fileWith('cuC'), { marks: [true, false] });
+
+    expect(squaresIn(file)).toEqual(['x', '!']);
+    expect(ringsIn(file)).toBe(0);
+    cleanup();
+
+    const withRing = renderFile(fileWith('cUu'));
+
+    expect(squaresIn(withRing)).toEqual(['']);
+    expect(ringsIn(withRing)).toBe(1);
+  });
+
+  it.each([
+    { mode: compact, cards: 'uu', shown: 'model/folders.ts2', rings: 0 },
+    { mode: compact, cards: 'uU', shown: 'model/folders.ts2', rings: 1 },
+    { mode: detailed, cards: 'uu', shown: 'model/folders.ts2 cards', rings: 0 },
+    { mode: detailed, cards: 'uU', shown: 'model/folders.ts2 cards1', rings: 1 },
+  ])('is its number of cards where all are unchanged: $mode, $cards', (unchanged) => {
+    const file = renderFile(fileWith(unchanged.cards, NO_LINES), { mode: unchanged.mode });
+
+    expect(file.textContent).toBe(unchanged.shown);
+    expect(squaresIn(file)).toEqual([]);
+    expect(ringsIn(file)).toBe(unchanged.rings);
   });
 
   it('is a ring that doesn’t grow with the lines', () => {
     const lines = { added: 5000, removed: 5000 };
-    const file = renderFile(fileWith(1, { cardsWithWarning: 1, lines }));
+    const file = renderFile(fileWith('cU', { lines }));
 
     expect(file.querySelector<HTMLElement>(SHARED_PARTS.ring)?.style.width).toBe('12px');
   });
 
-  it('is no number of lines where none can have changed', () => {
-    expect(renderFile(fileWith(2, UNCHANGED), { mode: detailed }).textContent).toBe(
-      'model/folders.ts2 cards',
-    );
+  it('has its squares where they were counted to be, from its own corner', () => {
+    const [first, last] = [
+      ...renderFile(fileWith(2)).querySelectorAll<HTMLElement>(SHARED_PARTS.square),
+    ];
+
+    // Its frame is 1 wide, and what stands in it counts from inside that.
+    expect([first, last].map((square) => [square?.style.left, square?.style.top])).toEqual([
+      ['151px', '9px'],
+      ['162px', '9px'],
+    ]);
   });
 
   it('is its whole path for the pointer, on the name', () => {
@@ -112,11 +147,11 @@ describe('what a file in a box shows', () => {
 
 describe('the state of a file in a box', () => {
   it.each([
-    { what: 'removed', about: REMOVED, kind: 'removed' },
-    { what: 'unchanged', about: UNCHANGED, kind: 'unchanged' },
-    { what: 'neither of the two', about: {}, kind: 'changed' },
-  ])('is its kind: $what', ({ about, kind }) => {
-    expect(renderFile(fileWith(1, about)).dataset.kind).toBe(kind);
+    { what: 'removed', cards: 'c', about: REMOVED, kind: 'removed' },
+    { what: 'unchanged', cards: 'u', about: NO_LINES, kind: 'unchanged' },
+    { what: 'neither of the two', cards: 'c', about: {}, kind: 'changed' },
+  ])('is its kind: $what', ({ cards, about, kind }) => {
+    expect(renderFile(fileWith(cards, about)).dataset.kind).toBe(kind);
   });
 
   it('is whether its code is open, also when it was removed', () => {
@@ -162,58 +197,66 @@ describe('a file in a box', () => {
 
 describe('what a screen reader says of a file in a box', () => {
   it.each([
-    { what: 'its cards', mode: compact, cards: 22, about: {}, words: '22 cards' },
+    { what: 'its cards', mode: compact, cards: 22, about: {}, words: '22 cards, 0 of 22 reviewed' },
     {
       what: 'one with a warning',
       mode: compact,
-      cards: 1,
-      about: { cardsWithWarning: 1 },
-      words: '1 card, 1 with a warning',
+      cards: 'C',
+      about: {},
+      words: '1 card, 0 of 1 reviewed, 1 with a warning',
     },
     {
       what: 'that it was removed',
       mode: compact,
       cards: 2,
       about: REMOVED,
-      words: '2 cards, removed',
+      words: '2 cards, 0 of 2 reviewed, removed',
     },
     {
       what: 'that it is unchanged',
       mode: compact,
-      cards: 2,
-      about: UNCHANGED,
+      cards: 'uu',
+      about: NO_LINES,
       words: '2 cards, unchanged',
+    },
+    {
+      what: 'how many of its changed cards are reviewed',
+      mode: compact,
+      cards: 'cUcc',
+      about: {},
+      marks: [true, false, true],
+      words: '4 cards, 2 of 3 reviewed, 1 with a warning',
     },
     {
       what: 'its lines, detailed',
       mode: detailed,
       cards: 22,
       about: {},
-      words: '22 cards, 31 lines added, 4 removed',
+      words: '22 cards, 0 of 22 reviewed, 31 lines added, 4 removed',
     },
     {
       what: 'all of it, detailed',
       mode: detailed,
-      cards: 22,
-      about: { ...REMOVED, cardsWithWarning: 3 },
-      words: '22 cards, 3 with a warning, removed, 40 lines removed',
+      cards: 'CCCc',
+      about: REMOVED,
+      words: '4 cards, 0 of 4 reviewed, 3 with a warning, removed, 40 lines removed',
     },
     {
       what: 'that no line changed, detailed',
       mode: detailed,
       cards: 1,
-      about: { lines: { added: 0, removed: 0 } },
-      words: '1 card, no changed line',
+      about: NO_LINES,
+      words: '1 card, 0 of 1 reviewed, no changed line',
     },
     {
       what: 'no lines of unchanged code, detailed',
       mode: detailed,
-      cards: 2,
-      about: UNCHANGED,
+      cards: 'uu',
+      about: NO_LINES,
       words: '2 cards, unchanged',
     },
-  ])('is its path, and then $what', ({ mode, cards, about, words }) => {
-    renderFile(fileWith(cards, about), { mode });
+  ])('is its path, and then $what', ({ mode, cards, about, marks, words }) => {
+    renderFile(fileWith(cards, about), { mode, ...(marks && { marks }) });
 
     expect(screen.getByRole('button', { name: `${PATH}, ${words}` })).toBeDefined();
   });
@@ -229,7 +272,10 @@ describe('what a screen reader says of a file in a box', () => {
     });
 
     expect(shownPaths).toEqual(
-      HIDDEN_TEXT.map(({ shown }) => [`src/${shown}.ts, 1 card`, `src/${shown}.ts`]),
+      HIDDEN_TEXT.map(({ shown }) => [
+        `src/${shown}.ts, 1 card, 0 of 1 reviewed`,
+        `src/${shown}.ts`,
+      ]),
     );
   });
 
@@ -282,19 +328,22 @@ describe('a file beside a pick', () => {
     const file = renderFile(fileWith(22), { look: state.look });
     const ends = [...file.querySelectorAll<HTMLElement>(SHARED_PARTS.lineEnd)];
 
-    expect(file.getAttribute('aria-label')).toBe(`${PATH}, 22 cards${state.words}`);
+    expect(file.getAttribute('aria-label')).toBe(
+      `${PATH}, 22 cards, 0 of 22 reviewed${state.words}`,
+    );
     expect(ends.map(({ dataset }) => dataset.lineEnd)).toEqual(state.ends);
-    expect(file.textContent).toBe('model/folders.ts22');
+    expect(file.textContent).toBe('model/folders.ts');
+    expect(squaresIn(file)).toHaveLength(22);
   });
 
   it.each([
-    { about: REMOVED, kind: 'removed' },
-    { about: UNCHANGED, kind: 'unchanged' },
-  ])('still says that it is $kind', ({ about, kind }) => {
-    const file = renderFile(fileWith(2, about), { look: lookOf(LinkWay.in, 1) });
+    { cards: 'cc', about: REMOVED, kind: 'removed', words: ', 0 of 2 reviewed' },
+    { cards: 'uu', about: NO_LINES, kind: 'unchanged', words: '' },
+  ])('still says that it is $kind', ({ cards, about, kind, words }) => {
+    const file = renderFile(fileWith(cards, about), { look: lookOf(LinkWay.in, 1) });
 
     expect(file.getAttribute('aria-label')).toBe(
-      `${PATH}, 2 cards, ${kind}, incoming, 1 step away`,
+      `${PATH}, 2 cards${words}, ${kind}, incoming, 1 step away`,
     );
     expect(file.dataset.kind).toBe(kind);
     expect(file.dataset.lit).toBe('in');

@@ -48,13 +48,29 @@
   color: var(--bg);
 }
 
+.button[data-has-only-icon='true'] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--press);
+  padding: 0;
+}
+
+.button[data-is-bare='true'] {
+  border-color: transparent;
+  background: none;
+}
+
+.button[data-is-on-ink='true'] {
+  border-color: transparent;
+  background: none;
+  color: inherit;
+}
+
 .button[data-is-dimmed='true'] {
   background: var(--lane);
   color: var(--mute);
-}
-
-.button[data-is-room='true'] {
-  visibility: hidden;
 }
 
 .button[data-is-place-kept='true'] {
@@ -65,7 +81,7 @@
   border-color: var(--ink);
 }
 
-.button[aria-pressed='true'] {
+.button:is([aria-pressed='true'], [aria-expanded='true']) {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--bg);
@@ -101,7 +117,7 @@
     color: CanvasText;
   }
 
-  .button[aria-pressed='true'] {
+  .button:is([aria-pressed='true'], [aria-expanded='true']) {
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;

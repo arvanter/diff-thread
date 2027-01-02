@@ -2,6 +2,7 @@ import { FactKind } from '@diffthread/core/types';
 import { describe, expect, it } from 'vitest';
 import { CardMode } from '../../src/map/card-text.js';
 import {
+  leaveGroups,
   Arrival,
   arrive,
   cardOf,
@@ -12,6 +13,8 @@ import {
   follow,
   goOn,
   goTo,
+  MapKind,
+  type MapState,
   openAll,
   pick,
   showFact,
@@ -20,7 +23,6 @@ import {
   toggleOthers,
   togglePath,
   toggleStory,
-  type MapState,
 } from '../../src/map/map-state.js';
 import { PickedKind, type Picked } from '../../src/model/paths.js';
 import { reviewOf, type Review } from '../../src/model/review.js';
@@ -45,8 +47,9 @@ function reviewWith(pieceCount: number): Review {
   return reviewOf(packageOf({ stories: [story(at('first'), ...more), story(at('second'))] }));
 }
 
-const OPEN = firstMapState(reviewWith(5));
-const CLOSED = firstMapState(reviewWith(21));
+/** By story, which only these show. */
+const OPEN = leaveGroups(firstMapState(reviewWith(5)));
+const CLOSED = leaveGroups(firstMapState(reviewWith(21)));
 
 const openIn = ({ openStories }: MapState): number[] =>
   [...openStories].sort((left, right) => left - right);
@@ -148,8 +151,9 @@ describe('the map at first', () => {
     expect(openIn(firstMapState(reviewWith(21)))).toEqual([]);
   });
 
-  it('has compact cards, all of them lit, only the links of the reading order, and nowhere to go', () => {
-    expect(OPEN).toEqual({
+  it('has boxes of files and compact cards, all of them lit, and nowhere to go', () => {
+    expect(firstMapState(reviewWith(5))).toEqual({
+      shown: MapKind.group,
       openStories: new Set([1, 2]),
       mode: CardMode.compact,
       areOthersShown: false,

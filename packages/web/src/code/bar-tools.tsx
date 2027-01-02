@@ -2,8 +2,11 @@ import type { JSX } from 'react';
 import { CodeName } from '../text/code-text.js';
 import { nameInWords } from '../text/code-words.js';
 import type { CodeRef } from '../model/code-refs.js';
+import { Turn } from '../model/turn.js';
+import { IconButton } from '../ui/icon-button.js';
+import { IconSign } from '../ui/icons.js';
+import { Joined } from '../ui/joined.js';
 import { Tool } from '../ui/tool.js';
-import { Turn } from './panel-state.js';
 
 interface StepToolsProps {
   /** What there are several of. */
@@ -12,22 +15,22 @@ interface StepToolsProps {
 }
 
 export const StepTools = ({ name, onTurn }: StepToolsProps): JSX.Element => (
-  <>
-    <Tool
+  <Joined>
+    <IconButton
+      icon={IconSign.back}
+      name={`Previous ${name}`}
       onPress={() => {
         onTurn(Turn.previous);
       }}
-    >
-      Previous {name}
-    </Tool>
-    <Tool
+    />
+    <IconButton
+      icon={IconSign.next}
+      name={`Next ${name}`}
       onPress={() => {
         onTurn(Turn.next);
       }}
-    >
-      Next {name}
-    </Tool>
-  </>
+    />
+  </Joined>
 );
 
 interface OpenCodeToolProps {

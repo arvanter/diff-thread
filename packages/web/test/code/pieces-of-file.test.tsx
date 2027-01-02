@@ -1,18 +1,23 @@
 import type { ReviewPackage } from '@diffthread/core/types';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MapKind } from '../../src/map/map-state.js';
 import { aroundAPick } from '../helpers/around-a-pick.js';
 import { linkedFiles } from '../helpers/linked-files.js';
 import { codeAt, linked } from '../helpers/made-up-change.js';
 import {
+  goToFiles,
+  goToFolders,
+  goToStories,
   inPanel,
+  mapNow,
   movingMap,
+  nextInPanel,
   panel,
   press,
   showMap,
   status,
   stopNamed,
-  tool,
 } from '../helpers/map-page.js';
 import { textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
@@ -48,7 +53,6 @@ const fileNamed = (name: string): HTMLElement => stopNamed(new RegExp(`^src/${na
 
 function showFile(reviewPackage: ReviewPackage, name: string): void {
   showMap(reviewPackage);
-  press(tool('Group', 'Boxes of files'));
   press(fileNamed(name));
 }
 
@@ -68,9 +72,9 @@ function pressRow(index: number): void {
 }
 
 const title = (): string => textOf(within(panel()).getByRole('heading', { level: 2 }));
-const pickedFiles = (): (string | undefined)[] =>
-  [...movingMap().querySelectorAll(`${SHARED_PARTS.file}[data-is-picked="true"]`)].map(
-    (file) => file.getAttribute('aria-label')?.split(', ')[0],
+const filesWithPickedCard = (): (string | null | undefined)[] =>
+  [...movingMap().querySelectorAll(SHARED_PARTS.pickedSquare)].map((square) =>
+    square.closest(SHARED_PARTS.file)?.getAttribute('aria-label'),
   );
 
 afterEach(cleanup);
@@ -102,7 +106,7 @@ describe('the pieces of a picked file', () => {
     expect(rows()).toEqual(before);
     expect(openRows()).toEqual(['p3']);
     expect(status()).toMatch(/^p3: /u);
-    expect(pickedFiles()).toEqual(['src/p.ts']);
+    expect(filesWithPickedCard()).toEqual([expect.stringMatching(/^src\/p\.ts, .*, p3 picked$/u)]);
     expect(document.activeElement).toBe(within(panel()).getByRole('heading', { level: 2 }));
     expect(within(panel()).queryByRole('button', { name: /^Back to/u })).toBeNull();
   });
@@ -129,7 +133,7 @@ describe('the pieces of a picked file', () => {
 
   it('say which ones are reviewed', () => {
     showFile(aroundAPick(), 'p');
-    press(inPanel('Mark as reviewed'));
+    press(inPanel('Reviewed'));
 
     expect(rowTexts()[0]).toMatch(/^✓ p1 function, changed, reviewed/u);
     expect(rowTexts()[1]).toMatch(/^p2 function, changed \+/u);
@@ -137,7 +141,7 @@ describe('the pieces of a picked file', () => {
 
   it('go when “Next” or a link leads elsewhere, and come back with “Back”, which picks the piece', () => {
     showFile(aroundAPick(), 'p');
-    press(inPanel(/^Next: /u));
+    press(nextInPanel());
 
     expect(title()).toBe('p2');
     expect(hasList()).toBe(false);
@@ -197,16 +201,21 @@ describe('the pieces of a picked file', () => {
     expect(hasList()).toBe(false);
   });
 
-  it('stay as they are when a box is pressed', () => {
+  it('stay as they are when a box is pressed, as all in the panel does but its bar', () => {
     showFile(aroundAPick(), 'p');
     pressRow(1);
 
-    const before = panel().innerHTML;
+    const aboveBar = (): string[] =>
+      [...panel().children]
+        .filter((part) => !part.matches(SHARED_PARTS.panelBar))
+        .map(({ outerHTML }) => outerHTML);
+    const before = aboveBar();
 
     press(stopNamed(/^Group b\d, /u));
 
     expect(status()).toMatch(/^b\d: /u);
-    expect(panel().innerHTML).toBe(before);
+    expect(before).toHaveLength(2);
+    expect(aboveBar()).toEqual(before);
   });
 
   it('stay in full screen, on the other maps, and on the way back', () => {
@@ -221,14 +230,16 @@ describe('the pieces of a picked file', () => {
 
     expect(openRows()).toEqual(['a1']);
 
-    for (const name of ['By folder', 'Boxes of files', 'Boxes of files']) {
-      const wasOn = tool('Group', name).getAttribute('aria-pressed') === 'true';
+    for (const [goThere, map] of [
+      [goToFolders, MapKind.folder],
+      [goToFiles, MapKind.group],
+      [goToStories, MapKind.story],
+      [goToFiles, MapKind.group],
+    ] as const) {
+      goThere();
 
-      press(tool('Group', name));
-
-      expect(tool('Group', name).getAttribute('aria-pressed'), name).toBe(String(!wasOn));
-
-      expect(openRows(), name).toEqual(['a1']);
+      expect(mapNow()).toBe(map);
+      expect(openRows(), map).toEqual(['a1']);
     }
   });
 });

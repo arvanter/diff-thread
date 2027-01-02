@@ -22,10 +22,12 @@ import {
   circleButtons,
   inPanel,
   isOpen,
+  nextInPanel,
   onScreen,
   panel,
   press,
-  showMap,
+  previousInPanel,
+  showStories,
   stopNamed,
   stopNames,
   stops,
@@ -33,8 +35,9 @@ import {
   tool,
   viewNow,
 } from '../helpers/map-page.js';
+import { found } from '../helpers/found.js';
 import { markedFile } from '../helpers/marked-file.js';
-import { itemsOf, partNamed, textOf } from '../helpers/page-text.js';
+import { itemsOf, nameOfButton, partNamed, textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import {
   REPO,
@@ -68,11 +71,13 @@ const markedCards = (): string[] =>
     .filter((stop) => stop.getAttribute('aria-current') === 'true')
     .map((stop) => stop.getAttribute('aria-label') ?? '');
 
-/** The names of the pieces to go to, before and after the open one. */
-const neighbours = (): string[] =>
-  within(panel())
-    .queryAllByRole('button', { name: /^(Previous|Next): / })
-    .map(textOf);
+/** The code that opens for each press of one of the arrows. */
+const openedBy = (arrow: () => HTMLElement, presses: number): string[] =>
+  Array.from({ length: presses }, () => {
+    press(arrow());
+
+    return textOf(title());
+  });
 
 /** Each list under one heading of the panel, with its own title. */
 function listsIn(heading: string): [string, string[]][] {
@@ -94,7 +99,7 @@ afterEach(() => {
 
 describe('code panel: a card of the map', () => {
   it('opens its code beside the map, which is not there before', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     expect(isOpen()).toBe(false);
 
@@ -106,7 +111,7 @@ describe('code panel: a card of the map', () => {
   });
 
   it('opens unchanged code on the way too, and a tag only leads to its card', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, in story 1/);
 
     expect(isOpen()).toBe(false);
@@ -118,7 +123,7 @@ describe('code panel: a card of the map', () => {
   });
 
   it('is a button that says its code is the one that is open, as no other does', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     expect(stops().map(({ tagName }) => tagName)).toEqual(stops().map(() => 'BUTTON'));
     expect(markedCards()).toEqual([]);
@@ -135,7 +140,7 @@ describe('code panel: a card of the map', () => {
   });
 
   it('leaves the zoom, the open stories and the filter as they are', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(stopNamed('Story 1: pay'));
     press(tool('Show only', 'Gap (1)'));
     press(tool('Zoom', 'Zoom in'));
@@ -152,20 +157,20 @@ describe('code panel: a card of the map', () => {
   });
 
   it('is not pressed by the second click of a double click on the card', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     fireEvent.click(inPanel('Close'), { detail: 2 });
 
     expect(isOpen()).toBe(true);
 
-    fireEvent.click(inPanel('Next: log'), { detail: 1 });
-    fireEvent.click(inPanel('Next: tick'), { detail: 2 });
+    fireEvent.click(nextInPanel(), { detail: 1 });
+    fireEvent.click(nextInPanel(), { detail: 2 });
 
-    expect(textOf(title())).toBe('tick');
+    expect(textOf(title())).toBe('log');
   });
 
   it('is explained in the legend while there is one', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     const legend = (): string =>
       textOf(screen.getByRole('region', { name: 'What the marks mean' }));
@@ -184,7 +189,7 @@ describe('code panel: a card of the map', () => {
 
 describe('code panel: a piece of code', () => {
   it('has its name, file and line, story, kind, change and lines above the code', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(textOf(panel())).toContain(
@@ -194,7 +199,7 @@ describe('code panel: a piece of code', () => {
   });
 
   it('has each fact with what it means', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(notes()).toEqual([
@@ -213,7 +218,7 @@ describe('code panel: a piece of code', () => {
     const { walkthrough, ...rest } = smallChange();
     const facts = [{ kind: FactKind.noChangedTest, symbol: pay }];
 
-    showMap({ ...rest, walkthrough: { ...walkthrough, facts } });
+    showStories({ ...rest, walkthrough: { ...walkthrough, facts } });
     openCard(/^pay, Gap/);
 
     const about = within(within(panel()).getByRole('list', { name: 'Good to know' }))
@@ -231,7 +236,7 @@ describe('code panel: a piece of code', () => {
     const circlesHere = (): string[][] =>
       [...panel().querySelectorAll<HTMLElement>('.circle')].map(itemsOf);
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -261,7 +266,7 @@ describe('code panel: a piece of code', () => {
   it('says that removed code was used widely, not that it still is', () => {
     const { walkthrough, ...rest } = smallChange();
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -283,7 +288,7 @@ describe('code panel: a piece of code', () => {
       uses: [useAt(line)],
     });
 
-    showMap({
+    showStories({
       walkthrough: {
         ...walkthrough,
         facts: [{ kind: FactKind.gap, symbol: refund }],
@@ -305,14 +310,14 @@ describe('code panel: a piece of code', () => {
   it('names a gap whose line is not in the package, which has no label in the code', () => {
     const { walkthrough } = smallChange();
 
-    showMap({ walkthrough, sources: [], setAside: [] });
+    showStories({ walkthrough, sources: [], setAside: [] });
     openCard(/^pay, Callers/);
 
     expect(textOf(panel())).toContain('Gap: gateway.send(...).');
     expect(notes().join(' ')).not.toContain('gateway.send');
 
     cleanup();
-    showMap({
+    showStories({
       walkthrough: {
         ...walkthrough,
         edgeUses: [
@@ -345,7 +350,7 @@ describe('a long line that is shown as a whole', () => {
   const isCut = (): boolean => within(panel()).queryByRole('button', { name: button }) !== null;
 
   function showBox(): void {
-    showMap(
+    showStories(
       packageOf(
         {
           stories: [
@@ -381,7 +386,7 @@ describe('a long line that is shown as a whole', () => {
     showBox();
     expect(isCut()).toBe(false);
 
-    press(inPanel('Next: Box.fill'));
+    press(nextInPanel());
     expect(isCut()).toBe(true);
   });
 });
@@ -546,14 +551,16 @@ describe('code panel: what is special about code, in words', () => {
   ];
 
   it.each(situations)('$about', ({ situation, says }) => {
-    showMap(changeWith(situation));
+    showStories(changeWith(situation));
     openCard(/^code/);
 
     expect(notes()).toEqual([says]);
   });
 
   it('says nothing more about changed code with lines of its own in one place', () => {
-    showMap(changeWith({ change: modified(code, changed.hunk(1, 2)), sources: [changed.source] }));
+    showStories(
+      changeWith({ change: modified(code, changed.hunk(1, 2)), sources: [changed.source] }),
+    );
     openCard(/^code/);
 
     expect(within(panel()).queryByRole('list', { name: 'Good to know' })).toBeNull();
@@ -561,14 +568,14 @@ describe('code panel: what is special about code, in words', () => {
   });
 
   it('says above the code too that no changed line is its own', () => {
-    showMap(changeWith({ change: { ...modified(code), line: 1 }, sources: [same.source] }));
+    showStories(changeWith({ change: { ...modified(code), line: 1 }, sources: [same.source] }));
     openCard(/^code/);
 
     expect(textOf(panel())).toContain('function, changed, no changed line of its own');
   });
 
   it('calls code around the change unchanged, where a piece has its kind and change', () => {
-    showMap(changeWith({ sources: [same.source] }));
+    showStories(changeWith({ sources: [same.source] }));
     openCard(/^code/);
 
     expect(textOf(panel())).toContain('code src/code.ts:1 unchanged code');
@@ -577,7 +584,7 @@ describe('code panel: what is special about code, in words', () => {
   it('gives the old path of a renamed file', () => {
     const renamed = markedFile(FILE, [' a', '-b', '+c'], { oldFilePath: 'src/old.ts' });
 
-    showMap(
+    showStories(
       packageOf(
         {
           stories: [story({ ...modified(code, renamed.hunk(1, 2)), oldFilePath: 'src/old.ts' })],
@@ -592,7 +599,7 @@ describe('code panel: what is special about code, in words', () => {
   });
 
   it('gives the reason for a text that is not in the package, and the changed lines all the same', () => {
-    showMap(
+    showStories(
       packageOf(
         { stories: [story(modified(code, changed.hunk(1, 2)))] },
         {
@@ -617,7 +624,7 @@ describe('code panel: what is special about code, in words', () => {
 
 describe('code panel: what code uses and what uses it', () => {
   it('lists changed and unchanged code apart, each with its place and the lines', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(listsIn('References')).toEqual([
@@ -630,7 +637,7 @@ describe('code panel: what code uses and what uses it', () => {
   });
 
   it('says what is missing: the callers left out, what is behind a gap, and what is never listed', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(textOf(partNamed('Referenced by'))).toContain(
@@ -646,7 +653,7 @@ describe('code panel: what code uses and what uses it', () => {
   });
 
   it('says what no list can hold, so that an empty one is not read as a promise', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(textOf(panel())).toContain(
@@ -663,7 +670,7 @@ describe('code panel: what code uses and what uses it', () => {
     const { walkthrough, ...rest } = smallChange();
     const { context } = walkthrough;
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -681,7 +688,7 @@ describe('code panel: what code uses and what uses it', () => {
   });
 
   it('says for code around the change that both lists miss some, or can', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^now, unchanged/);
 
     expect(textOf(panel())).toContain('Loading stopped at this code, so both lists miss some.');
@@ -696,7 +703,7 @@ describe('code panel: what code uses and what uses it', () => {
   });
 
   it('says of a use that only the old code had that it was there', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^refund$/);
 
     expect(listsIn('References')).toEqual([
@@ -714,7 +721,7 @@ describe('code panel: what code uses and what uses it', () => {
     const { walkthrough, ...rest } = smallChange();
     const usedAsType = { ...call(pay, log), kind: EdgeKind.typeUsage };
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -754,7 +761,7 @@ describe('code panel: what code uses and what uses it', () => {
   it('lists code of a changed generated file apart, and says so', () => {
     const { walkthrough, ...rest } = smallChange();
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -774,7 +781,7 @@ describe('code panel: what code uses and what uses it', () => {
   it('says so where the place of a use isn’t known', () => {
     const { walkthrough, ...rest } = smallChange();
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -794,7 +801,7 @@ describe('code panel: what code uses and what uses it', () => {
   it('lists code that only the old side has apart from unchanged code', () => {
     const { walkthrough, ...rest } = smallChange();
 
-    showMap({
+    showStories({
       ...rest,
       walkthrough: {
         ...walkthrough,
@@ -814,7 +821,7 @@ describe('code panel: what code uses and what uses it', () => {
   });
 
   it('opens the code that is picked, marks its card, and goes back step by step', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^refund$/);
     press(inPanel('pay'));
 
@@ -840,7 +847,7 @@ describe('code panel: what code uses and what uses it', () => {
     );
     const on = (next = modified(other)): StoryStep => ({ ...fullStep(next, 1), via: [code] });
 
-    showMap(
+    showStories(
       packageOf({
         stories: [
           story(first ?? modified(other), on(second)),
@@ -862,9 +869,9 @@ describe('code panel: what code uses and what uses it', () => {
   });
 
   it('opens another piece of which changed lines are in view, by the label above them', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^refund$/);
-    press(inPanel('Show the whole file'));
+    press(inPanel('Whole file'));
 
     const labels = within(within(panel()).getByRole('table')).getAllByRole('button');
 
@@ -907,7 +914,7 @@ describe('code panel: a link', () => {
   }
 
   const bar = (): HTMLElement => within(panel()).getByRole('group', { name: 'The link' });
-  const inBar = (): string[] => within(bar()).getAllByRole('button').map(textOf);
+  const inBar = (): string[] => within(bar()).getAllByRole('button').map(nameOfButton);
   const says = (): string => textOf(bar().querySelector('p') ?? bar());
   const opened = (): Element | null => document.getElementById('opened-spot');
 
@@ -917,7 +924,7 @@ describe('code panel: a link', () => {
   };
 
   it('opens from the lines in either list, at the code that uses the other', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(textOf(inPanel('line 3: pay references log'))).toBe('line 3');
@@ -935,7 +942,7 @@ describe('code panel: a link', () => {
   });
 
   it('is not there while code is open by itself', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(within(panel()).queryByRole('group', { name: 'The link' })).toBeNull();
@@ -973,21 +980,25 @@ describe('code panel: a link', () => {
   ];
 
   it.each(situations)('says where the use is: $about', ({ uses, words }) => {
-    showMap(changeWithUses(...uses));
+    showStories(changeWithUses(...uses));
     openPayUsesLog();
 
     expect(says()).toBe(words);
   });
 
   it('goes through its places in turn, while the focus stays on the button', () => {
-    showMap(changeWithUses(inPayFile(2), inPayFile(3), inPayFile(4)));
+    showStories(changeWithUses(inPayFile(2), inPayFile(3), inPayFile(4)));
     openPayUsesLog();
     inPanel('Next place').focus();
 
     const seen = ['Next place', 'Next place', 'Next place', 'Previous place'].map((name) => {
       press(inPanel(name));
 
-      return [says(), textOf(opened() ?? panel()), textOf(document.activeElement ?? panel())];
+      return [
+        says(),
+        textOf(opened() ?? panel()),
+        nameOfButton(document.activeElement as HTMLElement),
+      ];
     });
 
     expect(seen).toEqual([
@@ -1015,7 +1026,7 @@ describe('code panel: a link', () => {
   });
 
   it('tells a screen reader which place it goes to', () => {
-    showMap(changeWithUses(inPayFile(2), inPayFile(3)));
+    showStories(changeWithUses(inPayFile(2), inPayFile(3)));
     openPayUsesLog();
 
     expect(textOf(bar().querySelector('[aria-live="polite"]') ?? bar())).toBe(
@@ -1024,7 +1035,7 @@ describe('code panel: a link', () => {
   });
 
   it('has buttons for other places only when there are any, and one for the code at the other end', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openPayUsesLog();
 
     expect(inBar()).toEqual(['Open log']);
@@ -1033,14 +1044,14 @@ describe('code panel: a link', () => {
 
     expect(textOf(title())).toBe('log');
     cleanup();
-    showMap(changeWithUses(inPayFile(2), inPayFile(3)));
+    showStories(changeWithUses(inPayFile(2), inPayFile(3)));
     openPayUsesLog();
 
     expect(inBar()).toEqual(['Previous place', 'Next place', 'Open log']);
   });
 
   it('is there again on the way back, at the place it was at', () => {
-    showMap(changeWithUses(inPayFile(2), inPayFile(3)));
+    showStories(changeWithUses(inPayFile(2), inPayFile(3)));
     openPayUsesLog();
     press(inPanel('Next place'));
     press(inPanel('Open log'));
@@ -1054,13 +1065,13 @@ describe('code panel: a link', () => {
   });
 
   it('gives the focus to its place, or to the name of the code when no place is known', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openPayUsesLog();
 
     expect(document.activeElement).toBe(opened());
 
     cleanup();
-    showMap(changeWithUses());
+    showStories(changeWithUses());
     openPayUsesLog();
 
     expect(document.activeElement).toBe(title());
@@ -1076,7 +1087,7 @@ describe('code panel: a circle', () => {
     [...step.querySelectorAll('.number, .line-text')].map(textOf).join(' ');
   const bar = (): HTMLElement => within(panel()).getByRole('group', { name: 'The circle' });
   const saidInBar = (): string => textOf(bar().querySelector('p') ?? bar());
-  const inBar = (): string[] => within(bar()).getAllByRole('button').map(textOf);
+  const inBar = (): string[] => within(bar()).getAllByRole('button').map(nameOfButton);
 
   const openCircle = (index = 0): void => {
     press(circleButtons()[index] ?? panel());
@@ -1099,7 +1110,7 @@ describe('code panel: a circle', () => {
   }));
 
   it('opens from the chip on its card, with each step and the line that makes it', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCircle();
 
     expect(textOf(title())).toBe('Circular dependency');
@@ -1118,7 +1129,7 @@ describe('code panel: a circle', () => {
   });
 
   it('opens the code at the line of a step, and Back leads to the circle again', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCircle();
     press(inPanel('src/clock.ts, line 2: now references tick'));
 
@@ -1135,7 +1146,7 @@ describe('code panel: a circle', () => {
     const { walkthrough } = smallChange();
     const asType = { ...call(tick, now), kind: EdgeKind.typeUsage };
 
-    showMap(
+    showStories(
       changeWithCircles({
         edgeUses: [
           ...walkthrough.edgeUses.filter(({ edge }) => edge.from !== tick),
@@ -1158,7 +1169,7 @@ describe('code panel: a circle', () => {
   });
 
   it('goes through all that close at one piece, while the focus stays on the button', () => {
-    showMap(changeWithCircles({ facts: TWO_AT_PAY }));
+    showStories(changeWithCircles({ facts: TWO_AT_PAY }));
     openCircle();
 
     const next = inPanel('Next circle');
@@ -1183,7 +1194,7 @@ describe('code panel: a circle', () => {
   });
 
   it('has buttons for other circles only when there are any, and one for the code where it closes', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCircle();
 
     expect(inBar()).toEqual(['Open tick']);
@@ -1196,7 +1207,7 @@ describe('code panel: a circle', () => {
   it('says so where the place of a step isn’t known, and where its line isn’t in the package', () => {
     const { walkthrough } = smallChange();
 
-    showMap(
+    showStories(
       changeWithCircles({
         facts: TWO_AT_PAY,
         edgeUses: walkthrough.edgeUses.map((entry) =>
@@ -1218,7 +1229,7 @@ describe('code panel: a circle', () => {
   });
 
   it('opens from the notes on the code where it closes, and Back leads there', () => {
-    showMap(changeWithCircles({ facts: TWO_AT_PAY }));
+    showStories(changeWithCircles({ facts: TWO_AT_PAY }));
     openCard(/^pay, 2 circular/);
 
     const follow = within(panel()).getAllByRole('button', { name: 'Follow this circle' });
@@ -1238,7 +1249,7 @@ describe('code panel: a circle', () => {
     const live = (): string[] =>
       [...panel().querySelectorAll('[aria-live="polite"][aria-atomic="true"]')].map(textOf);
 
-    showMap(changeWithCircles({ facts: TWO_AT_PAY }));
+    showStories(changeWithCircles({ facts: TWO_AT_PAY }));
     openCard(/^pay, 2 circular/);
     press(within(panel()).getAllByRole('button', { name: 'Follow this circle' })[0] ?? panel());
 
@@ -1261,7 +1272,7 @@ describe('code panel: a circle', () => {
     const isCut = (): boolean =>
       within(panel()).queryByRole('button', { name: /^Show the other/ }) !== null;
 
-    showMap(
+    showStories(
       changeWithCircles(
         {
           edgeUses: [
@@ -1292,7 +1303,7 @@ describe('code panel: a circle', () => {
 
 describe('code panel: the reading order', () => {
   it('is what the button in the toolbar opens: every story with its pieces', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     expect(toolbarButton().getAttribute('aria-pressed')).toBe('false');
 
@@ -1317,7 +1328,7 @@ describe('code panel: the reading order', () => {
   });
 
   it('opens a piece, and is one press away from any code', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(toolbarButton());
     press(inPanel(/^log/));
 
@@ -1330,30 +1341,16 @@ describe('code panel: the reading order', () => {
     expect(markedCards()).toEqual([]);
   });
 
-  it('is followed by Next and Previous, from story to story, and the map goes along', () => {
-    showMap(smallChange());
+  it('is followed by the arrows, from story to story and round at both ends, and the map goes along', () => {
+    showStories(smallChange());
     press(stopNamed('Story 2: refund'));
     openCard(/^log,/);
 
-    expect(neighbours()).toEqual(['Previous: pay', 'Next: tick']);
-
-    press(inPanel('Next: tick'));
-    press(inPanel('Next: refund'));
-
+    expect(openedBy(nextInPanel, 3)).toEqual(['now', 'tick', 'refund']);
     expect(within(panel()).queryByRole('button', { name: /^Back/ })).toBeNull();
     expect(markedCards()).toEqual(['refund']);
-    expect(neighbours()).toEqual(['Previous: tick', 'Next: fee']);
-
-    press(inPanel('Next: fee'));
-
-    expect(neighbours()).toEqual(['Previous: refund']);
-
-    press(inPanel('Previous: refund'));
-    press(inPanel('Previous: tick'));
-    press(inPanel('Previous: log'));
-    press(inPanel('Previous: pay'));
-
-    expect(neighbours()).toEqual(['Next: log']);
+    expect(openedBy(nextInPanel, 2)).toEqual(['fee', 'pay']);
+    expect(openedBy(previousInPanel, 6)).toEqual(['fee', 'refund', 'tick', 'now', 'log', 'pay']);
   });
 
   it('keeps the card of the open code in sight, at the zoom the map has', () => {
@@ -1365,7 +1362,7 @@ describe('code panel: the reading order', () => {
     const isInWindow = (name: string): boolean =>
       onScreen(cardOf(name)).every((edge) => edge >= 0 && edge <= 500);
 
-    showMap(
+    showStories(
       packageOf({
         stories: [story(first, ...rest.map((next, index) => fullStep(next, index + 1)))],
         edgeUses: rest.map(({ symbol }, index) => ({
@@ -1382,11 +1379,11 @@ describe('code panel: the reading order', () => {
     expect(isInWindow('b')).toBe(true);
 
     for (const [button, name] of [
-      ['Next: c', 'c'],
-      ['Next: d', 'd'],
-      ['Previous: c', 'c'],
-      ['Previous: b', 'b'],
-      ['Previous: a', 'a'],
+      ['Next, without a mark', 'c'],
+      ['Next, without a mark', 'd'],
+      ['Previous', 'c'],
+      ['Previous', 'b'],
+      ['Previous', 'a'],
       ['b', 'b'],
       ['c', 'c'],
       ['d', 'd'],
@@ -1403,7 +1400,7 @@ describe('code panel: the reading order', () => {
   });
 
   it('doesn’t zoom the map, also when the keyboard is used on a small one', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     while (viewNow().zoom >= 0.6) {
@@ -1412,19 +1409,148 @@ describe('code panel: the reading order', () => {
 
     const { zoom } = viewNow();
 
-    tabTo(inPanel('Next: log'));
-    press(inPanel('Next: log'));
+    tabTo(nextInPanel());
+    press(nextInPanel());
 
+    expect(textOf(title())).toBe('log');
     expect(viewNow().zoom).toBe(zoom);
-    expect(document.activeElement).toBe(title());
+    expect(document.activeElement).toBe(nextInPanel());
   });
 
-  it('goes on from the last changed piece while unchanged code is open', () => {
-    showMap(smallChange());
+  it('goes on from unchanged code to the cards beside it', () => {
+    showStories(smallChange());
     openCard(/^tick,/);
     openCard(/^now, unchanged/);
 
-    expect(neighbours()).toEqual(['Previous: log', 'Next: refund']);
+    expect(openedBy(previousInPanel, 1)).toEqual(['log']);
+    expect(openedBy(nextInPanel, 2)).toEqual(['now', 'tick']);
+  });
+});
+
+describe('code panel: its head', () => {
+  const buttonsWithIcon = (): HTMLElement[] =>
+    within(panel())
+      .getAllByRole('button')
+      .filter((button) => textOf(button) === '' && button.querySelector('[data-icon]') !== null);
+
+  const wayBack = (): HTMLElement => inPanel(/^Back to (?!the map)/u);
+  const order = (): HTMLElement => inPanel('Reading order');
+  const tooltip = (): string =>
+    textOf(found(document.querySelector(SHARED_PARTS.tooltip) ?? undefined));
+
+  it('has the name, what it is and where, the check box, and four buttons with an icon', () => {
+    showStories(smallChange());
+    openCard(/^pay, Callers/);
+
+    expect(textOf(panel())).toMatch(
+      /pay src\/pay\.ts:3, story 1 function, changed, 2 lines added, 1 removed Reviewed/u,
+    );
+    expect(inPanel('Reviewed').getAttribute('aria-pressed')).toBe('false');
+    expect(buttonsWithIcon().map(nameOfButton)).toEqual(
+      expect.arrayContaining([
+        'Open in editor: src/pay.ts:3',
+        'Reading order',
+        'Full screen',
+        'Close',
+      ]),
+    );
+  });
+
+  it('has the way back as an arrow with the name, which says in full where it goes', () => {
+    showStories(smallChange());
+    openCard(/^pay, Callers/);
+
+    expect(within(panel()).queryByRole('button', { name: /^Back to/u })).toBeNull();
+
+    press(inPanel('main'));
+
+    expect([textOf(wayBack()), nameOfButton(wayBack())]).toEqual(['pay', 'Back to pay']);
+    expect(wayBack().querySelector('[data-icon="wayBack"]')).not.toBeNull();
+  });
+
+  it('has the button for the reading order on while that is open, and only then', () => {
+    showStories(smallChange());
+    openCard(/^pay, Callers/);
+
+    expect(order().getAttribute('aria-pressed')).toBe('false');
+
+    press(order());
+
+    expect(textOf(title())).toBe('Reading order');
+    expect(order().getAttribute('aria-pressed')).toBe('true');
+
+    press(order());
+
+    expect(textOf(title())).toBe('Reading order');
+
+    press(nextInPanel());
+
+    expect(order().getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('says beside each button with only an icon what it does, for the keyboard', () => {
+    showStories(smallChange());
+    openCard(/^pay, Callers/);
+
+    expect(buttonsWithIcon().length).toBeGreaterThan(6);
+
+    for (const button of buttonsWithIcon()) {
+      tabTo(button);
+
+      expect(tooltip()).toContain(nameOfButton(button));
+    }
+
+    tabTo(title());
+
+    expect(document.querySelector(SHARED_PARTS.tooltip)).toBeNull();
+  });
+
+  it('says why code can’t be opened in the editor, and how long a mark lasts', () => {
+    showStories(smallChange());
+    openCard(/^fee,/);
+    tabTo(inPanel('Open in editor'));
+
+    expect(tooltip()).toBe(
+      'Open in editor. The new version doesn’t have this code, so there is nothing to open.',
+    );
+
+    tabTo(inPanel('Reviewed'));
+
+    expect(tooltip()).toBe('Marks last until this page is closed or loaded again.');
+  });
+});
+
+describe('code panel: the bar at its bottom', () => {
+  const panelBar = (): Element => found(panel().querySelector(SHARED_PARTS.panelBar) ?? undefined);
+
+  it('is the same one whatever opens, beside the map and in full screen, and never in what scrolls', () => {
+    showStories(smallChange());
+    openCard(/^pay, Callers/);
+
+    const atFirst = panelBar();
+    const openers = [
+      () => inPanel('main'),
+      () => inPanel('Reading order'),
+      () => found(circleButtons()[0]),
+      () => inPanel('Full screen'),
+    ];
+
+    for (const opener of openers) {
+      press(opener());
+
+      expect(panelBar()).toBe(atFirst);
+      expect(textOf(panelBar())).toContain('5 left');
+      expect(atFirst.parentElement).toBe(panel());
+    }
+  });
+
+  it('comes before the code for the keyboard', () => {
+    showStories(smallChange());
+    openCard(/^pay, Callers/);
+
+    const code = within(panel()).getByRole('group', { name: 'Code and its links' });
+
+    expect(panelBar().compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   });
 });
 
@@ -1432,10 +1558,10 @@ describe('code panel: one column or two', () => {
   const columns = (): string[] =>
     within(within(panel()).getByRole('group', { name: 'Code' }))
       .getAllByRole('button', { pressed: true })
-      .map(textOf);
+      .map(nameOfButton);
 
   it('is one beside the map, and two in full screen', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(columns()).toEqual(['One column']);
@@ -1450,7 +1576,7 @@ describe('code panel: one column or two', () => {
   });
 
   it('stays as it was picked, in each of the two, for all code that opens later', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     press(inPanel('Side by side'));
     press(inPanel('Full screen'));
@@ -1471,7 +1597,7 @@ describe('code panel: full screen', () => {
   const isMapThere = (): boolean => screen.queryByRole('application') !== null;
 
   it('leaves only the code, under the title of the section, and the focus on its button', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     const button = inPanel('Full screen');
@@ -1485,11 +1611,11 @@ describe('code panel: full screen', () => {
     expect(title.getAttribute('aria-describedby')).toBeNull();
     expect(screen.queryByRole('separator')).toBeNull();
     expect(document.activeElement).toBe(button);
-    expect(textOf(button)).toBe('Back to the map');
+    expect(nameOfButton(button)).toBe('Back to the map');
   });
 
   it('gives the map back where it was, with the same stories open', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     press(stopNamed('Story 2: refund'));
     press(tool('Zoom', 'Zoom out'));
     openCard(/^pay, Callers/);
@@ -1504,7 +1630,7 @@ describe('code panel: full screen', () => {
   });
 
   it('is left with Escape, which closes the panel only after that', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     press(inPanel('Full screen'));
     escape();
@@ -1517,7 +1643,7 @@ describe('code panel: full screen', () => {
   });
 
   it('is all that Escape ends for as long as the key is held', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     press(inPanel('Full screen'));
     escape();
@@ -1527,7 +1653,7 @@ describe('code panel: full screen', () => {
   });
 
   it('ends when the panel closes: the focus goes to the card, or else to the button', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     for (const [open, focused] of [
       [
@@ -1553,12 +1679,13 @@ describe('code panel: full screen', () => {
   });
 
   it('goes on through the change, and then the map is at the card of the open code', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     press(inPanel('Full screen'));
-    press(inPanel('Next: log'));
-    press(inPanel('Next: tick'));
-    press(inPanel('Next: refund'));
+    press(nextInPanel());
+    press(nextInPanel());
+    press(nextInPanel());
+    press(nextInPanel());
 
     expect(isMapThere()).toBe(false);
 
@@ -1586,7 +1713,7 @@ describe('code panel: its width', () => {
   };
 
   it('changes with the arrow keys, Home and End, on the grip between the map and the panel', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     layOut();
 
@@ -1625,7 +1752,7 @@ describe('code panel: its width', () => {
   });
 
   it('is the same after full screen, and for the next code after closing', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     layOut();
     fireEvent.keyDown(grip(), { key: 'ArrowLeft' });
@@ -1646,12 +1773,14 @@ describe('code panel: its width', () => {
 
 describe('code panel: the focus', () => {
   it('goes to the name of the code that opens, whatever opens it', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     expect(document.activeElement).toBe(title());
 
-    for (const name of ['Next: log', 'now', 'Back to log', 'Reading order'] as const) {
+    press(nextInPanel());
+
+    for (const name of ['now', 'Back to log', 'Reading order'] as const) {
       const button = inPanel(name);
 
       button.focus();
@@ -1662,10 +1791,10 @@ describe('code panel: the focus', () => {
   });
 
   it('stays where it is for all that opens no other code', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
-    const whole = inPanel('Show the whole file');
+    const whole = inPanel('Whole file');
 
     whole.focus();
     press(whole);
@@ -1679,7 +1808,7 @@ describe('code panel: the focus', () => {
   });
 
   it('goes back to the card when the panel closes, by its button or by Escape, at the same zoom', () => {
-    showMap(smallChange());
+    showStories(smallChange());
 
     while (viewNow().zoom >= 0.6) {
       press(tool('Zoom', 'Zoom out'));
@@ -1704,7 +1833,7 @@ describe('code panel: the focus', () => {
   });
 
   it('goes to the title of the story when that was closed in the meantime', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^log,/);
     press(stopNamed('Story 1: pay'));
     escape();
@@ -1713,7 +1842,7 @@ describe('code panel: the focus', () => {
   });
 
   it('goes to the button in the toolbar after code without a card, and after the reading order', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
     press(inPanel('main'));
     escape();
@@ -1730,7 +1859,7 @@ describe('code panel: the focus', () => {
   });
 
   it('stays on the button in the toolbar when that closes the panel', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^log,/);
     toolbarButton().focus();
     press(toolbarButton());
@@ -1740,7 +1869,7 @@ describe('code panel: the focus', () => {
   });
 
   it('can be on the code itself, which the arrow keys then scroll', () => {
-    showMap(smallChange());
+    showStories(smallChange());
     openCard(/^pay, Callers/);
 
     const box = within(panel()).getByRole('group', { name: 'Code and its links' });

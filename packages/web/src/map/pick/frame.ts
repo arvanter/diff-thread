@@ -1,7 +1,12 @@
 import type { Box } from '../layout.js';
 
-/** A file has the corners of a card. */
-export const FrameKind = { box: 'box', card: 'card' } as const;
+export const FrameKind = {
+  box: 'box',
+  /** Also of a closed file. */
+  card: 'card',
+  /** What stands for a card in a closed file. */
+  square: 'square',
+} as const;
 
 export type FrameKind = (typeof FrameKind)[keyof typeof FrameKind];
 

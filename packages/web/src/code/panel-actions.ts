@@ -24,11 +24,13 @@ import type { PlacedCode } from '../model/placed-code.js';
 import type { Review } from '../model/review.js';
 import type { Piece } from '../model/stories.js';
 import type { MapLink } from '../model/story-tree.js';
+import type { Turn } from '../model/turn.js';
 import {
   PanelLayout,
   closePanel,
   followCode,
   goBack,
+  goOnTo,
   lineEndBeside,
   nextPlace,
   openCode,
@@ -39,10 +41,10 @@ import {
   pickedIn,
   showCircle,
   showColumns,
+  startAt,
   toggleFull,
   type CodeGoal,
   type PanelState,
-  type Turn,
 } from './panel-state.js';
 import type { Columns } from './table-rows.js';
 
@@ -258,11 +260,26 @@ export function circleOpener(trees: Trees, memory: Memory): CircleOpener {
   };
 }
 
+export interface CardGoal extends PlacedCode {
+  /** Whether its code opens in a closed panel too. */
+  isStart: boolean;
+}
+
+/** Picks it, brings it into the middle area of the map, and shows its code in a panel that is open. */
+export function goToCard(
+  trees: Trees,
+  { change, changePanel }: Memory,
+  { node, story, isStart }: CardGoal,
+): void {
+  const goal = goalOf(trees, node.code, story);
+
+  changePanel((before) => (isStart ? startAt : goOnTo)(before, goal));
+  goAlong(change, goal, goOn);
+}
+
 export interface PanelActions {
   /** Opens a piece that isn't linked to from the open code. */
   open: (piece: Piece) => void;
-  /** Opens the piece before or after the open code in reading order. */
-  goOn: (piece: Piece) => void;
   /** Opens a piece from the list of a file. */
   openInFile: (file: GroupFile, piece: PlacedCode) => void;
   /** Opens a link of the line whose links are listed. */
@@ -374,19 +391,14 @@ export function panelActions(review: TreesAndLinks, memory: Memory): PanelAction
   const { panel, change, changePanel } = memory;
   const step = openStep(panel);
 
-  const startAt = (goal: CodeGoal, goTo?: typeof follow): void => {
-    changePanel((before) => openCode(before, goal));
-    goAlong(change, goal, goTo);
-  };
-
   return {
     ...followers(review, memory),
     ...stepsOnTrail(review, memory),
     open: (piece) => {
-      startAt(goalOf(review, codeOf(piece)));
-    },
-    goOn: (piece) => {
-      startAt(goalOf(review, codeOf(piece)), goOn);
+      const goal = goalOf(review, codeOf(piece));
+
+      changePanel((before) => openCode(before, goal));
+      goAlong(change, goal);
     },
     openInFile: (file, piece) => {
       const goal = goalInFile(file, piece);

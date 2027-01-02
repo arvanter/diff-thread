@@ -11,16 +11,21 @@ import {
 import { hostOf } from '../helpers/host.js';
 import {
   circleButtons,
+  goToStories,
   inPanel,
+  nextInPanel,
   panel,
   press,
   pressLine,
+  previousInPanel,
   stopNamed,
   viewNow,
 } from '../helpers/map-page.js';
 import { openMap } from '../helpers/map-of-app.js';
 import { textOf } from '../helpers/page-text.js';
 import { smallChange } from '../helpers/small-change.js';
+
+const titleOfPanel = (): string => textOf(within(panel()).getByRole('heading', { level: 2 }));
 
 const EDITOR = /^Open in editor/;
 const PAY = /^pay, Callers/;
@@ -33,6 +38,7 @@ afterEach(() => {
 
 async function showChange(rest: Partial<ReviewHost> = {}, change = smallChange()): Promise<void> {
   await openMap(hostOf(change, rest));
+  goToStories();
 }
 
 async function openCard(name: string | RegExp, rest: Partial<ReviewHost> = {}): Promise<void> {
@@ -203,8 +209,13 @@ describe('open in editor: what can’t be opened', () => {
   it('is remembered of a link out of the repository too', async () => {
     await openCard(PAY, { openInEditor: async () => Promise.resolve(OpenAnswer.outside) });
     await pressEditor();
-    press(inPanel('Next: log'));
-    press(inPanel('Previous: pay'));
+    press(nextInPanel());
+
+    expect(titleOfPanel()).toBe('log');
+
+    press(previousInPanel());
+
+    expect(titleOfPanel()).toBe('pay');
 
     expect(editorButton().getAttribute('aria-disabled')).toBe('true');
     expect(said()).toContain('leads out of the repository');
@@ -218,11 +229,11 @@ describe('open in editor: what can’t be opened', () => {
     expect(editorButton().getAttribute('aria-disabled')).toBeNull();
 
     await pressEditor();
-    press(inPanel('Next: log'));
+    press(nextInPanel());
 
     expect(editorButton().getAttribute('aria-disabled')).toBeNull();
 
-    press(inPanel('Previous: pay'));
+    press(previousInPanel());
 
     expect(editorButton().getAttribute('aria-disabled')).toBe('true');
     expect(said()).toContain('not in your copy');
@@ -369,12 +380,12 @@ describe('open in editor: while it opens', () => {
 
     await openCard(PAY, { openInEditor: async () => answer });
     await pressEditor();
-    press(inPanel('Next: log'));
+    press(nextInPanel());
     await give(OpenAnswer.failed);
 
     expect(said()).toBe('');
 
-    press(inPanel('Previous: pay'));
+    press(previousInPanel());
 
     expect(said()).toBe('');
   });
@@ -416,8 +427,9 @@ describe('open in editor: while it opens', () => {
     ]);
 
     await opening;
+    goToStories();
     press(stopNamed(PAY));
-    press(inPanel('Next: log'));
+    press(nextInPanel());
 
     expect(asked).toHaveLength(2);
   });

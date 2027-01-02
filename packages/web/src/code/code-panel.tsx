@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useRef, type JSX, type RefObject } from 'react';
 import type { PageMemory } from '../app/page-memory.js';
 import { MapKind } from '../map/map-state.js';
+import type { Picked } from '../model/paths.js';
 import type { Review } from '../model/review.js';
 import { CircleBar } from './circle-bar.js';
 import { keepPlace, type CodePlace } from './code-place.js';
@@ -10,6 +11,7 @@ import { OpenedCircle } from './opened-circle.js';
 import { OpenedCode, type OpenedCodeProps } from './opened-code.js';
 import { panelActions, type PanelActions } from './panel-actions.js';
 import { useOwnClicks, usePanelFocus } from './panel-focus.js';
+import { PanelBar } from './panel-bar.js';
 import { PanelHead, type PanelList } from './panel-head.js';
 import {
   PanelLayout,
@@ -177,8 +179,30 @@ function listIn(
   return listOfMap === undefined ? {} : { list: listOfMap, ...list };
 }
 
+interface BarAndBodyProps extends PanelContentProps, Pick<OpenedBarProps, 'mapKind'> {
+  contentRef: RefObject<HTMLDivElement | null>;
+}
+
+const BarAndBody = ({ contentRef, mapKind, ...props }: BarAndBodyProps): JSX.Element => (
+  <div className="bar-and-body">
+    <OpenedBar mapKind={mapKind} {...props} />
+    <div
+      role="group"
+      aria-label={bodyName(props.step, props.list)}
+      tabIndex={0}
+      className="panel-body"
+    >
+      <div ref={contentRef}>
+        <PanelContent {...props} />
+      </div>
+    </div>
+  </div>
+);
+
 interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> {
   review: Review;
+  /** What stands out on the map. */
+  picked: Picked | undefined;
   /** Which map stands beside it. */
   mapKind: MapKind;
   /** Of what is on the map, while it is open. Another value has the panel drawn again. */
@@ -187,7 +211,14 @@ interface CodePanelProps extends PanelMemory, Pick<PageMemory, 'orderPlaceRef'> 
 
 /** The code, the circle or the list that is open, or else the reading order. */
 export const CodePanel = memo(
-  ({ review, mapKind, list: listOfMap, orderPlaceRef, ...memory }: CodePanelProps): JSX.Element => {
+  ({
+    review,
+    picked,
+    mapKind,
+    list: listOfMap,
+    orderPlaceRef,
+    ...memory
+  }: CodePanelProps): JSX.Element => {
     const { panel } = memory;
     const step = openStep(panel);
     const parts = useParts(review.details, step);
@@ -211,39 +242,27 @@ export const CodePanel = memo(
         }}
       >
         <OpenedFile step={step} memory={memory} actions={actions} />
+        <PanelBar review={review} picked={picked} memory={memory} />
         <div className="head-and-code">
           <PanelHead
             review={review}
             mapKind={mapKind}
             panel={panel}
             list={list}
-            parts={parts}
             actions={actions}
             marks={memory}
             titleRef={titleRef}
           />
-          <div className="bar-and-body">
-            <OpenedBar
-              review={review}
-              step={step}
-              parts={parts}
-              memory={memory}
-              mapKind={mapKind}
-              actions={actions}
-            />
-            <div role="group" aria-label={bodyName(step, list)} tabIndex={0} className="panel-body">
-              <div ref={contentRef}>
-                <PanelContent
-                  review={review}
-                  step={step}
-                  list={list}
-                  parts={parts}
-                  memory={memory}
-                  actions={actions}
-                />
-              </div>
-            </div>
-          </div>
+          <BarAndBody
+            review={review}
+            mapKind={mapKind}
+            step={step}
+            list={list}
+            parts={parts}
+            memory={memory}
+            actions={actions}
+            contentRef={contentRef}
+          />
         </div>
       </section>
     );

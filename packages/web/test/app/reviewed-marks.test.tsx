@@ -4,10 +4,13 @@ import { hostOf } from '../helpers/host.js';
 import {
   boxesOnMap,
   circleButtons,
+  goToStories,
   inPanel,
   movingMap,
+  nextInPanel,
   panel,
   press,
+  previousInPanel,
   stopNamed,
   stopNames,
   tool,
@@ -17,7 +20,7 @@ import { itemsOf, textOf } from '../helpers/page-text.js';
 import { SHARED_PARTS } from '../helpers/parts.js';
 import { smallChange } from '../helpers/small-change.js';
 
-const MARK = 'Mark as reviewed';
+const MARK = 'Reviewed';
 const NOTE = 'Marks last until this page is closed or loaded again.';
 const SIGN = '✓';
 
@@ -27,6 +30,7 @@ afterEach(() => {
 
 async function showChange(): Promise<void> {
   await openMap(hostOf(smallChange()));
+  goToStories();
 }
 
 async function goTo(link: string, title: string): Promise<void> {
@@ -57,6 +61,8 @@ function cardsWithSign(): (string | null)[] {
     .map((card) => card.getAttribute('aria-label'));
 }
 
+const titleOfPanel = (): string => textOf(within(panel()).getByRole('heading', { level: 2 }));
+
 function headOfPage(): string {
   return textOf(screen.getByRole('heading', { level: 1 }).parentElement ?? document.body);
 }
@@ -69,17 +75,20 @@ describe('reviewed marks: in the code panel', () => {
     const note = document.getElementById(inPanel(MARK).getAttribute('aria-describedby') ?? '');
 
     expect(isMarked()).toBe('false');
-    expect(note?.textContent).toBe(`0 of 5 reviewed. ${NOTE}`);
+    expect(note?.textContent).toBe(NOTE);
+    expect(textOf(panel())).toContain('5 left');
 
     press(inPanel(MARK));
 
     expect(isMarked()).toBe('true');
-    expect(note?.textContent).toBe(`1 of 5 reviewed. ${NOTE}`);
+    expect(note?.textContent).toBe(NOTE);
+    expect(textOf(panel())).toContain('4 left');
 
     press(inPanel(MARK));
 
     expect(isMarked()).toBe('false');
-    expect(note?.textContent).toBe(`0 of 5 reviewed. ${NOTE}`);
+    expect(note?.textContent).toBe(NOTE);
+    expect(textOf(panel())).toContain('5 left');
   });
 
   it('keeps the mark after a double click', async () => {
@@ -95,12 +104,14 @@ describe('reviewed marks: in the code panel', () => {
   it('marks only the piece that is open', async () => {
     await showChange();
     mark(/^pay, Callers/);
-    press(inPanel('Next: log'));
+    press(nextInPanel());
 
+    expect(titleOfPanel()).toBe('log');
     expect(isMarked()).toBe('false');
 
-    press(inPanel('Previous: pay'));
+    press(previousInPanel());
 
+    expect(titleOfPanel()).toBe('pay');
     expect(isMarked()).toBe('true');
   });
 
@@ -220,7 +231,7 @@ describe('reviewed marks: on the map', () => {
     press(inPanel('Full screen'));
 
     expect(headOfPage()).toBe('Map of the change');
-    expect(textOf(panel())).toContain('1 of 5 reviewed.');
+    expect(textOf(panel())).toContain('4 left');
   });
 
   it('explains the sign while there is one', async () => {

@@ -1,5 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { contrastOf, FILLED, GROUNDS, MARKS, PLAIN_GROUNDS, WORDS } from './helpers/contrast.js';
+import {
+  contrastOf,
+  FILLED,
+  GROUNDS,
+  MARKS,
+  ON_A_MARK,
+  PLAIN_GROUNDS,
+  WORDS,
+} from './helpers/contrast.js';
 import {
   colorsOfTheList,
   DARK_COLORS,
@@ -33,6 +41,7 @@ const PAIRS = [
     least: ENOUGH_FOR_MARKS,
     pairs: [
       ...onEach(MARKS, GROUNDS),
+      ...Object.entries(ON_A_MARK).flatMap(([ground, marks]) => onEach(marks, [ground])),
       ...onEach(['path at further', 'out at further', 'both at further'], PLAIN_GROUNDS),
       ...onEach(['ink', 'wire', 'path', 'out', 'both', 'circle', 'del'], UNDER_THE_MOUSE),
       ...onEach(['ink', 'path', 'out', 'both'], GLOW),
